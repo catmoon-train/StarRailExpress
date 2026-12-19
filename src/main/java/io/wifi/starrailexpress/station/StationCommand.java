@@ -70,8 +70,9 @@ public final class StationCommand {
                         .requires(source -> source.hasPermission(2))
                         .executes(ctx -> {
                             boolean ok = StationGenerator.cancel();
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                    ok ? SreI18n.tr("sre.auto.a2e5abb46b81") : SreI18n.tr("sre.auto.f478160f801c")), false);
+                            ctx.getSource().sendSuccess(() -> ok
+                                    ? Component.translatable("sre.auto.a2e5abb46b81")
+                                    : Component.translatable("sre.auto.f478160f801c"), false);
                             return ok ? 1 : 0;
                         }))
                 .then(Commands.literal("clear")
@@ -146,49 +147,47 @@ public final class StationCommand {
     private static int setCrystalCommand(CommandSourceStack source, BlockPos explicitPos, String command) {
         StartCrystalBlockEntity be = findTargetCrystal(source, explicitPos);
         if (be == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.6d56594a639e")));
+            source.sendFailure(Component.translatable("sre.auto.6d56594a639e"));
             return 0;
         }
         be.setCommand(command);
         BlockPos pos = be.getBlockPos();
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f62cd3d923f3") + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
-                + SreI18n.tr("sre.auto.7595103d55ca") + (command.startsWith("/") ? command.substring(1) : command)), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.f62cd3d923f3").append(String.valueOf(pos.getX())).append(", ").append(String.valueOf(pos.getY())).append(", ").append(String.valueOf(pos.getZ())).append(Component.translatable("sre.auto.7595103d55ca")).append(String.valueOf((command.startsWith("/") ? command.substring(1) : command))), true);
         return 1;
     }
 
     private static int setCrystalLabel(CommandSourceStack source, String label) {
         StartCrystalBlockEntity be = findTargetCrystal(source, null);
         if (be == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.08aef87d9f63")));
+            source.sendFailure(Component.translatable("sre.auto.08aef87d9f63"));
             return 0;
         }
         be.setLabel(label);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.80d5f6edf2c7") + label), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.80d5f6edf2c7").append(String.valueOf(label)), true);
         return 1;
     }
 
     private static int setCrystalOp(CommandSourceStack source, boolean requireOp) {
         StartCrystalBlockEntity be = findTargetCrystal(source, null);
         if (be == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.08aef87d9f63")));
+            source.sendFailure(Component.translatable("sre.auto.08aef87d9f63"));
             return 0;
         }
         be.setRequireOp(requireOp);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.18ff850a49b7") + (requireOp ? SreI18n.tr("sre.auto.1f20e14e1771") : SreI18n.tr("sre.auto.056abf59c111"))), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.18ff850a49b7")
+                .append(requireOp ? Component.translatable("sre.auto.1f20e14e1771")
+                        : Component.translatable("sre.auto.056abf59c111")), true);
         return 1;
     }
 
     private static int crystalInfo(CommandSourceStack source) {
         StartCrystalBlockEntity be = findTargetCrystal(source, null);
         if (be == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.36eff0787c0a")));
+            source.sendFailure(Component.translatable("sre.auto.36eff0787c0a"));
             return 0;
         }
         BlockPos pos = be.getBlockPos();
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.4296659a1e51") + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")"
-                + SreI18n.tr("sre.auto.283fd28e8235") + be.getCommand()
-                + SreI18n.tr("sre.auto.35fc3b3ec5f1") + be.getLabel()
-                + SreI18n.tr("sre.auto.6a83075a1945") + be.isRequireOp()), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.4296659a1e51").append(String.valueOf(pos.getX())).append(", ").append(String.valueOf(pos.getY())).append(", ").append(String.valueOf(pos.getZ())).append(")").append(Component.translatable("sre.auto.283fd28e8235")).append(String.valueOf(be.getCommand())).append(Component.translatable("sre.auto.35fc3b3ec5f1")).append(String.valueOf(be.getLabel())).append(Component.translatable("sre.auto.6a83075a1945")).append(String.valueOf(be.isRequireOp())), false);
         return 1;
     }
 
@@ -198,9 +197,7 @@ public final class StationCommand {
             source.sendFailure(Component.literal(err));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.13076230a4a1") + origin.getX() + ", " + origin.getY() + ", " + origin.getZ()
-                        + SreI18n.tr("sre.auto.e456dd9da381")), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.13076230a4a1").append(String.valueOf(origin.getX())).append(", ").append(String.valueOf(origin.getY())).append(", ").append(String.valueOf(origin.getZ())).append(Component.translatable("sre.auto.e456dd9da381")), false);
         return 1;
     }
 
@@ -210,7 +207,7 @@ public final class StationCommand {
             source.sendFailure(Component.literal(err));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.51c0efabb072")), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.51c0efabb072"), false);
         return 1;
     }
 
@@ -219,24 +216,24 @@ public final class StationCommand {
         try {
             player = source.getPlayerOrException();
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.4bf39f69370b")));
+            source.sendFailure(Component.translatable("sre.auto.4bf39f69370b"));
             return 0;
         }
         StationZone zone = StationZone.byId(zoneId);
         if (zone == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f6b3642611c3") + zoneId));
+            source.sendFailure(Component.translatable("sre.auto.f6b3642611c3").append(String.valueOf(zoneId)));
             return 0;
         }
         BlockPos origin = StationGenerator.getLastOrigin();
         ServerLevel targetLevel = StationGenerator.getLastLevel();
         if (origin == null || targetLevel == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.d271865a7894")));
+            source.sendFailure(Component.translatable("sre.auto.d271865a7894"));
             return 0;
         }
         BlockPos dest = zone.resolveTarget(origin);
         player.teleportTo(targetLevel, dest.getX() + 0.5, dest.getY() + 0.15, dest.getZ() + 0.5,
                 zone.yaw, 0.0f);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.662090dce9da") + zone.displayName + "」"), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.662090dce9da").append(String.valueOf(zone.displayName)).append("」"), true);
         return 1;
     }
 }

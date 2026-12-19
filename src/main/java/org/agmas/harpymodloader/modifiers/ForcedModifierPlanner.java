@@ -119,6 +119,10 @@ public final class ForcedModifierPlanner {
         if (modifier == null) {
             return false;
         }
+        // 白名单在配置里填了却一个职业都解析不出：限制必须仍然生效（谁都不满足），不能当作「没限制」
+        if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
         if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty()) {
             return true;
         }

@@ -54,6 +54,24 @@ public class CuckooRoleData extends SimpleRoleData {
     /** 回正计数用的计时器（tick），每 100 tick（5 秒）回正一次 */
     private int reconcileCooldown = 0;
 
+    /** 领袖追随者效果：下一颗蛋是否隐身（招募时标记，蛋放置成功后消耗） */
+    public boolean nextEggInvisible = false;
+
+    /** 标记「下一颗蛋隐身」（领袖把布谷鸟招募为追随者时调用） */
+    public void markNextEggInvisible() {
+        nextEggInvisible = true;
+        sync();
+    }
+
+    /** 消费「下一颗蛋隐身」标记：有标记则清除并返回 true */
+    public boolean consumeNextEggInvisible() {
+        boolean marked = nextEggInvisible;
+        if (marked) {
+            nextEggInvisible = false;
+        }
+        return marked;
+    }
+
     public CuckooRoleData(RoleDataContext context) {
         super(context);
     }
@@ -63,6 +81,7 @@ public class CuckooRoleData extends SimpleRoleData {
     public void init() {
         survivingEggs = 0;
         placeCooldown = 0;
+        nextEggInvisible = false;
         if (player.level() instanceof ServerLevel serverLevel) {
             var gameWorld = SREGameWorldComponent.KEY.get(serverLevel);
             startPlayers = gameWorld.getPlayerCount();
@@ -138,12 +157,18 @@ public class CuckooRoleData extends SimpleRoleData {
         ));
 
         // 领袖追随者效果：下一颗蛋隐身
-        if (org.agmas.noellesroles.game.roles.neutral.leader.LeaderFollowerEffects
-                .consumeInvisibleEggFlag(serverPlayer.getUUID())) {
+        boolean invisibleEgg = nextEggInvisible;
+        if (invisibleEgg) {
             egg.setInvisible(true);
         }
 
-        level.addFreshEntity(egg);
+        if (!level.addFreshEntity(egg)) {
+            // 生成失败（例如区块未加载）：保留标记，下一次放置的蛋仍然隐形
+            return false;
+        }
+        if (invisibleEgg) {
+            consumeNextEggInvisible();
+        }
 
         CuckooEggData.registerEgg(egg, serverPlayer.getUUID());
 
@@ -184,6 +209,7 @@ public class CuckooRoleData extends SimpleRoleData {
         tag.putInt("SurvivingEggs", survivingEggs);
         tag.putInt("RequiredEggs", requiredEggs);
         tag.putInt("PlaceCooldown", placeCooldown);
+        tag.putBoolean("NextEggInvisible", nextEggInvisible);
         CuckooEggData.writeServerSync(tag, player.getUUID());
     }
 
@@ -192,6 +218,7 @@ public class CuckooRoleData extends SimpleRoleData {
         survivingEggs = tag.getInt("SurvivingEggs");
         requiredEggs = tag.getInt("RequiredEggs");
         placeCooldown = tag.getInt("PlaceCooldown");
+        nextEggInvisible = tag.getBoolean("NextEggInvisible");
         CuckooEggData.readClientSync(tag);
     }
 

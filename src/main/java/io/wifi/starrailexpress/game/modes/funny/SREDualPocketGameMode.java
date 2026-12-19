@@ -201,6 +201,10 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
         for (SREModifier mod : HMLModifiers.MODIFIERS) {
             if (mod == null || !mod.boundRoles.contains(newRole) || SREDisableManager.isModifierDisabled(mod))
                 continue;
+            // 绑定职业只是「必然补发」，不能绕过修饰符自己的适用性限制（白名单 / 黑名单 / 阵营限制…），
+            // 口径与 reconcileModifiersForSwappedRole 里移除旧修饰符的判定保持一致
+            if (!RoleUtils.isModifierApplicable(mod, newRole))
+                continue;
             if (modComp.isModifier(uuid, mod))
                 continue;
             Set<SREModifier> current = modComp.getModifiers(uuid);

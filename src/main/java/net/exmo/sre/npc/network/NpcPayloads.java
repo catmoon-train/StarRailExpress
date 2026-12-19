@@ -488,7 +488,7 @@ public final class NpcPayloads {
                                     ctx.server(), cfg.id, sp.serverLevel().dimension(),
                                     npc.position(), npc.getYRot(), cfg);
                             if (!npc.isRemoved()) npc.discard();
-                            sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fffec8b2be23") + entry.id).withStyle(ChatFormatting.GREEN), true);
+                            sp.displayClientMessage(Component.translatable("sre.auto.fffec8b2be23").append(String.valueOf(entry.id)).withStyle(ChatFormatting.GREEN), true);
                             return;
                         }
                     } else {
@@ -588,7 +588,7 @@ public final class NpcPayloads {
                             (payload.presetId() == null || payload.presetId().isBlank()) ? cfg.name : payload.presetId());
                     if (presetId.isEmpty()) presetId = "custom_preset";
                     if (NpcPresetManager.savePreset(ctx.server(), presetId, cfg)) {
-                        sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.e488c5177668") + presetId).withStyle(ChatFormatting.GREEN), true);
+                        sp.displayClientMessage(Component.translatable("sre.auto.e488c5177668").append(String.valueOf(presetId)).withStyle(ChatFormatting.GREEN), true);
                     }
                 }));
     }

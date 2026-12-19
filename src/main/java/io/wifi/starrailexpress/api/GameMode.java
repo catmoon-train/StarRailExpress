@@ -197,6 +197,10 @@ public abstract class GameMode {
 
     /**
      * 是否使用程序化地图生成（启用时在开局截断原地图加载与重置流程）。
+     *
+     * <p><b>落点规范</b>：程序化地图必须落在「很远的负 X、Z 避开 ±5000」的专属坐标带，
+     * 且与其他模式的程序化地图互不重叠，禁止按当前游玩区中心就地生成（会覆盖正在使用的普通地图）。
+     * 落点统一登记在 {@code io.wifi.starrailexpress.game.modes.ProceduralMapPlacement}，详见 {@code docs/程序化地图落点规范.md}。
      */
     public boolean usesProceduralMap() {
         return false;
@@ -740,8 +744,16 @@ public abstract class GameMode {
             ProgressionDataManager.onPlayerKill(serverKiller);
 
             SRERole killerRole = gameWorldComponent.getRole(serverKiller);
+            // 击杀者 / 受害者的实际阵营职业，MVP 评分用它判定高价值击杀与误杀。
+            SRERole killerAllegiance = gameWorldComponent.getAllegianceRole(serverKiller);
+            SRERole victimAllegiance = victim instanceof ServerPlayer mvpVictim
+                    ? gameWorldComponent.getAllegianceRole(mvpVictim) : null;
+            // 惩罚性死亡（小脑 / 起义军反伤等 shot_innocent）不是玩家主动击杀，不计入 MVP 击杀评分。
+            if (!GameConstants.DeathReasons.SHOT_INNOCENT.equals(deathReason)) {
+                io.wifi.starrailexpress.settlement.MvpScoreTracker
+                        .recordKill(serverKiller.getUUID(), killerAllegiance, victimAllegiance);
+            }
             if (killerRole != null) {
-                SRERole killerAllegiance = gameWorldComponent.getAllegianceRole(serverKiller);
                 killerRole.onKill(victim, spawnBody, killer, deathReason);
                 if (shouldRecordPlayerStats()) {
                     killerStats.getOrCreateRoleStats(killerRole.identifier()).incrementKillsAsRole();

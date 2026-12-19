@@ -384,7 +384,7 @@ def main():
        "到期正式转化（`convertNext()` `:591-621`），全场字幕 + `EVOKER_CAST_SPELL`（`announceBirth()` `:623-630`）。")
     ap("3. 每 120 秒随机一个场地事件（9 种：关灯 / 换位 / 信号干扰 / 时间回溯 / 缄默 / 金币补给 / 曝光 / 封锁 / 命令注入，"
        "`FieldEvent` 枚举 `:1036-1071`），触发前全场预告「即将发生：xxx」（`announceNextEvent()` `:824-833`）。")
-    ap("4. 每 75–112.5 秒在任务点旁刷新一道 `noellesroles:command_block_crack`，只有杀手看得见发光；"
+    ap("4. 每 115–152.5 秒在任务点旁刷新一道 `noellesroles:command_block_crack`，只有杀手看得见发光；"
        "好人用近战武器击碎 → 破坏进度 +1（`:469-472`、`addDestruction()` `:835-844`）。")
     ap("5. 结束：破坏进度达到配额 `ceil(原杀手×1.5)+2`（`CommandBlockRules.destructionQuota` `:24-27`）乘客胜；"
        "否则时间耗尽或中立独立胜利（`filterEnd()` `:210-232`）。")
@@ -472,7 +472,7 @@ def main():
     ap("4. 概率必须显式标注：万分比骰、60/30/10、20% 魂契、池内随机改写，线性时间轴会被误读成「必然发生」。")
     ap("5. 职业改写最难：异常 → 15 个池内杀手，需要同段落换职业/皮肤/商店 + 顶部字幕；`role_player` 的皮肤在步骤内固定，"
        "只能多个 `role_player` + `linkId` 替换展示。")
-    ap("6. 时间轴：事件节奏是 60s / 120s / 75–112.5s，必须用 `idle` 压缩并加注释，否则文本重叠（`PONDERER_SCENE_AUTHORING.md:24-41`）。")
+    ap("6. 时间轴：事件节奏是 60s / 120s / 115–152.5s，必须用 `idle` 压缩并加注释，否则文本重叠（`PONDERER_SCENE_AUTHORING.md:24-41`）。")
     ap("7. 无现成结构：命令方块机房/车顶开阔场地、夜间小镇、万圣门廊都要新建 NBT 并跑 `verify_ponder_structures.py`。")
     ap("")
     ap("### 10.5 事件篇的前置公共能力（先做这些，再写三条场景）")

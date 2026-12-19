@@ -138,6 +138,15 @@ public final class DoorMapManager {
         return activeRooms.values();
     }
 
+    /**
+     * Door 模式统一出生点：0 号接待大厅入口；首个房间尚未建成时退回程序化原点的兜底站位。
+     * 开局传送、复生、回房间都必须落在这里。
+     */
+    public BlockPos resolveSpawnPoint() {
+        DoorRoomInstance lobby = activeRooms.get(0);
+        return lobby != null ? lobby.entrySpawnPos : baseOrigin.offset(0, 1, 3);
+    }
+
     public DoorRoomTemplates.CompiledRoom compileRoom(int num) {
         if (num < 0 || num >= plannedRooms.size()) {
             return null;

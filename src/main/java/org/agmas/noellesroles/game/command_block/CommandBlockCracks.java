@@ -34,13 +34,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 任务点旁边的裂缝。每 75 到 112.5 秒只刷一道，并挑一块能站的空位。
+ * 任务点旁边的裂缝。每 115 到 152.5 秒只刷一道，并挑一块能站的空位。
  * 击碎限定好人阵营，支持枪械与近战武器。
  */
 public final class CommandBlockCracks {
     public static final String TAG = "sre.command_block_crack";
-    public static final int MIN_DELAY = 75 * 20;
-    public static final int MAX_DELAY = 2250; // 112.5 秒，原间隔增加 25%
+    public static final int MIN_DELAY = 115 * 20;
+    public static final int MAX_DELAY = 3050; // 152.5 秒，在原间隔上整体加长 40 秒
     /** 刚刷出来时全场高亮的时长。 */
     public static final int HIGHLIGHT_TICKS = 5 * 20;
 

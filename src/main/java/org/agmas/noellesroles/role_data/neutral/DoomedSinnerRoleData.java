@@ -124,6 +124,9 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
     private boolean pendingRevive = false;
     private int reviveDelay = 0;
 
+    /** 复活入口被其它机制否决时的重试间隔（tick）。 */
+    private static final int REVIVE_RETRY_DELAY = 20;
+
     /** 是否已彻底死亡（达成同一死因 3 次）。 */
     private boolean permanentlyDead = false;
 
@@ -354,6 +357,13 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
         double y = roomCaptured ? roomY : serverPlayer.getY();
         double z = roomCaptured ? roomZ : serverPlayer.getZ();
         GameUtils.revivePlayer(serverPlayer, x, y, z);
+        if (serverPlayer.isSpectator()) {
+            // 复活入口被其它机制否决时（例如布袋鬼里世界判死封禁、法令禁止复活）不能静默吞掉这次复活，
+            // 否则罪人会出现「换了皮肤却一直留在旁观」的卡死状态。保留待复活状态并延后重试。
+            pendingRevive = true;
+            reviveDelay = REVIVE_RETRY_DELAY;
+            return;
+        }
         GameUtils.teleportToRandomRoom(serverPlayer);
         applyRandomPlayerSkin(serverPlayer);
         int invincibleTicks = Math.max(0,
@@ -547,6 +557,31 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
             }
         }
         return false;
+    }
+
+    // ── 复活放行查询（供会封禁复活入口的机制调用） ────────────────
+
+    /**
+     * 该玩家是否仍应按「宿命的罪人」自身规则复活（尚未达成同一死因 3 次的彻底死亡）。
+     *
+     * <p>罪人的复活时机与次数由本职业自行结算，因此在其它机制封禁复活入口时
+     * （例如布袋鬼里世界自然结束的判死是终局死亡，除颤器、搭档复活与回光返照都不再放行），
+     * 只要没达成彻底死亡规则，罪人依旧应当回到房间复活。</p>
+     *
+     * @param player 待检查的玩家
+     * @return 该玩家是宿命的罪人且尚未彻底死亡时返回 {@code true}
+     */
+    public static boolean canStillReviveByOwnRules(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return false;
+        }
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverPlayer.level());
+        if (gameWorld == null || !gameWorld.isRunning()
+                || !gameWorld.isRole(serverPlayer, ModRoles.DOOMED_SINNER)) {
+            return false;
+        }
+        DoomedSinnerRoleData data = RoleData.getNullable(DoomedSinnerRoleData.class, serverPlayer);
+        return data != null && !data.permanentlyDead;
     }
 
     // ── 序列化（仅同步，不持久化） ────────────────────────────────

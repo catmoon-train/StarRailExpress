@@ -19,7 +19,7 @@ TRANSLATIONS = {
     "command_block": """Killer event
 Not assigned to players.
 Takes every killer slot when it spawns, and is mutually exclusive with roles such as Jotaro.
-After the match starts, a crack appears at a random suitable empty spot beside a task point every 75 to 112.5 seconds; only the killers can see the crack glowing.
+After the match starts, a crack appears at a random suitable empty spot beside a task point every 115 to 152.5 seconds; only the killers can see the crack glowing.
 The passenger team can break the crack with weapons such as a pistol, a baton or nunchucks to add 1 to the destruction progress.
 When the command block event starts, it randomly marks 1.5 times the original number of killers among the passengers as abnormal and attaches a hidden abnormal modifier.
 One minute before becoming a killer, you turn into the neutral role "Abnormal" with no abilities and see the role you are about to become.

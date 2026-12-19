@@ -351,6 +351,48 @@ public final class CommandBlockDirector {
             ModRoles.COMMAND_BLOCK.forceEventEnableNextRound();
         }
         Harpymodloader.FORCED_MODDED_ROLE.entrySet().removeIf(entry -> CommandBlockRules.isExcluded(entry.getValue()));
+        // 地图 forcedRoles / enabledRoles 里的杀手职业（含绑定杀手的随从）同样不得入场
+        dropExcludedMapForcedRoles();
+    }
+
+    /**
+     * 命令方块事件占满杀手位时，把地图 {@code forcedRoles} / {@code enabledRoles} 里的杀手职业
+     * （含绑定在杀手职业上的随从）从地图强制集合里剔除，并清掉它们本局的刷新名额。
+     *
+     * <p>与上面「作废管理员 {@code /forceRole} 的杀手职业」对称：事件局不该再被地图
+     * 强行塞进来一个杀手。地图强制设置在同一个初始化事件里由 {@code InitModRolesMax}
+     * 先登记，所以这里能直接摘掉已登记的条目。
+     */
+    private static void dropExcludedMapForcedRoles() {
+        java.util.LinkedHashSet<ResourceLocation> excluded = new java.util.LinkedHashSet<>();
+        for (ResourceLocation id : List.copyOf(Harpymodloader.MAP_FORCED_ROLES)) {
+            if (isExcludedMapRole(id)) {
+                excluded.add(id);
+            }
+        }
+        for (ResourceLocation id : List.copyOf(Harpymodloader.MAP_ENABLED_ROLES)) {
+            if (isExcludedMapRole(id)) {
+                excluded.add(id);
+            }
+        }
+        if (excluded.isEmpty()) {
+            return;
+        }
+        Harpymodloader.MAP_FORCED_ROLES.removeAll(excluded);
+        Harpymodloader.MAP_ENABLED_ROLES.removeAll(excluded);
+        for (ResourceLocation id : excluded) {
+            SRERole role = io.wifi.starrailexpress.api.TMMRoles.ROLES.get(id);
+            if (role != null) {
+                Harpymodloader.setRoleMaximum(role, 0);
+            }
+        }
+        SRE.LOGGER.info("[CommandBlock] 事件占满杀手位，已剔除地图强制/启用的杀手职业：{}", excluded);
+    }
+
+    /** 该地图强制/启用的职业是否属于命令方块事件排除的职业（杀手阵营及其绑定职业等）。 */
+    private static boolean isExcludedMapRole(ResourceLocation id) {
+        SRERole role = id == null ? null : io.wifi.starrailexpress.api.TMMRoles.ROLES.get(id);
+        return role != null && CommandBlockRules.isExcluded(role);
     }
 
     public static boolean replacesOpeningIntro(ServerLevel level) {

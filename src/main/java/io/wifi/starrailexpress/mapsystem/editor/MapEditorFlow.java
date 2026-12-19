@@ -26,7 +26,7 @@ final class MapEditorFlow {
                                                    Supplier<CompletableFuture<OperationResult>> task) {
         if (GameUtils.isStartingGame || SREGameWorldComponent.KEY.get(level).isRunning() || !MapOperationLock.acquire(level)) {
             String reason = SreI18n.tr("sre.auto.dc01f198780f");
-            if (player != null) player.sendSystemMessage(net.minecraft.network.chat.Component.literal(reason));
+            if (player != null) player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("sre.auto.dc01f198780f"));
             return completedFuture(OperationResult.fail("", reason));
         }
         CompletableFuture<OperationResult> future;

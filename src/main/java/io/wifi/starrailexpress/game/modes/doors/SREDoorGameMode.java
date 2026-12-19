@@ -15,6 +15,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.MapManager;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
 import io.wifi.starrailexpress.game.modes.doors.container.DoorClosetManager;
 import io.wifi.starrailexpress.game.modes.doors.economy.DoorJeffShopManager;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorConsumableItem;
@@ -26,7 +27,6 @@ import io.wifi.starrailexpress.game.modes.doors.killer.DoorKillerRoles;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapConfig;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorMapManager;
 import io.wifi.starrailexpress.game.modes.doors.map.DoorProceduralBuildTask;
-import io.wifi.starrailexpress.game.modes.doors.map.DoorRoomInstance;
 import io.wifi.starrailexpress.game.modes.doors.network.DoorStateS2CPayload;
 import io.wifi.starrailexpress.mapsystem.MapPackageLoader;
 import io.wifi.starrailexpress.scenery.server.SceneLibrary;
@@ -67,7 +67,8 @@ import java.util.*;
  * - 低 SAN 最高降低 50% 移速 + 双类柜体与实体商店
  */
 public final class SREDoorGameMode extends GameMode {
-    public static final BlockPos PROCEDURAL_ORIGIN = new BlockPos(24000, 96, 24000);
+    /** 程序化酒店落点：固定落「很远的负 X、Z 避开 ±5000」的专属坐标带，与轮椅大战等程序化地图互不重叠。 */
+    public static final BlockPos PROCEDURAL_ORIGIN = ProceduralMapPlacement.DOOR_HOTEL_ORIGIN;
     private static final int DEFAULT_TIME_MINUTES = 25;
     private static final int MIN_PLAYER_COUNT = 2;
     private static final int SURVIVOR_STARTING_COINS = 35;
@@ -149,19 +150,18 @@ public final class SREDoorGameMode extends GameMode {
         }
         if (DoorMapConfig.hasCustomOverrideOnDisk(world.getServer())) {
             MapManager.loadMap(world, DoorMapConfig.MAP_ID);
-            return;
-        }
-        // 已手动切换为 door_hotel 时保留服主自定义调优，仅清理遗留场景绑定；否则整包替换阻断旧图效果继承
-        if (DoorMapConfig.isBuiltInId(areas.mapName)) {
+        } else if (DoorMapConfig.isBuiltInId(areas.mapName)) {
+            // 已手动切换为 door_hotel 时保留服主自定义调优，仅清理遗留场景绑定；否则整包替换阻断旧图效果继承
             if (areas.areasSettings == null) {
                 areas.areasSettings = DoorMapConfig.createDefaultSettings();
             }
             SceneLibrary.clearScene(areas);
             MapPackageLoader.clearDimension(world);
-            areas.sync();
         } else {
             DoorMapConfig.applyBuiltInMap(world);
         }
+        // 所有房间 / 复活出生点统一登记为 Door 酒店出生点，避免沿用上一张地图的房间坐标
+        DoorMapConfig.applyDoorSpawnAnchor(areas, manager.resolveSpawnPoint());
     }
 
     /**
@@ -351,8 +351,9 @@ public final class SREDoorGameMode extends GameMode {
         }
         gameWorldComponent.syncRolesNow();
 
-        DoorRoomInstance room0 = mapManager.getRoom(0);
-        BlockPos spawnPos = room0 != null ? room0.entrySpawnPos : PROCEDURAL_ORIGIN.offset(0, 1, 3);
+        // 开局出生点与房间锚点统一取 Door 酒店入口：往后复生 / 回房间也落在这里
+        BlockPos spawnPos = mapManager.resolveSpawnPoint();
+        DoorMapConfig.applyDoorSpawnAnchor(AreasWorldComponent.KEY.get(serverWorld), spawnPos);
 
         for (ServerPlayer player : players) {
             SRERole role = gameWorldComponent.getRole(player);
@@ -524,6 +525,7 @@ public final class SREDoorGameMode extends GameMode {
 
             AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverWorld);
             areas.setPlayArea(mapManager.computeActivePlayArea());
+            DoorMapConfig.applyDoorSpawnAnchor(areas, mapManager.resolveSpawnPoint());
             areas.sync();
 
             broadcastStateToAll(serverWorld, gameWorldComponent);

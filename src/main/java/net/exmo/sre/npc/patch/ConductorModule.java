@@ -181,8 +181,8 @@ public final class ConductorModule implements NpcModule {
             if (fixed <= 0) return false;
             npc.setGlobalCooldown(GLOBAL_DOOR_CD, now + cfg.doorCooldownSeconds * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 1.1F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.80aacbcfb852") + fixed + SreI18n.tr("sre.auto.dd0739224e62")).withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.d7bfc94d1899"), 60);
+            player.displayClientMessage(Component.translatable("sre.auto.80aacbcfb852").append(String.valueOf(fixed)).append(Component.translatable("sre.auto.dd0739224e62")).withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(Component.translatable("sre.auto.d7bfc94d1899"), 60);
             return true;
         }
 
@@ -192,8 +192,8 @@ public final class ConductorModule implements NpcModule {
             npc.setModuleCooldown(COOLDOWN_REROLL, player.getUUID(), now + cfg.rerollCooldownSeconds * 20L);
             npc.incrementModulePlayerCount(COUNT_REROLL, player.getUUID());
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.8F, 1.2F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.75e31f511ec5")).withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.6ebc0ad9c6aa"), 50);
+            player.displayClientMessage(Component.translatable("sre.auto.75e31f511ec5").withStyle(ChatFormatting.AQUA), true);
+            npc.setChatterBubble(Component.translatable("sre.auto.6ebc0ad9c6aa"), 50);
             return true;
         }
 
@@ -212,9 +212,9 @@ public final class ConductorModule implements NpcModule {
             }
             npc.setGlobalCooldown(GLOBAL_LOCKDOWN_CD, now + cfg.lockdownCooldownSeconds * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.7F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.537b6accb95e") + cfg.lockdownSeconds + SreI18n.tr("sre.auto.5b1efdd2507e"))
+            player.displayClientMessage(Component.translatable("sre.auto.537b6accb95e").append(String.valueOf(cfg.lockdownSeconds)).append(Component.translatable("sre.auto.5b1efdd2507e"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.9acc4bc6f60e"), 70);
+            npc.setChatterBubble(Component.translatable("sre.auto.9acc4bc6f60e"), 70);
             return true;
         }
 

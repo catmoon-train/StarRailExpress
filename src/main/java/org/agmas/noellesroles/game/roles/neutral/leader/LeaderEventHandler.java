@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import org.agmas.harpymodloader.events.ModdedRoleRemoved;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
@@ -39,6 +40,7 @@ import org.agmas.noellesroles.role_data.neutral.RavenRoleData;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -433,5 +435,35 @@ public final class LeaderEventHandler {
     public static void markPandaLeader(UUID leaderUuid) {
         PANDA_LEADERS.add(leaderUuid);
         PANDA_COIN_TIMERS.put(leaderUuid, 0);
+    }
+
+    /**
+     * 每局开始时清理上一局的静态残留（崩溃 / 强停 / OP 手动开关都可能跳过 {@code OnGameEnd}）。
+     *
+     * <p>这些标记都挂在静态集合上，不随职业数据重建，必须在新一局开局前显式清空。</p>
+     */
+    public static void resetPerGameState(net.minecraft.server.level.ServerLevel level) {
+        // 渡鸦狩猎期一次性手枪发放记录
+        RAVEN_HUNT_GUN_GIVEN.clear();
+        // 宿命的罪人「领袖只能伤害指定目标」：不清会让同一玩家下局再当领袖时只能伤害上局那个 UUID
+        ONLY_TARGET_KILL.clear();
+        // 排队中的随机死因死亡：不清会在新一局第一 tick 把该玩家直接杀掉
+        PENDING_DOOMED_KILL.clear();
+        // 熊猫形态领袖（黑白追随者效果）金币光环
+        PANDA_LEADERS.clear();
+        PANDA_COIN_TIMERS.clear();
+        // 雇佣兵追随者解锁状态
+        LeaderFollowerEffects.resetMercenaryUnlock();
+
+        // 南方大蟑螂追随者给领袖的伪装：标记写在玩家实体同步数据上，不随职业数据重建，
+        // 不收回会让上一局的领袖在新一局仍是大蟑螂外观（交互距离也仍被压到 3 格）。
+        // 本局真正的南方大蟑螂由 CockroachRoleData.init() 重新启用，故只清非蟑螂职业的玩家。
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        for (ServerPlayer p : level.players()) {
+            if (!game.isRole(p, ModRoles.SOUTHERN_COCKROACH)) {
+                SouthernCockroachVisualState.setRoleEnabled(p, false);
+            }
+        }
+
     }
 }

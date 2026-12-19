@@ -36,6 +36,7 @@ import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEntities;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.wheelchair.WheelchairLockItem;
 
@@ -77,6 +78,10 @@ public class WheelchairItem extends Item {
       if (player == null || player.getCooldowns().isOnCooldown(ModItems.WHEELCHAIR)) {
          return InteractionResult.PASS;
       }
+      // 禁止右键交互（交互封印）：有该药水效果的玩家不允许放置轮椅。
+      if (player.hasEffect(ModEffects.INTERACT_BANED)) {
+         return InteractionResult.CONSUME;
+      }
       if (!(level instanceof ServerLevel)) {
          return InteractionResult.SUCCESS;
       } else {
@@ -115,6 +120,10 @@ public class WheelchairItem extends Item {
    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
 
       ItemStack itemStack = player.getItemInHand(interactionHand);
+      // 禁止右键交互（交互封印）：有该药水效果的玩家不允许放置 / 骑上轮椅。
+      if (player.hasEffect(ModEffects.INTERACT_BANED)) {
+         return InteractionResultHolder.fail(itemStack);
+      }
       if (player.getCooldowns().isOnCooldown(ModItems.WHEELCHAIR)) {
          return InteractionResultHolder.pass(itemStack);
       }
@@ -150,7 +159,9 @@ public class WheelchairItem extends Item {
          player.awardStat(Stats.ITEM_USED.get(this));
          level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
          player.stopRiding();
-         player.startRiding(entity);
+         // 禁止右键交互（交互封印）：有该药水效果的玩家不能骑上轮椅。
+         if (!player.hasEffect(ModEffects.INTERACT_BANED))
+            player.startRiding(entity);
          player.getCooldowns().addCooldown(TMMBlocks.ACACIA_BRANCH.asItem(), 10);
 
          return InteractionResultHolder.consume(itemStack);

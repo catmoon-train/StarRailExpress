@@ -192,15 +192,15 @@ public final class DoorJeffShopManager {
     private static Component buildOfferLabel(ShopOffer offer) {
         if (!offer.usesGlobalCap()) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.99ee455f5bb7")));
+                    .append(Component.literal(" §6[").append(String.valueOf(offer.price())).append(Component.translatable("sre.auto.99ee455f5bb7")));
         }
         int stock = globalRemainingStock.getOrDefault(offer.item(), 0);
         if (stock <= 0) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(SreI18n.tr("sre.auto.40812d70ddf4")));
+                    .append(Component.translatable("sre.auto.40812d70ddf4"));
         }
         return Component.translatable(offer.labelKey())
-                .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.eb5d2a19e42d") + stock + "]"));
+                .append(Component.literal(" §6[").append(String.valueOf(offer.price())).append(Component.translatable("sre.auto.eb5d2a19e42d")).append(String.valueOf(stock)).append("]"));
     }
 
     public static InteractionResult onInteractEntity(ServerPlayer player, Entity entity, InteractionHand hand) {
@@ -262,6 +262,8 @@ public final class DoorJeffShopManager {
             SRE.REPLAY_MANAGER.recordStoreBuy(player.getUUID(),
                     BuiltInRegistries.ITEM.getKey(offer.item()), 1, offer.price());
         }
+        // MVP 购物评分：车门模式商店只消耗金币，按金币消耗折算。
+        io.wifi.starrailexpress.settlement.MvpScoreTracker.recordGoldSpend(player.getUUID(), offer.price());
         return InteractionResult.CONSUME;
     }
 

@@ -278,6 +278,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         Player first=null;
         var lock=getVehicleLock();
         for (var passenger:getPassengers()) if (passenger instanceof Player player && player.isAlive()) {
+            // 交互被封印（禁止右键交互）的玩家拿不到驾驶权（即使有其它路径把他塞上了车）。
+            if (player.hasEffect(ModEffects.INTERACT_BANED)) continue;
             if (first==null) first=player;
             if (lock!=null && player.getInventory().contains(stack -> WheelchairLockItem.matches(stack,lock))) return player;
         }
@@ -681,6 +683,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        // 禁止右键交互（交互封印）：有该药水效果的玩家不允许操作 / 乘坐轮椅。
+        if (player.hasEffect(ModEffects.INTERACT_BANED)) return InteractionResult.CONSUME;
         var lockAction = interactLock(player, hand);
         if (lockAction != InteractionResult.PASS) return lockAction;
         if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -721,6 +725,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
 
     void interactSlot(ServerPlayer p, WheelchairModuleEntity part, InteractionHand hand) {
+        // 禁止右键交互（交互封印）：不允许对轮椅挂点做安装 / 拆下 / 开关 / 开火等操作。
+        if (p.hasEffect(ModEffects.INTERACT_BANED)) return;
         String id = part.slot();
         var spec = slots.get(id);
         if (parts.get(id) != part || spec == null || coveredByHood(id) || !canOperate(p, part)) return;
@@ -810,6 +816,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             case "grapple" -> { ChairGrapple.begin(p,parts.get(id)); return; }
             case "shock_gun" -> { ChairShockGun.begin(p,parts.get(id)); return; }
             case "seat" -> {
+                // 交互被封印（禁止右键交互）的玩家不能上车（座位模块交互也是上车的入口之一）。
+                if (p.hasEffect(ModEffects.INTERACT_BANED)) return;
                 if (p.getVehicle()==this) {
                     // 已在车上：换到另一个空座位，保持原有上车次序不变。
                     if (passengerSeats.containsValue(id)) { tell(p,"seat_full"); return; }

@@ -346,7 +346,7 @@ public class ImitatorRoleData extends SimpleRoleData {
             if (isCopyMode) {
                 int cd = copyActionCooldown;
                 String cdStr = cd > 0 ? " (" + ((cd + 19) / 20) + "s CD)" : "";
-                sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.9552f688e619") + cdStr + SreI18n.tr("sre.auto.ed13cbcc9de1"))
+                sp.displayClientMessage(Component.translatable("sre.auto.9552f688e619").append(String.valueOf(cdStr)).append(Component.translatable("sre.auto.ed13cbcc9de1"))
                         .withStyle(cd > 0 ? ChatFormatting.RED : ChatFormatting.YELLOW), true);
             } else if (useTemp && tempCopiedRoleId != null) {
                 int cd = tempSkillCooldown;

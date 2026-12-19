@@ -39,6 +39,17 @@ public class SREModifier extends SREAbstractInfoClass {
     public int color;
     public HashSet<SRERole> cannotBeAppliedTo = null;
     public HashSet<SRERole> canOnlyBeAppliedTo = null;
+    /**
+     * 白名单（{@link #canOnlyBeAppliedTo}）在配置里填了内容、但一条都没能解析成职业时为 {@code true}。
+     *
+     * <p>
+     * {@code canOnlyBeAppliedTo} 为空表示「不限制」，所以「填了但解析失败」绝不能落到空集合上——
+     * 那会让限制被静默丢掉、修饰符变成全职业可刷。置了本标记时所有适用性判定一律按
+     * 「谁都不能获得」处理（见 {@code SREMurderGameMode#canAssignModifierToPlayer}、
+     * {@code RoleUtils#isModifierApplicable}、{@code ForcedModifierPlanner#isBoundRoleSatisfied}），
+     * 直到配置改正。
+     */
+    public boolean canOnlyBeAppliedToUnresolved = false;
     /** 是否只分配给真实杀手阵营（{@link io.wifi.starrailexpress.api.RoleTeam#KILLER}），不含杀手方中立。 */
     public boolean killerOnly = false;
     public boolean civilianOnly = false;
@@ -80,6 +91,15 @@ public class SREModifier extends SREAbstractInfoClass {
      * 与 {@link #cannotBeAppliedToTeams} 同时设置时，黑名单优先否决。见 {@link #setCanOnlyBeAppliedToTeam}。
      */
     public final EnumSet<RoleTeam> canOnlyBeAppliedToTeams = EnumSet.noneOf(RoleTeam.class);
+    /**
+     * 阵营白名单（{@link #canOnlyBeAppliedToTeams}）在配置里填了阵营、但一个都没能解析出来时为 {@code true}。
+     *
+     * <p>
+     * 与 {@link #canOnlyBeAppliedToUnresolved} 同一个道理：{@code canOnlyBeAppliedToTeams} 为空表示
+     * 「不限制」，所以「填了但解析失败」不能退化成空集合（那会让阵营限制静默失效），
+     * 置了本标记时 {@link #isTeamApplicable} 一律返回 {@code false}。
+     */
+    public boolean canOnlyBeAppliedToTeamUnresolved = false;
     public Consumer<ServerPlayer> serverTickEvent = null;
     public Consumer<Player> clientTickEvent = null;
     public int defaultMaxCount = 1;
@@ -584,6 +604,24 @@ public class SREModifier extends SREAbstractInfoClass {
     }
 
     /**
+     * 显式职业白名单（{@link #canOnlyBeAppliedTo}）是否允许该职业。
+     *
+     * <p>
+     * 没填白名单 = 不限制；白名单填了内容却解析不出职业
+     * （{@link #canOnlyBeAppliedToUnresolved}）= 谁都不允许。
+     * 「绑定职业」补发也必须过这一关，否则「绑定」会把「仅作用于特定职业」直接绕过。
+     */
+    public boolean allowsRoleByExplicitWhitelist(SRERole role) {
+        if (this.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
+        if (this.canOnlyBeAppliedTo == null || this.canOnlyBeAppliedTo.isEmpty()) {
+            return true;
+        }
+        return role != null && this.canOnlyBeAppliedTo.contains(role);
+    }
+
+    /**
      * 获取一局里最大可出现此修饰符数量。-1表示不变。
      * 
      * @param gameWorldComponent
@@ -734,6 +772,10 @@ public class SREModifier extends SREAbstractInfoClass {
      * @param role 目标职业，{@code null} 时只做黑名单判定
      */
     public boolean isTeamApplicable(SRERole role) {
+        // 阵营白名单填了却解析不出阵营：按「谁都不允许」处理，不能当成没限制
+        if (this.canOnlyBeAppliedToTeamUnresolved) {
+            return false;
+        }
         if (isTeamExcluded(role)) {
             return false;
         }

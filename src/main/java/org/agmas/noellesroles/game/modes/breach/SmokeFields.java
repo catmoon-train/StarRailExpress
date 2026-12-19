@@ -83,10 +83,11 @@ public final class SmokeFields {
     boolean placeMapped(Player player, Vec3 requested, float yaw, boolean curtain, int maxY, int minY) {
         if (!Double.isFinite(requested.x) || !Double.isFinite(requested.z) || !Float.isFinite(yaw)) return false;
         int x = (int)Math.floor(requested.x), z = (int)Math.floor(requested.z);
+        ensureColumn(player, x, z, minY);
         int ceiling = Math.min(maxY, minY + 24);
         for (int y = Math.min(ceiling, maxY - 2); y >= minY; y--) {
             BlockPos floorPos = new BlockPos(x, y, z), headPos = floorPos.above(), abovePos = headPos.above();
-            if (!player.level().hasChunkAt(floorPos)) return false;
+            if (!player.level().hasChunkAt(floorPos)) continue;
             if (player.level().getBlockState(floorPos).getCollisionShape(player.level(), floorPos).isEmpty()
                     || !player.level().getBlockState(headPos).getCollisionShape(player.level(), headPos).isEmpty()
                     || !player.level().getBlockState(abovePos).getCollisionShape(player.level(), abovePos).isEmpty()) continue;
@@ -99,12 +100,20 @@ public final class SmokeFields {
         return false;
     }
 
+    /** 地图点选不受视距限制，落点所在区块可能尚未加载，按需同步取该列后再扫描。 */
+    private static void ensureColumn(Player player, int x, int z, int y) {
+        BlockPos column = new BlockPos(x, y, z);
+        if (!player.level().hasChunkAt(column)) player.level().getChunk(x >> 4, z >> 4);
+    }
+
     private static Shape mappedShape(Player p, Vec3 center, float yaw, boolean curtain) {
         BlockPos pos = BlockPos.containing(center);
         if (!p.level().hasChunkAt(pos) || !p.level().getBlockState(pos).getCollisionShape(p.level(), pos).isEmpty()) return null;
         if (!curtain) return new Shape(center, center, DOME_RADIUS);
         double angle = Math.toRadians(yaw);
         Vec3 right = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(7);
+        ensureColumn(p, pos.getX() - 7, pos.getZ() - 7, pos.getY());
+        ensureColumn(p, pos.getX() + 7, pos.getZ() + 7, pos.getY());
         if (!p.level().hasChunkAt(BlockPos.containing(center.subtract(right)))
                 || !p.level().hasChunkAt(BlockPos.containing(center.add(right)))) return null;
         Vec3 a = clip(p, center, center.subtract(right));

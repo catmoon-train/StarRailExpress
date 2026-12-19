@@ -229,7 +229,8 @@ public final class DraftRoleConstraints {
     public static boolean isAllowedByMapAndLobby(SRERole role, ServerLevel world, int playerCount) {
         if (role == null || Harpymodloader.VANNILA_ROLES.contains(role) || role.isOtherModeRole())
             return false;
-        // 地图 forcedRoles：无视禁用、地图 / 人数限制与职业池数量上限，必然进入候选池。
+        // 地图 forcedRoles：无视禁用、地图限制与职业池数量上限，必然进入候选池
+        // （人数门槛在 InitModRolesMax 登记进 MAP_FORCED_ROLES 时已经校验）。
         if (SREDisableManager.isMapForced(role))
             return true;
         if (SREDisableManager.isRoleDisabled(role))
@@ -262,7 +263,7 @@ public final class DraftRoleConstraints {
     public static boolean isAllowedAsBoundCompanion(SRERole role, ServerLevel world, int playerCount) {
         if (role == null || Harpymodloader.VANNILA_ROLES.contains(role) || role.isOtherModeRole())
             return false;
-        // 地图 forcedRoles：绑定随从同样无视禁用与地图 / 人数限制。
+        // 地图 forcedRoles：绑定随从同样无视禁用与地图限制（人数门槛已在登记时校验）。
         if (SREDisableManager.isMapForced(role))
             return true;
         if (SREDisableManager.isRoleDisabled(role))

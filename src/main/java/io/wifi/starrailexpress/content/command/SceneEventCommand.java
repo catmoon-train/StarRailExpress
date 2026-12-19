@@ -75,14 +75,17 @@ public final class SceneEventCommand {
     private static int startSabotage(CommandContext<CommandSourceStack> ctx, int seconds) {
         ServerLevel level = ctx.getSource().getLevel();
         SceneEventManager.startSabotage(level, seconds < 0 ? -1 : seconds * 20);
-        String msg = seconds < 0 ? SreI18n.tr("sre.auto.83addaafafc1") : SreI18n.tr("sre.auto.c0152ce9ef22") + seconds + SreI18n.tr("sre.auto.51823a548714");
-        ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+        Component msg = seconds < 0
+                ? Component.translatable("sre.auto.83addaafafc1")
+                : Component.translatable("sre.auto.c0152ce9ef22").append(String.valueOf(seconds))
+                        .append(Component.translatable("sre.auto.51823a548714"));
+        ctx.getSource().sendSuccess(() -> msg, true);
         return 1;
     }
 
     private static int stopSabotage(CommandContext<CommandSourceStack> ctx) {
         SceneEventManager.stopSabotage(ctx.getSource().getLevel());
-        ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3d8121d6e6e9")), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("sre.auto.3d8121d6e6e9"), true);
         return 1;
     }
 
@@ -90,14 +93,16 @@ public final class SceneEventCommand {
         ServerLevel level = ctx.getSource().getLevel();
         boolean active = SceneEventManager.isSabotageActive(level);
         long remain = SceneEventManager.sabotageRemaining(level);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                active ? (SreI18n.tr("sre.auto.7764b09a0138") + (remain / 20) + SreI18n.tr("sre.auto.51823a548714")) : SreI18n.tr("sre.auto.d0acdc885801")), false);
+        ctx.getSource().sendSuccess(() -> active
+                ? Component.translatable("sre.auto.7764b09a0138").append(String.valueOf(remain / 20))
+                        .append(Component.translatable("sre.auto.51823a548714"))
+                : Component.translatable("sre.auto.d0acdc885801"), false);
         return 1;
     }
 
     private static int dripstone(CommandContext<CommandSourceStack> ctx, BlockPos pos) {
         DrippingStalactiteBlock.drop(ctx.getSource().getLevel(), pos);
-        ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.c593771a8d6f") + pos.toShortString() + SreI18n.tr("sre.auto.6ba2bd18d72b")), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("sre.auto.c593771a8d6f").append(String.valueOf(pos.toShortString())).append(Component.translatable("sre.auto.6ba2bd18d72b")), true);
         return 1;
     }
 
@@ -111,7 +116,7 @@ public final class SceneEventCommand {
         org.agmas.noellesroles.content.block.scene.RollingStoneTriggerPlate.spawnStone(level, pos, dir);
         final net.minecraft.core.Direction fd = dir;
         ctx.getSource().sendSuccess(
-                () -> Component.literal(SreI18n.tr("sre.auto.c593771a8d6f") + pos.toShortString() + SreI18n.tr("sre.auto.699b8112c094") + fd + SreI18n.tr("sre.auto.ef96ccbeef62")), true);
+                () -> Component.translatable("sre.auto.c593771a8d6f").append(String.valueOf(pos.toShortString())).append(Component.translatable("sre.auto.699b8112c094")).append(String.valueOf(fd)).append(Component.translatable("sre.auto.ef96ccbeef62")), true);
         return 1;
     }
 
@@ -120,10 +125,10 @@ public final class SceneEventCommand {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof BreakingBridgeBlock) {
             level.scheduleTick(pos, state.getBlock(), 1);
-            ctx.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.8515c75ac0b7") + pos.toShortString() + SreI18n.tr("sre.auto.0d1c0046c181")), true);
+            ctx.getSource().sendSuccess(() -> Component.translatable("sre.auto.8515c75ac0b7").append(String.valueOf(pos.toShortString())).append(Component.translatable("sre.auto.0d1c0046c181")), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal(pos.toShortString() + SreI18n.tr("sre.auto.f8deecde2074")));
+        ctx.getSource().sendFailure(Component.literal(String.valueOf(pos.toShortString())).append(Component.translatable("sre.auto.f8deecde2074")));
         return 0;
     }
 }

@@ -74,9 +74,11 @@ public class Harpymodloader {
     /**
      * 本局由地图强制选择的职业（{@code AreasSettings.forcedRoles}）：在 {@link #MAP_ENABLED_ROLES} 的基础上，
      * 构建角色池时权重拉满，优先被抽中。每局游戏开始时由 InitModRolesMax 刷新。
+     *
+     * <p>只有本局人数满足该职业（含它绑定生成的职业）的 {@code spawnInfo.minEnabledPlayer / maxEnabledPlayer}
+     * 时才会登记进来；人数不满足的那条地图 {@code forcedRoles} 整条不生效。
      */
     public static HashSet<ResourceLocation> MAP_FORCED_ROLES = new HashSet<>();
-
     public static HashMap<UUID, SRERole> FORCED_MODDED_ROLE = new HashMap<>();
 
     /**

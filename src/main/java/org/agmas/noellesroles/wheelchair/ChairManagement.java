@@ -19,6 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -287,7 +288,8 @@ public final class ChairManagement {
             Session s = entry.getValue();
             if (p.server != server || s.work == null) continue;
             GuiWork w = s.work;
-            if (!s.isValid(p) || !s.isEditable(p) || !hasRequiredTool(p, w.gate)) {
+            if (!s.isValid(p) || !s.isEditable(p) || !hasRequiredTool(p, w.gate)
+                    || p.hasEffect(ModEffects.INTERACT_BANED)) {
                 cancelWork(p, s, true);
                 continue;
             }
@@ -383,6 +385,14 @@ public final class ChairManagement {
     }
 
     private static void handle(ServerPlayer p, Request req) {
+        // 禁止右键交互（交互封印）：管理界面（小键盘 8 与背包内右键轮椅物品）、
+        // 模块开火、轴承切换都走自定义包与屏幕点击，客户端左右键封印拦不到，必须服务端拒绝。
+        if (p.hasEffect(ModEffects.INTERACT_BANED)) {
+            // 回一个空视图，让客户端收起管理界面并清掉 ChairClient 的 opening 状态。
+            ServerPlayNetworking.send(p, new View(req.entity, -1, false, ""));
+            ModularWheelchairEntity.tell(p, "interact_baned");
+            return;
+        }
         if ("bearing_toggle".equals(req.action)) {
             if (p.getVehicle() instanceof ModularWheelchairEntity chair && chair.getId() == req.entity)
                 chair.toggleBearing(p);

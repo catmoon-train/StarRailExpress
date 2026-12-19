@@ -57,7 +57,7 @@ public final class DialogueCommand {
     private static int openForSelf(CommandSourceStack src, String id) {
         if (!(src.getEntity() instanceof ServerPlayer sp)) return 0;
         if (!NpcDialogueSessionManager.openDialogue(sp, id, null)) {
-            src.sendFailure(Component.literal(SreI18n.tr("sre.auto.aab93f8f30bd") + id));
+            src.sendFailure(Component.translatable("sre.auto.aab93f8f30bd").append(String.valueOf(id)));
             return 0;
         }
         return 1;
@@ -71,22 +71,22 @@ public final class DialogueCommand {
             }
         }
         int finalCount = count;
-        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + finalCount + SreI18n.tr("sre.auto.434223d71e98") + id).withStyle(ChatFormatting.GREEN), false);
+        src.sendSuccess(() -> Component.translatable("sre.auto.17320611bfdd").append(String.valueOf(finalCount)).append(Component.translatable("sre.auto.434223d71e98")).append(String.valueOf(id)).withStyle(ChatFormatting.GREEN), false);
         return count;
     }
 
     private static int reload(CommandSourceStack src) {
         ChatDialogueManager.getInstance(src.getServer()).load(src.getServer());
         int count = ChatDialogueManager.getInstance(src.getServer()).getAll().size();
-        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.dcc7766e3d21") + count + SreI18n.tr("sre.auto.489e05121235")).withStyle(ChatFormatting.GREEN), true);
+        src.sendSuccess(() -> Component.translatable("sre.auto.dcc7766e3d21").append(String.valueOf(count)).append(Component.translatable("sre.auto.489e05121235")).withStyle(ChatFormatting.GREEN), true);
         return count;
     }
 
     private static int list(CommandSourceStack src) {
         var all = ChatDialogueManager.getInstance(src.getServer()).getAll();
-        src.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.294434f5638e") + all.size() + ") ===").withStyle(ChatFormatting.GOLD), false);
+        src.sendSuccess(() -> Component.translatable("sre.auto.294434f5638e").append(String.valueOf(all.size())).append(") ===").withStyle(ChatFormatting.GOLD), false);
         all.forEach((id, data) ->
-                src.sendSuccess(() -> Component.literal(" - " + id + " : " + data.title + " (" + data.lines.size() + SreI18n.tr("sre.auto.d69f2ce813b4"))
+                src.sendSuccess(() -> Component.literal(" - ").append(String.valueOf(id)).append(" : ").append(String.valueOf(data.title)).append(" (").append(String.valueOf(data.lines.size())).append(Component.translatable("sre.auto.d69f2ce813b4"))
                         .withStyle(ChatFormatting.GRAY), false));
         return all.size();
     }

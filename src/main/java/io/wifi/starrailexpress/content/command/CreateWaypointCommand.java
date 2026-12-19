@@ -48,7 +48,7 @@ public class CreateWaypointCommand {
             // 解析路径和名称
             String[] parts = pathName.split("/");
             if (parts.length < 2) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.dc2506591625")));
+                source.sendFailure(Component.translatable("sre.auto.dc2506591625"));
                 return 0;
             }
 
@@ -64,14 +64,14 @@ public class CreateWaypointCommand {
             manager.addWaypoint(path, name, pos, color);
 
             // 向玩家发送成功消息
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ef3908f12894") + path + "/" + name + SreI18n.tr("sre.auto.d85d80ce369e") + pos), false);
+            source.sendSuccess(() -> Component.translatable("sre.auto.ef3908f12894").append(String.valueOf(path)).append("/").append(String.valueOf(name)).append(Component.translatable("sre.auto.d85d80ce369e")).append(String.valueOf(pos)), false);
 
             // 同步到所有玩家（统一走 WaypointSync 全量重广播）
             io.wifi.starrailexpress.util.WaypointSync.syncToAll(source.getServer());
 
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.794f9d1d6422") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.794f9d1d6422").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }

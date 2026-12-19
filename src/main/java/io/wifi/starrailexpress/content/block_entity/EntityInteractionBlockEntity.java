@@ -1365,7 +1365,7 @@ public class EntityInteractionBlockEntity extends BlockEntity {
             }
             case CHANGE_ROLE -> {
                 // TODO: 实现职业切换逻辑
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5ab0fbf5ea68")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.5ab0fbf5ea68"), true);
             }
             case CHANGE_TASK -> {
                 SREPlayerTaskComponent taskComponent = SREPlayerTaskComponent.KEY.get(player);
@@ -1708,8 +1708,7 @@ public class EntityInteractionBlockEntity extends BlockEntity {
                     } else if (!roleRl.getNamespace().equals("minecraft")) {
                         // 完整ID但查不到角色（如 customrole:xxx）→ 用解析出的路径 + 默认颜色
                         winnerIdPath = roleRl.getPath();
-                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                SreI18n.tr("sre.auto.c580cff7f43b") + roleId + SreI18n.tr("sre.auto.2be255e2f921") + winnerIdPath + "'"));
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("sre.auto.c580cff7f43b").append(String.valueOf(roleId)).append(Component.translatable("sre.auto.2be255e2f921")).append(String.valueOf(winnerIdPath)).append("'"));
                     } else {
                         // tryParse 自动补了 minecraft: 前缀，说明用户输入的是纯路径
                         // → 直接用原始输入作为路径

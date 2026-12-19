@@ -47,6 +47,8 @@ import java.util.*;
 public class UndeadLordRoleData extends SimpleRoleData {
 
     public static final ResourceLocation INFECTION_DEATH_REASON = GameConstants.DeathReasons.UNDEAD_INFECTION;
+    /** 每成功注入多少次感染发放一次金币奖励。 */
+    private static final int INFECTION_REWARD_INTERVAL = 5;
 
     /** 纯逻辑灵魂池；同一玩家同一死亡 tick 的重复回调不重复奖励，复活后可再次正常击杀。 */
     public static final class SoulPool {
@@ -147,6 +149,8 @@ public class UndeadLordRoleData extends SimpleRoleData {
     private final List<UUID> ownedUndead = new ArrayList<>();
     /** 玩家感染值（0~100）。 */
     private final Map<UUID, Float> infection = new HashMap<>();
+    /** 成功注入感染次数计数（每累计 5 次发放一次金币奖励）。 */
+    private int infectionRewardProgress = 0;
     /** 满值后的死亡倒计时（tick）。 */
     private final Map<UUID, Integer> deathTimers = new HashMap<>();
     /** 每名被感染者的感染血条。 */
@@ -222,6 +226,7 @@ public class UndeadLordRoleData extends SimpleRoleData {
         ownedUndead.clear();
         infection.clear();
         deathTimers.clear();
+        infectionRewardProgress = 0;
         bossBars.clear();
         fogZones.clear();
         infectionAmpTicks = 0;
@@ -297,7 +302,7 @@ public class UndeadLordRoleData extends SimpleRoleData {
 
     // ==================== 感染 ====================
 
-    /** 亡灵攻击命中：为目标增加感染值（受感染增幅影响），每次成功注入感染奖励亡灵之主金币。 */
+    /** 亡灵攻击命中：为目标增加感染值（受感染增幅影响），每累计成功注入 5 次感染奖励亡灵之主金币。 */
     public void addInfection(ServerPlayer victim, float amount) {
         if (infectionAmpTicks > 0) {
             amount *= 2.0f;
@@ -314,9 +319,13 @@ public class UndeadLordRoleData extends SimpleRoleData {
         victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 2 * 20, 0, false, false, false));
 
-        int reward = config().undeadLordInfectionCoinReward;
-        if (reward != 0 && player instanceof ServerPlayer lord) {
-            MoneyUtils.addToBalance(lord, reward);
+        infectionRewardProgress++;
+        if (infectionRewardProgress >= INFECTION_REWARD_INTERVAL) {
+            infectionRewardProgress -= INFECTION_REWARD_INTERVAL;
+            int reward = config().undeadLordInfectionCoinReward;
+            if (reward != 0 && player instanceof ServerPlayer lord) {
+                MoneyUtils.addToBalance(lord, reward);
+            }
         }
     }
 

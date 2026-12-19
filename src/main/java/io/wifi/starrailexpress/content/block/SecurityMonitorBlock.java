@@ -204,7 +204,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
         }
         BlockEntity blockEntity = world.getBlockEntity(monitorPos);
         if (!(blockEntity instanceof SecurityMonitorBlockEntity monitorEntity)) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cc4169ed77ca")).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable("sre.auto.cc4169ed77ca").withStyle(ChatFormatting.RED), true);
             return false;
         }
 
@@ -216,7 +216,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             targets.add(new CameraTarget.Portable(portable, monitorPos));
         }
         if (targets.isEmpty()) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4d93619dce7c")).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable("sre.auto.4d93619dce7c").withStyle(ChatFormatting.RED), true);
             return false;
         }
         return openCameraSequence(player, targets);
@@ -246,15 +246,11 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             if (blockState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
                 baseYaw = getBaseYawFromDirection(cameraFacing);
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
-                        ", Z=" + cameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
+                player.displayClientMessage(Component.translatable("sre.auto.198dfbbeb60c").append(String.valueOf((nextIndex + 1))).append(": X=").append(String.valueOf(cameraPos.getX())).append(", Y=").append(String.valueOf(cameraPos.getY())).append(", Z=").append(String.valueOf(cameraPos.getZ())).append(Component.translatable("sre.auto.f3a1fe2291e1")).append(String.valueOf(cameraFacing.getName()))
                         .withStyle(ChatFormatting.AQUA),
                         true);
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
-                        ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(Component.translatable("sre.auto.198dfbbeb60c").append(String.valueOf((nextIndex + 1))).append(": X=").append(String.valueOf(cameraPos.getX())).append(", Y=").append(String.valueOf(cameraPos.getY())).append(", Z=").append(String.valueOf(cameraPos.getZ())).withStyle(ChatFormatting.AQUA), true);
             }
             session.yaw = baseYaw;
             ServerPlayNetworking.send(player,
@@ -335,16 +331,12 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             var blockState = player.level().getBlockState(cameraPos);
             if (blockState.getBlock() instanceof CameraBlock) {
                 Direction cameraFacing = blockState.getValue(CameraBlock.FACING);
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
-                        ", Z=" + cameraPos.getZ() + SreI18n.tr("sre.auto.f3a1fe2291e1") + cameraFacing.getName())
+                player.displayClientMessage(Component.translatable("sre.auto.198dfbbeb60c").append(String.valueOf((nextIndex + 1))).append(": X=").append(String.valueOf(cameraPos.getX())).append(", Y=").append(String.valueOf(cameraPos.getY())).append(", Z=").append(String.valueOf(cameraPos.getZ())).append(Component.translatable("sre.auto.f3a1fe2291e1")).append(String.valueOf(cameraFacing.getName()))
                         .withStyle(ChatFormatting.AQUA),
                         true);
                 session.yaw = getBaseYawFromDirection(cameraFacing);
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.198dfbbeb60c") + (nextIndex + 1) +
-                        ": X=" + cameraPos.getX() + ", Y=" + cameraPos.getY() +
-                        ", Z=" + cameraPos.getZ()).withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(Component.translatable("sre.auto.198dfbbeb60c").append(String.valueOf((nextIndex + 1))).append(": X=").append(String.valueOf(cameraPos.getX())).append(", Y=").append(String.valueOf(cameraPos.getY())).append(", Z=").append(String.valueOf(cameraPos.getZ())).withStyle(ChatFormatting.AQUA), true);
             }
         }
 
@@ -383,7 +375,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             }
         }
         // currentPitch = 0f;
-        player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.6e484d56464b")).withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.translatable("sre.auto.6e484d56464b").withStyle(ChatFormatting.GREEN), true);
         // 发送网络包到客户端以更新视角（机位归属写明是本人）
         ServerPlayNetworking.send(player,
                 new SecurityCameraModePayload(true, cameraPos, monitorPos == null ? BlockPos.ZERO : monitorPos,
@@ -409,7 +401,7 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
             session.yaw = 0.0f;
             session.cameraId = -1;
         }
-        player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a0b2629d0abe")).withStyle(ChatFormatting.RED), true);
+        player.displayClientMessage(Component.translatable("sre.auto.a0b2629d0abe").withStyle(ChatFormatting.RED), true);
 
         // 发送网络包到客户端以更新视角
         // 退出监控模式后通知客户端。

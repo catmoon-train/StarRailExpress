@@ -77,8 +77,8 @@ public final class MedicModule implements NpcModule {
                 }
             }
         }
-        if (affectedAny && npc.getChatterBubble().isEmpty()) {
-            npc.setChatterBubble(SreI18n.tr("sre.auto.826798787be3"), 50);
+        if (affectedAny && npc.getChatterBubble().getString().isEmpty()) {
+            npc.setChatterBubble(Component.translatable("sre.auto.826798787be3"), 50);
         }
     }
 
@@ -171,10 +171,10 @@ public final class MedicModule implements NpcModule {
             }
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 0.85F, 1.15F);
-            player.displayClientMessage(Component.literal(
-                    curedPoison ? SreI18n.tr("sre.auto.6019dd700dab") : SreI18n.tr("sre.auto.3d84696d6705"))
+            player.displayClientMessage((curedPoison ? Component.translatable("sre.auto.6019dd700dab")
+                    : Component.translatable("sre.auto.3d84696d6705"))
                     .withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.67bc44e32bfd"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.67bc44e32bfd"), 60);
             return true;
         }
 
@@ -184,9 +184,9 @@ public final class MedicModule implements NpcModule {
             SREArmorPlayerComponent.KEY.get(player).addTimedArmor(1, cfg.timedShieldSeconds * 20, true, false);
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.9F, 1.1F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.af6c8ca6c3ce") + cfg.timedShieldSeconds + SreI18n.tr("sre.auto.b4c1fb04fef4"))
+            player.displayClientMessage(Component.translatable("sre.auto.af6c8ca6c3ce").append(String.valueOf(cfg.timedShieldSeconds)).append(Component.translatable("sre.auto.b4c1fb04fef4"))
                     .withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.535898201a2f"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.535898201a2f"), 60);
             return true;
         }
 

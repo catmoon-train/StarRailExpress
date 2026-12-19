@@ -61,7 +61,8 @@ public class NpcEditorToolItem extends Item {
                 if (sp.isShiftKeyDown()) {
                     boolean next = !isPathMode(stack);
                     setPathMode(stack, next);
-                    sp.displayClientMessage(Component.literal(next ? SreI18n.tr("sre.auto.ff4feccf5195") : SreI18n.tr("sre.auto.a8af5f4c22cf"))
+                    sp.displayClientMessage((next ? Component.translatable("sre.auto.ff4feccf5195")
+                            : Component.translatable("sre.auto.a8af5f4c22cf"))
                             .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
                 } else {
                     NpcPayloads.sendOpenBlockEditor(sp, pos, be.getConfig());
@@ -93,7 +94,8 @@ public class NpcEditorToolItem extends Item {
             if (sp.isShiftKeyDown()) {
                 boolean next = !isPathMode(realStack);
                 setPathMode(realStack, next);
-                sp.displayClientMessage(Component.literal(next ? SreI18n.tr("sre.auto.ff4feccf5195") : SreI18n.tr("sre.auto.a8af5f4c22cf"))
+                sp.displayClientMessage((next ? Component.translatable("sre.auto.ff4feccf5195")
+                        : Component.translatable("sre.auto.a8af5f4c22cf"))
                         .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
             } else {
                 NpcPayloads.sendOpenEntityEditor(sp, npc);
@@ -146,7 +148,7 @@ public class NpcEditorToolItem extends Item {
                 }
             }
         } else {
-            sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a3f39ee1c206")).withStyle(ChatFormatting.RED), true);
+            sp.displayClientMessage(Component.translatable("sre.auto.a3f39ee1c206").withStyle(ChatFormatting.RED), true);
         }
     }
 
@@ -161,7 +163,7 @@ public class NpcEditorToolItem extends Item {
             if (!cfg.waypoints.isEmpty()) {
                 int removedIdx = cfg.waypoints.size();
                 cfg.waypoints.remove(cfg.waypoints.size() - 1);
-                sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.0c7e4ac40e1f") + removedIdx + SreI18n.tr("sre.auto.7471a4c0aebe") + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
+                sp.displayClientMessage(Component.translatable("sre.auto.0c7e4ac40e1f").append(String.valueOf(removedIdx)).append(Component.translatable("sre.auto.7471a4c0aebe")).append(String.valueOf(cfg.waypoints.size())).append(")").withStyle(ChatFormatting.YELLOW), true);
             }
             return;
         }
@@ -173,7 +175,7 @@ public class NpcEditorToolItem extends Item {
                 double dz = wp.z - z;
                 if (dx * dx + dy * dy + dz * dz <= 0.85 * 0.85) {
                     cfg.waypoints.remove(i);
-                    sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.c53416e787e9") + (i + 1) + SreI18n.tr("sre.auto.7471a4c0aebe") + cfg.waypoints.size() + ")").withStyle(ChatFormatting.YELLOW), true);
+                    sp.displayClientMessage(Component.translatable("sre.auto.c53416e787e9").append(String.valueOf((i + 1))).append(Component.translatable("sre.auto.7471a4c0aebe")).append(String.valueOf(cfg.waypoints.size())).append(")").withStyle(ChatFormatting.YELLOW), true);
                     return;
                 }
             }
@@ -244,8 +246,8 @@ public class NpcEditorToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal(SreI18n.tr("sre.auto.817b92240a4d")).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal(SreI18n.tr("sre.auto.e6b09d37f73e")).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal(SreI18n.tr("sre.auto.7c840631f88c")).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("sre.auto.817b92240a4d").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("sre.auto.e6b09d37f73e").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("sre.auto.7c840631f88c").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

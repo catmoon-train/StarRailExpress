@@ -144,7 +144,7 @@ public class EntityInteractionHandler {
         // 这里可以根据自定义数据执行不同的功能
         // 例如，解析数据并执行相应操作
         if (player.isCreative()) {
-            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.c45e3ff219a1") + customData));
+            player.sendSystemMessage(Component.translatable("sre.auto.c45e3ff219a1").append(String.valueOf(customData)));
         }
         executeCommand(player, entity, customData);
         // // 示例：根据数据内容执行不同操作

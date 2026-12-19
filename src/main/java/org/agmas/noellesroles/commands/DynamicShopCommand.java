@@ -101,8 +101,7 @@ public final class DynamicShopCommand {
         for (ServerPlayer player : players) {
             DynamicShopComponent.KEY.get(player).setPercentDiscount(itemId.toString(), percent);
         }
-        context.getSource().sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.e57f9a954c99") + percent + "%")
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.17320611bfdd").append(String.valueOf(players.size())).append(Component.translatable("sre.auto.fc782cf73e44")).append(String.valueOf(itemId)).append(Component.translatable("sre.auto.e57f9a954c99")).append(String.valueOf(percent)).append("%")
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -115,8 +114,7 @@ public final class DynamicShopCommand {
         for (ServerPlayer player : players) {
             DynamicShopComponent.KEY.get(player).setFlatReduction(itemId.toString(), amount);
         }
-        context.getSource().sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.95f864dc2564") + amount)
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.17320611bfdd").append(String.valueOf(players.size())).append(Component.translatable("sre.auto.fc782cf73e44")).append(String.valueOf(itemId)).append(Component.translatable("sre.auto.95f864dc2564")).append(String.valueOf(amount))
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -129,8 +127,7 @@ public final class DynamicShopCommand {
         for (ServerPlayer player : players) {
             DynamicShopComponent.KEY.get(player).setMultiplier(itemId.toString(), multiplier);
         }
-        context.getSource().sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.17320611bfdd") + players.size() + SreI18n.tr("sre.auto.fc782cf73e44") + itemId + SreI18n.tr("sre.auto.aa8e49593e57") + multiplier)
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.17320611bfdd").append(String.valueOf(players.size())).append(Component.translatable("sre.auto.fc782cf73e44")).append(String.valueOf(itemId)).append(Component.translatable("sre.auto.aa8e49593e57")).append(String.valueOf(multiplier))
                 .withStyle(ChatFormatting.GREEN), true);
         return players.size();
     }
@@ -142,8 +139,7 @@ public final class DynamicShopCommand {
         for (ServerPlayer player : players) {
             DynamicShopComponent.KEY.get(player).clearModifier(itemId.toString());
         }
-        context.getSource().sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.77f774702a34") + players.size() + SreI18n.tr("sre.auto.649e872fccdd") + itemId + SreI18n.tr("sre.auto.e1e0834bc912"))
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.77f774702a34").append(String.valueOf(players.size())).append(Component.translatable("sre.auto.649e872fccdd")).append(String.valueOf(itemId)).append(Component.translatable("sre.auto.e1e0834bc912"))
                 .withStyle(ChatFormatting.YELLOW), true);
         return players.size();
     }
@@ -154,8 +150,7 @@ public final class DynamicShopCommand {
         for (ServerPlayer player : players) {
             DynamicShopComponent.KEY.get(player).clearAllModifiers();
         }
-        context.getSource().sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.77f774702a34") + players.size() + SreI18n.tr("sre.auto.fe67b70f8860"))
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.77f774702a34").append(String.valueOf(players.size())).append(Component.translatable("sre.auto.fe67b70f8860"))
                 .withStyle(ChatFormatting.YELLOW), true);
         return players.size();
     }
@@ -169,11 +164,14 @@ public final class DynamicShopCommand {
             boolean hasModifier = component.hasModifier(itemId.toString());
             int sample = component.effectivePrice(itemId.toString(), 100);
             int purchases = component.getPurchaseCount(itemId.toString());
-            context.getSource().sendSuccess(() -> Component.literal(
-                    player.getName().getString() + " · " + itemId
-                            + SreI18n.tr("sre.auto.26b926aa140a") + (hasModifier ? SreI18n.tr("sre.auto.cc4ad2fd27e2") : SreI18n.tr("sre.auto.d81bb206a889"))
-                            + SreI18n.tr("sre.auto.fb8ae96f654c") + sample
-                            + SreI18n.tr("sre.auto.9fc8510fd0fd") + purchases)
+            context.getSource().sendSuccess(() -> Component.literal(player.getName().getString() + " · " + itemId)
+                    .append(Component.translatable("sre.auto.26b926aa140a"))
+                    .append(hasModifier ? Component.translatable("sre.auto.cc4ad2fd27e2")
+                            : Component.translatable("sre.auto.d81bb206a889"))
+                    .append(Component.translatable("sre.auto.fb8ae96f654c"))
+                    .append(String.valueOf(sample))
+                    .append(Component.translatable("sre.auto.9fc8510fd0fd"))
+                    .append(String.valueOf(purchases))
                     .withStyle(ChatFormatting.AQUA), false);
         }
         return players.size();

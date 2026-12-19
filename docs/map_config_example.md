@@ -335,7 +335,7 @@
     "disabledModifiers": ["unstable"],                          // 禁用的修饰符 ID
     "enabledRoles": ["sre:detective"],                          // 强制进入选择池：无视概率/人数/地图条件
     "enabledModifiers": [],                                     // 强制进入选择池的修饰符
-    "forcedRoles": [],                                          // 强制选择：入池 + 池内权重拉满（最大可能被选中）
+    "forcedRoles": [],                                          // 强制选择：入池 + 池内权重拉满（最大可能被选中）；人数不满足该职业（含绑定职业）的人数限制时不生效
     "forcedModifiers": []                                       // 强制选择：入池 + 不限制数量（尽可能多分配）
   }
 }

@@ -76,6 +76,7 @@ import org.agmas.noellesroles.init.RoleShopHandler;
 import org.agmas.noellesroles.packet.BloodConfigS2CPacket;
 import org.agmas.noellesroles.packet.EmbalmerSkinSwapS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.game.roles.innocence.magician.MagicianDisguiseHelper;
 import org.agmas.noellesroles.role.RoleTickers;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
 import org.agmas.noellesroles.handler.utils.BeeFamilyManager;
@@ -124,6 +125,8 @@ public class NRGameStateEvents {
             org.agmas.noellesroles.game.roles.innocence.angler.AnglerWorldMemory.reset(serverLevel);
             // 复位蜂后领袖加成（蜜蜂家族中毒致死时间减半）
             BeeFamilyManager.resetQueenLeaderBonus();
+            // 清理上一局领袖相关的静态残留：宿命的罪人目标限制、熊猫金币光环、大蟑螂伪装、雇佣兵解锁标记
+            org.agmas.noellesroles.game.roles.neutral.leader.LeaderEventHandler.resetPerGameState(serverLevel);
             // 重置疫使时刻状态
             org.agmas.noellesroles.game.roles.neutral.infected.InfectedWinChecker.resetAcceleratedState();
             org.agmas.noellesroles.game.roles.neutral.priest.PriestHeavenManager.reset(serverLevel);
@@ -348,45 +351,45 @@ public class NRGameStateEvents {
                     }
                 } else if (gameWorldComponent.isRole(p, ModRoles.ATTENDANT)) {
                     SRE.SendRoomInfoToPlayer(p);
-                } else if (gameWorldComponent.isRole(p, ModRoles.DIO)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DIO)) {
                     hasDio = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.RECORDER)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RECORDER)) {
                     hasRecorder = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.CANDLE_BEARER)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.CANDLE_BEARER)) {
                     hasCandlebearer = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.RAVEN)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RAVEN)) {
                     hasRaven = true;
-                } else if (gameWorldComponent.isRole(p, BounsRoles.BEE_QUEEN)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, BounsRoles.BEE_QUEEN)) {
                     hasBee = true;
                 } else if (gameWorldComponent.isRole(p, ModRoles.NIAN_SHOU)) {
                     hasNianShou = true;
-                } else if (gameWorldComponent.isRole(p, SERoles.ARSONIST)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, SERoles.ARSONIST)) {
                     hasArsonist = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.CUCKOO)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.CUCKOO)) {
                     hasCuckoo = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.DIRECTOR)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DIRECTOR)) {
                     hasDirector = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.DAYWALKER)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DAYWALKER)) {
                     hasDaywalker = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.PELICAN)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.PELICAN)) {
                     hasPelican = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.GODFATHER)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.GODFATHER)) {
                     hasGodfather = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.LEADER)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.LEADER)) {
                     hasLeader = true;
-                } else if (gameWorldComponent.isRole(p, BounsRoles.LICENSED_VILLAIN)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, BounsRoles.LICENSED_VILLAIN)) {
                     hasLicensedVillain = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.NATURE_SPIRIT)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.NATURE_SPIRIT)) {
                     hasNatureSpirit = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.DICTATOR)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DICTATOR)) {
                     hasDictator = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.RIVAL_BLADES)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RIVAL_BLADES)) {
                     hasRivalBlades = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.ANATMAN)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.ANATMAN)) {
                     hasAnatman = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.ASATYA)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.ASATYA)) {
                     hasAsatya = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.EAGLE)) {
+                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.EAGLE)) {
                     hasEagle = true;
                 }
             }
@@ -611,6 +614,28 @@ public class NRGameStateEvents {
                 }
             }
         });
+    }
+
+    /**
+     * 玩家本局是否为该职业，或者是一名魔术师并且开局伪装成了该职业。
+     *
+     * <p>魔术师开局会扮演一名杀手。若扮演的杀手本身有开场提示（例如自然精灵、渡鸦、教父），
+     * 游戏开始时也要照常发出该提示，因此开场提示的判定统一走本方法，
+     * 效果与该杀手真的在场时完全一致。</p>
+     */
+    private static boolean isRoleOrMagicianDisguise(SREGameWorldComponent gameWorldComponent, ServerPlayer player,
+            SRERole role) {
+        if (role == null) {
+            return false;
+        }
+        if (gameWorldComponent.isRole(player, role)) {
+            return true;
+        }
+        if (!gameWorldComponent.isRole(player, ModRoles.MAGICIAN)) {
+            return false;
+        }
+        SRERole disguise = MagicianDisguiseHelper.resolveDisguisedRole(player);
+        return disguise != null && disguise.identifier().equals(role.identifier());
     }
 
     // --- ServerLifecycleEvents ---

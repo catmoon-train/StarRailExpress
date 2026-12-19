@@ -16,6 +16,7 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.agmas.noellesroles.wheelchair.ModularChairItem;
 import org.agmas.noellesroles.wheelchair.ModularWheelchairEntity;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
@@ -28,6 +29,8 @@ public final class AutoMechanicRole extends NormalRole {
     public AutoMechanicRole(ResourceLocation id) {
         super(id, 0x537F9B, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
         setPassiveIncome(true);
+        // 汽车修理工是新加入的职业，标记为测试中职业
+        TestRoleHelper.markAsTestRole(this);
     }
 
     @Override

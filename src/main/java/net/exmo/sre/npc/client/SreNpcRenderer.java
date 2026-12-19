@@ -167,9 +167,9 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
         if (entity.hasWitnessAlert()) {
             lines.add(new LabelLine(Component.literal(SreI18n.tr("sre.auto.04efbc1de291")), 0xFFFF5555));
         }
-        String bubble = entity.getChatterBubble();
-        if (bubble != null && !bubble.isBlank()) {
-            lines.add(new LabelLine(Component.literal("「" + bubble + "」"), 0xFFF4E6C1));
+        Component bubble = entity.getChatterBubble();
+        if (bubble != null && !bubble.getString().isBlank()) {
+            lines.add(new LabelLine(Component.literal("「").append(bubble).append("」"), 0xFFF4E6C1));
         }
         if (entity.shouldShowNpcName()) {
             String name = entity.getNpcName();

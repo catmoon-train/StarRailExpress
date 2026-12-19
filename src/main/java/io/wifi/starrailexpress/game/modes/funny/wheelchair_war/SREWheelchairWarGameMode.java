@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.network.original.AnnounceWelcomePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -194,10 +195,11 @@ public final class SREWheelchairWarGameMode extends GameMode {
             int idx = Math.floorMod(teamId, spawnPoints.size());
             return spawnPoints.get(idx);
         }
-        if (mapBounds != null) {
-            return BlockPos.containing(mapBounds.getCenter().x, mapBounds.minY + 2, mapBounds.getCenter().z);
-        }
-        return new BlockPos(0, 66, 0);
+        // 兜底：直接落到「很远的负 X」专属坐标带上十字干道的中心，绝不回退到正常游玩区原点。
+        return ProceduralMapPlacement.WHEELCHAIR_WAR_ORIGIN.offset(
+                ProceduralMazeGenerator.DEFAULT_SIZE_X / 2,
+                2,
+                ProceduralMazeGenerator.DEFAULT_SIZE_Z / 2);
     }
 
     @Override

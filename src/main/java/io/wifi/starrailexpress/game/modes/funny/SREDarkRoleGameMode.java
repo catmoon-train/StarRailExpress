@@ -26,6 +26,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
@@ -370,6 +371,10 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         List<UUID> aliveIds = world.getPlayers(GameUtils::isPlayerAliveAndSurvivalIgnoreShitSplit)
                 .stream().map(Player::getUUID).toList();
         swapKillerFollowingGuards(assigned, targets, aliveIds, new Random(world.random.nextLong()));
+        // 黑暗自选不由 OnGamePlayerRolesConfirm 派发职业，这里补上迷航者的潜伏落位：
+        // 选到迷航者的玩家先以带「迷途」修饰符的船长身份潜伏（与随机模式一致）。
+        // 放在互指目标 / 洗牌之后，只替换最终落位的职业，不影响洗牌时按原职业做的判定。
+        NavigatorRole.applyLostWayDisguise(assigned);
         var roles = CustomRoleGameModeWorldComponent.KEY.get(world);
         for (var entry : assigned.entrySet()) {
             UUID target = entry.getKey();

@@ -31,6 +31,7 @@ import io.wifi.starrailexpress.event.AllowPlayerWin;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.game.utils.RoleInstance;
 import io.wifi.starrailexpress.network.original.AnnounceWelcomePayload;
 import io.wifi.starrailexpress.progression.ProgressionDataManager;
@@ -70,6 +71,7 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.CustomWinnerClass;
 import org.agmas.noellesroles.role_data.neutral.MercenaryRoleData;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.RoleUtils;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 
 import java.util.*;
@@ -346,6 +348,12 @@ public class SREMurderGameMode extends GameMode {
                 continue;
             }
             for (SREModifier mod : HMLModifiers.getModifiersBoundToRole(role)) {
+                // 绑定职业只是「必然补发」，不能绕过修饰符自己的适用性限制
+                // （白名单 / 黑名单 / 阵营限制 / 杀手·平民专属 / 警长除外）：
+                // 不满足时跳过，口径与随机分配、ForcedModifierPlanner 保持一致
+                if (!RoleUtils.isModifierApplicable(mod, role)) {
+                    continue;
+                }
                 addModifierAssignment(tempModifierAssignments, player.getUUID(), mod);
             }
         }
@@ -438,7 +446,17 @@ public class SREMurderGameMode extends GameMode {
             }
         }
 
+        // 白名单填了却解析不出职业：按「谁都不能获得」处理，不能让限制静默失效变成全职业可刷
+        if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
         var role = gameWorldComponent.getRole(player);
+        // 占位职业（自选 / 抢选模式的选职业阶段）：职业相关限制此刻无从判定，
+        // 不能拿占位职业去判（否则白名单 / 黑名单 / 阵营限制在选完职业后就失效或误判），
+        // 只放行完全没有职业或阵营限制、也没有绑定职业的修饰符。
+        if (isPlaceholderRole(role)) {
+            return isUnrestrictedByRole(modifier);
+        }
         if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty() && role != null
                 && !modifier.canOnlyBeAppliedTo.contains(role)) {
             return false;
@@ -462,6 +480,45 @@ public class SREMurderGameMode extends GameMode {
             return false;
         }
         return true;
+    }
+
+    /** 占位职业：职业选择阶段尚未落定的玩家（见 {@code SpecialGameModeRoles#CUSTOM_PENDING}）。 */
+    private static boolean isPlaceholderRole(SRERole role) {
+        if (role == null || role.identifier() == null) {
+            return false;
+        }
+        SRERole pending = SpecialGameModeRoles.CUSTOM_PENDING;
+        return pending != null && pending.identifier() != null
+                && role.identifier().equals(pending.identifier());
+    }
+
+    /**
+     * 修饰符是否完全不看职业 / 阵营：没有任何职业或阵营限制，也没有绑定职业。
+     *
+     * <p>
+     * 只在「职业还没落定」（占位职业）时用于放行——这类修饰符发给谁都不会让限制失效；
+     * 但凡带职业 / 阵营限制或绑定职业的，都必须等职业落定后再分配。
+     */
+    private static boolean isUnrestrictedByRole(SREModifier modifier) {
+        if (modifier == null) {
+            return false;
+        }
+        if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
+        if (!modifier.boundRoles.isEmpty()) {
+            return false;
+        }
+        if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty()) {
+            return false;
+        }
+        if (modifier.cannotBeAppliedTo != null && !modifier.cannotBeAppliedTo.isEmpty()) {
+            return false;
+        }
+        if (!modifier.canOnlyBeAppliedToTeams.isEmpty() || !modifier.cannotBeAppliedToTeams.isEmpty()) {
+            return false;
+        }
+        return !modifier.killerOnly && !modifier.civilianOnly && !modifier.notVigilante;
     }
 
     private static int getAssignedModifierCount(Map<UUID, HashSet<SREModifier>> modifierAssignments, UUID playerUuid) {

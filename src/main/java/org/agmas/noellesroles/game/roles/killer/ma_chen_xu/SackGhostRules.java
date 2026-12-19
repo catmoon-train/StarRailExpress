@@ -73,6 +73,14 @@ public final class SackGhostRules {
 
     public static int realmDuration(int stage) { return stage >= 4 ? 800 : 600; }
 
+    /**
+     * 被动侵蚀（持续削减附近敌人心情值）只在双方都脱离安全时间时结算。
+     * 本人或目标任一带有安全时间都不吸心情，避免开场安全时间内被白扣心情值和计入阶段进度。
+     */
+    public static boolean passiveErosionAllowed(boolean ownerSafeTime, boolean targetSafeTime) {
+        return !ownerSafeTime && !targetSafeTime;
+    }
+
     public static double boostedSanDrain(double points, boolean realmActive) {
         return points * SAN_DRAIN_MULTIPLIER * (realmActive ? REALM_SAN_DRAIN_MULTIPLIER : 1);
     }

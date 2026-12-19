@@ -28,6 +28,7 @@ import org.agmas.noellesroles.content.item.GhostArtItem;
 import org.agmas.noellesroles.content.item.GhostWardRelicItem;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.killer.MaChenXuRoleData;
+import org.agmas.noellesroles.role_data.neutral.DoomedSinnerRoleData;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -313,8 +314,11 @@ public final class SackGhostItems {
         SackGhostPackets.register();
         SackGhostRewind.register();
         ShouldDropOnDeath.EVENT.register(stack -> stack.getItem() instanceof GhostWardRelicItem);
-        // 判死是终局死亡：该局内任何复活入口（含除颤器、搭档复活与回光返照）都不再放行。
-        GameUtilityEvents.ALLOW_REVIVE.register((player, destination) -> !isFinalDeath(player));
+        // 判死是终局死亡：该局内常规复活入口（含除颤器、搭档复活与回光返照）都不再放行；
+        // 但宿命的罪人的复活时机与次数由自身死因规则结算，未达成彻底死亡前仍须放行，否则会顶着
+        // 新皮肤一直卡在旁观。
+        GameUtilityEvents.ALLOW_REVIVE.register((player, destination) ->
+                !isFinalDeath(player) || DoomedSinnerRoleData.canStillReviveByOwnRules(player));
         OnPlayerDeath.EVENT.register((victim, reason) -> {
             if (victim instanceof ServerPlayer player) {
                 dropRelics(player);

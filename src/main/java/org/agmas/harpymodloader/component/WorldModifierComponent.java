@@ -124,7 +124,11 @@ public class WorldModifierComponent implements AutoSyncedComponent, ServerTickin
         public ArrayList<SREModifier> getDisplayableModifiers(UUID uuid) {
             Set<SREModifier> raw = this.modifiers.get(uuid);
             ArrayList<SREModifier> list = new ArrayList<>(raw != null ? raw : Set.of());
-            list.removeIf(mod -> isHiddenForPlayer(uuid, mod));
+            list.removeIf(mod -> mod == null || isHiddenForPlayer(uuid, mod));
+            // 按 identifier 去重：集合是按实例去重的，重载/残留的同 id 旧实例会各占一条，
+            // 直接展示就会出现「同一条修饰符刷屏」；同 id 只保留第一个可见条目
+            Set<ResourceLocation> seenIds = new HashSet<>();
+            list.removeIf(mod -> mod.identifier() != null && !seenIds.add(mod.identifier()));
             return list;
         }
     }

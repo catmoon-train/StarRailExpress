@@ -22,6 +22,9 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -201,11 +204,36 @@ public class HMLModifiers {
      * @param role 职业，{@code null} 时返回空集合
      */
     public static Set<SREModifier> getModifiersBoundToRole(SRERole role) {
-        Set<SREModifier> result = new HashSet<>();
+        Set<SREModifier> result = new LinkedHashSet<>();
         if (role == null)
             return result;
-        result.addAll(role.getBoundModifiers());
+        // 按 identifier 去重：重载过的自定义修饰符可能在职业的 boundModifiers 里残留同 id 的旧实例，
+        // 集合按实例去重挡不住，补发时会变成「同一个修饰符发给玩家好几份」。
+        // 同 id 的多个实例里优先保留当前注册表里的那个——旧实例已不在注册表，发给玩家也不会生效。
+        Map<ResourceLocation, SREModifier> uniqueById = new LinkedHashMap<>();
+        List<SREModifier> noIdentifier = new ArrayList<>();
+        for (SREModifier modifier : role.getBoundModifiers()) {
+            if (modifier == null)
+                continue;
+            ResourceLocation id = modifier.identifier();
+            if (id == null) {
+                noIdentifier.add(modifier);
+                continue;
+            }
+            SREModifier previous = uniqueById.get(id);
+            if (previous == null || (!isRegistered(previous) && isRegistered(modifier))) {
+                uniqueById.put(id, modifier);
+            }
+        }
+        result.addAll(uniqueById.values());
+        result.addAll(noIdentifier);
         return result;
+    }
+
+    /** 该实例是否仍是当前注册表里的那一个（重载后旧实例会被注销）。 */
+    private static boolean isRegistered(SREModifier modifier) {
+        return modifier != null && modifier.identifier() != null
+                && MODIFIERS_BY_ID.get(modifier.identifier()) == modifier;
     }
 
     public static HashSet<String> getAllFlags() {

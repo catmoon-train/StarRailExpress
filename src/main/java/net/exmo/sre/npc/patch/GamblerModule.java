@@ -115,7 +115,7 @@ public final class GamblerModule implements NpcModule {
             SREPlayerShopComponent.KEY.get(player).addToBalance(cfg.jackpotCoins);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9F, 1.2F);
             resultMsg = SreI18n.tr("sre.auto.19e9b01def62") + cfg.jackpotCoins + SreI18n.tr("sre.auto.bf877af60cf0");
-            npc.setChatterBubble(SreI18n.tr("sre.auto.b60a1830182b"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.b60a1830182b"), 60);
         } else if (roll < cfg.jackpotChance + cfg.itemRewardChance) {
             if (!cfg.prizePool.isEmpty()) {
                 NpcItemSpec picked = cfg.prizePool.get(npc.getRandom().nextInt(cfg.prizePool.size()));
@@ -127,7 +127,7 @@ public final class GamblerModule implements NpcModule {
                     }
                     player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.85F, 1.15F);
                     resultMsg = SreI18n.tr("sre.auto.78336d652ca0") + itemName + "】！";
-                    npc.setChatterBubble(SreI18n.tr("sre.auto.98bdf81571d9"), 60);
+                    npc.setChatterBubble(Component.translatable("sre.auto.98bdf81571d9"), 60);
                 } else {
                     int bonus = Math.max(10, cfg.rollCostCoins * 2);
                     SREPlayerShopComponent.KEY.get(player).addToBalance(bonus);
@@ -138,7 +138,7 @@ public final class GamblerModule implements NpcModule {
                 SREPlayerShopComponent.KEY.get(player).addToBalance(bonus);
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.2F);
                 resultMsg = SreI18n.tr("sre.auto.3c8efcf16767") + bonus + SreI18n.tr("sre.auto.bf877af60cf0");
-                npc.setChatterBubble(SreI18n.tr("sre.auto.5c11ba76b3fd"), 60);
+                npc.setChatterBubble(Component.translatable("sre.auto.5c11ba76b3fd"), 60);
             }
         } else if (roll < cfg.jackpotChance + cfg.itemRewardChance + cfg.buffRewardChance) {
             SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(player);
@@ -151,17 +151,17 @@ public final class GamblerModule implements NpcModule {
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.2F);
             resultMsg = SreI18n.tr("sre.auto.5b1387292eb9");
-            npc.setChatterBubble(SreI18n.tr("sre.auto.45dbcfb75ae3"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.45dbcfb75ae3"), 60);
         } else {
             if (cfg.enablePrankOnLose) {
                 player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, true));
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WITCH_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.9F);
                 resultMsg = SreI18n.tr("sre.auto.71ef960fabe2");
-                npc.setChatterBubble(SreI18n.tr("sre.auto.6d5a1b8595b6"), 60);
+                npc.setChatterBubble(Component.translatable("sre.auto.6d5a1b8595b6"), 60);
             } else {
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.7F, 1.1F);
                 resultMsg = SreI18n.tr("sre.auto.dfc38730734a");
-                npc.setChatterBubble(SreI18n.tr("sre.auto.5c1f6884f24f"), 60);
+                npc.setChatterBubble(Component.translatable("sre.auto.5c1f6884f24f"), 60);
             }
         }
 
@@ -190,7 +190,7 @@ public final class GamblerModule implements NpcModule {
             reply.normalize();
             NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
         } else {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.483557793ee9") + resultMsg).withStyle(ChatFormatting.YELLOW), false);
+            player.displayClientMessage(Component.translatable("sre.auto.483557793ee9").append(String.valueOf(resultMsg)).withStyle(ChatFormatting.YELLOW), false);
         }
         return true;
     }

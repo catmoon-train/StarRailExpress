@@ -87,7 +87,7 @@ public class StartCrystalBlock extends BaseEntityBlock {
 
         if (be.isRequireOp() && !serverPlayer.hasPermissions(2)) {
             serverPlayer.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.b54cc147ea3f")).withStyle(ChatFormatting.RED),
+                    Component.translatable("sre.auto.b54cc147ea3f").withStyle(ChatFormatting.RED),
                     true);
             return InteractionResult.SUCCESS;
         }
@@ -95,7 +95,7 @@ public class StartCrystalBlock extends BaseEntityBlock {
         String rawCmd = be.getCommand();
         if (rawCmd == null || rawCmd.isBlank()) {
             serverPlayer.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.523a9f3889a6"))
+                    Component.translatable("sre.auto.523a9f3889a6")
                             .withStyle(ChatFormatting.GRAY),
                     true);
             return InteractionResult.SUCCESS;

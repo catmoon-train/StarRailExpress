@@ -293,10 +293,10 @@ public final class StationInfoService {
         List<MapConfig.MapEntry> selectable = ServerMapConfig.getInstance(server).getSelectableMaps(presetMode);
         int participating = ParticipationComponent.KEY.get(overworld).getParticipatingOnlineCount();
 
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.7a4e46da3db9")));
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.c6a9ba289762") + modeLabel + SreI18n.tr("sre.auto.6199d6511908") + participating));
+        player.sendSystemMessage(Component.translatable("sre.auto.7a4e46da3db9"));
+        player.sendSystemMessage(Component.translatable("sre.auto.c6a9ba289762").append(String.valueOf(modeLabel)).append(Component.translatable("sre.auto.6199d6511908")).append(String.valueOf(participating)));
         if (selectable.isEmpty()) {
-            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.fde1d3350c41")));
+            player.sendSystemMessage(Component.translatable("sre.auto.fde1d3350c41"));
             return;
         }
         double totalWeight = 0.0;
@@ -313,10 +313,10 @@ public final class StationInfoService {
             String countLimit = (e.minCount > 0 || e.maxCount > 0)
                     ? " (" + (e.minCount > 0 ? e.minCount : 1) + "~" + (e.maxCount > 0 ? e.maxCount : "∞") + SreI18n.tr("sre.auto.78cf8528aa82")
                     : "";
-            player.sendSystemMessage(Component.literal("  §f• §b" + name + " §7" + countLimit + SreI18n.tr("sre.auto.5f778d8425f4") + pct));
+            player.sendSystemMessage(Component.literal("  §f• §b").append(String.valueOf(name)).append(" §7").append(String.valueOf(countLimit)).append(Component.translatable("sre.auto.5f778d8425f4")).append(String.valueOf(pct)));
         }
         if (selectable.size() > shown) {
-            player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.3e6aecb8ccbe") + (selectable.size() - shown) + SreI18n.tr("sre.auto.bd616b909e3a")));
+            player.sendSystemMessage(Component.translatable("sre.auto.3e6aecb8ccbe").append(String.valueOf((selectable.size() - shown))).append(Component.translatable("sre.auto.bd616b909e3a")));
         }
     }
 
@@ -339,18 +339,10 @@ public final class StationInfoService {
         int neutralCards = cards.getOrDefault(SREPlayerProgressionComponent.FactionCardType.NEUTRAL, 0);
         int vigCards = cards.getOrDefault(SREPlayerProgressionComponent.FactionCardType.VIGILANTE, 0);
 
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.a5d21ab0ad8e")));
-        player.sendSystemMessage(Component.literal(
-                SreI18n.tr("sre.auto.3f3b9fbb85d5") + prog.getLevel()
-                        + " §7(" + prog.getExperience() + "/" + prog.getExperienceForNextLevel() + " XP"
-                        + SreI18n.tr("sre.auto.8a15477a91df") + prog.getTotalExperience() + " XP)"));
-        player.sendSystemMessage(Component.literal(
-                SreI18n.tr("sre.auto.0ad938a72af6") + dailyDone + "/" + dailyTotal
-                        + SreI18n.tr("sre.auto.8c2080041a42") + weeklyDone + "/" + weeklyTotal
-                        + SreI18n.tr("sre.auto.fd08fbe0eb58") + permDone + "/" + permTotal));
-        player.sendSystemMessage(Component.literal(
-                SreI18n.tr("sre.auto.863cb32e27b5") + civCards + SreI18n.tr("sre.auto.afa354ceeb84") + vigCards
-                        + SreI18n.tr("sre.auto.5784b8840cbb") + killerCards + SreI18n.tr("sre.auto.5eada3a7ec43") + neutralCards));
+        player.sendSystemMessage(Component.translatable("sre.auto.a5d21ab0ad8e"));
+        player.sendSystemMessage(Component.translatable("sre.auto.3f3b9fbb85d5").append(String.valueOf(prog.getLevel())).append(" §7(").append(String.valueOf(prog.getExperience())).append("/").append(String.valueOf(prog.getExperienceForNextLevel())).append(" XP").append(Component.translatable("sre.auto.8a15477a91df")).append(String.valueOf(prog.getTotalExperience())).append(" XP)"));
+        player.sendSystemMessage(Component.translatable("sre.auto.0ad938a72af6").append(String.valueOf(dailyDone)).append("/").append(String.valueOf(dailyTotal)).append(Component.translatable("sre.auto.8c2080041a42")).append(String.valueOf(weeklyDone)).append("/").append(String.valueOf(weeklyTotal)).append(Component.translatable("sre.auto.fd08fbe0eb58")).append(String.valueOf(permDone)).append("/").append(String.valueOf(permTotal)));
+        player.sendSystemMessage(Component.translatable("sre.auto.863cb32e27b5").append(String.valueOf(civCards)).append(Component.translatable("sre.auto.afa354ceeb84")).append(String.valueOf(vigCards)).append(Component.translatable("sre.auto.5784b8840cbb")).append(String.valueOf(killerCards)).append(Component.translatable("sre.auto.5eada3a7ec43")).append(String.valueOf(neutralCards)));
     }
 
     public static void sendPlayerWalletSummary(ServerPlayer player) {
@@ -359,53 +351,53 @@ public final class StationInfoService {
         SREPlayerProgressionComponent prog = SREPlayerProgressionComponent.KEY.get(player);
         boolean participating = ParticipationComponent.KEY.get(player.serverLevel()).isParticipating(player);
 
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.acc2adfbdcf5")));
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.347354404d96") + coins + SreI18n.tr("sre.auto.a1ba432417e1") + loot + SreI18n.tr("sre.auto.95410f85b8e2")));
-        player.sendSystemMessage(Component.literal(
-                SreI18n.tr("sre.auto.9d8168176b31") + prog.getClaimedCoinRewards() + SreI18n.tr("sre.auto.b8c2614bfd26") + prog.getClaimedLootRewards() + SreI18n.tr("sre.auto.0b33a0e73a66")));
-        player.sendSystemMessage(Component.literal(
-                SreI18n.tr("sre.auto.7d59c33249c6") + (participating ? SreI18n.tr("sre.auto.6e59ea0dbc4b") : SreI18n.tr("sre.auto.29a690313dd1"))));
+        player.sendSystemMessage(Component.translatable("sre.auto.acc2adfbdcf5"));
+        player.sendSystemMessage(Component.translatable("sre.auto.347354404d96").append(String.valueOf(coins)).append(Component.translatable("sre.auto.a1ba432417e1")).append(String.valueOf(loot)).append(Component.translatable("sre.auto.95410f85b8e2")));
+        player.sendSystemMessage(Component.translatable("sre.auto.9d8168176b31").append(String.valueOf(prog.getClaimedCoinRewards())).append(Component.translatable("sre.auto.b8c2614bfd26")).append(String.valueOf(prog.getClaimedLootRewards())).append(Component.translatable("sre.auto.0b33a0e73a66")));
+        player.sendSystemMessage(Component.translatable("sre.auto.7d59c33249c6")
+                .append(participating ? Component.translatable("sre.auto.6e59ea0dbc4b")
+                        : Component.translatable("sre.auto.29a690313dd1")));
     }
 
     public static void sendBeginnerGuideNewspaper(ServerPlayer player) {
         MutableComponent body = Component.literal("")
-                .append(Component.literal(SreI18n.tr("sre.auto.29607991099e")).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.1b4bf9a112aa")).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.878cd2ad000a")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.9c4ce459fd5e")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.4c71b8ed29db")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.4c78f1b363fe")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.84a8e7cd1cb1")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.4712680311d5")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.1b9fc422b674")).withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.7038c02a46a1")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.8d1103a63520")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.cd18407b8f33")).withStyle(ChatFormatting.BLACK));
+                .append(Component.translatable("sre.auto.29607991099e").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.1b4bf9a112aa").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.878cd2ad000a").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.9c4ce459fd5e").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.4c71b8ed29db").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.4c78f1b363fe").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.84a8e7cd1cb1").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.4712680311d5").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.1b9fc422b674").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.7038c02a46a1").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.8d1103a63520").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.cd18407b8f33").withStyle(ChatFormatting.BLACK));
 
         SRENetworkMessageUtils.sendNewspaper(
                 player,
                 body,
-                Optional.of(Component.literal(SreI18n.tr("sre.auto.44c2d53b548e"))),
-                Optional.of(Component.literal(SreI18n.tr("sre.auto.ee8b5839083a"))));
+                Optional.of(Component.translatable("sre.auto.44c2d53b548e")),
+                Optional.of(Component.translatable("sre.auto.ee8b5839083a")));
     }
 
     public static void sendStationLoreNewspaper(ServerPlayer player) {
         MutableComponent body = Component.literal("")
-                .append(Component.literal(SreI18n.tr("sre.auto.784c58645c29")).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.40cc6062ad36")).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.c1bec4c133ca")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.6d9f619419bc")).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.726fb8a09de5")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.bcedf21cfb44")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.c8559c6a2401")).withStyle(ChatFormatting.BLACK))
-                .append(Component.literal(SreI18n.tr("sre.auto.f690e02ea68b")).withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.01fc778ae194")).withStyle(ChatFormatting.BLACK));
+                .append(Component.translatable("sre.auto.784c58645c29").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.40cc6062ad36").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.c1bec4c133ca").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.6d9f619419bc").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.726fb8a09de5").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.bcedf21cfb44").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.c8559c6a2401").withStyle(ChatFormatting.BLACK))
+                .append(Component.translatable("sre.auto.f690e02ea68b").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD))
+                .append(Component.translatable("sre.auto.01fc778ae194").withStyle(ChatFormatting.BLACK));
 
         SRENetworkMessageUtils.sendNewspaper(
                 player,
                 body,
-                Optional.of(Component.literal(SreI18n.tr("sre.auto.b4f3b6931bf8"))),
-                Optional.of(Component.literal(SreI18n.tr("sre.auto.1f90cbd31d26"))));
+                Optional.of(Component.translatable("sre.auto.b4f3b6931bf8")),
+                Optional.of(Component.translatable("sre.auto.1f90cbd31d26")));
     }
 
     public static boolean giveCoconutIfAbsent(ServerPlayer player) {
@@ -422,7 +414,7 @@ public final class StationInfoService {
         GameProfile profile = new GameProfile(COCONUT_UUID, "MHF_CoconutB");
         profile.getProperties().put("textures", new Property("textures", COCONUT_PROFILE_VALUE, COCONUT_PROFILE_SIG));
         coco.set(DataComponents.PROFILE, new ResolvableProfile(profile));
-        coco.set(DataComponents.ITEM_NAME, Component.literal(SreI18n.tr("sre.auto.1256cb40b11a")));
+        coco.set(DataComponents.ITEM_NAME, Component.translatable("sre.auto.1256cb40b11a"));
         coco.set(DataComponents.FOOD, new FoodProperties.Builder()
                 .nutrition(2)
                 .saturationModifier(0.8f)

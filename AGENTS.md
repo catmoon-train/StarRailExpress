@@ -17,6 +17,7 @@
 | **构建独立扩展模组** | [`docs/AI必读/创建模组.md`](docs/AI必读/创建模组.md) & [`CreateExtention.md`](CreateExtention.md) |
 | **完整 API 清单**（注意开头过时符号对照表） | [`docs/AI必读/api.md`](docs/AI必读/api.md) |
 | **游戏内自定义工具 & 命令速查** | [`docs/AI必读/自定义工具文档.md`](docs/AI必读/自定义工具文档.md) & [`COMMANDS.md`](COMMANDS.md) |
+| **新增 / 修改程序化生成的地图（自带地图生成的游戏模式、结算舞台）** | [`docs/程序化地图落点规范.md`](docs/程序化地图落点规范.md) |
 | **Git 提交身份与签名红线** | [`docs/AI必读/AI_GITHUB_DEVELOPMENT_RULES.md`](docs/AI必读/AI_GITHUB_DEVELOPMENT_RULES.md) |
 
 ---

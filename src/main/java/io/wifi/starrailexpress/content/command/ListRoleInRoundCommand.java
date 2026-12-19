@@ -29,12 +29,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashSet;
 
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -77,7 +80,19 @@ public class ListRoleInRoundCommand {
             var modifierTexts = Component.literal("");
             var modifiers = worldModifierComponent.getModifiers(player);
             if (!modifiers.isEmpty()) {
-                modifierTexts = (ComponentUtils.formatList(modifiers,
+                // 按 identifier 去重：modifier 集合按实例去重，重载/残留导致的同 id 旧实例会各占一条，
+                // 本命令又是「展示所有条目（含隐藏）」，直接格式化就会看到同一个修饰符刷屏
+                var uniqueModifiers = new ArrayList<SREModifier>();
+                var seenIds = new HashSet<ResourceLocation>();
+                for (SREModifier modifier : modifiers) {
+                    if (modifier == null)
+                        continue;
+                    var id = modifier.identifier();
+                    if (id != null && !seenIds.add(id))
+                        continue;
+                    uniqueModifiers.add(modifier);
+                }
+                modifierTexts = (ComponentUtils.formatList(uniqueModifiers,
                         modifier -> Component.translatable("[%s]", modifier.getName(false))
                                 .withStyle(style -> style.withHoverEvent(
                                         new HoverEvent(HoverEvent.Action.SHOW_TEXT,

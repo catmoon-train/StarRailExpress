@@ -130,13 +130,13 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         boolean joined = false;
         if (seatedPlayers.contains(uuid)) {
             seatedPlayers.remove(uuid);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.94fdd49bcc1d")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.94fdd49bcc1d"), true);
         } else if (seatedPlayers.size() < MAX_SEATED_PLAYERS) {
             seatedPlayers.add(uuid);
             joined = true;
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fd0c09becc6e") + seatedPlayers.size() + "/" + MAX_SEATED_PLAYERS + ")"), true);
+            player.displayClientMessage(Component.translatable("sre.auto.fd0c09becc6e").append(String.valueOf(seatedPlayers.size())).append("/").append(String.valueOf(MAX_SEATED_PLAYERS)).append(")"), true);
         } else {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.2ae762fd04b8")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.2ae762fd04b8"), true);
         }
         if (joined) {
             tryStartTableMatch();
@@ -151,11 +151,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         FourthRoomGameManager manager = FourthRoomGameManager.of(serverLevel);
         FourthRoomPlayerState playerState = manager.data().players.get(player.getUUID());
         if (linkedRoomId < 0 || !manager.data().active || playerState == null || playerState.roomId != linkedRoomId) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ca848b7bf3fa")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.ca848b7bf3fa"), true);
             return false;
         }
         if (!playerState.alive) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.313ce056946f")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.313ce056946f"), true);
             return false;
         }
 
@@ -163,11 +163,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         if (player.isShiftKeyDown() && zone.isSeat()) {
             UUID seatPlayerId = playerUuidForZone(zone);
             if (!playerId.equals(seatPlayerId)) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.b8fdc59d1614")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.b8fdc59d1614"), true);
                 return false;
             }
             if (!manager.canRevealOwnIdentity(playerId) || !manager.revealOwnIdentity(playerId)) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4b158310b292")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.4b158310b292"), true);
                 return false;
             }
             return true;
@@ -175,62 +175,62 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
 
         if (zone == FourthRoomTableBlock.InteractionZone.DRAW_PILE) {
             if (!manager.canEndTurn(playerId)) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ce7e8d5a1651")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.ce7e8d5a1651"), true);
                 return false;
             }
             if (!manager.endTurn(playerId)) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.52b0daa6ff1c")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.52b0daa6ff1c"), true);
                 return false;
             }
             return true;
         }
 
         if (playerState.hand.isEmpty()) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.319d19b3d295")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.319d19b3d295"), true);
             return false;
         }
 
         int handIndex = player.getInventory().selected;
         if (handIndex < 0 || handIndex >= playerState.hand.size()) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.425bbd16c801")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.425bbd16c801"), true);
             return false;
         }
 
         CardInstance instance = playerState.hand.get(handIndex);
         Card card = CardRegistry.byId(instance.cardId());
         if (card == null) {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.95f04400bd1d")), true);
+            player.displayClientMessage(Component.translatable("sre.auto.95f04400bd1d"), true);
             return false;
         }
 
         if (manager.cardRequiresTarget(instance)) {
             if (!zone.isSeat()) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.66a1d523567b")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.66a1d523567b"), true);
                 return false;
             }
             UUID targetId = playerUuidForZone(zone);
             List<UUID> validTargets = manager.validCardTargets(playerId, instance);
             if (targetId == null) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a97c28b19497")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.a97c28b19497"), true);
                 return false;
             }
             if (!validTargets.contains(targetId)) {
-                player.displayClientMessage(Component.literal(playerId.equals(targetId)
-                        ? SreI18n.tr("sre.auto.15c413d7f30b")
-                        : SreI18n.tr("sre.auto.031927fe5d71")), true);
+                player.displayClientMessage(playerId.equals(targetId)
+                        ? Component.translatable("sre.auto.15c413d7f30b")
+                        : Component.translatable("sre.auto.031927fe5d71"), true);
                 return false;
             }
             if (!manager.playCardByHandIndex(playerId, handIndex, targetId)) {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cda80a3cee8e")), true);
+                player.displayClientMessage(Component.translatable("sre.auto.cda80a3cee8e"), true);
                 return false;
             }
             return true;
         }
 
         if (!manager.playCardByHandIndex(playerId, handIndex, null)) {
-            player.displayClientMessage(Component.literal(card.isSkill()
-                    ? SreI18n.tr("sre.auto.5cce17fd369c")
-                    : SreI18n.tr("sre.auto.ebe0b2f2d741")), true);
+            player.displayClientMessage(card.isSkill()
+                    ? Component.translatable("sre.auto.5cce17fd369c")
+                    : Component.translatable("sre.auto.ebe0b2f2d741"), true);
             return false;
         }
         return true;
@@ -242,11 +242,11 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         }
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(serverLevel);
         if (gameWorld.getGameStatus() != SREGameWorldComponent.GameStatus.INACTIVE) {
-            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.32ec7ff41e52")));
+            notifySeatedPlayers(serverLevel, Component.translatable("sre.auto.32ec7ff41e52"));
             return;
         }
         if (!isSceneTable(serverLevel)) {
-            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.e02c7fda545f")));
+            notifySeatedPlayers(serverLevel, Component.translatable("sre.auto.e02c7fda545f"));
             return;
         }
 
@@ -255,7 +255,7 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
                 .filter(Objects::nonNull)
                 .toList();
         if (participants.size() < MAX_SEATED_PLAYERS) {
-            notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.6302353ceccd")));
+            notifySeatedPlayers(serverLevel, Component.translatable("sre.auto.6302353ceccd"));
             return;
         }
 
@@ -271,7 +271,7 @@ public class FourthRoomTableBlockEntity extends BlockEntity {
         GameUtils.setForcedReadyPlayers(seatedPlayers);
         GameUtils.startGame(serverLevel, SREGameModes.FOURTH_ROOM,
                 GameConstants.getInTicks(SREGameModes.FOURTH_ROOM.defaultStartTime, 0));
-        notifySeatedPlayers(serverLevel, Component.literal(SreI18n.tr("sre.auto.504d0905374f")));
+        notifySeatedPlayers(serverLevel, Component.translatable("sre.auto.504d0905374f"));
     }
 
     private boolean isSceneTable(ServerLevel serverLevel) {

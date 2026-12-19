@@ -38,6 +38,6 @@ public class DialogueToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal(SreI18n.tr("sre.auto.23fcd823c42d")).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("sre.auto.23fcd823c42d").withStyle(ChatFormatting.GRAY));
     }
 }

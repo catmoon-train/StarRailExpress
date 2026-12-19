@@ -862,7 +862,7 @@ public final class DoorRoomTemplates {
                         Filterable.passThrough(SreI18n.tr("sre.auto.6ff8a8371f29")),
                         "Guiding Light",
                         0,
-                        List.of(Filterable.passThrough(Component.literal(SreI18n.tr("sre.auto.f3b470c709d7")))),
+                        List.of(Filterable.passThrough(Component.translatable("sre.auto.f3b470c709d7"))),
                         true));
                 lectern.setBook(book);
             }

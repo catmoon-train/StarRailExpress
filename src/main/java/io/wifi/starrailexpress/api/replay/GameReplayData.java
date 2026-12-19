@@ -257,7 +257,10 @@ public class GameReplayData {
             message = String.valueOf(details.success());
         } else if (event.details() instanceof ItemUsedDetails(UUID playerUuid, ResourceLocation itemId)) {
             sourcePlayer = playerUuid;
-            itemUsedText = GameReplayUtils.getItemDisplayName(itemId);
+            // 技能释放与物品使用共用 ItemUsedDetails，技能名不能套用死亡原因键。
+            itemUsedText = event.eventType() == ReplayEventTypes.EventType.SKILL_RELEASE
+                    ? GameReplayUtils.getSkillDisplayName(itemId)
+                    : GameReplayUtils.getItemDisplayName(itemId);
         } else if (event.details() instanceof MoodChangeDetails(UUID playerUuid, int oldMood, int newMood)) {
             sourcePlayer = playerUuid;
             message = String.format("%d -> %d", oldMood, newMood);

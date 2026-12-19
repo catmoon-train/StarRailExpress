@@ -256,14 +256,18 @@ public final class SettlementOverlay {
                                       float ui, float fade, double time) {
         record Line(String key, int points) { }
         Line[] lines = {
-                new Line("kills", fact.kills() * 3),
+                // 击杀按真实阵营分三档：高价值击杀 +5、普通击杀 +3、误杀同阵营 -5。
+                new Line("kill_elite", fact.eliteKills() * SettlementSnapshot.ELITE_KILL_POINTS),
+                new Line("kills", fact.kills() * SettlementSnapshot.NORMAL_KILL_POINTS),
+                new Line("kill_friend", fact.friendlyKills() * SettlementSnapshot.FRIENDLY_KILL_POINTS),
                 new Line("tasks", fact.killer() ? 0 : fact.tasks() * 2),
                 new Line("skills", fact.skillPoints()),
+                // 购物分已由服务端按消耗的货币折算（金币 /175、游戏币 /4）。
                 new Line("purchases", fact.purchases()),
                 new Line("survival", fact.survivalPoints())
         };
         int shown = 0;
-        for (Line line : lines) if (line.points > 0) shown++;
+        for (Line line : lines) if (line.points != 0) shown++;
         if (shown == 0) {
             float alpha = fade * (float) SettlementPresentation.smooth((time - 226) / 8);
             text(g, Component.translatable("settlement.starrailexpress.hud.bonus.mvp_presence"),
@@ -274,7 +278,7 @@ public final class SettlementOverlay {
         int col = (int) (area.w() / 2);
         int index = 0;
         for (Line line : lines) {
-            if (line.points <= 0) continue;
+            if (line.points == 0) continue;
             int column = index % 2, rowIndex = index / 2;
             int x = (int) area.x() + column * col;
             int y = (int) area.y() + rowIndex * row;

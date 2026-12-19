@@ -10,6 +10,13 @@ public final class ProceduralMazeGenerator {
     public static final int DEFAULT_SIZE_Y = 22;
     public static final int DEFAULT_SIZE_Z = 96;
 
+    /** 平面四方向（X/Z）偏移，用于连通性与走廊挖掘。 */
+    private static final int[][] CARDINAL = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    /** 六方向（X/Y/Z）偏移，用于主迷宫连通性洪水填充。 */
+    private static final int[][] NEIGHBOUR_3D = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    /** 走廊净空高度：玩家（含轮椅）需要至少 2 格，挖 3 格更宽裕。 */
+    private static final int TUNNEL_CLEARANCE = 3;
+
     public enum CellType {
         BARRIER,
         AIR,
@@ -127,6 +134,10 @@ public final class ProceduralMazeGenerator {
 
         // 3. 布置安全出生点与撤离点
         generateSpawnsAndExtractions(maze, random);
+
+        // 3.5 出生点/撤离点是直接在山体里挖出来的独立盒子，四周全是墙就变成「出生即死路」，
+        //     这里统一挖走廊把每个出生点/撤离点接到主迷宫网络上。
+        connectPlayNodesToNetwork(maze);
 
         // 4. 最外层强制覆盖完整屏障立方体（截断任何触及边界的生成物）
         enforceOuterBarrier(maze);
@@ -386,6 +397,246 @@ public final class ProceduralMazeGenerator {
             carveBoxWithFloor(maze, ex - 2, 1, ez - 2, ex + 2, 7, ez + 2, CellType.EXTRACTION_BASE);
             maze.setInterior(ex, 2, ez, CellType.EXTRACTION_BEACON);
             maze.extractionPoints.add(new IntPos(ex, 2, ez));
+        }
+    }
+
+    /**
+     * 连通性修复：把出生点与撤离点接入主迷宫网络。
+     *
+     * <p>旧实现只在山体里掏出一个 5×5 的封闭盒子放出生点，盒子四面都是实心墙，
+     * 玩家出生后无路可走；遗迹/其它子区域的墙体也会随机把出生盒子包死。
+     * 这里在脚部平面（y = 节点 y）做一次可挖掘格 BFS，挖出 3 格宽、3 格高的走廊接到主网络上，
+     * 并保证每个出生点至少有两个方向可通行。
+     */
+    private static void connectPlayNodesToNetwork(GeneratedMaze maze) {
+        List<IntPos> nodes = new ArrayList<>(maze.spawnPoints.size() + maze.extractionPoints.size());
+        nodes.addAll(maze.spawnPoints);
+        nodes.addAll(maze.extractionPoints);
+        for (IntPos node : nodes) {
+            boolean[] network = floodFillNetwork(maze);
+            if (isOnNetwork(maze, network, node)) {
+                continue;
+            }
+            carveCorridorIntoNetwork(maze, network, node);
+        }
+        // 兜底：出生点四周若仍不足两个可通行方向，直接把它周围 3×3 挖开，杜绝四面墙死路
+        for (IntPos spawn : maze.spawnPoints) {
+            if (countOpenNeighbours(maze, spawn) < 2) {
+                carveCorridorCell(maze, spawn.x(), spawn.y(), spawn.z());
+            }
+        }
+    }
+
+    /** 玩家（含轮椅）可站立的脚部坐标：脚部与头部两格净空 + 脚下为实心地板。 */
+    private static boolean walkableAt(GeneratedMaze maze, int x, int y, int z) {
+        if (x <= 0 || x >= maze.sizeX - 1 || z <= 0 || z >= maze.sizeZ - 1) {
+            return false;
+        }
+        if (y <= 1 || y + 1 >= maze.sizeY) {
+            return false;
+        }
+        if (maze.get(x, y, z) != CellType.AIR || maze.get(x, y + 1, z) != CellType.AIR) {
+            return false;
+        }
+        return isStandableFloor(maze.get(x, y - 1, z));
+    }
+
+    private static boolean isStandableFloor(CellType type) {
+        return type == CellType.FLOOR || type == CellType.RUIN_FLOOR || type == CellType.EXTRACTION_BASE;
+    }
+
+    /** 不允许被走廊挖掘覆盖的方块（箱子、保险箱、撤离信标）。 */
+    private static boolean isProtected(CellType type) {
+        return type == CellType.CHEST || type == CellType.VAULT || type == CellType.EXTRACTION_BEACON;
+    }
+
+    /** 是否可以从这一列挖出走廊（保持在屏障内侧，且不破坏箱子/保险箱/信标）。 */
+    private static boolean canCarveThrough(GeneratedMaze maze, int x, int feetY, int z) {
+        if (x < 2 || x > maze.sizeX - 3 || z < 2 || z > maze.sizeZ - 3) {
+            return false;
+        }
+        if (feetY < 2 || feetY + TUNNEL_CLEARANCE >= maze.sizeY) {
+            return false;
+        }
+        for (int y = feetY; y < feetY + TUNNEL_CLEARANCE; y++) {
+            if (isProtected(maze.get(x, y, z))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 沿十字干道（再退化到全图扫描）找一个必然开敞的落脚点作为主网络种子。 */
+    private static int findNetworkSeed(GeneratedMaze maze) {
+        int midX = maze.sizeX / 2;
+        int midZ = maze.sizeZ / 2;
+        for (int x = 3; x <= maze.sizeX - 4; x++) {
+            if (walkableAt(maze, x, 2, midZ)) {
+                return maze.index(x, 2, midZ);
+            }
+        }
+        for (int z = 3; z <= maze.sizeZ - 4; z++) {
+            if (walkableAt(maze, midX, 2, z)) {
+                return maze.index(midX, 2, z);
+            }
+        }
+        for (int y = 2; y < maze.sizeY - 2; y++) {
+            for (int x = 1; x < maze.sizeX - 1; x++) {
+                for (int z = 1; z < maze.sizeZ - 1; z++) {
+                    if (walkableAt(maze, x, y, z)) {
+                        return maze.index(x, y, z);
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    /** 从主网络种子出发，沿可站立格做 6 邻域洪水填充，标记与主迷宫连通的脚部位置。 */
+    private static boolean[] floodFillNetwork(GeneratedMaze maze) {
+        boolean[] visited = new boolean[maze.sizeX * maze.sizeY * maze.sizeZ];
+        int seed = findNetworkSeed(maze);
+        if (seed < 0) {
+            return visited;
+        }
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        visited[seed] = true;
+        queue.add(seed);
+        while (!queue.isEmpty()) {
+            int idx = queue.poll();
+            int x = idx % maze.sizeX;
+            int rest = idx / maze.sizeX;
+            int z = rest % maze.sizeZ;
+            int y = rest / maze.sizeZ;
+            for (int[] d : NEIGHBOUR_3D) {
+                int nx = x + d[0];
+                int ny = y + d[1];
+                int nz = z + d[2];
+                if (!walkableAt(maze, nx, ny, nz)) {
+                    continue;
+                }
+                int nidx = maze.index(nx, ny, nz);
+                if (visited[nidx]) {
+                    continue;
+                }
+                visited[nidx] = true;
+                queue.add(nidx);
+            }
+        }
+        return visited;
+    }
+
+    /** 节点本身或其四邻之一是否已经落在主网络上（撤离点中心是信标方块，站不上去，用四邻判定）。 */
+    private static boolean isOnNetwork(GeneratedMaze maze, boolean[] network, IntPos node) {
+        int y = node.y();
+        if (walkableAt(maze, node.x(), y, node.z()) && network[maze.index(node.x(), y, node.z())]) {
+            return true;
+        }
+        for (int[] d : CARDINAL) {
+            int x = node.x() + d[0];
+            int z = node.z() + d[1];
+            if (walkableAt(maze, x, y, z) && network[maze.index(x, y, z)]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 统计一个脚部位置的四邻中有几个可通行格。 */
+    private static int countOpenNeighbours(GeneratedMaze maze, IntPos node) {
+        int open = 0;
+        for (int[] d : CARDINAL) {
+            if (walkableAt(maze, node.x() + d[0], node.y(), node.z() + d[1])) {
+                open++;
+            }
+        }
+        return open;
+    }
+
+    /** 从节点挖一条最短的 3 格宽走廊，接到主迷宫网络的任意一格上。 */
+    private static void carveCorridorIntoNetwork(GeneratedMaze maze, boolean[] network, IntPos node) {
+        int feetY = node.y();
+        int startX = -1;
+        int startZ = -1;
+        if (canCarveThrough(maze, node.x(), feetY, node.z())) {
+            startX = node.x();
+            startZ = node.z();
+        } else {
+            for (int[] d : CARDINAL) {
+                int cx = node.x() + d[0];
+                int cz = node.z() + d[1];
+                if (canCarveThrough(maze, cx, feetY, cz)) {
+                    startX = cx;
+                    startZ = cz;
+                    break;
+                }
+            }
+        }
+        if (startX < 0) {
+            return;
+        }
+
+        int sizeZ = maze.sizeZ;
+        int[] parent = new int[maze.sizeX * sizeZ];
+        Arrays.fill(parent, -1);
+        int startKey = startX * sizeZ + startZ;
+        parent[startKey] = startKey;
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        queue.add(startKey);
+        int targetKey = -1;
+        while (!queue.isEmpty()) {
+            int key = queue.poll();
+            int cx = key / sizeZ;
+            int cz = key % sizeZ;
+            if (walkableAt(maze, cx, feetY, cz) && network[maze.index(cx, feetY, cz)]) {
+                targetKey = key;
+                break;
+            }
+            for (int[] d : CARDINAL) {
+                int nx = cx + d[0];
+                int nz = cz + d[1];
+                if (!canCarveThrough(maze, nx, feetY, nz)) {
+                    continue;
+                }
+                int nkey = nx * sizeZ + nz;
+                if (parent[nkey] != -1) {
+                    continue;
+                }
+                parent[nkey] = key;
+                queue.add(nkey);
+            }
+        }
+        if (targetKey < 0) {
+            return;
+        }
+        // 沿最短路回溯，逐格挖出 3×3 宽、3 格高的走廊
+        int key = targetKey;
+        while (true) {
+            carveCorridorCell(maze, key / sizeZ, feetY, key % sizeZ);
+            if (key == startKey) {
+                break;
+            }
+            key = parent[key];
+        }
+    }
+
+    /** 以 {@code (cx, feetY, cz)} 为中心挖开 3×3 的走廊格：脚下补干地板，上方留 3 格净空。 */
+    private static void carveCorridorCell(GeneratedMaze maze, int cx, int feetY, int cz) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = cx + dx;
+                int z = cz + dz;
+                if (!canCarveThrough(maze, x, feetY, z)) {
+                    continue;
+                }
+                CellType floor = maze.get(x, feetY - 1, z);
+                if (!isStandableFloor(floor) && !isProtected(floor)) {
+                    maze.setInterior(x, feetY - 1, z, CellType.FLOOR);
+                }
+                for (int y = feetY; y < feetY + TUNNEL_CLEARANCE; y++) {
+                    maze.setInterior(x, y, z, CellType.AIR);
+                }
+            }
         }
     }
 

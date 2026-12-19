@@ -178,7 +178,7 @@ public final class SceneCommand {
             areas.sync();
             persistSceneConfig(level, areas);
             SceneAssetNetwork.sendManifestToAll(level);
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bb21076ac87d") + axis), true);
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.bb21076ac87d").append(String.valueOf(axis)), true);
             return 1;
         });
     }
@@ -199,7 +199,7 @@ public final class SceneCommand {
             SceneAssetNetwork.openSceneManager(source.getPlayerOrException());
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.e4ab67d45ecd") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.e4ab67d45ecd").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -217,12 +217,12 @@ public final class SceneCommand {
                 MapManager.updateMapSceneReference(level, areas.mapName, result.id());
             }
         } catch (Exception e) {
-            source.sendFailure(Component.literal(result.message() + SreI18n.tr("sre.auto.993185e6fc66")));
+            source.sendFailure(Component.literal(String.valueOf(result.message())).append(Component.translatable("sre.auto.993185e6fc66")));
             return 0;
         }
         SceneAssetServer.activate(level);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(result.message() + SreI18n.tr("sre.auto.9278a3184e25")), true);
+        source.sendSuccess(() -> Component.literal(String.valueOf(result.message())).append(Component.translatable("sre.auto.9278a3184e25")), true);
         return 1;
     }
 
@@ -230,7 +230,7 @@ public final class SceneCommand {
         ServerLevel level = source.getLevel();
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         if (areas.mapName == null || areas.mapName.isBlank()) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a3e27d80d31a")));
+            source.sendFailure(Component.translatable("sre.auto.a3e27d80d31a"));
             return 0;
         }
         SceneLibrary.Result result = SceneLibrary.loadInto(level, id);
@@ -241,13 +241,13 @@ public final class SceneCommand {
         try {
             MapManager.updateMapSceneReference(level, areas.mapName, result.id());
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.21cfab4228ff") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.21cfab4228ff").append(String.valueOf(e.getMessage())));
             return 0;
         }
         areas.sync();
         SceneAssetServer.activate(level);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.bf60e2678971") + areas.mapName + SreI18n.tr("sre.auto.4ad0ff2fca5c") + result.id()), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.bf60e2678971").append(String.valueOf(areas.mapName)).append(Component.translatable("sre.auto.4ad0ff2fca5c")).append(String.valueOf(result.id())), true);
         return 1;
     }
 
@@ -272,17 +272,17 @@ public final class SceneCommand {
             areas.sync();
             SceneAssetServer.activate(level);
             SceneAssetNetwork.sendManifestToAll(level);
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f626770fc00a")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.f626770fc00a"), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.60b73a6b6604") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.60b73a6b6604").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
 
     private static int listScenes(CommandSourceStack source) {
         java.util.List<String> scenes = SceneLibrary.list(source.getLevel());
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.9410ed8c6cb4") + scenes.size() + "):"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.9410ed8c6cb4").append(String.valueOf(scenes.size())).append("):"), false);
         scenes.forEach(id -> source.sendSuccess(() -> Component.literal(" - " + id), false));
         return Math.max(1, scenes.size());
     }
@@ -292,7 +292,7 @@ public final class SceneCommand {
 
 
             SceneAssetNetwork.openEditor(source.getPlayerOrException());
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7fb9d01949be")), false);
+            source.sendSuccess(() -> Component.translatable("sre.auto.7fb9d01949be"), false);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -318,7 +318,7 @@ public final class SceneCommand {
         areas.sync();
         SceneAssetServer.invalidate(level, SreI18n.tr("sre.auto.01e3a5937d33"));
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.e553cc267578") + corner + SreI18n.tr("sre.auto.9b14ab8ce3a0") + pos.toShortString()), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.e553cc267578").append(String.valueOf(corner)).append(Component.translatable("sre.auto.9b14ab8ce3a0")).append(String.valueOf(pos.toShortString())), true);
         return 1;
     }
 
@@ -331,8 +331,7 @@ public final class SceneCommand {
         areas.sync();
         SceneAssetServer.invalidate(level, SreI18n.tr("sre.auto.337f2d26f8fe"));
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.4740096dc986")), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.4740096dc986"), true);
         return 1;
     }
 
@@ -344,7 +343,7 @@ public final class SceneCommand {
         areas.sync();
         persistSceneConfig(level, areas);
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.6143e41d7a7e") + axis), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.6143e41d7a7e").append(String.valueOf(axis)), true);
         return 1;
     }
 
@@ -364,18 +363,18 @@ public final class SceneCommand {
         areas.setSceneDisplayOffset(offset);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5b5685d8a6f5")));
+            source.sendFailure(Component.translatable("sre.auto.5b5685d8a6f5"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(String.format(
-                SreI18n.tr("sre.auto.53c0823a3a80"), offset.x, offset.y, offset.z)), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.53c0823a3a80",
+                offset.x, offset.y, offset.z), true);
         return 1;
     }
 
     private static int setRemote(CommandSourceStack source, String value) {
         String url = value == null ? "" : value.trim();
         if (!url.isBlank() && !isRemoteTemplate(url)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.871eb37eb165")));
+            source.sendFailure(Component.translatable("sre.auto.871eb37eb165"));
             return 0;
         }
         ServerLevel level = source.getLevel();
@@ -383,13 +382,13 @@ public final class SceneCommand {
         areas.setSceneAssetRemoteUrl(url);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5259a5c86838")));
+            source.sendFailure(Component.translatable("sre.auto.5259a5c86838"));
             return 0;
         }
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(url.isBlank()
-                ? SreI18n.tr("sre.auto.f1cb8dc6bbf5")
-                : SreI18n.tr("sre.auto.76746159da15") + url), true);
+        source.sendSuccess(() -> url.isBlank()
+                ? Component.translatable("sre.auto.f1cb8dc6bbf5")
+                : Component.translatable("sre.auto.76746159da15").append(url), true);
         return 1;
     }
 
@@ -399,13 +398,13 @@ public final class SceneCommand {
         areas.setSceneAssetTrusted(trusted);
         areas.sync();
         if (!persistSceneConfig(level, areas)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.73675b616f5e")));
+            source.sendFailure(Component.translatable("sre.auto.73675b616f5e"));
             return 0;
         }
         SceneAssetNetwork.sendManifestToAll(level);
-        source.sendSuccess(() -> Component.literal(trusted
-                ? SreI18n.tr("sre.auto.ca0f69940ebc")
-                : SreI18n.tr("sre.auto.6156817dd4d0")), true);
+        source.sendSuccess(() -> trusted
+                ? Component.translatable("sre.auto.ca0f69940ebc")
+                : Component.translatable("sre.auto.6156817dd4d0"), true);
         return 1;
     }
 
@@ -438,12 +437,12 @@ public final class SceneCommand {
     }
 
     private static int help(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.84721e23e2d4")), false);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f63de7493159")), false);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.a3dbb7401d9c")), false);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.43d2d1e1009e")), false);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.643f09225a15")), false);
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.56ac3a8d0e97")), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.84721e23e2d4"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.f63de7493159"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.a3dbb7401d9c"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.43d2d1e1009e"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.643f09225a15"), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.56ac3a8d0e97"), false);
         return 1;
     }
 
@@ -456,8 +455,7 @@ public final class SceneCommand {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(source.getLevel());
         SceneAssetServer.Status status = SceneAssetServer.status(source.getLevel());
         SceneGeometry.SectionBounds bounds = SceneGeometry.sectionBounds(areas.getSceneArea());
-        source.sendSuccess(() -> Component.literal(String.format(
-                SreI18n.tr("sre.auto.753b189372ac"),
+        source.sendSuccess(() -> Component.translatable("sre.auto.753b189372ac",
                 areas.getSceneId().isBlank() ? "-" : areas.getSceneId(),
                 areas.isSceneAreaConfigured(), areas.getSceneScroll(),
                 areas.getSceneDisplayOffset().x, areas.getSceneDisplayOffset().y,
@@ -468,13 +466,13 @@ public final class SceneCommand {
                 shortHash(status.hash()),
                 areas.getSceneAssetRemoteUrl().isBlank() ? "off" : "on",
                 areas.isSceneAssetTrusted(),
-                status.publishing() ? "publishing" : status.dirty() ? "stale: " + status.dirtyReason() : "ready")),
+                status.publishing() ? "publishing" : status.dirty() ? "stale: " + status.dirtyReason() : "ready"),
                 false);
         return 1;
     }
 
     private static int validate(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.772c1f9350bf")), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.772c1f9350bf"), false);
         SceneAssetServer.validate(source.getLevel()).thenAccept(result -> source.getServer().execute(() -> {
             if (result.success()) {
                 source.sendSuccess(() -> Component.literal(result.message() + " " + shortHash(result.currentHash())),
@@ -488,7 +486,7 @@ public final class SceneCommand {
 
     private static int publish(CommandSourceStack source, String mapName, boolean force) {
         if (mapName == null || mapName.isBlank()) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.13b82f4b527a")));
+            source.sendFailure(Component.translatable("sre.auto.13b82f4b527a"));
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("sre.scene.publish.start"), false);
@@ -517,7 +515,7 @@ public final class SceneCommand {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         String mapName = currentMap(source);
         if (mapName == null || mapName.isBlank()) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a3e27d80d31a")));
+            source.sendFailure(Component.translatable("sre.auto.a3e27d80d31a"));
             return 0;
         }
 
@@ -529,7 +527,7 @@ public final class SceneCommand {
         try {
             MapManager.updateMapSceneReference(level, mapName, saved.id());
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.785bdba1bdeb") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.785bdba1bdeb").append(String.valueOf(e.getMessage())));
             return 0;
         }
 
@@ -542,7 +540,7 @@ public final class SceneCommand {
     private static int invalidate(CommandSourceStack source) {
         SceneAssetServer.invalidate(source.getLevel(), SreI18n.tr("sre.auto.4ecabc0e6995"));
         SceneAssetNetwork.sendManifestToAll(source.getLevel());
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.3f220c3c8cd6")), true);
+        source.sendSuccess(() -> Component.translatable("sre.auto.3f220c3c8cd6"), true);
         return 1;
     }
 

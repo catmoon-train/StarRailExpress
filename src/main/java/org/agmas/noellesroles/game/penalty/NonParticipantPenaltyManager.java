@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
+import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
 import org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent;
 
 import java.util.HashSet;
@@ -83,6 +84,11 @@ public final class NonParticipantPenaltyManager {
             // 返魂义警旁观期的整局惩罚只由本职业控制，不参与未参与者惩罚判定。
             if (ReturnVigilantePlayerComponent.KEY.maybeGet(player)
                     .map(ReturnVigilantePlayerComponent::shouldHoldStickyPenalty).orElse(false)) {
+                continue;
+            }
+            // 怨灵死亡附身期的永久死亡惩罚同样只由怨灵逻辑持有（脱离附身 / 修饰符消失时才解除），
+            // 不参与未参与者惩罚判定，否则每 tick 都会被这里误解除。
+            if (VengefulSpiritManager.holdsPossessionPenalty(player.getUUID())) {
                 continue;
             }
             boolean shouldPunish = !participation.isParticipating(player) && !player.hasPermissions(2);

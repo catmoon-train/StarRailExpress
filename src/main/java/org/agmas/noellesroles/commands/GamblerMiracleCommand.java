@@ -43,7 +43,7 @@ public class GamblerMiracleCommand {
     private static int executeSelf(CommandContext<CommandSourceStack> context) {
         ServerPlayer sourcePlayer = context.getSource().getPlayer();
         if (sourcePlayer == null) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.f5b550f2c9e4")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.f5b550f2c9e4"));
             return 0;
         }
         return trigger(context, sourcePlayer);
@@ -54,7 +54,7 @@ public class GamblerMiracleCommand {
             ServerPlayer target = EntityArgument.getPlayer(context, "player");
             return trigger(context, target);
         } catch (CommandSyntaxException e) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.462f4cbf18c2")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.462f4cbf18c2"));
             return 0;
         }
     }
@@ -62,7 +62,7 @@ public class GamblerMiracleCommand {
     private static int trigger(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         GamblerHandler.triggerOnePercentMiracle(target.serverLevel(), target);
         context.getSource().sendSuccess(
-                () -> Component.literal(SreI18n.tr("sre.auto.e2d94f719dcd") + target.getGameProfile().getName()),
+                () -> Component.translatable("sre.auto.e2d94f719dcd").append(String.valueOf(target.getGameProfile().getName())),
                 true);
         return Command.SINGLE_SUCCESS;
     }

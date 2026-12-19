@@ -19,9 +19,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Door 模式专属 tmm:switchmap 内置地图预设与旧图效果隔离器。
@@ -162,7 +164,8 @@ public final class DoorMapConfig {
                 origin.getX() + 0.5, origin.getY() + 3.0, origin.getZ() + 4.5, 0.0f, 15.0f));
         areas.setResetTemplateArea(new AABB(0, 0, 0, 0, 0, 0));
         areas.setResetPasteArea(new AABB(0, 0, 0, 0, 0, 0));
-        areas.setRoomCount(1);
+        // 房间锚点统一落到 Door 酒店出生点，清掉上一张地图残留的房间坐标
+        applyDoorSpawnAnchor(areas, null);
 
         MapPackageLoader.clearDimension(level);
         MapManager.last_start_map = MAP_ID;
@@ -170,6 +173,35 @@ public final class DoorMapConfig {
         SceneAssetServer.activate(level);
         SceneAssetNetwork.sendManifestToAll(level);
         return true;
+    }
+
+    /** Door 酒店 0 号接待大厅建成前的兜底站位，与开局兜底传送保持一致。 */
+    public static BlockPos defaultSpawnPos() {
+        return SREDoorGameMode.PROCEDURAL_ORIGIN.offset(0, 1, 3);
+    }
+
+    /** 酒店出生点的方块坐标 → 通用房间锚点坐标（保留传送代码里 +1 格的站位习惯）。 */
+    public static Vec3 doorSpawnAnchorVec(BlockPos doorsSpawn) {
+        BlockPos spawn = doorsSpawn != null ? doorsSpawn : defaultSpawnPos();
+        return new Vec3(spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D);
+    }
+
+    /**
+     * 把所有房间出生点登记为 Door 程序化酒店的出生点。
+     *
+     * <p>赌徒回房间、返魂义警选择房间复生、随机房间传送等通用逻辑都按
+     * {@code AreasWorldComponent} 的房间锚点解析，Door 模式没有「各自房间」的概念，
+     * 因此统一指向酒店入口，避免沿用上一张地图残留的房间坐标或直接找不到锚点。
+     */
+    public static void applyDoorSpawnAnchor(AreasWorldComponent areas, BlockPos doorsSpawn) {
+        if (areas == null) {
+            return;
+        }
+        areas.setRoomCount(1);
+        Map<Integer, Vec3> positions = areas.getRoomPositions();
+        positions.clear();
+        positions.put(1, doorSpawnAnchorVec(doorsSpawn));
+        areas.sync();
     }
 
     public static final class AreasBackup {
@@ -182,6 +214,7 @@ public final class DoorMapConfig {
         private final AABB resetTemplateArea;
         private final AABB resetPasteArea;
         private final int roomCount;
+        private final Map<Integer, Vec3> roomPositions;
         private final String sceneId;
         private final boolean sceneAreaConfigured;
         private final AABB sceneArea;
@@ -206,6 +239,7 @@ public final class DoorMapConfig {
             this.resetTemplateArea = areas.getResetTemplateArea();
             this.resetPasteArea = areas.getResetPasteArea();
             this.roomCount = areas.getRoomCount();
+            this.roomPositions = new HashMap<>(areas.getRoomPositions());
             this.sceneId = areas.getSceneId();
             this.sceneAreaConfigured = areas.isSceneAreaConfigured();
             this.sceneArea = areas.getSceneArea();
@@ -229,9 +263,22 @@ public final class DoorMapConfig {
         }
 
         public void restorePlayAreaOnly(AreasWorldComponent areas) {
-            if (areas != null && playArea != null) {
+            if (areas == null) {
+                return;
+            }
+            if (playArea != null) {
                 areas.setPlayArea(playArea);
-                areas.sync();
+            }
+            restoreRoomPositions(areas);
+            areas.sync();
+        }
+
+        /** 房间锚点是 Door 模式运行期写入的，结束必须还原，避免污染服主自己的地图配置。 */
+        private void restoreRoomPositions(AreasWorldComponent areas) {
+            Map<Integer, Vec3> current = areas.getRoomPositions();
+            current.clear();
+            if (roomPositions != null) {
+                current.putAll(roomPositions);
             }
         }
 
@@ -253,6 +300,7 @@ public final class DoorMapConfig {
             if (resetTemplateArea != null) areas.setResetTemplateArea(resetTemplateArea);
             if (resetPasteArea != null) areas.setResetPasteArea(resetPasteArea);
             areas.setRoomCount(roomCount);
+            restoreRoomPositions(areas);
 
             areas.setSceneId(sceneId);
             areas.setSceneAreaConfigured(sceneAreaConfigured);

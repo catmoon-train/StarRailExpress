@@ -88,13 +88,13 @@ public class NameTagCommand {
 
             component.addNameTag(nameTag.getString());
 
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ca959339bd1b"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.ca959339bd1b")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.9efde0cab685")))
+                    .append(Component.translatable("sre.auto.9efde0cab685"))
                     .append((nameTag)), true);
 
         } catch (Exception e) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.498a33a5633a")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.498a33a5633a"));
             SRE.LOGGER.error("添加名片失败", e);
         }
         return 1;
@@ -109,15 +109,15 @@ public class NameTagCommand {
 
         if (component.nameTags.contains(nameTag.getString())) {
             component.removeNameTag(nameTag.getString());
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.a97b7cf0ff65"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.a97b7cf0ff65")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.afbc07ac484e")))
+                    .append(Component.translatable("sre.auto.afbc07ac484e"))
                     .append((nameTag)), true);
             return 1;
         } else {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendFailure(Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.3b9187ed10c2")))
+                    .append(Component.translatable("sre.auto.3b9187ed10c2"))
                     .append((nameTag)));
             return 0;
         }
@@ -132,15 +132,15 @@ public class NameTagCommand {
 
         if (component.nameTags.contains(nameTag.getString())) {
             component.setCurrentNameTag(nameTag.getString());
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ab89e8da78df"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.ab89e8da78df")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.f9e0f09c234c")))
+                    .append(Component.translatable("sre.auto.f9e0f09c234c"))
                     .append(nameTag), true);
             return 1;
         } else {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendFailure(Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.bd4dc1c7781f")))
+                    .append(Component.translatable("sre.auto.bd4dc1c7781f"))
                     .append((nameTag)));
             return 0;
         }
@@ -154,13 +154,13 @@ public class NameTagCommand {
         String currentNametag = component.getCurrentNameTag();
 
         if (currentNametag.isEmpty()) {
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.aadd0a1568f8"))), false);
+                    .append(Component.translatable("sre.auto.aadd0a1568f8")), false);
         } else {
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.ed6d043552e4")))
+                    .append(Component.translatable("sre.auto.ed6d043552e4"))
                     .append(Component.literal(currentNametag)), false);
         }
 
@@ -174,21 +174,23 @@ public class NameTagCommand {
         NameTagInventoryComponent component = NameTagInventoryComponent.KEY.get(target);
 
         if (component.nameTags.isEmpty()) {
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.d1e35d1131bc"))), false);
+                    .append(Component.translatable("sre.auto.d1e35d1131bc")), false);
             return 1;
         }
 
-        var message = Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+        var message = Component.translatable("sre.auto.0b794aefdf42")
                 .append(target.getName())
-                .append(Component.literal(SreI18n.tr("sre.auto.506c60565d6d")))
+                .append(Component.translatable("sre.auto.506c60565d6d"))
                 .append(Component.literal(String.valueOf(component.nameTags.size())))
                 .append(Component.literal("):"));
 
         for (String nameTag : component.nameTags) {
-            String marker = nameTag.equals(component.CurrentNameTag) ? SreI18n.tr("sre.auto.9a5863145dde") : "";
-            message.append(Component.literal("\n - ").append(Component.literal(nameTag + marker)));
+            Component marker = nameTag.equals(component.CurrentNameTag)
+                    ? Component.translatable("sre.auto.9a5863145dde")
+                    : Component.empty();
+            message.append(Component.literal("\n - ").append(nameTag).append(marker));
         }
 
         context.getSource().sendSuccess(() -> message, false);
@@ -205,15 +207,15 @@ public class NameTagCommand {
 
         if (count > 0) {
             component.clear();
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.074e85f6b838"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.074e85f6b838")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.3425b3fb7fad")))
+                    .append(Component.translatable("sre.auto.3425b3fb7fad"))
                     .append(Component.literal(String.valueOf(count)))
-                    .append(Component.literal(SreI18n.tr("sre.auto.5191ee07cf3c"))), true);
+                    .append(Component.translatable("sre.auto.5191ee07cf3c")), true);
         } else {
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0b794aefdf42"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.0b794aefdf42")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.f0d58c890d32"))), false);
+                    .append(Component.translatable("sre.auto.f0d58c890d32")), false);
         }
 
         return 1;
@@ -227,11 +229,11 @@ public class NameTagCommand {
 
         if (component.isNetworkSyncEnabled()) {
             component.syncFromLinkedServer();
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b28a4c74aff1"))
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.b28a4c74aff1")
                     .append(target.getName())
-                    .append(Component.literal(SreI18n.tr("sre.auto.70115849a004"))), true);
+                    .append(Component.translatable("sre.auto.70115849a004")), true);
         } else {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.d7722e42b472")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.d7722e42b472"));
             return 0;
         }
 

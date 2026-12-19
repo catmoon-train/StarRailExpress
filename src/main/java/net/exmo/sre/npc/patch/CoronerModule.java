@@ -145,7 +145,7 @@ public final class CoronerModule implements NpcModule {
 
             String report = buildAutopsyReport(npc, cfg, body);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 1.0F);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.2c4f79c92b3b"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.2c4f79c92b3b"), 60);
 
             if (allowOpenReplyDialogue) {
                 ChatDialogueData reply = new ChatDialogueData();
@@ -165,7 +165,7 @@ public final class CoronerModule implements NpcModule {
                 reply.normalize();
                 NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a4866eac958d") + report).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+                player.displayClientMessage(Component.translatable("sre.auto.a4866eac958d").append(String.valueOf(report)).withStyle(ChatFormatting.LIGHT_PURPLE), false);
             }
             return true;
         }
@@ -175,17 +175,17 @@ public final class CoronerModule implements NpcModule {
             SREPlayerPoisonComponent poison = SREPlayerPoisonComponent.KEY.get(player);
             if (poison.getPoisonTicks() > 0) {
                 if (poison.fakePoison) {
-                    player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.c5ce24a8709c"))
+                    player.displayClientMessage(Component.translatable("sre.auto.c5ce24a8709c")
                             .withStyle(ChatFormatting.YELLOW), false);
                 } else {
-                    player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5177497531bb"))
+                    player.displayClientMessage(Component.translatable("sre.auto.5177497531bb")
                             .withStyle(ChatFormatting.RED), false);
                 }
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.28ae81b29fe5"))
+                player.displayClientMessage(Component.translatable("sre.auto.28ae81b29fe5")
                         .withStyle(ChatFormatting.GREEN), false);
             }
-            npc.setChatterBubble(SreI18n.tr("sre.auto.3edab7c29b89"), 50);
+            npc.setChatterBubble(Component.translatable("sre.auto.3edab7c29b89"), 50);
             return true;
         }
 
@@ -195,9 +195,9 @@ public final class CoronerModule implements NpcModule {
             if (body == null) return false;
             npc.markCorpseTampered(body.getId());
             player.serverLevel().playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5F, 1.4F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.bbcd5b8e2309"))
+            player.displayClientMessage(Component.translatable("sre.auto.bbcd5b8e2309")
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.5d32db79707c"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.5d32db79707c"), 60);
             return true;
         }
 

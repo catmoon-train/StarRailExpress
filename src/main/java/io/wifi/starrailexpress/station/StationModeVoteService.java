@@ -97,7 +97,7 @@ public final class StationModeVoteService {
             return false;
         }
 
-        VoteManager.VoteBuilder builder = VoteManager.builder(Component.literal(SreI18n.tr("sre.auto.61dc69db57de")))
+        VoteManager.VoteBuilder builder = VoteManager.builder(Component.translatable("sre.auto.61dc69db57de"))
                 .duration(12 * 20)
                 .allowReVote(true)
                 .showResults(true)
@@ -129,8 +129,8 @@ public final class StationModeVoteService {
             return false;
         }
 
-        Component announce = Component.literal(SreI18n.tr("sre.auto.7bdbd7e181dd")).withStyle(ChatFormatting.AQUA)
-                .append(Component.literal(SreI18n.tr("sre.auto.4187cdb37912")).withStyle(ChatFormatting.WHITE));
+        Component announce = Component.translatable("sre.auto.7bdbd7e181dd").withStyle(ChatFormatting.AQUA)
+                .append(Component.translatable("sre.auto.4187cdb37912").withStyle(ChatFormatting.WHITE));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(announce);
         }
@@ -152,10 +152,10 @@ public final class StationModeVoteService {
         }
         votingManager.setPresetGameMode(selectedMode);
         Component modeName = MapVoteCommand.getLocalizedGameModeName(selectedMode);
-        Component msg = Component.literal(SreI18n.tr("sre.auto.ff22a5c9a174")).withStyle(ChatFormatting.GREEN)
-                .append(Component.literal(SreI18n.tr("sre.auto.9238694b1795")).withStyle(ChatFormatting.WHITE))
+        Component msg = Component.translatable("sre.auto.ff22a5c9a174").withStyle(ChatFormatting.GREEN)
+                .append(Component.translatable("sre.auto.9238694b1795").withStyle(ChatFormatting.WHITE))
                 .append(modeName.copy().withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(SreI18n.tr("sre.auto.ccdcfe6c8f4c")).withStyle(ChatFormatting.WHITE));
+                .append(Component.translatable("sre.auto.ccdcfe6c8f4c").withStyle(ChatFormatting.WHITE));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.sendSystemMessage(msg);
         }

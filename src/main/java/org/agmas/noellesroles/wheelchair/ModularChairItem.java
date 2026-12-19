@@ -77,6 +77,8 @@ public final class ModularChairItem extends Item {
         var player = ctx.getPlayer();
         var level = ctx.getLevel();
         if (player == null || player.isSpectator()) return InteractionResult.PASS;
+        // 禁止右键交互（交互封印）：不允许放置轮椅。
+        if (player.hasEffect(org.agmas.noellesroles.init.ModEffects.INTERACT_BANED)) return InteractionResult.CONSUME;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         var lockId = ctx.getItemInHand().get(ModDataComponentTypes.WHEELCHAIR_LOCK);
         if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResult.FAIL;

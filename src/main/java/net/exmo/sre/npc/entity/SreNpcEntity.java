@@ -83,7 +83,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
     private static final EntityDataAccessor<Boolean> KILLABLE = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> HIDDEN_RESPAWN = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> PERSISTENT_LOBBY = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<String> BUBBLE_TEXT = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Component> BUBBLE_TEXT = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.COMPONENT);
     private static final EntityDataAccessor<Boolean> WITNESS_ALERT = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOOK_AT_PLAYER = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> OVERLAY_META_JSON = SynchedEntityData.defineId(SreNpcEntity.class, EntityDataSerializers.STRING);
@@ -208,7 +208,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         builder.define(KILLABLE, false);
         builder.define(HIDDEN_RESPAWN, false);
         builder.define(PERSISTENT_LOBBY, false);
-        builder.define(BUBBLE_TEXT, "");
+        builder.define(BUBBLE_TEXT, Component.empty());
         builder.define(WITNESS_ALERT, false);
         builder.define(LOOK_AT_PLAYER, true);
         builder.define(OVERLAY_META_JSON, "");
@@ -436,7 +436,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         return entityData.get(PERSISTENT_LOBBY);
     }
 
-    public String getChatterBubble() {
+    public Component getChatterBubble() {
         return entityData.get(BUBBLE_TEXT);
     }
 
@@ -444,8 +444,8 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         return entityData.get(WITNESS_ALERT);
     }
 
-    public void setChatterBubble(String text, int durationTicks) {
-        this.entityData.set(BUBBLE_TEXT, text == null ? "" : text);
+    public void setChatterBubble(Component text, int durationTicks) {
+        this.entityData.set(BUBBLE_TEXT, text == null ? Component.empty() : text);
         this.bubbleTicksRemaining = Math.max(1, durationTicks);
     }
 
@@ -453,7 +453,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         if (bubbleTicksRemaining > 0) {
             bubbleTicksRemaining--;
             if (bubbleTicksRemaining == 0) {
-                this.entityData.set(BUBBLE_TEXT, "");
+                this.entityData.set(BUBBLE_TEXT, Component.empty());
             }
         }
     }
@@ -892,7 +892,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
             String part = rawPart.trim();
             if (part.isEmpty()) continue;
             if (part.startsWith("SAY:")) {
-                setChatterBubble(part.substring("SAY:".length()).trim(), 60);
+                setChatterBubble(Component.literal(part.substring("SAY:".length()).trim()), 60);
             } else if (part.startsWith("POSE:")) {
                 String poseName = part.substring("POSE:".length()).trim().toUpperCase(java.util.Locale.ROOT);
                 Pose target = switch (poseName) {
