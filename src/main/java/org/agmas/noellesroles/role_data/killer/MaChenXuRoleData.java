@@ -292,8 +292,12 @@ public class MaChenXuRoleData extends SimpleRoleData {
     private void tickErosion() {
         double range = STAGE_RANGE[stage];
         double base = EROSION[stage] * SackGhostRules.EROSION_MULTIPLIER;
+        boolean ownerSafeTime = player.hasEffect(ModEffects.SAFE_TIME);
         for (Player target : player.level().players()) {
             if (!isEnemy(target)) continue;
+            // 安全时间（含选职/轮选期间）不触发被动侵蚀：双方任一带有安全时间都跳过，
+            // 既不白扣目标心情值，也不把这段削减计入阶段进度。
+            if (!SackGhostRules.passiveErosionAllowed(ownerSafeTime, target.hasEffect(ModEffects.SAFE_TIME))) continue;
             double distance = player.distanceTo(target);
             if (!otherworldActive && distance >= range) continue;
             double proximity = Math.pow(Math.max(0, 1 - distance / range), 1.5);

@@ -217,4 +217,11 @@ class SackGhostRulesTest {
         assertFalse(SackGhostRules.inRealmPressureRange(Double.NaN));
         assertFalse(SackGhostRules.inRealmPressureRange(Double.POSITIVE_INFINITY));
     }
+
+    @Test void passiveErosionStopsWhileEitherSideIsInSafeTime() {
+        assertTrue(SackGhostRules.passiveErosionAllowed(false, false));
+        assertFalse(SackGhostRules.passiveErosionAllowed(true, false));
+        assertFalse(SackGhostRules.passiveErosionAllowed(false, true));
+        assertFalse(SackGhostRules.passiveErosionAllowed(true, true));
+    }
 }
