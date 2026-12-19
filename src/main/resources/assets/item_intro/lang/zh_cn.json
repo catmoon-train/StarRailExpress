@@ -1,5 +1,5 @@
 {
-  "item.noellesroles.dragon_spear.desc": "恶龙少年专属。\n手持时，虚拟生命低于 15 点的敌人会显示为蓝色。\n右键掷矛，造成 15 点虚拟伤害，不穿透，消耗一支，冷却 20 秒。\n疯魔期间石矛尺寸和命中范围翻倍，投掷不消耗，冷却缩短至 7.5 秒。",
+  "item.noellesroles.dragon_spear.desc": "恶龙少年专属。\n手持时，虚拟生命低于 15 点的敌人会显示为蓝色。\n右键掷矛，造成 15 点虚拟伤害，不穿透，每支只用一次。\n命中目标时冷却 20 秒，未命中时冷却 5 秒。\n疯魔期间石矛尺寸和命中范围翻倍，投掷不消耗，冷却 5 秒。",
   "item.noellesroles.bio_spark.desc": "星火 · 副武器。生化模式移动时无需急停。",
   "item.noellesroles.bio_duet.desc": "双奏 · 副武器。生化模式移动时无需急停。",
   "item.noellesroles.bio_flux.desc": "流电 · 副武器。生化模式移动时无需急停。",

@@ -20,6 +20,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.dragon.DragonData;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -31,6 +32,10 @@ public final class DragonWeapons {
     private static final ResourceLocation SPEAR = Noellesroles.id("dragon_spear");
     private static final ResourceLocation FIREBALL = Noellesroles.id("dragon_fireball");
     private static final int BURN_TICKS = 15 * 20;
+    /** 石矛冷却：命中目标 20 秒，未命中 5 秒；疯魔期间固定 5 秒。 */
+    public static final int SPEAR_HIT_COOLDOWN_TICKS = 20 * 20;
+    public static final int SPEAR_MISS_COOLDOWN_TICKS = 5 * 20;
+    public static final int SPEAR_PSYCHO_COOLDOWN_TICKS = 5 * 20;
     private static final Map<ServerLevel, Map<ServerPlayer, Burn>> BURNS = new HashMap<>();
 
     private record Burn(ServerPlayer owner, long start) {}
@@ -67,6 +72,14 @@ public final class DragonWeapons {
 
     static boolean spear(ServerPlayer owner, boolean psycho) {
         return canShoot(owner, false) && DragonProjectile.launch(owner, false, psycho);
+    }
+
+    /** 石矛未命中玩家就结束：未疯魔时把这次投掷的冷却从 20 秒缩短为 5 秒（自出手时刻起算）。 */
+    static void spearMiss(ServerPlayer owner, long launchTick) {
+        if (owner.isRemoved() || DragonData.isPsycho(owner)) return;
+        int remaining = (int) Math.max(0, SPEAR_MISS_COOLDOWN_TICKS - (owner.serverLevel().getGameTime() - launchTick));
+        if (remaining > 0) owner.getCooldowns().addCooldown(ModItems.DRAGON_SPEAR, remaining);
+        else owner.getCooldowns().removeCooldown(ModItems.DRAGON_SPEAR);
     }
 
     /** 返回是否成功发射，技能仅在成功时扣除次数及冷却。 */

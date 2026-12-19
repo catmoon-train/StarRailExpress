@@ -29,7 +29,9 @@ public final class DragonSpearItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
             if (!psycho) stack.shrink(1);
-            owner.getCooldowns().addCooldown(this, psycho ? 150 : 400);
+            // 出手先按满冷却计，未命中由 DragonWeapons.spearMiss 缩短为 5 秒。
+            owner.getCooldowns().addCooldown(this, psycho
+                    ? DragonWeapons.SPEAR_PSYCHO_COOLDOWN_TICKS : DragonWeapons.SPEAR_HIT_COOLDOWN_TICKS);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

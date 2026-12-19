@@ -44,7 +44,7 @@ public final class DragonRole extends NormalRole {
 
     @Override public List<ShopEntry> getShopEntries() {
         if (!boy) return List.of();
-        return List.of(new ShopEntry(ModItems.DRAGON_SPEAR.getDefaultInstance(), 80, ShopEntry.Type.WEAPON),
+        return List.of(new ShopEntry(ModItems.DRAGON_SPEAR.getDefaultInstance(), 60, ShopEntry.Type.WEAPON),
                 new ShopEntry(ModItems.AREA_BLACKOUT.getDefaultInstance(), 200, ShopEntry.Type.TOOL) {
                     @Override public boolean onBuy(Player player) {
                         var blackout = SREWorldBlackoutComponent.KEY.get(player.level());

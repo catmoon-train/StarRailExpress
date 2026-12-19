@@ -29,6 +29,7 @@ public final class DragonProjectile extends Entity {
     private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(
             DragonProjectile.class, EntityDataSerializers.BYTE);
     private ServerPlayer owner;
+    private long launchTick;
     private long expires;
 
     public DragonProjectile(EntityType<?> type, Level level) {
@@ -41,6 +42,7 @@ public final class DragonProjectile extends Entity {
         ServerLevel level = owner.serverLevel();
         DragonProjectile shot = new DragonProjectile(ModEntities.DRAGON_PROJECTILE, level);
         shot.owner = owner;
+        shot.launchTick = level.getGameTime();
         // 石矛提速到每刻 6 格，缩短存活时间，射程仍约 148 格。
         shot.expires = level.getGameTime() + (fireball ? 80 : 25);
         shot.entityData.set(KIND, fireball ? FIREBALL : psycho ? LARGE_SPEAR : SPEAR);
@@ -85,6 +87,7 @@ public final class DragonProjectile extends Entity {
         if (level.getGameTime() >= expires || !level.hasChunkAt(BlockPos.containing(to))
                 || level.isOutsideBuildHeight(BlockPos.containing(to))) {
             if (fireball()) DragonWeapons.impact(owner, true, from, null);
+            else DragonWeapons.spearMiss(owner, launchTick);
             discard();
             return;
         }
@@ -116,8 +119,11 @@ public final class DragonProjectile extends Entity {
             }
         }
         if (hit != null) {
+            boolean ball = fireball();
             discard();
-            DragonWeapons.impact(owner, fireball(), hit, direct);
+            DragonWeapons.impact(owner, ball, hit, direct);
+            // 撞墙或擦过非敌人都不算击中目标，石矛冷却按未命中结算。
+            if (!ball && direct == null) DragonWeapons.spearMiss(owner, launchTick);
             return;
         }
         setPos(to);
