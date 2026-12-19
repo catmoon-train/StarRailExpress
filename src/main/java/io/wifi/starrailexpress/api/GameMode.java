@@ -740,8 +740,16 @@ public abstract class GameMode {
             ProgressionDataManager.onPlayerKill(serverKiller);
 
             SRERole killerRole = gameWorldComponent.getRole(serverKiller);
+            // 击杀者 / 受害者的实际阵营职业，MVP 评分用它判定高价值击杀与误杀。
+            SRERole killerAllegiance = gameWorldComponent.getAllegianceRole(serverKiller);
+            SRERole victimAllegiance = victim instanceof ServerPlayer mvpVictim
+                    ? gameWorldComponent.getAllegianceRole(mvpVictim) : null;
+            // 惩罚性死亡（小脑 / 起义军反伤等 shot_innocent）不是玩家主动击杀，不计入 MVP 击杀评分。
+            if (!GameConstants.DeathReasons.SHOT_INNOCENT.equals(deathReason)) {
+                io.wifi.starrailexpress.settlement.MvpScoreTracker
+                        .recordKill(serverKiller.getUUID(), killerAllegiance, victimAllegiance);
+            }
             if (killerRole != null) {
-                SRERole killerAllegiance = gameWorldComponent.getAllegianceRole(serverKiller);
                 killerRole.onKill(victim, spawnBody, killer, deathReason);
                 if (shouldRecordPlayerStats()) {
                     killerStats.getOrCreateRoleStats(killerRole.identifier()).incrementKillsAsRole();

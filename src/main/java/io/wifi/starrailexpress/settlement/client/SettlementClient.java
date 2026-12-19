@@ -700,11 +700,16 @@ public final class SettlementClient {
         UUID loser2 = UUID.nameUUIDFromBytes("sre_preview_loser_2".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
         List<SettlementSnapshot.Actor> previewActors = List.of(
-                new SettlementSnapshot.Actor(selfId, selfName, mvpRole, mvpColor, true, false, asKillerMvp, asKillerMvp ? 4 : 1, asKillerMvp ? 0 : 3, 4, 2, true),
-                new SettlementSnapshot.Actor(mate1, "Harpy_A", mateRole, mvpColor, true, false, asKillerMvp, asKillerMvp ? 2 : 0, 2, 2, 1, true),
-                new SettlementSnapshot.Actor(mate2, "Express_B", mateRole, mvpColor, true, true, asKillerMvp, 1, 1, 0, 0, false),
-                new SettlementSnapshot.Actor(loser1, "Passenger_C", "wathe:civilian", 0x62C370, false, true, false, 0, 2, 0, 0, false),
-                new SettlementSnapshot.Actor(loser2, "Passenger_D", "wathe:civilian", 0x62C370, false, true, false, 0, 1, 0, 0, false)
+                new SettlementSnapshot.Actor(selfId, selfName, mvpRole, mvpColor, true, false, asKillerMvp,
+                        asKillerMvp ? 4 : 1, asKillerMvp ? 0 : 2, 0, asKillerMvp ? 0 : 3, 4, 2, true),
+                new SettlementSnapshot.Actor(mate1, "Harpy_A", mateRole, mvpColor, true, false, asKillerMvp,
+                        asKillerMvp ? 2 : 1, 0, 0, 2, 2, 1, true),
+                new SettlementSnapshot.Actor(mate2, "Express_B", mateRole, mvpColor, true, true, asKillerMvp,
+                        1, 0, 0, 1, 0, 0, false),
+                new SettlementSnapshot.Actor(loser1, "Passenger_C", "wathe:civilian", 0x62C370, false, true, false,
+                        0, 0, 0, 2, 0, 0, false),
+                new SettlementSnapshot.Actor(loser2, "Passenger_D", "wathe:civilian", 0x62C370, false, true, false,
+                        0, 0, 0, 1, 0, 0, false)
         );
         List<SettlementSnapshot.Event> previewEvents = asKillerMvp ? List.of(
                 new SettlementSnapshot.Event(12000L, "STORE_BUY", selfId, null, Component.Serializer.toJson(Component.literal(SreI18n.tr("sre.auto.15203afdf883")), mc.level.registryAccess()), mvpRole, null, "wathe:knife"),

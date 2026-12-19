@@ -153,4 +153,16 @@ class SackGhostLifecycleWiringTest {
         assertTrue(events.contains("TMMRoles.LOOSE_END"));
         assertTrue(events.contains("data.endOtherworld(false)"));
     }
+
+    @Test void sealedFinalDeathStillAllowsDoomedSinnerRuleBasedRevive() throws Exception {
+        String items = source("game/roles/killer/ma_chen_xu/SackGhostItems.java");
+        assertTrue(items.contains("!isFinalDeath(player) || DoomedSinnerRoleData.canStillReviveByOwnRules(player)"));
+        String sinner = source("role_data/neutral/DoomedSinnerRoleData.java");
+        assertTrue(sinner.contains("public static boolean canStillReviveByOwnRules(Player player)"));
+        String revive = sinner.substring(sinner.indexOf("private void doRevive("), sinner.indexOf("// ── 技能"));
+        assertTrue(revive.indexOf("GameUtils.revivePlayer(") < revive.indexOf("if (serverPlayer.isSpectator())"));
+        assertTrue(revive.indexOf("if (serverPlayer.isSpectator())") < revive.indexOf("GameUtils.teleportToRandomRoom("));
+        assertTrue(revive.indexOf("GameUtils.teleportToRandomRoom(") < revive.indexOf("applyRandomPlayerSkin("));
+        assertTrue(revive.contains("pendingRevive = true;"));
+    }
 }

@@ -230,6 +230,9 @@ public class ModPacketsReciever {
                     String vendingItemId = BuiltInRegistries.ITEM.getKey(entry.stack().getItem()).toString();
                     ProgressionDataManager.onVendingBuy(player, vendingItemId);
                     ProgressionDataManager.onCurrencySpent(player, entry.currency(), entry.price());
+                    // MVP 购物评分：售货机购买同样按消耗的货币折算。
+                    io.wifi.starrailexpress.settlement.MvpScoreTracker
+                        .recordSpend(player.getUUID(), entry.currency(), entry.price());
                     player.displayClientMessage(Component.translatable("noellesroles.bought_item")
                         .withStyle(ChatFormatting.GREEN), true);
                     ServerPlayNetworking.send(player,

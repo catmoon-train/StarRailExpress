@@ -262,6 +262,8 @@ public final class DoorJeffShopManager {
             SRE.REPLAY_MANAGER.recordStoreBuy(player.getUUID(),
                     BuiltInRegistries.ITEM.getKey(offer.item()), 1, offer.price());
         }
+        // MVP 购物评分：车门模式商店只消耗金币，按金币消耗折算。
+        io.wifi.starrailexpress.settlement.MvpScoreTracker.recordGoldSpend(player.getUUID(), offer.price());
         return InteractionResult.CONSUME;
     }
 

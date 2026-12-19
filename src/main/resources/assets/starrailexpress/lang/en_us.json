@@ -348,6 +348,8 @@
   "settlement.starrailexpress.hud.tasks": "TASKS",
   "settlement.starrailexpress.hud.score": "SCORE",
   "settlement.starrailexpress.hud.bonus.kills": "Kills +%s",
+  "settlement.starrailexpress.hud.bonus.kill_elite": "Enemy kill +%s",
+  "settlement.starrailexpress.hud.bonus.kill_friend": "Friendly fire %s",
   "settlement.starrailexpress.hud.bonus.tasks": "Tasks +%s",
   "settlement.starrailexpress.hud.bonus.skills": "Successful skills +%s",
   "settlement.starrailexpress.hud.bonus.purchases": "Shop +%s",

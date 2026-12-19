@@ -90,11 +90,10 @@ public final class SettlementManager {
                 searchFrom = fallbackIndex + 1;
             }
             if (event.actor() != null) {
-                int[] counts = bonus.computeIfAbsent(event.actor().uuid(), ignored -> new int[3]);
+                int[] counts = bonus.computeIfAbsent(event.actor().uuid(), ignored -> new int[2]);
                 switch (event.type()) {
                     case TASK_COMPLETE -> counts[0]++;
                     case SKILL_RELEASE -> counts[1]++;
-                    case STORE_BUY -> counts[2]++;
                     default -> { }
                 }
             }
@@ -132,12 +131,14 @@ public final class SettlementManager {
             boolean winner = entry.hasWin() || (online != null
                     && game.getGameMode().isPlayerWinning(world, online, role, result, game));
             String roleId = role == null ? replay.currentReplayData.getInitialPlayerRoleId(id) : role.identifier().toString();
-            int[] counts = bonus.getOrDefault(id, new int[3]);
+            int[] counts = bonus.getOrDefault(id, new int[2]);
             boolean survived = winner && !entry.wasDead();
+            // MVP 击杀按真实阵营分类（高价值 / 普通 / 误杀），购物分按消耗的货币折算。
+            MvpScoreTracker.Kills kills = MvpScoreTracker.killsOf(id);
             actors.add(new SettlementSnapshot.Actor(id, entry.player().getName(), roleId == null ? "" : roleId,
                     role == null ? 0xFFD4AF37 : role.getColor(), winner, entry.wasDead(),
-                    role != null && role.canUseKiller(), game.getPlayerMvpKills(id), counts[0],
-                    counts[1], counts[2], survived));
+                    role != null && role.canUseKiller(), kills.elite(), kills.normal(), kills.friendly(),
+                    counts[0], counts[1], MvpScoreTracker.purchasePointsOf(id), survived));
         }
         UUID mvp = SettlementSnapshot.selectMvp(actors);
         // 同一份 MVP 判定同时写进统计，避免舞台和战绩对“谁是 MVP”各算一套。

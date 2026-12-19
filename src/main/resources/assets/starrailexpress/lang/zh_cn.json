@@ -348,6 +348,8 @@
   "settlement.starrailexpress.hud.tasks": "任务",
   "settlement.starrailexpress.hud.score": "最终得分",
   "settlement.starrailexpress.hud.bonus.kills": "击杀 +%s",
+  "settlement.starrailexpress.hud.bonus.kill_elite": "击杀敌对阵营 +%s",
+  "settlement.starrailexpress.hud.bonus.kill_friend": "误杀 %s",
   "settlement.starrailexpress.hud.bonus.tasks": "任务 +%s",
   "settlement.starrailexpress.hud.bonus.skills": "成功技能 +%s",
   "settlement.starrailexpress.hud.bonus.purchases": "购物 +%s",

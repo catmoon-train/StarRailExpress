@@ -47,22 +47,51 @@ public record SettlementSnapshot(String dimension, double x, double y, double z,
     public static UUID selectMvp(List<Actor> actors) {
         return actors.stream().filter(Actor::winner)
                 .sorted(Comparator.comparingInt(Actor::score).reversed()
-                        .thenComparing(Comparator.comparingInt(Actor::kills).reversed())
+                        .thenComparing(Comparator.comparingInt(Actor::creditedKills).reversed())
                         .thenComparing(actor -> actor.id().toString()))
                 .map(Actor::id).findFirst().orElse(null);
     }
 
+    /** 击杀敌对阵营玩家（高价值击杀）的得分。 */
+    public static final int ELITE_KILL_POINTS = 5;
+    /** 普通击杀（中立击杀、同阵营但不算误杀的击杀）的得分。 */
+    public static final int NORMAL_KILL_POINTS = 3;
+    /** 误杀同阵营玩家（平民 / 警长杀平民或警长、杀手杀杀手）的得分，倒扣。 */
+    public static final int FRIENDLY_KILL_POINTS = -5;
+    /** 每消耗多少金币折算 1 分购物分。 */
+    public static final int GOLD_PER_POINT = 175;
+    /** 每消耗多少游戏币折算 1 分购物分。 */
+    public static final int TOKEN_PER_POINT = 4;
+
+    /**
+     * 演员的本局评分事实。
+     *
+     * @param killer        是否拥有杀手能力（拥有者不计任务分）
+     * @param eliteKills    高价值击杀数（击杀敌对阵营）
+     * @param kills         普通击杀数
+     * @param friendlyKills 误杀次数（击杀己方阵营）
+     * @param purchases     购物得分（金币消耗 /175 + 游戏币消耗 /4，由服务端折算好）
+     */
     public record Actor(UUID id, String name, String role, int color, boolean winner, boolean dead,
-                        boolean killer, int kills, int tasks, int skills, int purchases, boolean survived) {
+                        boolean killer, int eliteKills, int kills, int friendlyKills, int tasks, int skills,
+                        int purchases, boolean survived) {
+        /** 兼容旧快照 / 测试的简化构造：只给普通击杀与任务数。 */
         public Actor(UUID id, String name, String role, int color, boolean winner, boolean dead,
                      boolean killer, int kills, int tasks) {
-            this(id, name, role, color, winner, dead, killer, kills, tasks, 0, 0, winner && !dead);
+            this(id, name, role, color, winner, dead, killer, 0, kills, 0, tasks, 0, 0, winner && !dead);
         }
 
         public int survivalPoints() { return survived ? 2 : 0; }
         public int skillPoints() { return skills / 2; }
+        /** 击杀得分：高价值击杀 +5、普通击杀 +3、误杀同阵营 -5。 */
+        public int killPoints() {
+            return eliteKills * ELITE_KILL_POINTS + kills * NORMAL_KILL_POINTS
+                    + friendlyKills * FRIENDLY_KILL_POINTS;
+        }
+        /** 有效击杀（高价值 + 普通），用于 MVP 同分时的比较。 */
+        public int creditedKills() { return eliteKills + kills; }
         public int score() {
-            return kills * 3 + (killer ? 0 : tasks * 2) + skillPoints() + purchases + survivalPoints();
+            return killPoints() + (killer ? 0 : tasks * 2) + skillPoints() + purchases + survivalPoints();
         }
     }
 

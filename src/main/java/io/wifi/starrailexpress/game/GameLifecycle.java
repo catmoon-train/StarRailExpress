@@ -738,6 +738,7 @@ final class GameLifecycle {
         SREGameTimeComponent.KEY.get(world).reset();
         gameComponent.clearRoleMap(false);
         gameComponent.resetPerPlayerKills(); // 重置本局击杀数
+        io.wifi.starrailexpress.settlement.MvpScoreTracker.clear(); // 清空本局 MVP 评分用的击杀与购物统计
         SREGameWorldComponent.perPlayerDarknessTime.clear();
         gameComponent.setGameStatus(SREGameWorldComponent.GameStatus.INACTIVE);
         trainComponent.setTime(0);

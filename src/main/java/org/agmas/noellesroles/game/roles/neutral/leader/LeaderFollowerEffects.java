@@ -150,6 +150,16 @@ public final class LeaderFollowerEffects {
     }
 
     /**
+     * 每局开始时清理「雇佣兵已解锁帮助任意一方」标记。
+     *
+     * <p>该标记是静态集合，不会随对局重置；行为判定另有 {@link #isFollowerOfLeader} 兜底，
+     * 但不清仍会让旧 UUID 一直残留并参与判定。</p>
+     */
+    public static void resetMercenaryUnlock() {
+        MERCENARY_HELP_UNLOCKED.clear();
+    }
+
+    /**
      * 追随者雇佣兵解锁「帮助任意一方」后，场上（除雇佣兵与领袖外）≤4 人时可击杀除领袖外的任何人。
      */
     public static boolean mercenaryCanKillAnyone(ServerPlayer mercenary, net.minecraft.world.entity.player.Player target) {

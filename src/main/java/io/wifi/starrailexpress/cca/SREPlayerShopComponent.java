@@ -267,6 +267,9 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                 this.total_cost += payable;
             }
             ProgressionDataManager.onCurrencySpent(this.player.getUUID(), currency, payable);
+            // MVP 购物评分按消耗的货币折算（金币每 175 / 游戏币每 4 记 1 分），不再看购买次数。
+            io.wifi.starrailexpress.settlement.MvpScoreTracker
+                    .recordSpend(this.player.getUUID(), currency, payable);
             ShopEvents.BEFORE_PAYMENT.invoker().beforePayment(this.player, entry, currency, payable);
             currency.add(this.player, -payable);
             // 消耗折扣券：直接对背包里那张券的实时引用 -1

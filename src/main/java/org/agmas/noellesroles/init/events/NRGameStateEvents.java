@@ -124,6 +124,12 @@ public class NRGameStateEvents {
             org.agmas.noellesroles.game.roles.innocence.angler.AnglerWorldMemory.reset(serverLevel);
             // 复位蜂后领袖加成（蜜蜂家族中毒致死时间减半）
             BeeFamilyManager.resetQueenLeaderBonus();
+            // 清理上一局领袖相关的静态残留：宿命的罪人目标限制、熊猫金币光环、大蟑螂伪装、雇佣兵解锁标记
+            org.agmas.noellesroles.game.roles.neutral.leader.LeaderEventHandler.resetPerGameState(serverLevel);
+            // 复位上一局的投票权重与「被投票倍率」（MeetingManager 静态表：政客 2/3、呆呆鸟 1.5、
+            // 领袖×2.5、传教士加成）。本局这些数值由 OnGameTrueStarted（安全时间结束后）重新写入，
+            // 所以这里清空不会吃掉本局效果。
+            net.exmo.sre.meeting.MeetingManager.resetAllVoteWeights();
             // 重置疫使时刻状态
             org.agmas.noellesroles.game.roles.neutral.infected.InfectedWinChecker.resetAcceleratedState();
             org.agmas.noellesroles.game.roles.neutral.priest.PriestHeavenManager.reset(serverLevel);
@@ -191,6 +197,10 @@ public class NRGameStateEvents {
 
             // 清除"领袖招募教父"带来的家族标记，避免下一局残留
             org.agmas.noellesroles.game.roles.neutral.mafia.MafiaManager.clearLeaderFamilyMarks();
+
+            // 复位投票权重与「被投票倍率」：MeetingManager 的这两张表是静态的，
+            // 且 MeetingManager.reset() 目前没有调用点，对局结束时不清会带进下一局
+            net.exmo.sre.meeting.MeetingManager.resetAllVoteWeights();
 
             // 清除冒险家标点：删掉临时标点数据并全量对账，同时复位全局可见性，
             // 兑现职业说明的「游戏结束后标点自动消失」。
