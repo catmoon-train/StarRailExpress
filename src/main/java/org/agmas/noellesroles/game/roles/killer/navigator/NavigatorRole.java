@@ -58,7 +58,9 @@ import pro.fazeclan.river.stupid_express.StupidExpress;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * 迷航者（Navigator）- 杀手阵营。
@@ -244,14 +246,7 @@ public class NavigatorRole extends NormalRole {
             if (roleAssignments == null || roleAssignments.isEmpty()) {
                 return;
             }
-            for (var entry : roleAssignments.entrySet()) {
-                if (ModRoles.NAVIGATOR.equals(entry.getValue())) {
-                    entry.setValue(ModRoles.CONDUCTOR);
-                    Harpymodloader.FORCED_MODDED_MODIFIER
-                            .computeIfAbsent(entry.getKey().getUUID(), k -> new ArrayList<>())
-                            .add(NRModifiers.LOST_WAY);
-                }
-            }
+            applyLostWayDisguiseForPlayers(roleAssignments);
         });
 
         // 迷途修饰符：阻止随平民/时间获胜，随杀手一同获胜
@@ -351,6 +346,57 @@ public class NavigatorRole extends NormalRole {
             ReplayEventLog.record("replay.event.navigator.lantern_blocked", ReplayEventLog.player(serverVictim));
             return TrueFalseResult.FALSE;
         });
+    }
+
+    // ────────────────────────────── 迷航者的潜伏落位 ──────────────────────────────
+
+    /**
+     * 把分配结果里的迷航者落成「潜伏船长 + 迷途修饰符」。
+     *
+     * <p>随机模式在 {@code OnGamePlayerRolesConfirm} 事件里调用；自选 / 轮选 / 海选这类不走该事件的
+     * 选角模式（它们直接把玩家选择的职业发下去）要在发职业之前显式调用本方法，否则选到迷航者的玩家
+     * 会直接以迷航者本体开局，跳过潜伏与觉醒流程。
+     *
+     * <p>「迷途」修饰符登记进 {@code Harpymodloader.FORCED_MODDED_MODIFIER}，由随后的
+     * {@code assignModifiers} 像随机模式一样强制发放。
+     *
+     * @param roleAssignments 玩家 UUID → 职业，会被就地修改（迷航者 → 船长）
+     * @return 是否发生了替换
+     */
+    public static boolean applyLostWayDisguise(Map<UUID, SRERole> roleAssignments) {
+        return applyLostWayDisguise(roleAssignments, id -> id);
+    }
+
+    /**
+     * 与 {@link #applyLostWayDisguise(Map)} 相同，键为 {@code Player}（供 {@code OnGamePlayerRolesConfirm} 使用）。
+     */
+    public static boolean applyLostWayDisguiseForPlayers(Map<Player, SRERole> roleAssignments) {
+        return applyLostWayDisguise(roleAssignments, player -> player == null ? null : player.getUUID());
+    }
+
+    private static <K> boolean applyLostWayDisguise(Map<K, SRERole> roleAssignments, Function<K, UUID> idOf) {
+        if (roleAssignments == null || roleAssignments.isEmpty()) {
+            return false;
+        }
+        boolean changed = false;
+        for (var entry : roleAssignments.entrySet()) {
+            if (ModRoles.NAVIGATOR.equals(entry.getValue())) {
+                entry.setValue(ModRoles.CONDUCTOR);
+                queueLostWayModifier(idOf.apply(entry.getKey()));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** 为指定玩家登记强制的「迷途」修饰符。 */
+    private static void queueLostWayModifier(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        Harpymodloader.FORCED_MODDED_MODIFIER
+                .computeIfAbsent(playerId, k -> new ArrayList<>())
+                .add(NRModifiers.LOST_WAY);
     }
 
     private static List<RoleInstance> ensureSingleConductorWithNavigator(List<RoleInstance> original) {

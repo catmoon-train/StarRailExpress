@@ -48,6 +48,7 @@ import org.agmas.noellesroles.client.screen.PostmanScreenHandler;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.content.entity.LockEntityManager;
 import org.agmas.noellesroles.content.entity.NiaoshoushouMissileEntity;
+import org.agmas.noellesroles.content.item.InferiorLockpickItem;
 import org.agmas.noellesroles.role_data.innocence.AthleteRoleData;
 import org.agmas.noellesroles.role_data.innocence.AyayayaRoleData;
 import org.agmas.noellesroles.role_data.innocence.BoxerRoleData;
@@ -86,6 +87,23 @@ public class RiceReceiverRegister {
 
     private static final int VETERAN_DASH_COOLDOWN_TICKS = 60 * 20;
     private static final double VETERAN_DASH_SPEED = 1.25D;
+
+    /**
+     * 判定手持物品是否为撬锁工具（撬锁失败或中途退出撬锁小游戏时会被破坏的工具）。
+     *
+     * <p>包含普通开锁器、劣质开锁器、回形针与万能钥匙+；万能钥匙不会被破坏，只播放失败反馈。</p>
+     */
+    private static boolean isLockPickTool(ItemStack stack) {
+        if (stack.isEmpty())
+            return false;
+        if (stack.getItem() instanceof InferiorLockpickItem)
+            return true;
+        for (var item : LockEntityManager.getInstance().getCanBeUsedToUnLock()) {
+            if (stack.is(item))
+                return true;
+        }
+        return false;
+    }
 
     public static void registerReceivers() {
         // 非阴谋家的阴谋书页猜测：倒计时推进
@@ -134,13 +152,7 @@ public class RiceReceiverRegister {
         ServerPlayNetworking.registerGlobalReceiver(LOCK_GAME_PACKET, (payload, context) -> {
             ServerPlayer player = context.player();
             ItemStack lockPick = player.getItemInHand(InteractionHand.MAIN_HAND);
-            boolean isLockPick = false;
-            for (var item : LockEntityManager.getInstance().getCanBeUsedToUnLock()) {
-                if (lockPick.is(item)) {
-                    isLockPick = true;
-                    break;
-                }
-            }
+            boolean isLockPick = isLockPickTool(lockPick);
             if (payload.result()) {
                 context.player().displayClientMessage(
                         Component.translatable("message.lock.unlock").withStyle(ChatFormatting.GREEN), true);
@@ -157,6 +169,7 @@ public class RiceReceiverRegister {
                 }
 
             } else if (isLockPick) {
+                // 撬锁失败（含玩家按 ESC 中途关闭撬锁小游戏）：播放失败反馈并破坏手中的撬锁工具
                 context.server().execute(() -> {
                     context.player().playNotifySound(SoundEvents.ANVIL_DESTROY, SoundSource.BLOCKS, 0.5f, 1f);
                 });

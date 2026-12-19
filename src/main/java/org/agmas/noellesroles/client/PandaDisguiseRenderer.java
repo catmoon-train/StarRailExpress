@@ -26,8 +26,12 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Panda;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.agmas.noellesroles.game.roles.neutral.panda.PandaState;
+import org.agmas.noellesroles.mixin.client.entity.PandaSitAmountInvoker;
 
 /**
  * 黑白熊猫形态的伪装渲染器：把玩家渲染成熊猫。
@@ -68,8 +72,8 @@ public class PandaDisguiseRenderer {
         panda.walkAnimation.position = player.walkAnimation.position;
         panda.walkAnimation.speedOld = player.walkAnimation.speedOld;
         panda.walkAnimation.speed = player.walkAnimation.speed;
-        // 吃竹子：原版 PandaModel#setupAnim 只在 sitAmount > 0 时绘制进食姿势，
-        // 而 sitAmount / EAT_COUNTER 由 Panda#tick 推进；只 eat(true) 不会有任何表现。
+        // 吃竹子：原版 PandaModel#setupAnim 只在 sitAmount > 0 时绘制进食姿势，进食摆动（头部上下点）
+        // 还要 isEating() 为真，而两者原本都由 Panda#tick 推进。
         boolean eating = PandaState.isEating(player);
         if (panda.isEating() != eating) {
             panda.eat(eating);
@@ -77,11 +81,14 @@ public class PandaDisguiseRenderer {
         if (panda.isSitting() != eating) {
             panda.sit(eating);
         }
-        // 熊猫不入世界，Level 不会替它推进 tick；按玩家 tick 补一次，让坐姿插值、
-        // 进食计数与吃竹子粒子/音效按原版节奏推进（渲染帧率不影响动画速度）。
+        // 熊猫不入世界，Level 不会替它推进 tick：按玩家 tick 每游戏刻补一次坐姿插值。
+        // 这里刻意不调用 Panda#tick()：它内部的 handleEating 会在熊猫空手时把 EAT_COUNTER 清零，
+        // 导致每个游戏刻掉一帧进食姿势（看起来一直在抽搐）；让整只实体跑 tick 还会在客户端
+        // 顺带做重力位移、受伤、传送门等逻辑，对纯渲染用的假实体毫无意义。
+        // （假熊猫手上已塞一根只用于渲染的竹子，见 getPanda，所以进食姿态与原版一致。）
         if (panda.tickCount != player.tickCount) {
             panda.tickCount = player.tickCount;
-            panda.tick();
+            ((PandaSitAmountInvoker) panda).noellesroles$updateSitAmount();
         }
         panda.setDeltaMovement(0.0, 0.0, 0.0);
         // 刻意不复制玩家的隐身状态：黑白形态常带隐身（用来隐藏药水气泡），
@@ -115,6 +122,10 @@ public class PandaDisguiseRenderer {
             panda = EntityType.PANDA.create(player.level());
             if (panda != null) {
                 panda.setNoAi(true);
+                // 手上塞一根只用于渲染的竹子：PandaHoldsItemLayer 只绘制「坐着」的熊猫手里的物品，
+                // 于是吃竹子技能期间假熊猫嘴边会像原版一样叼着竹子（物品会随咀嚼摆动）。
+                // 这根竹子只存在于这个不入世界的客户端假实体上，黑白熊玩家的背包不会被塞竹子。
+                panda.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BAMBOO));
                 PANDAS.put(player.getUUID(), panda);
             }
         }

@@ -205,12 +205,8 @@ public class LockGameScreen extends Screen {
                     // 成功解锁
                     ++unlockingIdx;
                     if (unlockingIdx == lockEntity.getLength()) {
-                        // 发送完成请求
-                        ClientPlayNetworking.send(new LockGameC2Packet(
-                                new BlockPos(lockPos),
-                                lockEntity.getId(),
-                                true));
-                        onClose();
+                        // 发送完成请求并关闭界面
+                        finish(true);
                     }
                 } else {
                     animations.add(new BezierAnimation(
@@ -223,12 +219,8 @@ public class LockGameScreen extends Screen {
                     // 尝试失败
                     RandomSource entityRandom = lockEntity.getRandom();
                     if (entityRandom.nextFloat() < lockEntity.getResistance()) {
-                        // 发送失败请求
-                        ClientPlayNetworking.send(new LockGameC2Packet(
-                                new BlockPos(lockPos),
-                                lockEntity.getId(),
-                                false));
-                        onClose();
+                        // 发送失败请求并关闭界面
+                        finish(false);
                     }
                 }
                 yield true;
@@ -259,6 +251,31 @@ public class LockGameScreen extends Screen {
         };
     }
 
+    @Override
+    public void onClose() {
+        // 玩家未完成撬锁就退出小游戏（例如按 ESC）：视为撬锁失败，撬锁工具会被破坏
+        if (!resolved && lockEntity != null) {
+            resolved = true;
+            ClientPlayNetworking.send(new LockGameC2Packet(
+                    new BlockPos(lockPos),
+                    lockEntity.getId(),
+                    false));
+        }
+        super.onClose();
+    }
+
+    /** 向服务端上报撬锁结果并关闭界面；每次撬锁只会上报一次 */
+    private void finish(boolean success) {
+        if (!resolved) {
+            resolved = true;
+            ClientPlayNetworking.send(new LockGameC2Packet(
+                    new BlockPos(lockPos),
+                    lockEntity.getId(),
+                    success));
+        }
+        onClose();
+    }
+
     public void addAnimation(BezierAnimation animation) {
         animations.offer(animation);
     }
@@ -274,4 +291,6 @@ public class LockGameScreen extends Screen {
     private int curIdx = 0;
     // 正在解锁的锁索引
     private int unlockingIdx = 0;
+    // 是否已向服务端上报本次撬锁结果，避免取消界面时重复上报
+    private boolean resolved = false;
 }

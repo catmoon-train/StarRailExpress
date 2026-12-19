@@ -200,6 +200,7 @@
     "client.ManicTaskGlitchMixin",
     "client.entity.EntityDisguisePlayerRenderMixin",
     "client.entity.EntityDisguiseSelfRenderMixin",
+    "client.entity.PandaSitAmountInvoker",
     "client.compat.inv_move.InvMoveBaned",
     "client.fake_steve.FakeSteveClientInputMixin",
     "client.game.ChairWheelKeyMappingMixin",

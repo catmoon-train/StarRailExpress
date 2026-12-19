@@ -48,6 +48,7 @@ import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -377,6 +378,9 @@ public class SREVolunteerOpenSelectGameMode extends SREMurderGameMode {
 
     private void completeRoleSelection(ServerLevel world, SREGameWorldComponent gameComp,
             Map<UUID, SRERole> selectedRoles) {
+        // 海选模式不由 OnGamePlayerRolesConfirm 派发职业，这里补上迷航者的潜伏落位：
+        // 选到迷航者的玩家先以带「迷途」修饰符的船长身份潜伏（与随机模式一致）。
+        NavigatorRole.applyLostWayDisguise(selectedRoles);
         SRERoleWorldComponent roleComp = SRERoleWorldComponent.KEY.get(world);
         for (ServerPlayer p : world.players()) {
             SRERole role = selectedRoles.get(p.getUUID());
