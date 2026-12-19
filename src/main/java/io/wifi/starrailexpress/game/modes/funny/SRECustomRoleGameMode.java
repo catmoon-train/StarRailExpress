@@ -116,13 +116,19 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
     /**
      * 修饰符分配时机。
      *
-     * <p>默认在开局就分配（此时玩家还是占位职业）。职业要等选择阶段结束才落定的模式
-     * （如黑暗自选）覆盖为 {@code true}，改为等职业全部确定后再分配，
-     * 这样「仅限某职业 / 互斥 / 阵营限制 / 绑定职业」这些判定才会基于玩家真正的职业，
-     * 与职业轮选模式 {@code completeRoleSelection} 的时机一致。
+     * <p>
+     * 默认<b>延后</b>到职业全部落定后再分配（{@code trueStartAfterSelectedRoles}）：
+     * 开局时玩家身上还是占位职业 {@code CUSTOM_PENDING}，此时去判「仅作用于特定职业 / 不作用于
+     * 特定职业 / 阵营限制 / 杀手·平民专属 / 警长除外 / 绑定职业」只能拿占位职业当依据——
+     * 白名单会把所有人都挡掉、黑名单与阵营限制又全部失效，玩家选完真正职业后也不会重新判定，
+     * 等于限制被绕过。延后分配的依据才是玩家真正的职业，与职业轮选模式
+     * {@code completeRoleSelection}、黑暗自选模式的时机一致。
+     *
+     * <p>
+     * 只有在「开局就能确定全员最终职业」的模式才应覆盖为 {@code false}。
      */
     protected boolean deferModifiersUntilRoleSelected() {
-        return false;
+        return true;
     }
 
     /** 按配置的修饰符倍率给在场玩家分配修饰符。 */

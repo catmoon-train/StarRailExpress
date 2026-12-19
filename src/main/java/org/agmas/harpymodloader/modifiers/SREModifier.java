@@ -91,6 +91,15 @@ public class SREModifier extends SREAbstractInfoClass {
      * 与 {@link #cannotBeAppliedToTeams} 同时设置时，黑名单优先否决。见 {@link #setCanOnlyBeAppliedToTeam}。
      */
     public final EnumSet<RoleTeam> canOnlyBeAppliedToTeams = EnumSet.noneOf(RoleTeam.class);
+    /**
+     * 阵营白名单（{@link #canOnlyBeAppliedToTeams}）在配置里填了阵营、但一个都没能解析出来时为 {@code true}。
+     *
+     * <p>
+     * 与 {@link #canOnlyBeAppliedToUnresolved} 同一个道理：{@code canOnlyBeAppliedToTeams} 为空表示
+     * 「不限制」，所以「填了但解析失败」不能退化成空集合（那会让阵营限制静默失效），
+     * 置了本标记时 {@link #isTeamApplicable} 一律返回 {@code false}。
+     */
+    public boolean canOnlyBeAppliedToTeamUnresolved = false;
     public Consumer<ServerPlayer> serverTickEvent = null;
     public Consumer<Player> clientTickEvent = null;
     public int defaultMaxCount = 1;
@@ -763,6 +772,10 @@ public class SREModifier extends SREAbstractInfoClass {
      * @param role 目标职业，{@code null} 时只做黑名单判定
      */
     public boolean isTeamApplicable(SRERole role) {
+        // 阵营白名单填了却解析不出阵营：按「谁都不允许」处理，不能当成没限制
+        if (this.canOnlyBeAppliedToTeamUnresolved) {
+            return false;
+        }
         if (isTeamExcluded(role)) {
             return false;
         }

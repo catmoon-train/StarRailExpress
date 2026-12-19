@@ -109,4 +109,31 @@ class CustomModifierRoleResolutionTest {
         modifier.canOnlyBeAppliedToUnresolved = true;
         assertFalse(modifier.allowsRoleByExplicitWhitelist(allowed), "白名单解析失败时谁都不允许");
     }
+    @Test
+    void unresolvedTeamWhitelistBlocksEveryRole() {
+        NormalRole civilian = role("mod_unresolved_team_role");
+        SREModifier modifier = new SREModifier(
+                ResourceLocation.fromNamespaceAndPath("sretest", "mod_unresolved_team_whitelist"),
+                0xFFFFFF, null, null, false, false);
+        // 模拟「阵营白名单填了阵营名，但一条都解析不出来」后的状态
+        modifier.canOnlyBeAppliedToTeamUnresolved = true;
+
+        assertFalse(modifier.isTeamApplicable(civilian),
+                "阵营白名单解析失败时必须谁都不适用，不能退化成「不限制」");
+        assertFalse(RoleUtils.isModifierApplicable(modifier, civilian),
+                "共享适用性判定同样不能放行");
+    }
+
+    @Test
+    void notVigilanteIsEnforcedBySharedApplicabilityCheck() {
+        NormalRole sheriff = role("mod_not_vigilante_sheriff");
+        sheriff.setVigilanteTeam(true);
+        SREModifier modifier = new SREModifier(
+                ResourceLocation.fromNamespaceAndPath("sretest", "mod_not_vigilante"),
+                0xFFFFFF, null, null, false, false);
+        modifier.notVigilante = true;
+
+        assertFalse(RoleUtils.isModifierApplicable(modifier, sheriff),
+                "「警长除外」必须在共享判定里生效，换职业后的清理才不会把它留在警长身上");
+    }
 }

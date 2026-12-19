@@ -32,6 +32,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.utils.FlagUtils;
+import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -266,10 +267,21 @@ public final class CustomModifierLoader {
         RoleTeam[] cannotTeams = parseTeams(data.cannotAppliedToTeams);
         if (cannotTeams.length > 0) {
             modifier.setCannotAppliedToTeam(cannotTeams);
+        } else if (hasConfiguredEntries(data.cannotAppliedToTeams)) {
+            // 阵营黑名单填了却一条都解析不出来：限制只能撤回（fail-open），但必须报错，不能静默当成没填
+            SRE.LOGGER.error("[CustomModifier] cannotAppliedToTeams of '{}' has no resolvable team (configured: {}); "
+                    + "the team blacklist is IGNORED until the config is fixed",
+                    data.englishId, data.cannotAppliedToTeams);
         }
         RoleTeam[] onlyTeams = parseTeams(data.canOnlyAppliedToTeams);
         if (onlyTeams.length > 0) {
             modifier.setCanOnlyBeAppliedToTeam(onlyTeams);
+        } else if (hasConfiguredEntries(data.canOnlyAppliedToTeams)) {
+            // 阵营白名单填了却一条都解析不出来：与职业白名单同一处理（空集合 = 不限制，绝不能退化成空）
+            modifier.canOnlyBeAppliedToTeamUnresolved = true;
+            SRE.LOGGER.error("[CustomModifier] canOnlyAppliedToTeams of '{}' has no resolvable team (configured: {}); "
+                    + "kept the restriction by blocking it for every role until the config is fixed",
+                    data.englishId, data.canOnlyAppliedToTeams);
         }
         // 生成限制：职业
         //
@@ -279,6 +291,11 @@ public final class CustomModifierLoader {
         HashSet<SRERole> cannotRoles = parseRoles(data.cannotBeAppliedTo, "cannotBeAppliedTo", data.englishId);
         if (!cannotRoles.isEmpty()) {
             modifier.setCannotBeAppliedTo(cannotRoles);
+        } else if (hasConfiguredEntries(data.cannotBeAppliedTo)) {
+            // 职业黑名单同理：解析不出职业只能撤回排除（fail-open，不能变成排除全职业），但必须报错
+            SRE.LOGGER.error("[CustomModifier] cannotBeAppliedTo of '{}' has no resolvable role (configured: {}); "
+                    + "the role blacklist is IGNORED until the config is fixed",
+                    data.englishId, data.cannotBeAppliedTo);
         }
         HashSet<SRERole> onlyRoles = parseRoles(data.canOnlyBeAppliedTo, "canOnlyBeAppliedTo", data.englishId);
         if (!onlyRoles.isEmpty()) {
@@ -296,11 +313,11 @@ public final class CustomModifierLoader {
         // 绑定职业：这些职业分配时必然获得本修饰符（介绍页的关联职业在 applyRelations 里补）
         for (SRERole role : parseRolesFlexible(data.bindRoles, "bindRoles", data.englishId)) {
             modifier.addBoundRole(role);
-            // 绑定职业也必须服从显式白名单：两者冲突时白名单优先（补发时会跳过），这里把冲突记进日志，
-            // 免得作者以为「仅作用于特定职业」填了却还能被绑定职业拿到
-            if (!modifier.allowsRoleByExplicitWhitelist(role)) {
-                SRE.LOGGER.warn("[CustomModifier] bindRoles of '{}' contains role '{}' which canOnlyBeAppliedTo excludes; "
-                        + "the explicit whitelist wins and the binding is ignored for that role",
+            // 绑定职业只是「必然补发」，不能绕过修饰符自己的适用性限制（白名单 / 黑名单 / 阵营限制…）：
+            // 补发时未通过判定会跳过，这里把冲突记进日志，免得作者以为填了限制却还能被绑定职业拿到
+            if (!RoleUtils.isModifierApplicable(modifier, role)) {
+                SRE.LOGGER.warn("[CustomModifier] bindRoles of '{}' contains role '{}' which the modifier's own "
+                        + "restrictions exclude; the restrictions win and the binding is ignored for that role",
                         data.englishId, role.identifier());
             }
         }
