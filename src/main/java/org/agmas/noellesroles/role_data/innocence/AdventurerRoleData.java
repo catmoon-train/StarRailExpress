@@ -65,7 +65,9 @@ public class AdventurerRoleData extends SimpleRoleData {
             GameConstants.DeathReasons.STARVED,
             GameConstants.DeathReasons.DROWNED,
             GameConstants.DeathReasons.SELF_LOST,
-            GameConstants.DeathReasons.ANCIENT_BITE);
+            GameConstants.DeathReasons.ANCIENT_BITE,
+            // 机关地图的激光轰击装置：死因为激光穿透
+            GameConstants.DeathReasons.LASER_PENETRATE);
 
     public static boolean isEnvironmentalDeath(ResourceLocation deathReason) {
         return ENVIRONMENTAL_DEATHS.contains(deathReason);

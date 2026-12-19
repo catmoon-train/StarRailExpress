@@ -112,7 +112,11 @@ public final class GameUtilityRoleHooks {
 
     private static boolean environmentalImmunity(Player victim, boolean spawnBody, Player killer,
             ResourceLocation reason, boolean force) {
-        if (!force || !AdventurerRoleData.isEnvironmentalDeath(reason)
+        // 激光轰击装置刻意走非强制击杀（护盾 / 复活等玩法规则照常生效），但它和机关方块一样属于场景环境危害，
+        // 因此「无击杀者的激光穿透」也纳入冒险家的环境免疫拦截范围。
+        boolean sceneHazard = force
+                || (killer == null && GameConstants.DeathReasons.LASER_PENETRATE.equals(reason));
+        if (!sceneHazard || !AdventurerRoleData.isEnvironmentalDeath(reason)
                 || !(victim instanceof ServerPlayer sp)) return true;
         var game = SREGameWorldComponent.KEY.get(sp.level());
         if (game == null) return true;
