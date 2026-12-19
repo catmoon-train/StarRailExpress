@@ -346,6 +346,11 @@ public class SREMurderGameMode extends GameMode {
                 continue;
             }
             for (SREModifier mod : HMLModifiers.getModifiersBoundToRole(role)) {
+                // 白名单优先：绑定的职业不在「仅作用于特定职业」里时不补发，
+                // 否则「绑定职业」会把白名单限制整个绕过（与 ForcedModifierPlanner 的口径一致）
+                if (!mod.allowsRoleByExplicitWhitelist(role)) {
+                    continue;
+                }
                 addModifierAssignment(tempModifierAssignments, player.getUUID(), mod);
             }
         }
@@ -438,6 +443,10 @@ public class SREMurderGameMode extends GameMode {
             }
         }
 
+        // 白名单填了却解析不出职业：按「谁都不能获得」处理，不能让限制静默失效变成全职业可刷
+        if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
         var role = gameWorldComponent.getRole(player);
         if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty() && role != null
                 && !modifier.canOnlyBeAppliedTo.contains(role)) {

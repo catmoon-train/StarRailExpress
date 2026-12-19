@@ -369,6 +369,10 @@ public class RoleUtils extends MCItemsUtils {
         if (modifier == null || role == null) {
             return false;
         }
+        // 白名单填了却解析不出职业：按「谁都不能获得」处理（与 canAssignModifierToPlayer 口径一致）
+        if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
         // 修饰符的阵营判断统一走真实阵营（RoleTeam，不看隐藏身份）；
         // killerOnly 只给真实杀手阵营，不含杀手方中立。
         if (modifier.civilianOnly && !RoleTeam.isInnocentCamp(role)) {

@@ -15,6 +15,9 @@
 
 package io.wifi.starrailexpress.custommodifier;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
@@ -30,12 +33,17 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.utils.FlagUtils;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 自定义修饰符加载器。
@@ -50,6 +58,64 @@ public final class CustomModifierLoader {
     private static final Map<String, CustomModifierData> loadedModifiers = new HashMap<>();
     /** englishId -> 已注册的修饰符实例 */
     private static final Map<String, SREModifier> registeredModifiers = new HashMap<>();
+
+    /** 本模组各语言里的职业名表资源（与服务器当前语言表无关，见 {@link #localizedRoleNames}）。 */
+    private static final String ROLE_NAME_KEY_PREFIX = "announcement.star.role.";
+    private static final String[] ROLE_NAME_LANGS = { "zh_cn", "zh_tw", "en_us" };
+
+    /** 职业 path -> 各语言显示名；懒加载一次后只读。 */
+    private static volatile Map<String, Set<String>> roleDisplayNames;
+
+    /**
+     * 某职业在模组各语言文件里的显示名（不依赖服务器当前语言表）。
+     *
+     * <p>
+     * 「仅作用于特定职业 / 不作用于特定职业 / 绑定职业」允许作者直接填职业显示名，
+     * 而 {@code SRERole#getName().getString()} 依赖运行时 {@code Language} 表——
+     * 专用服务器默认只装了原版 en_us（{@code loadServerLanguageId} 为空时），模组职业名的中文/英文都
+     * 查不到，填显示名就会整条解析失败。这里直接读 {@code assets/role_name_goals/lang/*.json}，
+     * 让显示名解析在任何服务端语言配置下都成立。
+     */
+    public static Set<String> localizedRoleNames(String rolePath) {
+        if (rolePath == null || rolePath.isBlank())
+            return Set.of();
+        Set<String> names = roleDisplayNames().get(rolePath);
+        return names == null ? Set.of() : names;
+    }
+
+    private static Map<String, Set<String>> roleDisplayNames() {
+        Map<String, Set<String>> cached = roleDisplayNames;
+        if (cached != null)
+            return cached;
+        Map<String, Set<String>> built = new HashMap<>();
+        for (String lang : ROLE_NAME_LANGS) {
+            String resource = "/assets/role_name_goals/lang/" + lang + ".json";
+            try (InputStream in = CustomModifierLoader.class.getResourceAsStream(resource)) {
+                if (in == null)
+                    continue;
+                JsonObject json = JsonParser
+                        .parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+                    String key = entry.getKey();
+                    if (key == null || !key.startsWith(ROLE_NAME_KEY_PREFIX))
+                        continue;
+                    JsonElement value = entry.getValue();
+                    if (value == null || !value.isJsonPrimitive())
+                        continue;
+                    String name = value.getAsString();
+                    if (name == null || name.isBlank())
+                        continue;
+                    built.computeIfAbsent(key.substring(ROLE_NAME_KEY_PREFIX.length()), k -> new LinkedHashSet<>())
+                            .add(name.trim());
+                }
+            } catch (Exception e) {
+                SRE.LOGGER.warn("[CustomModifier] Failed to read role names from {}: {}", resource, e.getMessage());
+            }
+        }
+        roleDisplayNames = built;
+        return built;
+    }
 
     private CustomModifierLoader() {
     }
@@ -217,11 +283,26 @@ public final class CustomModifierLoader {
         HashSet<SRERole> onlyRoles = parseRoles(data.canOnlyBeAppliedTo, "canOnlyBeAppliedTo", data.englishId);
         if (!onlyRoles.isEmpty()) {
             modifier.setCanOnlyBeAppliedTo(onlyRoles);
+        } else if (hasConfiguredEntries(data.canOnlyBeAppliedTo)) {
+            // 配置里确实填了白名单，却一个职业都解析不出来（职业 id 写错 / 职业已被删除）。
+            // 绝不能静默丢掉限制——那等于把这个修饰符放给所有职业，且没有任何提示（就是「仅作用于
+            // 特定职业」失效的由来）。这里按「谁都不能获得」处理，并在日志里明确报错让作者去修配置。
+            modifier.canOnlyBeAppliedToUnresolved = true;
+            SRE.LOGGER.error("[CustomModifier] canOnlyBeAppliedTo of '{}' has no resolvable role (configured: {}); "
+                    + "kept the restriction by blocking it for every role until the config is fixed",
+                    data.englishId, data.canOnlyBeAppliedTo);
         }
 
         // 绑定职业：这些职业分配时必然获得本修饰符（介绍页的关联职业在 applyRelations 里补）
         for (SRERole role : parseRolesFlexible(data.bindRoles, "bindRoles", data.englishId)) {
             modifier.addBoundRole(role);
+            // 绑定职业也必须服从显式白名单：两者冲突时白名单优先（补发时会跳过），这里把冲突记进日志，
+            // 免得作者以为「仅作用于特定职业」填了却还能被绑定职业拿到
+            if (!modifier.allowsRoleByExplicitWhitelist(role)) {
+                SRE.LOGGER.warn("[CustomModifier] bindRoles of '{}' contains role '{}' which canOnlyBeAppliedTo excludes; "
+                        + "the explicit whitelist wins and the binding is ignored for that role",
+                        data.englishId, role.identifier());
+            }
         }
 
         // 运行时：每刻检查全局效果 / 条件触发
@@ -429,7 +510,8 @@ public final class CustomModifierLoader {
                 continue;
             }
             if (nameEquals(role.getName().getString(), name)
-                    || nameEquals("announcement.star.role." + id.getPath(), name)) {
+                    || nameEquals(ROLE_NAME_KEY_PREFIX + id.getPath(), name)
+                    || matchesLocalizedRoleName(id.getPath(), name)) {
                 return role;
             }
             CustomRoleData customData = CustomRoleLoader.getCustomRoleData(id.getPath());
@@ -447,6 +529,26 @@ public final class CustomModifierLoader {
             return false;
         }
         return a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    /** 是否命中该职业在模组语言文件里的显示名（与服务器当前语言无关）。 */
+    static boolean matchesLocalizedRoleName(String rolePath, String name) {
+        for (String localized : localizedRoleNames(rolePath)) {
+            if (nameEquals(localized, name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 配置列表里是否真的填了内容（编辑器给空列表补的空行不算条目）。 */
+    private static boolean hasConfiguredEntries(List<String> ids) {
+        for (String id : safe(ids)) {
+            if (id != null && !id.isBlank()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -486,6 +588,10 @@ public final class CustomModifierLoader {
     private static HashSet<SRERole> parseRoles(List<String> ids, String field, String modifierId) {
         HashSet<SRERole> result = new HashSet<>();
         for (String id : safe(ids)) {
+            // 编辑器会给空列表补一条空行，空字符串不是「填错的职业」，直接跳过，别刷警告
+            if (id == null || id.isBlank()) {
+                continue;
+            }
             SRERole role = findRoleFlexible(id);
             if (role != null) {
                 result.add(role);
@@ -501,6 +607,10 @@ public final class CustomModifierLoader {
     private static HashSet<SRERole> parseRolesFlexible(List<String> ids, String field, String modifierId) {
         HashSet<SRERole> result = new HashSet<>();
         for (String id : safe(ids)) {
+            // 空行同样跳过（编辑器给空列表补的那一条），它不是配置错误
+            if (id == null || id.isBlank()) {
+                continue;
+            }
             SRERole role = findRoleFlexible(id);
             if (role != null) {
                 result.add(role);

@@ -39,6 +39,17 @@ public class SREModifier extends SREAbstractInfoClass {
     public int color;
     public HashSet<SRERole> cannotBeAppliedTo = null;
     public HashSet<SRERole> canOnlyBeAppliedTo = null;
+    /**
+     * 白名单（{@link #canOnlyBeAppliedTo}）在配置里填了内容、但一条都没能解析成职业时为 {@code true}。
+     *
+     * <p>
+     * {@code canOnlyBeAppliedTo} 为空表示「不限制」，所以「填了但解析失败」绝不能落到空集合上——
+     * 那会让限制被静默丢掉、修饰符变成全职业可刷。置了本标记时所有适用性判定一律按
+     * 「谁都不能获得」处理（见 {@code SREMurderGameMode#canAssignModifierToPlayer}、
+     * {@code RoleUtils#isModifierApplicable}、{@code ForcedModifierPlanner#isBoundRoleSatisfied}），
+     * 直到配置改正。
+     */
+    public boolean canOnlyBeAppliedToUnresolved = false;
     /** 是否只分配给真实杀手阵营（{@link io.wifi.starrailexpress.api.RoleTeam#KILLER}），不含杀手方中立。 */
     public boolean killerOnly = false;
     public boolean civilianOnly = false;
@@ -581,6 +592,24 @@ public class SREModifier extends SREAbstractInfoClass {
 
     public void setCanOnlyBeAppliedTo(HashSet<SRERole> canOnlyBeAppliedTo) {
         this.canOnlyBeAppliedTo = canOnlyBeAppliedTo;
+    }
+
+    /**
+     * 显式职业白名单（{@link #canOnlyBeAppliedTo}）是否允许该职业。
+     *
+     * <p>
+     * 没填白名单 = 不限制；白名单填了内容却解析不出职业
+     * （{@link #canOnlyBeAppliedToUnresolved}）= 谁都不允许。
+     * 「绑定职业」补发也必须过这一关，否则「绑定」会把「仅作用于特定职业」直接绕过。
+     */
+    public boolean allowsRoleByExplicitWhitelist(SRERole role) {
+        if (this.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
+        if (this.canOnlyBeAppliedTo == null || this.canOnlyBeAppliedTo.isEmpty()) {
+            return true;
+        }
+        return role != null && this.canOnlyBeAppliedTo.contains(role);
     }
 
     /**
