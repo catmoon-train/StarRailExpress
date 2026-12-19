@@ -42,10 +42,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -254,6 +256,9 @@ public class SREVolunteerGameMode extends SREMurderGameMode {
         isInDraftPhase = false;
 
         Map<UUID, SRERole> finalRoles = new HashMap<>(draftState.getFinalAssignment());
+        // 志愿（偏好）模式不由 OnGamePlayerRolesConfirm 派发职业，这里补上迷航者的潜伏落位：
+        // 选到迷航者的玩家先以带「迷途」修饰符的船长身份潜伏（与随机模式一致）。
+        NavigatorRole.applyLostWayDisguise(finalRoles);
 
         SRERoleWorldComponent roleComp = SRERoleWorldComponent.KEY.get(world);
         for (ServerPlayer p : world.players()) {
@@ -296,6 +301,10 @@ public class SREVolunteerGameMode extends SREMurderGameMode {
 
         int modifierCount = (int) (alive.size() * HarpyModLoaderConfig.HANDLER.instance().modifierMultiplier);
         assignModifiers(modifierCount, world, gameComp, alive);
+        // 与其它选角模式一致：强制职业 / 强制修饰符只对本局有效，不要残留到下一局
+        // （迷航者落位登记的「迷途」修饰符也是在这里消费完之后清理掉的）。
+        Harpymodloader.clearAllForcedRoles();
+        Harpymodloader.clearAllForcedModifiers();
         GameUtils.recordPlayerStats(world, gameComp, new ArrayList<>(world.players()));
         SRE.REPLAY_MANAGER.updateReplayInitialRoles(alive, gameComp.getRoles());
 

@@ -351,11 +351,26 @@ public class NavigatorRole extends NormalRole {
     // ────────────────────────────── 迷航者的潜伏落位 ──────────────────────────────
 
     /**
-     * 把分配结果里的迷航者落成「潜伏船长 + 迷途修饰符」。
+     * 单个玩家的迷航者落位：把「迷航者」换成潜伏船长，并为其登记强制的「迷途」修饰符。
      *
-     * <p>随机模式在 {@code OnGamePlayerRolesConfirm} 事件里调用；自选 / 轮选 / 海选这类不走该事件的
-     * 选角模式（它们直接把玩家选择的职业发下去）要在发职业之前显式调用本方法，否则选到迷航者的玩家
+     * <p>随机模式在 {@code OnGamePlayerRolesConfirm} 事件里统一处理；自选 / 轮选 / 海选这类不走该事件的
+     * 选角模式（它们直接把玩家选择的职业发下去）要在发职业之前逐个调用本方法，否则选到迷航者的玩家
      * 会直接以迷航者本体开局，跳过潜伏与觉醒流程。
+     *
+     * @param role     玩家选到的职业
+     * @param playerId 该玩家的 UUID
+     * @return 应当真正发放的职业（迷航者 → 船长，其余原样返回）
+     */
+    public static SRERole resolveLostWayDisguise(SRERole role, UUID playerId) {
+        if (!ModRoles.NAVIGATOR.equals(role)) {
+            return role;
+        }
+        queueLostWayModifier(playerId);
+        return ModRoles.CONDUCTOR;
+    }
+
+    /**
+     * 把分配结果里的迷航者落成「潜伏船长 + 迷途修饰符」。
      *
      * <p>「迷途」修饰符登记进 {@code Harpymodloader.FORCED_MODDED_MODIFIER}，由随后的
      * {@code assignModifiers} 像随机模式一样强制发放。
@@ -380,9 +395,10 @@ public class NavigatorRole extends NormalRole {
         }
         boolean changed = false;
         for (var entry : roleAssignments.entrySet()) {
-            if (ModRoles.NAVIGATOR.equals(entry.getValue())) {
-                entry.setValue(ModRoles.CONDUCTOR);
-                queueLostWayModifier(idOf.apply(entry.getKey()));
+            SRERole original = entry.getValue();
+            SRERole replaced = resolveLostWayDisguise(original, idOf.apply(entry.getKey()));
+            if (replaced != original) {
+                entry.setValue(replaced);
                 changed = true;
             }
         }

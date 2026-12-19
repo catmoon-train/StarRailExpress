@@ -49,6 +49,7 @@ import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 import pro.fazeclan.river.stupid_express.role.avaricious.AvariciousGoldHandler;
@@ -353,6 +354,16 @@ public class SRECustomRoleGameMode extends SREMurderGameMode {
             }
         }
         SRERoleWorldComponent roleWorldComponent = SRERoleWorldComponent.KEY.get(serverWorld);
+        // 自定义 / 黑暗自选不由 OnGamePlayerRolesConfirm 派发职业，这里补上迷航者的潜伏落位：
+        // 选到迷航者的玩家先以带「迷途」修饰符的船长身份潜伏（与随机模式一致）。
+        // 黑暗自选已在 applyRoles 里换过职业（此时是船长），这里不会重复处理。
+        for (ServerPlayer p : serverWorld.getPlayers(GameUtils::isPlayerAliveAndSurvivalIgnoreShitSplit)) {
+            SRERole selected = roleWorldComponent.getRole(p);
+            SRERole finalRole = NavigatorRole.resolveLostWayDisguise(selected, p.getUUID());
+            if (finalRole != selected) {
+                CustomRoleGameModeWorldComponent.KEY.get(serverWorld).changeRoleButNoEvents(p, finalRole);
+            }
+        }
         roleWorldComponent.sync();
         List<ServerPlayer> players = serverWorld
                 .getPlayers((p) -> GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(p));
