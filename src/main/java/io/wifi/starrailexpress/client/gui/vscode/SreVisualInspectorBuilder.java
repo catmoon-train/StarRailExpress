@@ -589,6 +589,8 @@ public final class SreVisualInspectorBuilder {
         out.add(new BoolRow(s4, "Can See Time", "canSeeTime", () -> r.canSeeTime, v -> { r.canSeeTime = v; changed(); }));
         out.add(new BoolRow(s4, "Can Use Instinct", "canUseInstinct", () -> r.canUseInstinct, v -> { r.canUseInstinct = v; changed(); }));
         out.add(new TriBoolRow(s4, "Pick Up Revolver", "ableToPickUpRevolver", () -> r.ableToPickUpRevolver, v -> { r.ableToPickUpRevolver = v; changed(); }));
+        addStringList(out, s4, "Revolver Pickup Block Items", "revolverPickupBlockItems",
+                r.revolverPickupBlockItems, SreFieldAutocompleteOverlay.Kind.ITEM_ID);
         out.add(new TriBoolRow(s4, "Can Climb Walls", "canClimbWalls", () -> r.canClimbWalls, v -> { r.canClimbWalls = v; changed(); }));
         out.add(new TriBoolRow(s4, "Can Uncuff Others", "canUncuffOthers", () -> r.canUncuffOthers, v -> { r.canUncuffOthers = v; changed(); }));
         out.add(new TriBoolRow(s4, "Fall Damage Immune", "fallDamageImmune", () -> r.fallDamageImmune, v -> { r.fallDamageImmune = v; changed(); }));

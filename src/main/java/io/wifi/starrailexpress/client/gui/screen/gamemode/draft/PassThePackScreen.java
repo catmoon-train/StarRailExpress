@@ -45,8 +45,9 @@ public class PassThePackScreen extends SpecialDraftScreen {
         drawPanel(g, PAD, panelY, leftW, panelH);
 
         g.drawString(font, Component.translatable("gui.sre.pass_the_pack.chain"), PAD + PAD, panelY + PAD, GOLD, false);
-        List<String> members = pkt.groupMemberNames();
-        for (int i = 0; i < members.size(); i++) {
+        // 匿名化：只按传递顺序显示第几号玩家，不再显示玩家名
+        int seats = pkt.totalSteps();
+        for (int i = 0; i < seats; i++) {
             int rowY = panelY + PAD + 22 + i * 26;
             boolean active = (i + 1) == pkt.stepIndex();
             boolean done = (i + 1) < pkt.stepIndex();
@@ -55,7 +56,7 @@ public class PassThePackScreen extends SpecialDraftScreen {
                     SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, active ? 0xEE : 0x88),
                     SRETheme.withAlpha(SRETheme.SURFACE_BOTTOM_ALT, active ? 0xEE : 0x88));
             g.renderOutline(PAD + PAD, rowY, leftW - PAD * 2, 22, outline);
-            String label = "#" + (i + 1) + " " + trim(members.get(i), leftW - 56);
+            String label = trim(Component.translatable("gui.sre.pass_the_pack.seat", i + 1).getString(), leftW - 32);
             g.drawString(font, label, PAD + PAD + 6, rowY + 7, active ? GOLD : (done ? GREEN : TEXT), false);
         }
 

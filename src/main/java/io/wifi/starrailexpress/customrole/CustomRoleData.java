@@ -592,6 +592,13 @@ public class CustomRoleData {
     @SerializedName("pickupBlacklistItems")
     public List<String> pickupBlacklistItems = new ArrayList<>();
 
+    /**
+     * 可拾取左轮分支的附加限制：自身物品栏中持有下列任意物品时，禁止拾取左轮（枪械）。
+     * 条目格式与拾取黑名单一致：自定义物品短 id、{@code namespace:path} 或仅物品路径。
+     */
+    @SerializedName("revolverPickupBlockItems")
+    public List<String> revolverPickupBlockItems = new ArrayList<>();
+
     @SerializedName("roundEventChance")
     public int roundEventChance = 0;
 
@@ -1377,6 +1384,11 @@ public class CustomRoleData {
         leftClickPlayerCommands = leftClickPlayerCommands == null ? new ArrayList<>() : leftClickPlayerCommands;
         pickupWhitelistItems = pickupWhitelistItems == null ? new ArrayList<>() : pickupWhitelistItems;
         pickupBlacklistItems = pickupBlacklistItems == null ? new ArrayList<>() : pickupBlacklistItems;
+        revolverPickupBlockItems = revolverPickupBlockItems == null ? new ArrayList<>() : revolverPickupBlockItems;
+        revolverPickupBlockItems.removeIf(s -> s == null || s.isBlank());
+        for (int i = 0; i < revolverPickupBlockItems.size(); i++) {
+            revolverPickupBlockItems.set(i, revolverPickupBlockItems.get(i).trim());
+        }
         roundEventStartCommands = roundEventStartCommands == null ? new ArrayList<>() : roundEventStartCommands;
         roundEventEndCommands = roundEventEndCommands == null ? new ArrayList<>() : roundEventEndCommands;
         passiveModules = passiveModules == null ? new ArrayList<>() : passiveModules;

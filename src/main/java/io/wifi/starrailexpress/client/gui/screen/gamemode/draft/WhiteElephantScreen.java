@@ -44,7 +44,7 @@ public class WhiteElephantScreen extends SpecialDraftScreen {
                 && minecraft.player.getUUID().toString().equals(pkt.activePlayerUuid());
         Component status = myTurn
                 ? Component.translatable("gui.sre.white_elephant.your_turn", seconds).withStyle(ChatFormatting.GREEN)
-                : Component.translatable("gui.sre.white_elephant.other_turn", pkt.activePlayerName(), seconds);
+                : Component.translatable("gui.sre.white_elephant.other_turn", seconds);
         drawTitleBar(g, title, status);
 
         int mainX = PAD;
@@ -108,8 +108,13 @@ public class WhiteElephantScreen extends SpecialDraftScreen {
                         ? RoleUtils.getRoleName(role).copy().withStyle(s -> s.withColor(getFactionColor(role)))
                         : Component.literal(slot.roleId());
                 g.drawString(font, trim(roleName.getString(), cardW - 12), x + 6, y + 6, TEXT, false);
-                String ownerInfo = trim(slot.ownerName(), cardW - 48) + " [" + slot.stealCount() + "/" + pkt.maxSteals() + "]";
-                g.drawString(font, ownerInfo, x + 6, y + 22, MUTED, false);
+                // 匿名化：只区分自己的槽位与已被他人占据的槽位，不显示任何玩家名
+                Component ownerInfo = Component.translatable(
+                        myUuid.equals(slot.ownerUuid())
+                                ? "gui.sre.white_elephant.owner_mine"
+                                : "gui.sre.white_elephant.owner_other",
+                        slot.stealCount(), pkt.maxSteals());
+                g.drawString(font, trim(ownerInfo.getString(), cardW - 12), x + 6, y + 22, MUTED, false);
             }
         }
         g.disableScissor();

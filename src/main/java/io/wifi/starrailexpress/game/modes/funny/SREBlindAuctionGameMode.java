@@ -101,26 +101,27 @@ public class SREBlindAuctionGameMode extends AbstractInteractiveDraftGameMode {
     private void broadcastSync(ServerLevel world) {
         if (state == null)
             return;
+        // 暗标竞拍全程匿名：成交结果只公布职业与成交价，不向任何人泄露中标者姓名。
         List<BlindAuctionSyncS2CPacket.LotEntry> lots = new ArrayList<>();
         for (BlindAuctionState.Lot lot : state.getCurrentBatch()) {
-            String winnerName = state.resultPhase && lot.winner != null ? resolveName(world, lot.winner) : "";
             int winningBid = state.resultPhase ? lot.winningBid : 0;
             lots.add(new BlindAuctionSyncS2CPacket.LotEntry(
                     lot.lotIndex,
                     lot.roleInstance.role().identifier().toString(),
                     winningBid,
-                    winnerName));
-        }
-
-        Map<String, String> wonMap = new LinkedHashMap<>();
-        for (Map.Entry<UUID, SRERole> entry : state.getFinalRoles().entrySet()) {
-            wonMap.put(resolveName(world, entry.getKey()), entry.getValue().identifier().toString());
+                    ""));
         }
 
         int timeLimit = state.resultPhase ? BlindAuctionState.RESULT_TIME_TICKS : BlindAuctionState.BID_TIME_TICKS;
         for (ServerPlayer p : world.players()) {
             UUID id = p.getUUID();
             BlindAuctionState.BidEntry bid = state.getBidOf(id);
+            // 每位玩家只收到自己的中标记录（用于禁止重复出价），看不到其他中标者
+            Map<String, String> wonMap = new LinkedHashMap<>();
+            SRERole ownRole = state.getFinalRoles().get(id);
+            if (ownRole != null) {
+                wonMap.put(p.getName().getString(), ownRole.identifier().toString());
+            }
             ServerPlayNetworking.send(p, new BlindAuctionSyncS2CPacket(
                     true,
                     state.resultPhase,
@@ -134,11 +135,6 @@ public class SREBlindAuctionGameMode extends AbstractInteractiveDraftGameMode {
                     lots,
                     wonMap));
         }
-    }
-
-    private String resolveName(ServerLevel world, UUID uuid) {
-        ServerPlayer sp = world.getServer().getPlayerList().getPlayer(uuid);
-        return sp != null ? sp.getName().getString() : uuid.toString().substring(0, 8);
     }
 
     private void broadcastEnd(ServerLevel world) {

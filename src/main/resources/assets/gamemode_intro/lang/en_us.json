@@ -90,7 +90,7 @@
   "gamemode_intro.breach.desc": "Attackers and defenders play in rounds: buy phase, then the clash, while the defenders must plant or defuse the prism core.\nCarry the core to site A or B, stand still to plant it, and the overload finishing means the breach succeeds; defenders have to defuse it in time.\nYou can buy armour and weapons with coins at the start of every round, and dying means you are back in the next round.\nA round lasts 30 minutes.",
 
   "gamemode_intro.biohazard.name": "Astral Express: Biohazard",
-  "gamemode_intro.biohazard.desc": "The round opens with a 20-second incubation, after which the infected start spreading.\nHumans have to last the full 6 minutes and clear out the infected, while the infected want to convert everyone.\nYou can pick one of three random upgrade cards during the round, and dying does not keep you down for long.",
+  "gamemode_intro.biohazard.desc": "The round opens with a 45-second incubation, after which the infected start spreading.\nHumans have to last the full 6 minutes and clear out the infected, while the infected want to convert everyone.\nYou can pick one of three random upgrade cards during the round, and dying does not keep you down for long.",
 
   "gamemode_intro.echo_freight.name": "Echo Freight",
   "gamemode_intro.echo_freight.desc": "Haulers gather crystals, repair machines to charge beacons, fight over the vault key and extract.\nInterceptors take down haulers, stall beacon charging and can seal doors with a skill.\nBrokers win on their own by trading and completing personal contracts.\nDuring the round you buy supply packs with echo coins, draw one of three cards, and two cards of the same series can be merged into an upgrade.",

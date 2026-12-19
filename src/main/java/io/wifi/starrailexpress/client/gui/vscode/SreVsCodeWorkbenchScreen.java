@@ -55,6 +55,10 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     private int selectedItemIdx = -1;
     private int selectedRoleIdx = -1;
     private int sidebarScroll = 0;
+    /** 左栏列表拖动滚动（按住鼠标中键/滚轮拖动）状态。 */
+    private boolean draggingSidebarList = false;
+    private double sidebarDragStartY = 0;
+    private int sidebarDragStartScroll = 0;
 
     private EditBox sidebarFilterBox;
     private EditBox inspectorSearchBox;
@@ -104,6 +108,10 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         sidebarFilterBox = new EditBox(this.font, ACTIVITY_W + 6, TITLE_H + 22, SIDEBAR_W - 12, 16, Component.literal("Filter"));
         sidebarFilterBox.setMaxLength(128);
         sidebarFilterBox.setHint(Component.literal(SreI18n.tr("sre.auto.54946072508b")));
+        sidebarFilterBox.setResponder(q -> {
+            sidebarScroll = 0;
+            clampSidebarScroll();
+        });
         inspectorSearchBox = new EditBox(this.font, 0, 0, 200, 16, Component.literal("Search Props"));
         inspectorSearchBox.setMaxLength(128);
         inspectorSearchBox.setHint(Component.literal(SreI18n.tr("sre.auto.c9def52dde1b")));
@@ -217,6 +225,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             }
         }
         syncSearchBarVisibility();
+        ensureSidebarSelectionVisible();
     }
 
     private void syncSearchBarVisibility() {
@@ -328,6 +337,80 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         out.add(new CommandSlot("hitCommands", d.hitCommands));
         out.add(new CommandSlot("eatCommands", d.eatCommands));
         return out;
+    }
+
+    /** 左侧列表（物品 / 职业）当前筛选后的条目数。 */
+    private int sidebarEntryCount() {
+        String filter = sidebarFilterBox == null ? "" : sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
+        int count = 0;
+        if (domain == Domain.ITEM) {
+            for (CustomItemData item : items) {
+                if (item == null) continue;
+                if (!filter.isEmpty() && !(String.valueOf(item.id) + " " + String.valueOf(item.displayName))
+                        .toLowerCase(Locale.ROOT).contains(filter)) continue;
+                count++;
+            }
+        } else {
+            for (CustomRoleData role : roles) {
+                if (role == null) continue;
+                if (!filter.isEmpty() && !(String.valueOf(role.englishId) + " " + String.valueOf(role.displayName))
+                        .toLowerCase(Locale.ROOT).contains(filter)) continue;
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int sidebarListTop() {
+        return TITLE_H + 62;
+    }
+
+    private int sidebarListViewH() {
+        return Math.max(1, (height - STATUS_H - 2) - sidebarListTop());
+    }
+
+    private int sidebarMaxScroll() {
+        return Math.max(0, sidebarEntryCount() * 18 - sidebarListViewH());
+    }
+
+    private void clampSidebarScroll() {
+        sidebarScroll = Mth.clamp(sidebarScroll, 0, sidebarMaxScroll());
+    }
+
+    /** 选中项滚出可视区时把它拉回视野（筛选/切换/新建/删除后调用）。 */
+    private void ensureSidebarSelectionVisible() {
+        clampSidebarScroll();
+        String filter = sidebarFilterBox == null ? "" : sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
+        int row = -1;
+        int cur = 0;
+        if (domain == Domain.ITEM) {
+            for (int i = 0; i < items.size(); i++) {
+                CustomItemData item = items.get(i);
+                if (filter.isEmpty() || (String.valueOf(item.id) + " " + String.valueOf(item.displayName))
+                        .toLowerCase(Locale.ROOT).contains(filter)) {
+                    if (i == selectedItemIdx) { row = cur; break; }
+                    cur++;
+                }
+            }
+        } else {
+            for (int i = 0; i < roles.size(); i++) {
+                CustomRoleData role = roles.get(i);
+                if (filter.isEmpty() || (String.valueOf(role.englishId) + " " + String.valueOf(role.displayName))
+                        .toLowerCase(Locale.ROOT).contains(filter)) {
+                    if (i == selectedRoleIdx) { row = cur; break; }
+                    cur++;
+                }
+            }
+        }
+        if (row < 0) return;
+        int top = row * 18;
+        int viewH = sidebarListViewH();
+        if (top < sidebarScroll) {
+            sidebarScroll = top;
+        } else if (top + 18 > sidebarScroll + viewH) {
+            sidebarScroll = top + 18 - viewH;
+        }
+        clampSidebarScroll();
     }
 
     private static List<CommandSlot> buildRoleCommandSlots(CustomRoleData r) {
@@ -645,6 +728,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     }
                     domain = Domain.ITEM;
                     externalBackingCmdList = null;
+                    sidebarScroll = 0;
                     bindSelection();
                 });
         addBtn(g, 2, top + 34, ACTIVITY_W - 4, 24, SreI18n.tr("sre.auto.7379c919057d"),
@@ -652,6 +736,7 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
                     inspector.commitActiveEdit();
                     domain = Domain.ROLE;
                     externalBackingCmdList = null;
+                    sidebarScroll = 0;
                     bindSelection();
                 });
         if (hasFunctionEditer()) {
@@ -683,7 +768,13 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         int ly = tbY + 20;
         String filter = sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
         int rowH = 18;
-        g.enableScissor(sx + 1, ly, sx + SIDEBAR_W - 1, bot - 2);
+        // 左栏滚动范围随筛选/条目数变化：每次渲染先收紧，避免滚动越界或切换后停在旧位置
+        clampSidebarScroll();
+        int listBot = bot - 2;
+        int totalH = sidebarEntryCount() * rowH;
+        int viewH = Math.max(1, listBot - ly);
+        int maxScroll = Math.max(0, totalH - viewH);
+        g.enableScissor(sx + 1, ly, sx + SIDEBAR_W - 1, listBot);
         if (domain == Domain.ITEM) {
             int drawIdx = 0;
             for (int i = 0; i < items.size(); i++) {
@@ -719,6 +810,16 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
             }
         }
         g.disableScissor();
+        // 滚动条：仅在内容超出可视高度时显示
+        if (maxScroll > 0) {
+            int trackX = sx + SIDEBAR_W - 6;
+            int thumbH = Math.max(16, (int) ((long) viewH * viewH / Math.max(1, totalH)));
+            if (thumbH > viewH) thumbH = viewH;
+            int thumbY = ly + (int) ((long) (viewH - thumbH) * sidebarScroll / maxScroll);
+            g.fill(trackX, ly, trackX + 4, listBot, 0x33FFFFFF);
+            g.fill(trackX, thumbY, trackX + 4, thumbY + thumbH,
+                    draggingSidebarList ? 0xCCDDDDDD : 0x88BBBBBB);
+        }
     }
 
     private void renderMainArea(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -830,8 +931,16 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
         }
         int sx = ACTIVITY_W;
         int ly = TITLE_H + 62;
+        if (button == 2 && mouseX >= sx && mouseX < sx + SIDEBAR_W && mouseY >= ly && mouseY < height - STATUS_H) {
+            // 按住滚轮（中键）上下拖动左侧列表
+            draggingSidebarList = true;
+            sidebarDragStartY = mouseY;
+            sidebarDragStartScroll = sidebarScroll;
+            return true;
+        }
         if (mouseX >= sx && mouseX < sx + SIDEBAR_W && mouseY >= ly && mouseY < height - STATUS_H && button == 0) {
             inspector.commitActiveEdit();
+            clampSidebarScroll();
             String filter = sidebarFilterBox.getValue().trim().toLowerCase(Locale.ROOT);
             int targetIdx = (int) ((mouseY - ly + sidebarScroll) / 18);
             int cur = 0;
@@ -867,12 +976,21 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingSidebarList) {
+            sidebarScroll = Mth.clamp(sidebarDragStartScroll - (int) Math.round(mouseY - sidebarDragStartY),
+                    0, sidebarMaxScroll());
+            return true;
+        }
         if (viewMode != ViewMode.INSPECTOR && codePane.mouseDragged(mouseX, mouseY, button)) return true;
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (draggingSidebarList) {
+            draggingSidebarList = false;
+            return true;
+        }
         if (viewMode != ViewMode.INSPECTOR && codePane.mouseReleased(button)) return true;
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -880,7 +998,9 @@ public class SreVsCodeWorkbenchScreen extends Screen implements SreVisualInspect
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (mouseX >= ACTIVITY_W && mouseX < ACTIVITY_W + SIDEBAR_W && mouseY >= TITLE_H && mouseY < height - STATUS_H) {
-            sidebarScroll = Math.max(0, sidebarScroll - (int) (scrollY * 24));
+            // 滚轮上下滑动左栏列表（上滑减小滚动量、下滑增大），并夹在有效范围内
+            sidebarScroll -= (int) (scrollY * 24);
+            clampSidebarScroll();
             return true;
         }
         if ((viewMode == ViewMode.INSPECTOR || viewMode == ViewMode.SPLIT)

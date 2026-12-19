@@ -114,11 +114,7 @@ public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
                     ? group.remainingPack.stream().map(ri -> ri.role().identifier().toString()).toList()
                     : List.of();
             SRERole picked = state.getPickedRoles().get(id);
-            List<String> memberNames = new ArrayList<>(group.seats.size());
-            for (UUID seat : group.seats) {
-                ServerPlayer member = world.getServer().getPlayerList().getPlayer(seat);
-                memberNames.add(member != null ? member.getName().getString() : seat.toString().substring(0, 8));
-            }
+            // 传递模式全程匿名：不下发任何玩家姓名，面板只按传递顺序显示第几号玩家
             ServerPlayNetworking.send(p, new PassThePackSyncS2CPacket(
                     true,
                     Math.min(group.currentSeatIndex + 1, group.seats.size()),
@@ -129,7 +125,7 @@ public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
                     picked != null ? picked.identifier().toString() : "",
                     state.getCompletedCount(),
                     state.getTotalPlayers(),
-                    memberNames));
+                    List.of()));
         }
     }
 

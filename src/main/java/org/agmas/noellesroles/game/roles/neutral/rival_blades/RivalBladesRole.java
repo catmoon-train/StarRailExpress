@@ -218,6 +218,20 @@ public class RivalBladesRole extends CustomWinnerRole {
                 || data.chosenFaction != RivalBladesRoleData.ChosenFaction.CIVILIAN;
     }
 
+    /**
+     * 抉择「平民」阵营后不再享有误杀豁免：击杀平民也会和普通平民一样被小脑惩罚。
+     * <p>其余阶段（仍在对决、未抉择、选择杀手 / 中立）维持中立职业默认豁免。</p>
+     */
+    @Override
+    public boolean canXiaonao(Player victim, Player killer, ResourceLocation deathReason) {
+        if (killer == null) {
+            return true;
+        }
+        var data = RoleData.getNullable(RivalBladesRoleData.class, killer);
+        return data == null || data.phase != RivalBladesRoleData.Phase.WON_DECIDED
+                || data.chosenFaction != RivalBladesRoleData.ChosenFaction.CIVILIAN;
+    }
+
     public static boolean isRivalBlade(@Nullable Player player) {
         if (player == null) {
             return false;
@@ -472,6 +486,22 @@ public class RivalBladesRole extends CustomWinnerRole {
             if (victim instanceof ServerPlayer sv && killer instanceof ServerPlayer sk) {
                 applyBlankLongbladeKillCooldown(sk);
                 rewardKillerChoiceKill(sv, sk);
+            }
+        });
+        // 已抉择「平民」阵营的对立双刀击杀平民：特殊中立不走 GameMode 的平民误杀分支，
+        // 这里补发事件，由小脑判定（canXiaonao 返回 false）让击杀者自己受到小脑惩罚。
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (victim instanceof ServerPlayer sv && killer instanceof ServerPlayer sk
+                    && sv != sk && isRivalBlade(sk)) {
+                var game = SREGameWorldComponent.KEY.get(sv.level());
+                var victimRole = game.getAllegianceRole(sv);
+                var data = RoleData.getNullable(RivalBladesRoleData.class, sk);
+                if (victimRole != null && victimRole.isInnocent() && data != null
+                        && data.phase == RivalBladesRoleData.Phase.WON_DECIDED
+                        && data.chosenFaction == RivalBladesRoleData.ChosenFaction.CIVILIAN) {
+                    io.wifi.starrailexpress.event.OnTeammateKilledTeammate.EVENT.invoker()
+                            .playerKilled(sv, sk, true, deathReason);
+                }
             }
         });
         OnPlayerDeath.EVENT.register((victim, deathReason) -> {

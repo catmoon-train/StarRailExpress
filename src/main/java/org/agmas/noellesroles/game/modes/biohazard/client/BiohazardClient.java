@@ -124,8 +124,7 @@ public final class BiohazardClient {
             }
             float inv = 1.0F - ads;
             float eased = 1.0F - inv * inv * inv;
-            float zoom = BreachClient.active() ? org.agmas.noellesroles.game.modes.breach.Arsenal.kindOf(gunItem.spec()).zoom
-                    : gunItem.spec().adsZoomFovMult();
+            float zoom = BreachClient.active() ? 1F : gunItem.spec().adsZoomFovMult();
             return fov * Mth.lerp(eased, 1.0F, zoom);
         });
 

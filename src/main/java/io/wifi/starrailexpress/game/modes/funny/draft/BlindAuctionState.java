@@ -6,7 +6,7 @@ import io.wifi.starrailexpress.game.utils.RoleInstance;
 import java.util.*;
 
 public class BlindAuctionState {
-    public static final int STARTING_CHIPS = 100;
+    public static final int STARTING_CHIPS = 150;
     public static final int BATCH_SIZE = 3;
     public static final int MAX_HIGHLIGHT_LOTS = 9;
     public static final int BID_TIME_TICKS = 10 * 20;

@@ -35,6 +35,7 @@ import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
 import io.wifi.starrailexpress.game.ShopContent;
+import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.util.ShopEntry;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.api.EnvType;
@@ -438,6 +439,12 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
             if (hasBlacklist && matchesAnyItemSpec(stack, cd.pickupBlacklistItems)) {
                 return TrueFalseResult.FALSE;
             }
+            // 可拾取左轮分支：自身物品栏持有指定物品时，禁止拾取枪械（左轮）
+            if (stack.is(TMMItemTags.GUNS)
+                    && cd.revolverPickupBlockItems != null && !cd.revolverPickupBlockItems.isEmpty()
+                    && inventoryContainsAnyItemSpec(player, cd.revolverPickupBlockItems)) {
+                return TrueFalseResult.FALSE;
+            }
             if (cd.pickupWhitelistOnly) {
                 return matchesAnyItemSpec(stack, cd.pickupWhitelistItems)
                         ? TrueFalseResult.TRUE : TrueFalseResult.FALSE;
@@ -593,6 +600,22 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
             }
         }
         return false;
+    }
+
+    /** 玩家自身物品栏（含副手）里是否存在匹配任意物品条目的物品。 */
+    private static boolean inventoryContainsAnyItemSpec(Player player, List<String> specs) {
+        if (player == null || specs == null || specs.isEmpty()) {
+            return false;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && matchesAnyItemSpec(stack, specs)) {
+                return true;
+            }
+        }
+        ItemStack offhand = player.getOffhandItem();
+        return !offhand.isEmpty() && matchesAnyItemSpec(offhand, specs);
     }
 
     private static void runCommands(List<String> cmds, ServerPlayer player, Map<String, String> tokens) {

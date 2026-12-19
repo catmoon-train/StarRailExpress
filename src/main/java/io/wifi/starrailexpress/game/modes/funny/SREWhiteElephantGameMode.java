@@ -104,44 +104,35 @@ public class SREWhiteElephantGameMode extends AbstractInteractiveDraftGameMode {
     private void broadcastSync(ServerLevel world) {
         if (state == null)
             return;
+        // 白象抢牌全程匿名：任何客户端都收不到其他玩家的姓名与 UUID，
+        // 行动者与槽位归属只回给本人，用于判断是否轮到自己、哪些职业是自己的。
         UUID active = state.getActivePlayer();
-        String activeUuid = active != null ? active.toString() : "";
-        String activeName = resolveName(world, active);
-
-        List<WhiteElephantSyncS2CPacket.SlotEntry> slotEntries = new ArrayList<>(state.getSlots().size());
-        for (WhiteElephantState.Slot s : state.getSlots()) {
-            String roleId = s.revealed ? s.roleInstance.role().identifier().toString() : "";
-            String ownerUuid = s.ownerUuid != null ? s.ownerUuid.toString() : "";
-            String ownerName = s.ownerUuid != null ? resolveName(world, s.ownerUuid) : "";
-            slotEntries.add(new WhiteElephantSyncS2CPacket.SlotEntry(
-                    s.index, s.revealed, roleId, ownerUuid, ownerName, s.stealCount));
-        }
-
-        List<String> queueNames = new ArrayList<>();
-        for (UUID uid : state.getUpcomingTurnQueue()) {
-            queueNames.add(resolveName(world, uid));
-        }
-
-        WhiteElephantSyncS2CPacket packet = new WhiteElephantSyncS2CPacket(
-                true,
-                state.getRemainingTicks(),
-                WhiteElephantState.TURN_TIME_TICKS,
-                activeUuid,
-                activeName,
-                state.getForbiddenSlot(),
-                state.getMaxSteals(),
-                slotEntries,
-                queueNames);
+        int remainingTicks = state.getRemainingTicks();
+        int forbiddenSlot = state.getForbiddenSlot();
+        int maxSteals = state.getMaxSteals();
         for (ServerPlayer p : world.players()) {
+            UUID id = p.getUUID();
+            String myUuid = id.toString();
+            List<WhiteElephantSyncS2CPacket.SlotEntry> slotEntries = new ArrayList<>(state.getSlots().size());
+            for (WhiteElephantState.Slot s : state.getSlots()) {
+                String roleId = s.revealed ? s.roleInstance.role().identifier().toString() : "";
+                boolean mine = s.ownerUuid != null && s.ownerUuid.equals(id);
+                slotEntries.add(new WhiteElephantSyncS2CPacket.SlotEntry(
+                        s.index, s.revealed, roleId, mine ? myUuid : "", "", s.stealCount));
+            }
+            boolean myTurn = active != null && active.equals(id);
+            WhiteElephantSyncS2CPacket packet = new WhiteElephantSyncS2CPacket(
+                    true,
+                    remainingTicks,
+                    WhiteElephantState.TURN_TIME_TICKS,
+                    myTurn ? myUuid : "",
+                    "",
+                    forbiddenSlot,
+                    maxSteals,
+                    slotEntries,
+                    List.of());
             ServerPlayNetworking.send(p, packet);
         }
-    }
-
-    private String resolveName(ServerLevel world, UUID uuid) {
-        if (uuid == null)
-            return "";
-        ServerPlayer sp = world.getServer().getPlayerList().getPlayer(uuid);
-        return sp != null ? sp.getName().getString() : uuid.toString().substring(0, 8);
     }
 
     private void broadcastEnd(ServerLevel world) {

@@ -30,7 +30,7 @@ public final class BiohazardRules {
     public static final int MIN_PLAYER_COUNT = 2;
 
     public static final int INTRO_TICKS = 5 * 20;
-    public static final int INCUBATION_TICKS = 20 * 20;
+    public static final int INCUBATION_TICKS = 45 * 20;
     public static final int HEARTBEAT_WARN_TICKS = 5 * 20;
     public static final int RESPAWN_TICKS = 10 * 20;
     public static final int MELEE_RESPAWN_TICKS = 180 * 20;

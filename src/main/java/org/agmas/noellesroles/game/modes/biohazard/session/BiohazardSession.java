@@ -332,7 +332,7 @@ public final class BiohazardSession {
             lockPlayerForIntro(sp, BiohazardRules.INTRO_TICKS);
         }
 
-        // 开场 5s 检疫运镜冻结对局时间，避免侵占 20s 潜伏期
+        // 开场 5s 检疫运镜冻结对局时间，避免侵占 45s 潜伏期
         SREGameTimeComponent.KEY.get(level).setTimeFrozen(true);
         BiohazardIntroService.sendOpeningIntro(level, players);
         syncAllPlayers(level);

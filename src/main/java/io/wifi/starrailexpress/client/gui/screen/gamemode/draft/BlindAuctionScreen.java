@@ -92,9 +92,10 @@ public class BlindAuctionScreen extends SpecialDraftScreen {
                         cx + cardW / 2, cardY + 36, getFactionColor(role));
             }
             if (pkt.resultShown()) {
-                Component winText = lot.winnerName().isEmpty()
+                // 暗标竞拍全程匿名：只显示是否成交与成交价，不显示中标者
+                Component winText = lot.winningBid() <= 0
                         ? Component.translatable("gui.sre.blind_auction.unsold").withStyle(ChatFormatting.GRAY)
-                        : Component.translatable("gui.sre.blind_auction.won_by", lot.winnerName(), lot.winningBid())
+                        : Component.translatable("gui.sre.blind_auction.won_anonymous", lot.winningBid())
                                 .withStyle(ChatFormatting.GREEN);
                 g.drawCenteredString(font, trim(winText.getString(), cardW - 10), cx + cardW / 2, cardY + 68, GREEN);
             } else if (pkt.mySelectedLot() == i && pkt.myBidAmount() > 0) {
