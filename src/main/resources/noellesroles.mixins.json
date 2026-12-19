@@ -13,6 +13,7 @@
     "roles.decree.DecreeLivingMixin",
     "roles.decree.DecreeAttackMixin",
     "roles.spirit_walker.SpiritWalkerPhysicsMixin",
+    "roles.spirit_walker.SpiritWalkerMovePacketMixin",
     "item.PortableScannerMenuDropMixin",
     "roles.clone_doctor.CloneDoctorItemMixin",
     "roles.clone_doctor.CloneDoctorInventoryMixin",

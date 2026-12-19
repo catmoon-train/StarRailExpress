@@ -367,4 +367,24 @@ class ForcedModifierPlannerTest {
         assertTrue(resolved.effective().isEmpty());
         assertTrue(resolved.voidedModifiers().isEmpty());
     }
+
+    @Test
+    void boundRoleModifiersAreDedupedByIdentifier() {
+        NormalRole bound = role("mod_bound_dedupe_role", RoleTeam.CIVILIAN);
+        // 模拟「重载后职业上残留同 id 旧实例」：旧实例不再登记在修饰符表里，新实例是当前注册的那个
+        SREModifier stale = new SREModifier(
+                ResourceLocation.fromNamespaceAndPath("sretest", "mod_bound_dedupe"),
+                0xFFFFFF,
+                null,
+                null,
+                false,
+                false);
+        SREModifier current = modifier("mod_bound_dedupe");
+        bound.addBoundModifier(stale);
+        bound.addBoundModifier(current);
+
+        Set<SREModifier> boundModifiers = HMLModifiers.getModifiersBoundToRole(bound);
+        assertEquals(1, boundModifiers.size(), "同 id 的旧实例不能被重复补发给玩家");
+        assertSame(current, boundModifiers.iterator().next(), "应保留当前注册表里的实例");
+    }
 }

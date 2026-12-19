@@ -429,7 +429,7 @@ public class NoellesRolesConfig implements ConfigData {
     public int undeadLordCharmPrice = 200;
     /** Undead Lord - Infection Amplifier duration in seconds (undead infection doubled + undead haste) */
     public int undeadLordAmpSeconds = 60;
-    /** Undead Lord - Coins awarded each time infection is successfully injected (bone staff / undead attack); 0 disables */
+    /** Undead Lord - Coins awarded per 5 successful infection injections (bone staff / undead attack); 0 disables */
     public int undeadLordInfectionCoinReward = 25;
 
     /** Undead Lord - Bone Staff recharge time in seconds after durability is depleted (refills to full, never breaks) */

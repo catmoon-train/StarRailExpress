@@ -424,6 +424,9 @@ public class CustomRoleLoader {
         }
         for (SREModifier modifier : HMLModifiers.MODIFIERS) {
             modifier.relatedRoles.remove(oldRole);
+            // 绑定职业的双向索引也要清：否则旧职业实例会一直留在修饰符的 boundRoles 里
+            // （与 CustomModifierLoader#removeAll 清理 role.boundModifiers 互为镜像）
+            modifier.boundRoles.remove(oldRole);
         }
     }
 

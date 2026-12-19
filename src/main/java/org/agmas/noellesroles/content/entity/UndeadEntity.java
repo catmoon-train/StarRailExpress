@@ -53,8 +53,10 @@ import org.agmas.noellesroles.game.night.NightUndeadRules.Source;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -66,7 +68,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>使用死者生前的皮肤外观，周身环绕淡紫色雾气。</li>
  * <li>领主亡灵发现 40 格内活人后穿墙追击；非领主亡灵只攻击 12 格内玩家，平时在出生点 8 格内游荡。</li>
- * <li>领主亡灵每 1.5 秒注入感染并结算配置伤害；非领主亡灵沿用活动简单近战。</li>
+ * <li>领主亡灵每 2.2 秒注入感染并结算配置伤害，追上玩家后的首次攻击也要先等满这个间隔；非领主亡灵沿用活动简单近战。</li>
  * <li>持续 90 秒后化为紫色烟雾消散；剩余 30 秒减速、剩余 10 秒闪烁示警。</li>
  * <li>无实体碰撞（穿墙、无重力悬浮），无法开门、无法使用道具。</li>
  * <li>任何枪械射中即消散：统一走 {@link IsTargetObject} 瞄准 / 命中入口，不限于左轮。</li>
@@ -93,11 +95,13 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
     private static final int WARNING_FADE_TICKS = 30 * 20;
     private static final int WARNING_FLICKER_TICKS = 10 * 20;
     private static final double PERCEPTION_RANGE = 40.0D;
-    private static final int ATTACK_INTERVAL = 30; // 1.5 秒
+    /** 攻击间隔 2.2 秒（44 刻）；追上玩家后的首次攻击同样先等满该间隔。 */
+    private static final int ATTACK_INTERVAL = 44;
     private static final double TOUCH_RANGE = 1.6D;
     /** 亡灵每次攻击注入的感染值（在原 10.35 基础上提高 60%）。 */
     private static final float INFECTION_PER_HIT = 16.56f;
-    private static final double BASE_SPEED = 0.22D;
+    /** 基础移动速度：在当前 0.22 的基础上再减少 35%。 */
+    private static final double BASE_SPEED = 0.143D;
     /** 幽灵直线穿墙时的移动速度系数（相对 MOVEMENT_SPEED，避免无视墙壁后追击过强）。 */
     private static final double GHOST_SPEED_FACTOR = 0.55;
     /** 重新选择目标的间隔（节流处理）。 */
@@ -109,6 +113,8 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
 
     private int remainingLifetime = DEFAULT_LIFETIME;
     private int attackCooldown = 0;
+    /** 已为哪些玩家执行过「首次攻击等待」；每名玩家首次追上时先等一个攻击间隔再出手。 */
+    private final Set<UUID> firstAttackDelayed = new HashSet<>();
     private boolean slowedNearEnd = false;
     /** 当前追踪目标 UUID；周期性重新评估（优先可抵达目标）。 */
     private UUID currentTargetUuid = null;
@@ -382,8 +388,13 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
             // 幽灵穿墙：无视寻路，直线朝目标飞行。
             ghostChase(victim);
 
-            if (attackCooldown <= 0 && this.distanceToSqr(victim) <= TOUCH_RANGE * TOUCH_RANGE) {
-                performAttack(serverLevel, owner, victim);
+            // 追到玩家时首次攻击不立即出手：先等满一个攻击间隔（2.2 秒），之后每 2.2 秒攻击一次。
+            if (this.distanceToSqr(victim) <= TOUCH_RANGE * TOUCH_RANGE) {
+                if (firstAttackDelayed.add(victim.getUUID())) {
+                    attackCooldown = Math.max(attackCooldown, ATTACK_INTERVAL);
+                } else if (attackCooldown <= 0) {
+                    performAttack(serverLevel, owner, victim);
+                }
             }
         } else {
             setTarget(null);

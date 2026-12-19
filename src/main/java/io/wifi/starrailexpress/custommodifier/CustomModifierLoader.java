@@ -103,6 +103,14 @@ public final class CustomModifierLoader {
                 for (SRERole role : TMMRoles.ROLES.values()) {
                     role.relatedModifiers.remove(modifier);
                 }
+                // 绑定职业的反向索引（role.boundModifiers）也必须清：
+                // 漏掉这一步，每次重载都会在当前职业实例上多留一个上一个修饰符实例，
+                // 开局分配时 HMLModifiers.getModifiersBoundToRole 会把新旧实例一起补发给玩家。
+                // 由于集合按实例去重（identifier 相同但实例不同 → 都留下），同名修饰符会重复出现，
+                // 而局内判定用的是当前注册实例（旧实例匹配不上），表现为「面板里一长串、实际只有一个」。
+                for (SRERole boundRole : new ArrayList<>(modifier.getBoundRoles())) {
+                    boundRole.removeBoundModifier(modifier);
+                }
                 for (SREModifier other : HMLModifiers.MODIFIERS) {
                     other.relatedModifiers.remove(modifier);
                     // 互斥列表同样要清，否则重载后旧实例残留在 opposingModifiers 里，
