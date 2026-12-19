@@ -57,8 +57,8 @@ public class MissionaryRoleData extends SimpleRoleData {
 
     @Override
     public void clear() {
-        // 离开传教士职业时，把此前加给当前目标的投票权重还回去；
-        // 否则静态权重表会带着这份加成进入下一局（对局开始/结束的整体复位是兜底）。
+        // 离开传教士职业（转职 / 对局结束）时，把此前加给当前目标的投票权重还回去；
+        // 否则该目标会在本局剩余时间里一直带着这份加成（对局开始的整体复位是兜底）。
         if (player instanceof ServerPlayer && currentTarget != null && currentTargetBonus > 0) {
             MeetingManager.addVoterWeight(currentTarget, -currentTargetBonus);
         }

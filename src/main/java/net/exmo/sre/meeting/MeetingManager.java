@@ -239,7 +239,20 @@ public final class MeetingManager {
 
     public static void reset() {
         emergencyMeeting.set(false);
-        endMeeting(true);
+        try {
+            endMeeting(true);
+        } catch (RuntimeException e) {
+            // 上一局的会议可能仍指向已失效的 ServerLevel（崩溃 / 强停 / 换图），
+            // 散会失败也不能打断下面的单局状态清理，否则已上报尸体、投票权重等会带进下一局。
+            SRE.LOGGER.warn("会议：解散上一局会议时发生异常，已强制清理单局状态", e);
+            phase = PHASE_NONE;
+            participants.clear();
+            participantEffects.clear();
+            seatEntityIds.clear();
+            manualSpeakers.clear();
+            skipVoters.clear();
+            voiceMuted = Set.of();
+        }
         reportedBodies.clear();
         cooldownUntilTick = 0;
         bellCooldownUntilTick = 0;
