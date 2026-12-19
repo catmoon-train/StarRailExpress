@@ -538,12 +538,12 @@ public class MapManagerSettingsCommand {
         if (totalPages > 1) {
           MutableComponent nav = Component.literal("");
           if (page > 1) {
-            nav.append(Component.literal(SreI18n.tr("sre.auto.e251e6a60831"))
+            nav.append(Component.translatable("sre.auto.e251e6a60831")
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " 1"))))
                 .append(" ");
-            nav.append(Component.literal(SreI18n.tr("sre.auto.9021d31100f5"))
+            nav.append(Component.translatable("sre.auto.9021d31100f5")
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " " + (temp - 1)))))
@@ -553,12 +553,12 @@ public class MapManagerSettingsCommand {
               .withStyle(ChatFormatting.AQUA));
           if (page < totalPages) {
             nav.append(" ")
-                .append(Component.literal(SreI18n.tr("sre.auto.398d9a4044f3"))
+                .append(Component.translatable("sre.auto.398d9a4044f3")
                     .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                             "/sre:area_manager get " + path + " " + (temp + 1)))))
                 .append(" ");
-            nav.append(Component.literal(SreI18n.tr("sre.auto.f9031ebe2fed"))
+            nav.append(Component.translatable("sre.auto.f9031ebe2fed")
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/sre:area_manager get " + path + " " + totalPages))));

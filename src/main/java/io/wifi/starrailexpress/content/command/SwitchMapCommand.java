@@ -388,7 +388,7 @@ public class SwitchMapCommand {
   private static int executeOpenGui(CommandSourceStack source) {
     ServerPlayer player = source.getPlayer();
     if (player == null) {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
+      source.sendFailure(Component.translatable("sre.auto.7f942f75e19a"));
       return 0;
     }
     ServerPlayNetworking.send(player, new MapEditorNetwork.OpenWorkbenchS2CPayload());
@@ -399,7 +399,7 @@ public class SwitchMapCommand {
     return Component.literal(" [TP]")
         .withStyle(style -> style.withColor(0x72C17B)
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                Component.literal(SreI18n.tr("sre.auto.af00ffda7896"))))
+                Component.translatable("sre.auto.af00ffda7896")))
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                 "/tmm:switchmap tp " + MapLoadArgumentType.escapeIfRequired(mapId))));
   }
@@ -407,7 +407,7 @@ public class SwitchMapCommand {
   private static int executeTp(CommandSourceStack source, String mapName, String regionKind) {
     ServerPlayer player = source.getPlayer();
     if (player == null) {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7f942f75e19a")));
+      source.sendFailure(Component.translatable("sre.auto.7f942f75e19a"));
       return 0;
     }
     var result = teleportToMapRegion(source.getLevel(), player, mapName, regionKind);

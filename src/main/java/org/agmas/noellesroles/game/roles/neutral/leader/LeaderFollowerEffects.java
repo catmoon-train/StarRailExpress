@@ -45,6 +45,7 @@ import org.agmas.noellesroles.game.roles.neutral.director.DirectorWeaponType;
 import org.agmas.noellesroles.role_data.neutral.CandleBearerRoleData;
 import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
 import org.agmas.noellesroles.role_data.neutral.CockroachRoleData;
+import org.agmas.noellesroles.role_data.neutral.CuckooRoleData;
 import org.agmas.noellesroles.game.roles.neutral.eagle.EagleRole;
 import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
 import org.agmas.noellesroles.role_data.neutral.GodfatherRoleData;
@@ -95,9 +96,6 @@ public final class LeaderFollowerEffects {
     private LeaderFollowerEffects() {
     }
 
-    /** 布谷鸟「下一颗蛋隐身」标记：玩家 UUID -> 待消费 */
-    private static final Set<UUID> INVISIBLE_EGG_FLAGS = new HashSet<>();
-
     /** 雇佣兵「帮助任意一方结束游戏」解锁状态 */
     private static final Set<UUID> MERCENARY_HELP_UNLOCKED = new HashSet<>();
 
@@ -144,16 +142,6 @@ public final class LeaderFollowerEffects {
             }
         }
         return null;
-    }
-
-    /** 布谷鸟：标记下一颗蛋隐身 */
-    public static void markNextEggInvisible(UUID cuckooUuid) {
-        INVISIBLE_EGG_FLAGS.add(cuckooUuid);
-    }
-
-    /** 布谷鸟：消费「下一颗蛋隐身」标记 */
-    public static boolean consumeInvisibleEggFlag(UUID cuckooUuid) {
-        return INVISIBLE_EGG_FLAGS.remove(cuckooUuid);
     }
 
     /** 雇佣兵是否已解锁「帮助任意一方结束游戏」 */
@@ -300,7 +288,11 @@ public final class LeaderFollowerEffects {
     /** 布谷鸟：撬棍；下一颗蛋隐身 */
     private static void applyCuckoo(ServerPlayer leader, ServerPlayer follower) {
         giveItem(follower, TMMItems.CROWBAR.getDefaultInstance());
-        markNextEggInvisible(follower.getUUID());
+        // 下一颗蛋隐身：标记记在布谷鸟自己的职业数据上，随职业数据生命周期管理
+        CuckooRoleData comp = RoleData.getNullable(CuckooRoleData.class, follower);
+        if (comp != null) {
+            comp.markNextEggInvisible();
+        }
     }
 
     /** 赌徒：独立胜利 1%→2%、死亡必变杀手/警长（49/49/2）、领袖一次性手枪 */

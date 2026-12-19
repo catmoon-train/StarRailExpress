@@ -268,14 +268,14 @@ public class MapManagerCommand {
 
   private static void sendSetFeedback(CommandSourceStack source, String fieldName, String value) {
     source.sendSuccess(
-        () -> Component.literal(SreI18n.tr("sre.auto.5ae7cd584e7f") + fieldName + "：" + value)
+        () -> Component.translatable("sre.auto.5ae7cd584e7f").append(String.valueOf(fieldName)).append("：").append(String.valueOf(value))
             .withStyle(style -> style.withColor(0x00FF00)),
         true);
   }
 
   private static void sendGetFeedback(CommandSourceStack source, String fieldName, String value) {
     source.sendSuccess(
-        () -> Component.literal(SreI18n.tr("sre.auto.e18463491063") + fieldName + " = " + value)
+        () -> Component.translatable("sre.auto.e18463491063").append(String.valueOf(fieldName)).append(" = ").append(String.valueOf(value))
             .withStyle(style -> style.withColor(ChatFormatting.AQUA)),
         false);
   }
@@ -351,7 +351,7 @@ public class MapManagerCommand {
       areas.sync();
       sendSetFeedback(source, "roomPositions.remove", String.valueOf(roomId));
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.9ca57e61a412") + roomId + SreI18n.tr("sre.auto.2f75e93e2042")));
+      source.sendFailure(Component.translatable("sre.auto.9ca57e61a412").append(String.valueOf(roomId)).append(Component.translatable("sre.auto.2f75e93e2042")));
     }
   }
 
@@ -399,7 +399,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "disabledTasks.remove", taskId);
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3775f1915258") + taskId + SreI18n.tr("sre.auto.df6c0c92e035")));
+      source.sendFailure(Component.translatable("sre.auto.3775f1915258").append(String.valueOf(taskId)).append(Component.translatable("sre.auto.df6c0c92e035")));
     }
   }
 
@@ -414,7 +414,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "disabledRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.df6c0c92e035")));
+      source.sendFailure(Component.translatable("sre.auto.ee0b3d830d43").append(String.valueOf(roleId)).append(Component.translatable("sre.auto.df6c0c92e035")));
     }
   }
 
@@ -444,7 +444,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "enabledRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.38678961a1f0")));
+      source.sendFailure(Component.translatable("sre.auto.ee0b3d830d43").append(String.valueOf(roleId)).append(Component.translatable("sre.auto.38678961a1f0")));
     }
   }
 
@@ -474,7 +474,7 @@ public class MapManagerCommand {
       areasOf(source).sync();
       sendSetFeedback(source, "forcedRoles.remove", roleId);
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ee0b3d830d43") + roleId + SreI18n.tr("sre.auto.fe317952ddfc")));
+      source.sendFailure(Component.translatable("sre.auto.ee0b3d830d43").append(String.valueOf(roleId)).append(Component.translatable("sre.auto.fe317952ddfc")));
     }
   }
 
@@ -603,7 +603,7 @@ public class MapManagerCommand {
 
   private static int executeMapName(CommandSourceStack source, String mapName) {
     if (!MapManager.isValidMapName(mapName)) {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ce031df88a6d")));
+      source.sendFailure(Component.translatable("sre.auto.ce031df88a6d"));
       return 0;
     }
     setMapName(source, mapName.endsWith(".json")
@@ -618,14 +618,14 @@ public class MapManagerCommand {
       return 0;
     }
     if (!MapManager.isValidMapName(mapName)) {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.ce38b6350bc9")));
+      source.sendFailure(Component.translatable("sre.auto.ce38b6350bc9"));
       return 0;
     }
     if (!MapManager.loadMap(source.getLevel(), mapName)) {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.38a7462738d3") + mapName));
+      source.sendFailure(Component.translatable("sre.auto.38a7462738d3").append(String.valueOf(mapName)));
       return 0;
     }
-    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b73cbaf7f4c7") + mapName)
+    source.sendSuccess(() -> Component.translatable("sre.auto.b73cbaf7f4c7").append(String.valueOf(mapName))
         .withStyle(style -> style.withColor(0x00FF00)), true);
     return 1;
   }
@@ -650,12 +650,12 @@ public class MapManagerCommand {
   private static int executeMapList(CommandSourceStack source) {
     List<String> maps = MapManager.getAvailableMaps(source.getLevel(), true);
     if (maps.isEmpty()) {
-      source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0c8910f9530d")), false);
+      source.sendSuccess(() -> Component.translatable("sre.auto.0c8910f9530d"), false);
       return 1;
     }
-    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.36bacd8124cb") + maps.size() + "):"), false);
+    source.sendSuccess(() -> Component.translatable("sre.auto.36bacd8124cb").append(String.valueOf(maps.size())).append("):"), false);
     maps.forEach(map -> source.sendSuccess(() -> Component.literal(" - " + map), false));
-    source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.977db5f11f49")), false);
+    source.sendSuccess(() -> Component.translatable("sre.auto.977db5f11f49"), false);
     return maps.size();
   }
   // ======================== 删除命令 ========================
@@ -884,7 +884,7 @@ public class MapManagerCommand {
       areas.sync();
       sendSetFeedback(source, "enableSceneTask.remove", taskId);
     } else {
-      source.sendFailure(Component.literal(SreI18n.tr("sre.auto.8e4750b2c169") + taskId + SreI18n.tr("sre.auto.6b1c512d3b59")));
+      source.sendFailure(Component.translatable("sre.auto.8e4750b2c169").append(String.valueOf(taskId)).append(Component.translatable("sre.auto.6b1c512d3b59")));
     }
   }
 
@@ -976,7 +976,7 @@ public class MapManagerCommand {
               AreasWorldComponent a = AreasWorldComponent.KEY.get(ctx.getSource().getLevel());
               Vec3 pos = a.getRoomPositions().get(id);
               if (pos == null) {
-                ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.9ca57e61a412") + id + SreI18n.tr("sre.auto.2f75e93e2042")));
+                ctx.getSource().sendFailure(Component.translatable("sre.auto.9ca57e61a412").append(String.valueOf(id)).append(Component.translatable("sre.auto.2f75e93e2042")));
               } else {
                 sendGetFeedback(ctx.getSource(), "roomPositions." + id, formatVec3(pos));
               }

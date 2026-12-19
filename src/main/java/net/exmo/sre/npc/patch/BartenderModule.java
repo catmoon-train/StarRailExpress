@@ -169,9 +169,9 @@ public final class BartenderModule implements NpcModule {
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 160, 0, false, true));
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 0, false, true));
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WITCH_DRINK, SoundSource.PLAYERS, 0.85F, 0.9F);
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.f644bbac37be"))
+                player.displayClientMessage(Component.translatable("sre.auto.f644bbac37be")
                         .withStyle(ChatFormatting.DARK_PURPLE), true);
-                npc.setChatterBubble(SreI18n.tr("sre.auto.5e3956e31a75"), 60);
+                npc.setChatterBubble(Component.translatable("sre.auto.5e3956e31a75"), 60);
                 return true;
             }
 
@@ -211,9 +211,10 @@ public final class BartenderModule implements NpcModule {
                 }
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.85F, 1.15F);
-            player.displayClientMessage(Component.literal(tipsy ? SreI18n.tr("sre.auto.fabbbba8ae95") : SreI18n.tr("sre.auto.85ce87bf438a"))
+            player.displayClientMessage((tipsy ? Component.translatable("sre.auto.fabbbba8ae95")
+                    : Component.translatable("sre.auto.85ce87bf438a"))
                     .withStyle(tipsy ? ChatFormatting.YELLOW : ChatFormatting.GREEN), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.4b89a0d99755"), 50);
+            npc.setChatterBubble(Component.translatable("sre.auto.4b89a0d99755"), 50);
             return true;
         }
 
@@ -228,11 +229,11 @@ public final class BartenderModule implements NpcModule {
             for (ServerPlayer guest : guests) {
                 SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.get(guest);
                 mood.setMood(mood.getMood() + 0.15f);
-                guest.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.a0d3b53de058") + buyerName + SreI18n.tr("sre.auto.c2174e7d4b5f"))
+                guest.displayClientMessage(Component.translatable("sre.auto.a0d3b53de058").append(String.valueOf(buyerName)).append(Component.translatable("sre.auto.c2174e7d4b5f"))
                         .withStyle(ChatFormatting.GOLD), false);
             }
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.1F);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.fc1284a88823") + buyerName + SreI18n.tr("sre.auto.74ca5c3c362c"), 70);
+            npc.setChatterBubble(Component.translatable("sre.auto.fc1284a88823").append(buyerName).append(Component.translatable("sre.auto.74ca5c3c362c")), 70);
             return true;
         }
 
@@ -240,7 +241,7 @@ public final class BartenderModule implements NpcModule {
             if (!cfg.allowKillerSpike || !NpcModuleRegistry.isKillerPlayer(player)) return false;
             if (npc.getBarSpikerUuid() != null) return false;
             npc.setBarSpikerUuid(player.getUUID());
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ad5a9f7c6879"))
+            player.displayClientMessage(Component.translatable("sre.auto.ad5a9f7c6879")
                     .withStyle(ChatFormatting.DARK_RED), true);
             return true;
         }

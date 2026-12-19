@@ -81,7 +81,7 @@ public final class BountyModule implements NpcModule {
                         PlayerBodyEntity.class, sp.getBoundingBox().inflate(8.0)).isEmpty();
                 if (nearBody) {
                     c.corpseObserved = true;
-                    sp.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.cb23b969fa1d"))
+                    sp.displayClientMessage(Component.translatable("sre.auto.cb23b969fa1d")
                             .withStyle(ChatFormatting.GREEN), true);
                 }
             }
@@ -172,9 +172,9 @@ public final class BountyModule implements NpcModule {
                     type, now, taskComp.taskStreak, taskComp.tasks.size());
             npc.setActiveBounty(player.getUUID(), contract);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.85F, 1.15F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.801218ccc207") + describeContract(player, cfg, contract))
+            player.displayClientMessage(Component.translatable("sre.auto.801218ccc207").append(String.valueOf(describeContract(player, cfg, contract)))
                     .withStyle(ChatFormatting.GOLD), false);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.2031bb3d0c3d"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.2031bb3d0c3d"), 60);
             return true;
         }
 
@@ -191,10 +191,16 @@ public final class BountyModule implements NpcModule {
                 SREPlayerMinigameTaskComponent.KEY.get(player).addTokens(cfg.bonusMinigameTokens);
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.85F, 1.3F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.27407160c8a5") + cfg.rewardCoins + SreI18n.tr("sre.auto.cab4fc466514")
-                    + (cfg.bonusMinigameTokens > 0 ? "、+" + cfg.bonusMinigameTokens + SreI18n.tr("sre.auto.51d001ec95a5") : "") + "！")
+            player.displayClientMessage(Component.translatable("sre.auto.27407160c8a5")
+                    .append(String.valueOf(cfg.rewardCoins))
+                    .append(Component.translatable("sre.auto.cab4fc466514"))
+                    .append(cfg.bonusMinigameTokens > 0
+                            ? Component.literal("、+").append(String.valueOf(cfg.bonusMinigameTokens))
+                                    .append(Component.translatable("sre.auto.51d001ec95a5"))
+                            : Component.empty())
+                    .append("！")
                     .withStyle(ChatFormatting.GREEN), false);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.64e7a44ae73c"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.64e7a44ae73c"), 60);
             return true;
         }
 

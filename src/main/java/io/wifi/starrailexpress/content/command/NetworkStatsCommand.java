@@ -110,12 +110,12 @@ public class NetworkStatsCommand {
     private static int startRecording(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         stats().startRecording();
-        reply(source, Component.literal(SreI18n.tr("sre.auto.853893506859")).withStyle(ChatFormatting.GREEN));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.e6fd46390994"))
+        reply(source, Component.translatable("sre.auto.853893506859").withStyle(ChatFormatting.GREEN));
+        reply(source, Component.translatable("sre.auto.e6fd46390994")
                 .withStyle(ChatFormatting.GRAY));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.d92b2c2a586a"))
+        reply(source, Component.translatable("sre.auto.d92b2c2a586a")
                 .withStyle(ChatFormatting.GRAY));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.11e3f4bd2d2d")).withStyle(ChatFormatting.GRAY));
+        reply(source, Component.translatable("sre.auto.11e3f4bd2d2d").withStyle(ChatFormatting.GRAY));
         return 1;
     }
 
@@ -125,15 +125,16 @@ public class NetworkStatsCommand {
         // 主 stop 联动三项，只要有一项在记录就算「停到了东西」。
         boolean wasRecording = stats.isRecording() || stats.isHttpRecording() || stats.isSqlRecording();
         stats.stopRecording();
-        reply(source, Component.literal(wasRecording
-                ? SreI18n.tr("sre.auto.586ccaf6b811")
-                : SreI18n.tr("sre.auto.da04c5ad2a6e")).withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
+        reply(source, (wasRecording
+                ? Component.translatable("sre.auto.586ccaf6b811")
+                : Component.translatable("sre.auto.da04c5ad2a6e"))
+                .withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
         return 1;
     }
 
     private static int resetStats(CommandContext<CommandSourceStack> context) {
         stats().resetStats();
-        reply(context.getSource(), Component.literal(SreI18n.tr("sre.auto.0cd380046fdc")).withStyle(ChatFormatting.YELLOW));
+        reply(context.getSource(), Component.translatable("sre.auto.0cd380046fdc").withStyle(ChatFormatting.YELLOW));
         return 1;
     }
 
@@ -141,22 +142,28 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         NetworkStatistics stats = stats();
 
-        reply(source, Component.literal(SreI18n.tr("sre.auto.f76a93f84cda")).withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (stats.isRecording() ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
+        reply(source, Component.translatable("sre.auto.f76a93f84cda").withStyle(ChatFormatting.BOLD));
+        reply(source, Component.translatable("sre.auto.16e1eae96df8")
+                .append(stats.isRecording() ? Component.translatable("sre.auto.0a60ac8f02cc")
+                        : Component.translatable("sre.auto.c9744f45e76d"))
                 .withStyle(stats.isRecording() ? ChatFormatting.GREEN : ChatFormatting.RED));
         long startedAt = stats.getRecordingStartedAt();
-        reply(source, Component.literal(SreI18n.tr("sre.auto.8259b388110e")
-                + (startedAt > 0L ? formatTime(startedAt) : SreI18n.tr("sre.auto.c5a0acc99859"))));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.ca120c9a8db2") + stats.getTrackedTypeCount()));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.e0d7420204e6") + stats.getMeasuredSizeCount()
-                + SreI18n.tr("sre.auto.a667104d30bc") + stats.getFallbackSizeCount() + SreI18n.tr("sre.auto.ebe1f697a55c")));
+        reply(source, Component.translatable("sre.auto.8259b388110e")
+                .append(startedAt > 0L ? Component.literal(formatTime(startedAt))
+                        : Component.translatable("sre.auto.c5a0acc99859")));
+        reply(source, Component.translatable("sre.auto.ca120c9a8db2").append(String.valueOf(stats.getTrackedTypeCount())));
+        reply(source, Component.translatable("sre.auto.e0d7420204e6").append(String.valueOf(stats.getMeasuredSizeCount())).append(Component.translatable("sre.auto.a667104d30bc")).append(String.valueOf(stats.getFallbackSizeCount())).append(Component.translatable("sre.auto.ebe1f697a55c")));
         for (TrafficChannel channel : TrafficChannel.values()) {
-            reply(source, Component.literal(channel.label() + SreI18n.tr("sre.auto.d05cd02fc224")
-                    + (channel.isRecording(stats) ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d"))
-                    + SreI18n.tr("sre.auto.1493271b49c6") + channel.stats(stats).getOutboundCount() + SreI18n.tr("sre.auto.95410f85b8e2"))
+            reply(source, Component.literal(channel.label())
+                    .append(Component.translatable("sre.auto.d05cd02fc224"))
+                    .append(channel.isRecording(stats) ? Component.translatable("sre.auto.0a60ac8f02cc")
+                            : Component.translatable("sre.auto.c9744f45e76d"))
+                    .append(Component.translatable("sre.auto.1493271b49c6"))
+                    .append(String.valueOf(channel.stats(stats).getOutboundCount()))
+                    .append(Component.translatable("sre.auto.95410f85b8e2"))
                     .withStyle(channel.isRecording(stats) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
-        reply(source, Component.literal(SreI18n.tr("sre.auto.11169a932454") + NetworkStatsExporter.exportDirectory()));
+        reply(source, Component.translatable("sre.auto.11169a932454").append(String.valueOf(NetworkStatsExporter.exportDirectory())));
         return 1;
     }
 
@@ -166,14 +173,14 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         NetworkStatistics stats = stats();
 
-        reply(source, Component.literal(SreI18n.tr("sre.auto.476d60a62706")).withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (stats.isRecording() ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
+        reply(source, Component.translatable("sre.auto.476d60a62706").withStyle(ChatFormatting.BOLD));
+        reply(source, Component.translatable("sre.auto.16e1eae96df8")
+                .append(stats.isRecording() ? Component.translatable("sre.auto.0a60ac8f02cc")
+                        : Component.translatable("sre.auto.c9744f45e76d"))
                 .withStyle(stats.isRecording() ? ChatFormatting.GREEN : ChatFormatting.RED));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.b443b30a370f") + stats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                + stats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.de8329d6e609") + stats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                + stats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.ed856e7cfa4a") + NetworkStatsDisplay.format(stats.getAveragePacketSize()) + SreI18n.tr("sre.auto.06f6fa402828")));
+        reply(source, Component.translatable("sre.auto.b443b30a370f").append(String.valueOf(stats.getOutboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(stats.getOutboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
+        reply(source, Component.translatable("sre.auto.de8329d6e609").append(String.valueOf(stats.getInboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(stats.getInboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
+        reply(source, Component.translatable("sre.auto.ed856e7cfa4a").append(String.valueOf(NetworkStatsDisplay.format(stats.getAveragePacketSize()))).append(Component.translatable("sre.auto.06f6fa402828")));
         NetworkStatsDisplay.channelSummaryLines(stats).forEach(line -> reply(source, line));
         return 1;
     }
@@ -256,9 +263,9 @@ public class NetworkStatsCommand {
     private static int startChannel(CommandContext<CommandSourceStack> context, TrafficChannel channel) {
         CommandSourceStack source = context.getSource();
         channel.start(stats());
-        reply(source, Component.literal(SreI18n.tr("sre.auto.33db5e9987cd") + channel.label() + SreI18n.tr("sre.auto.ea97ddd5c3c6"))
+        reply(source, Component.translatable("sre.auto.33db5e9987cd").append(String.valueOf(channel.label())).append(Component.translatable("sre.auto.ea97ddd5c3c6"))
                 .withStyle(ChatFormatting.GREEN));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.cbf1cbaf77e7") + channel.argument() + SreI18n.tr("sre.auto.486ca6bff8c7"))
+        reply(source, Component.translatable("sre.auto.cbf1cbaf77e7").append(String.valueOf(channel.argument())).append(Component.translatable("sre.auto.486ca6bff8c7"))
                 .withStyle(ChatFormatting.GRAY));
         reply(source, Component.literal(channel.scopeNote(true)).withStyle(ChatFormatting.GRAY));
         return 1;
@@ -268,16 +275,17 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         boolean wasRecording = channel.isRecording(stats());
         channel.stop(stats());
-        reply(source, Component.literal(wasRecording
-                ? SreI18n.tr("sre.auto.e3cc7f9a7eac") + channel.label() + SreI18n.tr("sre.auto.df5b654d9896")
-                : channel.label() + SreI18n.tr("sre.auto.ab1e199ee838"))
+        reply(source, (wasRecording
+                ? Component.translatable("sre.auto.e3cc7f9a7eac").append(channel.label())
+                        .append(Component.translatable("sre.auto.df5b654d9896"))
+                : Component.literal(channel.label()).append(Component.translatable("sre.auto.ab1e199ee838")))
                 .withStyle(wasRecording ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
         return 1;
     }
 
     private static int resetChannel(CommandContext<CommandSourceStack> context, TrafficChannel channel) {
         channel.reset(stats());
-        reply(context.getSource(), Component.literal(SreI18n.tr("sre.auto.d50da4ebd738") + channel.label() + SreI18n.tr("sre.auto.a9cf9aa8f54f"))
+        reply(context.getSource(), Component.translatable("sre.auto.d50da4ebd738").append(String.valueOf(channel.label())).append(Component.translatable("sre.auto.a9cf9aa8f54f"))
                 .withStyle(ChatFormatting.YELLOW));
         return 1;
     }
@@ -288,16 +296,19 @@ public class NetworkStatsCommand {
         ChannelTrafficStats traffic = channel.stats(stats);
         boolean recording = channel.isRecording(stats);
 
-        reply(source, Component.literal("=== " + channel.label() + SreI18n.tr("sre.auto.98580b2fb8b0"))
+        reply(source, Component.literal("=== ").append(String.valueOf(channel.label())).append(Component.translatable("sre.auto.98580b2fb8b0"))
                 .withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.16e1eae96df8") + (recording ? SreI18n.tr("sre.auto.0a60ac8f02cc") : SreI18n.tr("sre.auto.c9744f45e76d")))
+        reply(source, Component.translatable("sre.auto.16e1eae96df8")
+                .append(recording ? Component.translatable("sre.auto.0a60ac8f02cc")
+                        : Component.translatable("sre.auto.c9744f45e76d"))
                 .withStyle(recording ? ChatFormatting.GREEN : ChatFormatting.RED));
         long startedAt = channel.recordingStartedAt(stats);
-        reply(source, Component.literal(SreI18n.tr("sre.auto.8259b388110e") + (startedAt > 0L ? formatTime(startedAt) : SreI18n.tr("sre.auto.c5a0acc99859"))));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.a6466d85b1b6") + traffic.getOutboundCount()));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.2546d12462c9") + traffic.getOutboundBytes()
-                + SreI18n.tr("sre.auto.09e40fc2184f") + traffic.getInboundBytes()));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.33eeae879075") + traffic.getEndpointCount()));
+        reply(source, Component.translatable("sre.auto.8259b388110e")
+                .append(startedAt > 0L ? Component.literal(formatTime(startedAt))
+                        : Component.translatable("sre.auto.c5a0acc99859")));
+        reply(source, Component.translatable("sre.auto.a6466d85b1b6").append(String.valueOf(traffic.getOutboundCount())));
+        reply(source, Component.translatable("sre.auto.2546d12462c9").append(String.valueOf(traffic.getOutboundBytes())).append(Component.translatable("sre.auto.09e40fc2184f")).append(String.valueOf(traffic.getInboundBytes())));
+        reply(source, Component.translatable("sre.auto.33eeae879075").append(String.valueOf(traffic.getEndpointCount())));
         reply(source, Component.literal(channel.scopeNote(true)).withStyle(ChatFormatting.GRAY));
         return 1;
     }
@@ -323,19 +334,17 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         Map<String, PlayerPacketStats> all = stats().getPlayerStats();
 
-        reply(source, Component.literal(SreI18n.tr("sre.auto.a57808effa97")).withStyle(ChatFormatting.BOLD));
+        reply(source, Component.translatable("sre.auto.a57808effa97").withStyle(ChatFormatting.BOLD));
         if (all.isEmpty()) {
-            reply(source, Component.literal(SreI18n.tr("sre.auto.ed535d3d5b25")).withStyle(ChatFormatting.GRAY));
+            reply(source, Component.translatable("sre.auto.ed535d3d5b25").withStyle(ChatFormatting.GRAY));
             return 1;
         }
 
         for (Map.Entry<String, PlayerPacketStats> entry : all.entrySet()) {
             PlayerPacketStats playerStats = entry.getValue();
-            reply(source, Component.literal(SreI18n.tr("sre.auto.2ab57ba361be") + entry.getKey()).withStyle(ChatFormatting.YELLOW));
-            reply(source, Component.literal(SreI18n.tr("sre.auto.956ed7d91220") + playerStats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                    + playerStats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
-            reply(source, Component.literal(SreI18n.tr("sre.auto.85f898a1a01d") + playerStats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                    + playerStats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+            reply(source, Component.translatable("sre.auto.2ab57ba361be").append(String.valueOf(entry.getKey())).withStyle(ChatFormatting.YELLOW));
+            reply(source, Component.translatable("sre.auto.956ed7d91220").append(String.valueOf(playerStats.getOutboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(playerStats.getOutboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
+            reply(source, Component.translatable("sre.auto.85f898a1a01d").append(String.valueOf(playerStats.getInboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(playerStats.getInboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
             for (Map.Entry<String, PacketStats> typeEntry : topTypes(playerStats.getPacketTypeStats())) {
                 reply(source, NetworkStatsDisplay.typeLine(typeEntry.getKey(), typeEntry.getValue(), "    "));
             }
@@ -346,23 +355,21 @@ public class NetworkStatsCommand {
     private static int showPlayerStats(CommandContext<CommandSourceStack> context, @Nullable ServerPlayer target) {
         CommandSourceStack source = context.getSource();
         if (target == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.68a49cb034df")));
+            source.sendFailure(Component.translatable("sre.auto.68a49cb034df"));
             return 0;
         }
 
         PlayerPacketStats playerStats = stats().getPlayerStats().get(target.getName().getString());
         if (playerStats == null) {
-            reply(source, Component.literal(SreI18n.tr("sre.auto.2be5fba93fb7") + target.getName().getString() + SreI18n.tr("sre.auto.8f03a8272890"))
+            reply(source, Component.translatable("sre.auto.2be5fba93fb7").append(String.valueOf(target.getName().getString())).append(Component.translatable("sre.auto.8f03a8272890"))
                     .withStyle(ChatFormatting.GRAY));
             return 1;
         }
 
-        reply(source, Component.literal(SreI18n.tr("sre.auto.305e45a8e518") + target.getName().getString() + SreI18n.tr("sre.auto.29254b253e1f"))
+        reply(source, Component.translatable("sre.auto.305e45a8e518").append(String.valueOf(target.getName().getString())).append(Component.translatable("sre.auto.29254b253e1f"))
                 .withStyle(ChatFormatting.BOLD));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.8c3cebac20bd") + playerStats.getOutboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                + playerStats.getOutboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
-        reply(source, Component.literal(SreI18n.tr("sre.auto.242be4318baf") + playerStats.getInboundPackets() + SreI18n.tr("sre.auto.38be9d71bd30")
-                + playerStats.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")));
+        reply(source, Component.translatable("sre.auto.8c3cebac20bd").append(String.valueOf(playerStats.getOutboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(playerStats.getOutboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
+        reply(source, Component.translatable("sre.auto.242be4318baf").append(String.valueOf(playerStats.getInboundPackets())).append(Component.translatable("sre.auto.38be9d71bd30")).append(String.valueOf(playerStats.getInboundBytes())).append(Component.translatable("sre.auto.06f6fa402828")));
         for (Map.Entry<String, PacketStats> typeEntry : topTypes(playerStats.getPacketTypeStats())) {
             reply(source, NetworkStatsDisplay.typeLine(typeEntry.getKey(), typeEntry.getValue(), "  "));
         }
@@ -375,11 +382,11 @@ public class NetworkStatsCommand {
         CommandSourceStack source = context.getSource();
         try {
             Path file = NetworkStatsExporter.export(stats(), limit);
-            reply(source, Component.literal(SreI18n.tr("sre.auto.7c0a857ca985")).withStyle(ChatFormatting.GREEN)
+            reply(source, Component.translatable("sre.auto.7c0a857ca985").withStyle(ChatFormatting.GREEN)
                     .append(Component.literal(file.toAbsolutePath().toString()).withStyle(ChatFormatting.WHITE)));
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.a0f17f4dfa1d") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.a0f17f4dfa1d").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }

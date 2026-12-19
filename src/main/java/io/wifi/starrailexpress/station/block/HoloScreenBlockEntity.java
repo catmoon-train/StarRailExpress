@@ -130,7 +130,7 @@ public class HoloScreenBlockEntity extends BlockEntity {
                     SoundSource.BLOCKS, 0.8f, 1.15f + this.channel * 0.12f);
         }
         player.displayClientMessage(
-                Component.literal(SreI18n.tr("sre.auto.9b862902d8a5") + this.subtitle).withStyle(ChatFormatting.AQUA),
+                Component.translatable("sre.auto.9b862902d8a5").append(String.valueOf(this.subtitle)).withStyle(ChatFormatting.AQUA),
                 true);
     }
 

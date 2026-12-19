@@ -80,7 +80,7 @@ public final class TechnicianModule implements NpcModule {
         if (!npc.wasBlackoutRepairing()) {
             npc.setWasBlackoutRepairing(true);
             npc.setBlackoutRepairTicks(0);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.c995f815b72f"), 80);
+            npc.setChatterBubble(Component.translatable("sre.auto.c995f815b72f"), 80);
         }
 
         if (npc.tickCount % 20 == 0) {
@@ -99,7 +99,7 @@ public final class TechnicianModule implements NpcModule {
                     npc.setGlobalCooldown(GLOBAL_REPAIR_CD, level.getGameTime() + cfg.repairCooldownSeconds * 20L);
                 }
                 level.playSound(null, npc.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 0.85F, 1.2F);
-                npc.setChatterBubble(SreI18n.tr("sre.auto.8c46d0c0ad24"), 80);
+                npc.setChatterBubble(Component.translatable("sre.auto.8c46d0c0ad24"), 80);
             }
         }
     }
@@ -221,8 +221,8 @@ public final class TechnicianModule implements NpcModule {
                 npc.setGlobalCooldown(GLOBAL_REPAIR_CD, now + cfg.repairCooldownSeconds * 20L);
             }
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.2F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.b1b6abb13f03")).withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.f6a2dfcaf1e5"), 70);
+            player.displayClientMessage(Component.translatable("sre.auto.b1b6abb13f03").withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(Component.translatable("sre.auto.f6a2dfcaf1e5"), 70);
             return true;
         }
 
@@ -231,18 +231,18 @@ public final class TechnicianModule implements NpcModule {
             npc.setTechnicianSabotagedUntil(now + cfg.sabotageSeconds * 20L);
             npc.setModuleCooldown(COOLDOWN_SABOTAGE, player.getUUID(), now + 90L * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.COPPER_BREAK, SoundSource.PLAYERS, 0.6F, 0.8F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.61b1c68451d5") + cfg.sabotageSeconds + SreI18n.tr("sre.auto.e5d5fc9de9ba"))
+            player.displayClientMessage(Component.translatable("sre.auto.61b1c68451d5").append(String.valueOf(cfg.sabotageSeconds)).append(Component.translatable("sre.auto.e5d5fc9de9ba"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.59d87d2c61b5"), 70);
+            npc.setChatterBubble(Component.translatable("sre.auto.59d87d2c61b5"), 70);
             return true;
         }
 
         if ("TECH_NIGHT_VISION".equals(actionType) && cfg.offerNightVision) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, cfg.nightVisionSeconds * 20, 0, false, true));
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.af6c8ca6c3ce") + cfg.nightVisionSeconds + SreI18n.tr("sre.auto.9897bd033412"))
+            player.displayClientMessage(Component.translatable("sre.auto.af6c8ca6c3ce").append(String.valueOf(cfg.nightVisionSeconds)).append(Component.translatable("sre.auto.9897bd033412"))
                     .withStyle(ChatFormatting.AQUA), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.93dc19b235b7"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.93dc19b235b7"), 60);
             return true;
         }
 

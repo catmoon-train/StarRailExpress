@@ -468,7 +468,7 @@ public class BindingToolItem extends Item {
             // 右键点击摄像头：保存摄像头位置
             lastCameraPos = pos;
             player.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.d17ebe83ebbc") + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
+                    Component.translatable("sre.auto.d17ebe83ebbc").append(String.valueOf(pos.getX())).append(", Y=").append(String.valueOf(pos.getY())).append(", Z=").append(String.valueOf(pos.getZ()))
                             .withStyle(ChatFormatting.GREEN),
                     true);
             if (SRE.REPLAY_MANAGER != null) {
@@ -480,18 +480,17 @@ public class BindingToolItem extends Item {
             if (lastCameraPos != null) {
                 SecurityMonitorBlockEntity monitorEntity = (SecurityMonitorBlockEntity) blockEntity;
                 monitorEntity.addCameraPosition(CalcRelativePosition(pos, lastCameraPos));
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.5e3b433909c7")).withStyle(ChatFormatting.AQUA), true);
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.acb6eb2a2c2d") + lastCameraPos.getX() + ", Y="
-                        + lastCameraPos.getY() + ", Z=" + lastCameraPos.getZ()).withStyle(ChatFormatting.GRAY), false);
+                player.displayClientMessage(Component.translatable("sre.auto.5e3b433909c7").withStyle(ChatFormatting.AQUA), true);
+                player.displayClientMessage(Component.translatable("sre.auto.acb6eb2a2c2d").append(String.valueOf(lastCameraPos.getX())).append(", Y=").append(String.valueOf(lastCameraPos.getY())).append(", Z=").append(String.valueOf(lastCameraPos.getZ())).withStyle(ChatFormatting.GRAY), false);
                 player.displayClientMessage(
-                        Component.literal(SreI18n.tr("sre.auto.6927d293aaa0") + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ())
+                        Component.translatable("sre.auto.6927d293aaa0").append(String.valueOf(pos.getX())).append(", Y=").append(String.valueOf(pos.getY())).append(", Z=").append(String.valueOf(pos.getZ()))
                                 .withStyle(ChatFormatting.GRAY),
                         false);
                 if (SRE.REPLAY_MANAGER != null) {
                     SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
                 }
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.ccbc17bcd6e2")).withStyle(ChatFormatting.RED), true);
+                player.displayClientMessage(Component.translatable("sre.auto.ccbc17bcd6e2").withStyle(ChatFormatting.RED), true);
             }
             return InteractionResult.SUCCESS;
         } else if (blockEntity instanceof RemoteRedstoneBlockEntity re) {

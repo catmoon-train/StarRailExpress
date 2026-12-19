@@ -27,11 +27,10 @@ public final class PurpleMonsterCommand {
     private static int trigger(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(context, "player");
         if (!PurpleMonsterRole.forceStart(target)) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.88d3e9f36755")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.88d3e9f36755"));
             return 0;
         }
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.17320611bfdd") + target.getName().getString()
-                + SreI18n.tr("sre.auto.4c501369bc48")), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.17320611bfdd").append(String.valueOf(target.getName().getString())).append(Component.translatable("sre.auto.4c501369bc48")), true);
         return 1;
     }
 }

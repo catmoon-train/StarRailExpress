@@ -68,8 +68,9 @@ public class HoloArmillaryBlock extends BaseEntityBlock {
                     overdrive ? SoundEvents.BEACON_ACTIVATE : SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.BLOCKS, 0.8f, overdrive ? 1.3f : 1.0f);
             serverPlayer.displayClientMessage(
-                    Component.literal("✦ [" + be.getLabel() + "] "
-                                    + (overdrive ? SreI18n.tr("sre.auto.639fa29d53dc") : SreI18n.tr("sre.auto.50471e949e60")))
+                    Component.literal("✦ [").append(be.getLabel()).append("] ")
+                            .append(overdrive ? Component.translatable("sre.auto.639fa29d53dc")
+                                    : Component.translatable("sre.auto.50471e949e60"))
                             .withStyle(overdrive ? ChatFormatting.AQUA : ChatFormatting.WHITE),
                     true);
             return InteractionResult.SUCCESS;

@@ -116,7 +116,7 @@ public class PresetCommand {
     private static int applyPreset(CommandContext<CommandSourceStack> context, String presetName) {
         Preset preset = Preset.PresetManager.getPreset(presetName);
         if (preset == null) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b580700ca50a") + presetName + SreI18n.tr("sre.auto.bd55fcc45b25")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.b580700ca50a").append(String.valueOf(presetName)).append(Component.translatable("sre.auto.bd55fcc45b25")));
             return 0;
         }
 
@@ -126,13 +126,13 @@ public class PresetCommand {
         int rolesApplied = applyRoles(roleSettings);
         int modifiersApplied = applyModifiers(modifierSettings);
 
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7cde9fe39201") + Preset.PresetManager.getDisplayName(presetName)), true);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + rolesApplied + SreI18n.tr("sre.auto.3463aeb9c763")), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ded547d61267") + roleSettings.getDisabled().size() + SreI18n.tr("sre.auto.3463aeb9c763")), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.09a1a88dc9b5") + modifiersApplied + SreI18n.tr("sre.auto.a3b64126319e")), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ded547d61267") + modifierSettings.getDisabled().size() + SreI18n.tr("sre.auto.a3b64126319e")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.7cde9fe39201").append(String.valueOf(Preset.PresetManager.getDisplayName(presetName))), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.09a1a88dc9b5").append(String.valueOf(rolesApplied)).append(Component.translatable("sre.auto.3463aeb9c763")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.ded547d61267").append(String.valueOf(roleSettings.getDisabled().size())).append(Component.translatable("sre.auto.3463aeb9c763")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.09a1a88dc9b5").append(String.valueOf(modifiersApplied)).append(Component.translatable("sre.auto.a3b64126319e")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.ded547d61267").append(String.valueOf(modifierSettings.getDisabled().size())).append(Component.translatable("sre.auto.a3b64126319e")), false);
         if (preset.getDescription() != null && !preset.getDescription().isEmpty()) {
-            context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + preset.getDescription()), false);
+            context.getSource().sendSuccess(() -> Component.translatable("sre.auto.f21d613aae61").append(String.valueOf(preset.getDescription())), false);
         }
 
         return 1;
@@ -220,11 +220,11 @@ public class PresetCommand {
         Map<String, String> descriptions = Preset.PresetManager.getAllPresetDescriptions();
 
         if (descriptions.isEmpty()) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.c576463cb017")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.c576463cb017"));
             return 0;
         }
 
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.98d0644f8a9c")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.98d0644f8a9c"), false);
         for (Map.Entry<String, String> entry : descriptions.entrySet()) {
             final String key = entry.getKey();
             final String value = entry.getValue();
@@ -241,40 +241,40 @@ public class PresetCommand {
 
     private static int createPreset(CommandContext<CommandSourceStack> context, String name, String description) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4e9d4847ed2e") + name + "'"));
+            context.getSource().sendFailure(Component.translatable("sre.auto.4e9d4847ed2e").append(String.valueOf(name)).append("'"));
             return 0;
         }
 
         Preset preset = new Preset(description);
         Preset.PresetManager.addCustomPreset(name, preset);
 
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b414119f83ae") + name), true);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + description), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.1bcfebfacbd1") + name + SreI18n.tr("sre.auto.f05e44fbe68a")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.b414119f83ae").append(String.valueOf(name)), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.f21d613aae61").append(String.valueOf(description)), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.1bcfebfacbd1").append(String.valueOf(name)).append(Component.translatable("sre.auto.f05e44fbe68a")), false);
 
         return 1;
     }
 
     private static int deletePreset(CommandContext<CommandSourceStack> context, String name) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.670b98a63948") + name + "'"));
+            context.getSource().sendFailure(Component.translatable("sre.auto.670b98a63948").append(String.valueOf(name)).append("'"));
             return 0;
         }
 
         if (Preset.PresetManager.getPreset(name) == null) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.b580700ca50a") + name + SreI18n.tr("sre.auto.bd55fcc45b25")));
+            context.getSource().sendFailure(Component.translatable("sre.auto.b580700ca50a").append(String.valueOf(name)).append(Component.translatable("sre.auto.bd55fcc45b25")));
             return 0;
         }
 
         Preset.PresetManager.removeCustomPreset(name);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7479481e3b67") + name), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.7479481e3b67").append(String.valueOf(name)), true);
 
         return 1;
     }
 
     private static int savePreset(CommandContext<CommandSourceStack> context, String name, String description) {
         if (Preset.PresetManager.isDefaultPreset(name)) {
-            context.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.4e9d4847ed2e") + name + "'"));
+            context.getSource().sendFailure(Component.translatable("sre.auto.4e9d4847ed2e").append(String.valueOf(name)).append("'"));
             return 0;
         }
 
@@ -341,13 +341,13 @@ public class PresetCommand {
         preset.setModifiers(modifierSettings);
         Preset.PresetManager.addCustomPreset(name, preset);
 
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.30eb8a9ea968") + name), true);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.192e1ad89065") + enabledRoles.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.c99cfa5bfc43") + disabledRoles.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.69396cdea1ad") + enabledModifiers.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.6fb89a5fc734") + disabledModifiers.size()), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.f21d613aae61") + description), false);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.1bcfebfacbd1") + name + SreI18n.tr("sre.auto.f05e44fbe68a")), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.30eb8a9ea968").append(String.valueOf(name)), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.192e1ad89065").append(String.valueOf(enabledRoles.size())), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.c99cfa5bfc43").append(String.valueOf(disabledRoles.size())), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.69396cdea1ad").append(String.valueOf(enabledModifiers.size())), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.6fb89a5fc734").append(String.valueOf(disabledModifiers.size())), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.f21d613aae61").append(String.valueOf(description)), false);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.1bcfebfacbd1").append(String.valueOf(name)).append(Component.translatable("sre.auto.f05e44fbe68a")), false);
 
         return 1;
     }

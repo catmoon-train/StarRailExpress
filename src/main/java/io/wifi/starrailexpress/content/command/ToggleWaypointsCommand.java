@@ -163,16 +163,18 @@ public class ToggleWaypointsCommand {
         }
         
         // 发送反馈消息
-        String targetDesc = targets != null ? SreI18n.tr("sre.auto.5f1a27620dff") : SreI18n.tr("sre.auto.be496820fe97");
-        String visibilityDesc = newVisibilityState ? SreI18n.tr("sre.auto.4d775d4cd79e") : SreI18n.tr("sre.auto.dce5379cb978");
+        Component targetDesc = targets != null ? Component.translatable("sre.auto.5f1a27620dff")
+                : Component.translatable("sre.auto.be496820fe97");
+        Component visibilityDesc = newVisibilityState ? Component.translatable("sre.auto.4d775d4cd79e")
+                : Component.translatable("sre.auto.dce5379cb978");
         
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.79d255946e1d") + path + "/" + name + SreI18n.tr("sre.auto.e5b784185941") + visibilityDesc + SreI18n.tr("sre.auto.97cf4040c4ef") + targetDesc), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.79d255946e1d").append(String.valueOf(path)).append("/").append(String.valueOf(name)).append(Component.translatable("sre.auto.e5b784185941")).append(visibilityDesc).append(Component.translatable("sre.auto.97cf4040c4ef")).append(targetDesc), false);
         
         // 如果不是对所有玩家执行，也要通知执行者
         if (targets != null) {
             for (ServerPlayer player : targets) {
                 if (player != source.getEntity()) {
-                    player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.50498ea096d2") + path + "/" + name + SreI18n.tr("sre.auto.f3d3595eff6e") + visibilityDesc));
+                    player.sendSystemMessage(Component.translatable("sre.auto.50498ea096d2").append(String.valueOf(path)).append("/").append(String.valueOf(name)).append(Component.translatable("sre.auto.f3d3595eff6e")).append(visibilityDesc));
                 }
             }
         }
@@ -212,16 +214,18 @@ public class ToggleWaypointsCommand {
         }
         
         // 发送反馈消息
-        String targetDesc = targets != null ? SreI18n.tr("sre.auto.5f1a27620dff") : SreI18n.tr("sre.auto.be496820fe97");
-        String visibilityDesc = newVisibilityState ? SreI18n.tr("sre.auto.4d775d4cd79e") : SreI18n.tr("sre.auto.dce5379cb978");
+        Component targetDesc = targets != null ? Component.translatable("sre.auto.5f1a27620dff")
+                : Component.translatable("sre.auto.be496820fe97");
+        Component visibilityDesc = newVisibilityState ? Component.translatable("sre.auto.4d775d4cd79e")
+                : Component.translatable("sre.auto.dce5379cb978");
         
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.b3185ce01a19") + visibilityDesc + SreI18n.tr("sre.auto.97cf4040c4ef") + targetDesc), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.b3185ce01a19").append(visibilityDesc).append(Component.translatable("sre.auto.97cf4040c4ef")).append(targetDesc), false);
         
         // 如果不是对所有玩家执行，也要通知执行者
         if (targets != null) {
             for (ServerPlayer player : targets) {
                 if (player != source.getEntity()) {
-                    player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.e880c870e076") + visibilityDesc));
+                    player.sendSystemMessage(Component.translatable("sre.auto.e880c870e076").append(visibilityDesc));
                 }
             }
         }

@@ -69,7 +69,7 @@ public final class EscortModule implements NpcModule {
             if (cfg.escort.restCooldownSeconds > 0) {
                 npc.setGlobalCooldown(GLOBAL_REST_KEY, level.getGameTime() + cfg.escort.restCooldownSeconds * 20L);
             }
-            npc.setChatterBubble(SreI18n.tr("sre.auto.b932a51f6572"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.b932a51f6572"), 60);
             return;
         }
 
@@ -112,8 +112,8 @@ public final class EscortModule implements NpcModule {
                 npc.playSound(SoundEvents.IRON_GOLEM_HURT, 0.7F, 1.3F);
                 threat.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, true));
                 threat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, true));
-                npc.setChatterBubble(SreI18n.tr("sre.auto.2f42ab34ed5e"), 60);
-                owner.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.96702df5023f"))
+                npc.setChatterBubble(Component.translatable("sre.auto.2f42ab34ed5e"), 60);
+                owner.displayClientMessage(Component.translatable("sre.auto.96702df5023f")
                         .withStyle(ChatFormatting.RED), true);
                 if (cfg.guard.enabled) {
                     GuardPatch.engageTarget(npc, threat, cfg);
@@ -204,9 +204,8 @@ public final class EscortModule implements NpcModule {
             if (cfg.grantHireShield) {
                 SREArmorPlayerComponent.KEY.get(player).addTimedArmor(1, cfg.durationSeconds * 20, true, false);
             }
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.4ea98f8b39e3") + npc.getConfig().name + SreI18n.tr("sre.auto.028ffa7d513f")
-                    + cfg.durationSeconds + SreI18n.tr("sre.auto.0081e2f83119")).withStyle(ChatFormatting.GREEN), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.50d0e2c7db03"), 60);
+            player.displayClientMessage(Component.translatable("sre.auto.4ea98f8b39e3").append(String.valueOf(npc.getConfig().name)).append(Component.translatable("sre.auto.028ffa7d513f")).append(String.valueOf(cfg.durationSeconds)).append(Component.translatable("sre.auto.0081e2f83119")).withStyle(ChatFormatting.GREEN), true);
+            npc.setChatterBubble(Component.translatable("sre.auto.50d0e2c7db03"), 60);
             return true;
         }
 
@@ -216,8 +215,8 @@ public final class EscortModule implements NpcModule {
             if (cfg.restCooldownSeconds > 0) {
                 npc.setGlobalCooldown(GLOBAL_REST_KEY, player.serverLevel().getGameTime() + cfg.restCooldownSeconds * 20L);
             }
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.fcd9e0dbeb3e")).withStyle(ChatFormatting.YELLOW), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.501225fabf76"), 60);
+            player.displayClientMessage(Component.translatable("sre.auto.fcd9e0dbeb3e").withStyle(ChatFormatting.YELLOW), true);
+            npc.setChatterBubble(Component.translatable("sre.auto.501225fabf76"), 60);
             return true;
         }
 

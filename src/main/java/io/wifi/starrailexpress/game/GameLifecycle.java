@@ -152,7 +152,7 @@ final class GameLifecycle {
         if (invalidReason != null) {
             SRE.LOGGER.error("地图 {} 配置不可用（{}），已取消开局", areas.mapName, invalidReason);
             world.getServer().getPlayerList().broadcastSystemMessage(
-                    Component.literal(SreI18n.tr("sre.auto.a6f908a80f4d", invalidReason))
+                    Component.translatable("sre.auto.a6f908a80f4d", invalidReason)
                             .withStyle(ChatFormatting.RED),
                     false);
             isStartingGame = false;

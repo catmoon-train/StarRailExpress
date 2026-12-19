@@ -1424,7 +1424,7 @@ public class ModPacketsReciever {
             // 检查冷却
             SREAbilityPlayerComponent ability = SREAbilityPlayerComponent.KEY.get(player);
             if (!ability.canUseAbility()) {
-              player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.05bb488b7398")), true);
+              player.displayClientMessage(Component.translatable("sre.auto.05bb488b7398"), true);
               return;
             }
 

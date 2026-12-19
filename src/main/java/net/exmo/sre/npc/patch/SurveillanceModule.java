@@ -77,7 +77,7 @@ public final class SurveillanceModule implements NpcModule {
                     npc.setGlobalCooldown(GLOBAL_BEEP_CD, now + cfg.detectorCooldownSeconds * 20L);
                     level.playSound(null, npc.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0F, 1.8F);
                     // 仅播放模糊蜂鸣，不点名、不发光，为潜行避检与伪装周旋留出空间
-                    npc.setChatterBubble(SreI18n.tr("sre.auto.176c648fee34"), 50);
+                    npc.setChatterBubble(Component.translatable("sre.auto.176c648fee34"), 50);
                 }
             }
 
@@ -199,7 +199,7 @@ public final class SurveillanceModule implements NpcModule {
                 reply.normalize();
                 NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
             } else {
-                player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.caa45f468420") + report).withStyle(ChatFormatting.YELLOW), false);
+                player.displayClientMessage(Component.translatable("sre.auto.caa45f468420").append(String.valueOf(report)).withStyle(ChatFormatting.YELLOW), false);
             }
             return true;
         }
@@ -210,9 +210,9 @@ public final class SurveillanceModule implements NpcModule {
             npc.setSurveillanceHackedUntil(now + cfg.hackDisableSeconds * 20L);
             npc.setModuleCooldown(COOLDOWN_HACK, player.getUUID(), now + 90L * 20L);
             player.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.7F, 0.8F);
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.3667747a2637") + cfg.hackDisableSeconds + SreI18n.tr("sre.auto.0081e2f83119"))
+            player.displayClientMessage(Component.translatable("sre.auto.3667747a2637").append(String.valueOf(cfg.hackDisableSeconds)).append(Component.translatable("sre.auto.0081e2f83119"))
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.4d7eec2973e0"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.4d7eec2973e0"), 60);
             return true;
         }
 

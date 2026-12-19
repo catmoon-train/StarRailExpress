@@ -363,7 +363,7 @@ public class AlchemistRoleData extends SimpleRoleData {
             case POTION_ANTIBIOTIC -> Component.translatable("potion.noellesroles.antibiotic");
             case POTION_HEDINGHONG -> Component.translatable("potion.noellesroles.hedinghong");
             case POTION_DOGSKIN_PLASTER -> Component.translatable("potion.noellesroles.dogskin_plaster");
-            default -> Component.literal(SreI18n.tr("sre.auto.c72f389d34d3"));
+            default -> Component.translatable("sre.auto.c72f389d34d3");
         };
     }
 

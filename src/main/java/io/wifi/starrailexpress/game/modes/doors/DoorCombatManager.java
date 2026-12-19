@@ -205,7 +205,8 @@ public final class DoorCombatManager {
                 }
             }
         }
-        String attackerName = attacker != null ? attacker.getName().getString() : SreI18n.tr("sre.auto.cdb66b35d449");
+        Component attackerName = attacker != null ? Component.literal(attacker.getName().getString())
+                : Component.translatable("sre.auto.cdb66b35d449");
         Component notice = Component.translatable("message.sre.door_mode.core_broken",
                 attackerName, killer.getName(), remain).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
         for (ServerPlayer p : level.players()) {

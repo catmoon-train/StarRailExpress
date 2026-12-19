@@ -62,19 +62,19 @@ public class InfectedCommand {
         
         // 检查游戏状态
         if (!gameWorld.gameStatus.equals(io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus.ACTIVE)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.224114b49e0e")));
+            source.sendFailure(Component.translatable("sre.auto.224114b49e0e"));
             return 0;
         }
         
         // 检查玩家是否存活
         if (!io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvival(target)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.1ab5f959afd8")));
+            source.sendFailure(Component.translatable("sre.auto.1ab5f959afd8"));
             return 0;
         }
         
         // 检查是否是疫使自己
         if (gameWorld.isRole(target, ModRoles.INFECTED)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.2777919e0bf2")));
+            source.sendFailure(Component.translatable("sre.auto.2777919e0bf2"));
             return 0;
         }
         
@@ -85,12 +85,11 @@ public class InfectedCommand {
             infectedComponent.infector = source.getPlayer() != null ? 
                 source.getPlayer().getUUID() : target.getUUID();
             infectedComponent.sync_with_all();
-            source.sendSuccess(() -> Component.literal(
-                String.format(SreI18n.tr("sre.auto.5fbf5f908de4"), target.getName().getString(), tick)), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.5fbf5f908de4",
+                target.getName().getString(), tick), true);
         } else {
             infectedComponent.cure();
-            source.sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.3eb576c44436") + target.getName().getString() + SreI18n.tr("sre.auto.72be2af9fd75")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.3eb576c44436").append(String.valueOf(target.getName().getString())).append(Component.translatable("sre.auto.72be2af9fd75")), true);
         }
         
         return 1;

@@ -95,7 +95,7 @@ public final class AdvancedCameraCommand {
             PacketTracker.sendToClient(player, payload);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal(SreI18n.tr("sre.auto.77f774702a34") + targets.size() + SreI18n.tr("sre.auto.49a91bc2c8e8")), true);
+                () -> Component.translatable("sre.auto.77f774702a34").append(String.valueOf(targets.size())).append(Component.translatable("sre.auto.49a91bc2c8e8")), true);
         return targets.size();
     }
 
@@ -106,7 +106,7 @@ public final class AdvancedCameraCommand {
             sendIntro(player, durationTicks, distance, height);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal(SreI18n.tr("sre.auto.5a84bc94b6a6") + targets.size() + SreI18n.tr("sre.auto.42863d8ac52d")), true);
+                () -> Component.translatable("sre.auto.5a84bc94b6a6").append(String.valueOf(targets.size())).append(Component.translatable("sre.auto.42863d8ac52d")), true);
         return targets.size();
     }
 
@@ -118,7 +118,7 @@ public final class AdvancedCameraCommand {
         try {
             sequence = AdvancedCameraSequence.fromJson(json);
         } catch (JsonParseException e) {
-            ctx.getSource().sendFailure(Component.literal(SreI18n.tr("sre.auto.0809f8c47c4f") + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatable("sre.auto.0809f8c47c4f").append(String.valueOf(e.getMessage())));
             return 0;
         }
         AdvancedCameraPayload payload = AdvancedCameraPayload.play(sequence.toJson());
@@ -126,7 +126,7 @@ public final class AdvancedCameraCommand {
             PacketTracker.sendToClient(player, payload);
         }
         ctx.getSource().sendSuccess(
-                () -> Component.literal(SreI18n.tr("sre.auto.5a84bc94b6a6") + targets.size() + SreI18n.tr("sre.auto.4dbeead2362e")), true);
+                () -> Component.translatable("sre.auto.5a84bc94b6a6").append(String.valueOf(targets.size())).append(Component.translatable("sre.auto.4dbeead2362e")), true);
         return targets.size();
     }
 

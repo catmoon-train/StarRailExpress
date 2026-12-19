@@ -138,7 +138,7 @@ public final class StationGenerator {
             }
         } catch (Throwable t) {
             SRE.LOGGER.error("StationGenerator tick failed", t);
-            job.source.sendFailure(Component.literal(SreI18n.tr("sre.auto.5e56a1f0c1d2") + t.getMessage()));
+            job.source.sendFailure(Component.translatable("sre.auto.5e56a1f0c1d2").append(String.valueOf(t.getMessage())));
             activeJob = null;
         }
     }
@@ -172,13 +172,13 @@ public final class StationGenerator {
 
         if (job.clearMode) {
             cleanupStationReplayEntities(job);
-            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.709cbd61d095")), false);
+            job.source.sendSuccess(() -> Component.translatable("sre.auto.709cbd61d095"), false);
             job.phase = Phase.DONE;
             activeJob = null;
         } else {
             cleanupStationReplayEntities(job);
             job.phase = Phase.PLACE_BLOCKS;
-            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.684e9e38acb1")), false);
+            job.source.sendSuccess(() -> Component.translatable("sre.auto.684e9e38acb1"), false);
         }
     }
 
@@ -218,7 +218,7 @@ public final class StationGenerator {
         int percent = total == 0 ? 100 : (job.blockIndex * 100) / total;
         if (percent >= job.lastPercent + 25 && percent < 100) {
             job.lastPercent = percent;
-            job.source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.72683f346978") + percent + "% (" + job.blockIndex + "/" + total + ")"), false);
+            job.source.sendSuccess(() -> Component.translatable("sre.auto.72683f346978").append(String.valueOf(percent)).append("% (").append(String.valueOf(job.blockIndex)).append("/").append(String.valueOf(total)).append(")"), false);
         }
 
         if (job.blockIndex >= total) {
@@ -254,20 +254,16 @@ public final class StationGenerator {
 
         int blockCount = job.blueprint.blocks().size();
         int beCount = entities.size();
-        job.source.sendSuccess(() -> Component.literal(
-                SreI18n.tr("sre.auto.cde450baef2f")
-                        + SreI18n.tr("sre.auto.4e87dddf1f0c") + job.origin.getX() + ", " + job.origin.getY() + ", " + job.origin.getZ() + ")"
-                        + SreI18n.tr("sre.auto.94565df2e9a3") + blockCount + SreI18n.tr("sre.auto.1798a30e8bc4") + beCount + "\n"
-                        + SreI18n.tr("sre.auto.c3d9d6cf9ed3")), false);
+        job.source.sendSuccess(() -> Component.translatable("sre.auto.cde450baef2f").append(Component.translatable("sre.auto.4e87dddf1f0c")).append(String.valueOf(job.origin.getX())).append(", ").append(String.valueOf(job.origin.getY())).append(", ").append(String.valueOf(job.origin.getZ())).append(")").append(Component.translatable("sre.auto.94565df2e9a3")).append(String.valueOf(blockCount)).append(Component.translatable("sre.auto.1798a30e8bc4")).append(String.valueOf(beCount)).append("\n").append(Component.translatable("sre.auto.c3d9d6cf9ed3")), false);
 
-        MutableComponent tpRow = Component.literal(SreI18n.tr("sre.auto.660b9487de46"));
+        MutableComponent tpRow = Component.translatable("sre.auto.660b9487de46");
         for (StationZone z : List.of(StationZone.MAIN_ENTRANCE, StationZone.CENTRAL_HALL,
                 StationZone.TRAIN_PLATFORM, StationZone.CINEMA, StationZone.GAME_MANAGEMENT)) {
             tpRow.append(Component.literal("§f[§b" + z.displayName + "§f] ")
                     .withStyle(style -> style
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sre:station teleport " + z.id))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal(SreI18n.tr("sre.auto.35a8c496fe57") + z.displayName)))));
+                                    Component.translatable("sre.auto.35a8c496fe57").append(String.valueOf(z.displayName))))));
         }
         job.source.sendSuccess(() -> tpRow.withStyle(ChatFormatting.WHITE), false);
     }

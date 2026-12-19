@@ -134,9 +134,9 @@ public final class InformantModule implements NpcModule {
             if (!cfg.informant.allowKillerMisinfo || !NpcModuleRegistry.isKillerPlayer(player)) return false;
             npc.setModuleCooldown(COOLDOWN_MISINFO, player.getUUID(), now + 60L * 20L);
             npc.addPlantedFalseIntelCharge();
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.20a6f3745990"))
+            player.displayClientMessage(Component.translatable("sre.auto.20a6f3745990")
                     .withStyle(ChatFormatting.DARK_RED), true);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.79ea111dbd7d"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.79ea111dbd7d"), 60);
             return true;
         }
 
@@ -152,7 +152,7 @@ public final class InformantModule implements NpcModule {
                 ? buildMisinfoReport(npc, category)
                 : buildReport(npc, player, cfg.informant, category, accurate);
 
-        npc.setChatterBubble(SreI18n.tr("sre.auto.1970025d7b67"), 60);
+        npc.setChatterBubble(Component.translatable("sre.auto.1970025d7b67"), 60);
         if (allowOpenReplyDialogue) {
             ChatDialogueData reply = new ChatDialogueData();
             reply.id = "__informant_reply__:" + npc.getId();
@@ -171,7 +171,7 @@ public final class InformantModule implements NpcModule {
             reply.normalize();
             NpcDialogueSessionManager.openDynamicDialogue(player, reply, npc, "");
         } else {
-            player.displayClientMessage(Component.literal(SreI18n.tr("sre.auto.0ad32eca1f63") + report).withStyle(ChatFormatting.GOLD), false);
+            player.displayClientMessage(Component.translatable("sre.auto.0ad32eca1f63").append(String.valueOf(report)).withStyle(ChatFormatting.GOLD), false);
         }
         return true;
     }

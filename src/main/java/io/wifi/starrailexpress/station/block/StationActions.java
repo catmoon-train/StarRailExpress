@@ -125,7 +125,7 @@ public final class StationActions {
                     MatchRecordService.openListWindow(player, 0, 0);
                 } else {
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.ca114ab4938a"))
+                            Component.translatable("sre.auto.ca114ab4938a")
                                     .withStyle(ChatFormatting.YELLOW),
                             false);
                     ServerPlayNetworking.send(player, new ShowStatsPayload(player.getUUID()));
@@ -156,7 +156,7 @@ public final class StationActions {
                 playTechChime(player, 1.3f);
                 if (SRE.REPLAY_MANAGER == null) {
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.97e09c546184"))
+                            Component.translatable("sre.auto.97e09c546184")
                                     .withStyle(ChatFormatting.GRAY),
                             false);
                     return true;
@@ -164,11 +164,11 @@ public final class StationActions {
                 boolean shown = ReplayBoardService.show(player.serverLevel(), "station_cinema", SRE.REPLAY_MANAGER);
                 if (shown) {
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.782fb5904b20")).withStyle(ChatFormatting.AQUA),
+                            Component.translatable("sre.auto.782fb5904b20").withStyle(ChatFormatting.AQUA),
                             true);
                 } else {
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.b02ca47b74e5"))
+                            Component.translatable("sre.auto.b02ca47b74e5")
                                     .withStyle(ChatFormatting.GRAY),
                             false);
                 }
@@ -178,7 +178,7 @@ public final class StationActions {
                 playTechChime(player, 1.1f);
                 int cleared = ReplayBoardService.clearScreen(player.serverLevel(), "station_cinema");
                 player.displayClientMessage(
-                        Component.literal(SreI18n.tr("sre.auto.bd62d79cf076") + cleared + SreI18n.tr("sre.auto.bb4d43d045f0"))
+                        Component.translatable("sre.auto.bd62d79cf076").append(String.valueOf(cleared)).append(Component.translatable("sre.auto.bb4d43d045f0"))
                                 .withStyle(ChatFormatting.AQUA),
                         true);
                 return true;
@@ -195,7 +195,7 @@ public final class StationActions {
                 playTechChime(player, 1.35f);
                 if (RolePoolVote.isRunning()) {
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.600fd61b7078")).withStyle(ChatFormatting.YELLOW),
+                            Component.translatable("sre.auto.600fd61b7078").withStyle(ChatFormatting.YELLOW),
                             true);
                 } else {
                     runPlayerCommand(player, "tmm:votemap pool");
@@ -219,9 +219,9 @@ public final class StationActions {
                 playTechChime(player, 1.42f);
                 RoleRosterManager.setEnabled(true);
                 RoleRosterManager.randomRoster(78, 30, false);
-                broadcast(player.getServer(), Component.literal(SreI18n.tr("sre.auto.6aee2e6f31b5"))
+                broadcast(player.getServer(), Component.translatable("sre.auto.6aee2e6f31b5")
                         .withStyle(ChatFormatting.AQUA)
-                        .append(Component.literal(SreI18n.tr("sre.auto.ec6cd0d358b2")).withStyle(ChatFormatting.WHITE)));
+                        .append(Component.translatable("sre.auto.ec6cd0d358b2").withStyle(ChatFormatting.WHITE)));
                 return true;
             }
             case "gm_roster_toggle" -> {
@@ -229,9 +229,10 @@ public final class StationActions {
                 playTechChime(player, 1.25f);
                 boolean next = !RoleRosterManager.isEnabled();
                 RoleRosterManager.setEnabled(next);
-                broadcast(player.getServer(), Component.literal(SreI18n.tr("sre.auto.6aee2e6f31b5"))
+                broadcast(player.getServer(), Component.translatable("sre.auto.6aee2e6f31b5")
                         .withStyle(ChatFormatting.AQUA)
-                        .append(Component.literal(next ? SreI18n.tr("sre.auto.1b123c508a06") : SreI18n.tr("sre.auto.8491fde28646"))
+                        .append((next ? Component.translatable("sre.auto.1b123c508a06")
+                                : Component.translatable("sre.auto.8491fde28646"))
                                 .withStyle(next ? ChatFormatting.GREEN : ChatFormatting.GOLD)));
                 return true;
             }
@@ -242,7 +243,9 @@ public final class StationActions {
                 boolean nextPaused = !manager.isVotingSystemPaused();
                 manager.setVotingSystemPaused(nextPaused);
                 player.displayClientMessage(
-                        Component.literal(SreI18n.tr("sre.auto.383400856e04") + (nextPaused ? SreI18n.tr("sre.auto.730c9906b431") : SreI18n.tr("sre.auto.42df2dfa1e61"))),
+                        Component.translatable("sre.auto.383400856e04")
+                                .append(nextPaused ? Component.translatable("sre.auto.730c9906b431")
+                                        : Component.translatable("sre.auto.42df2dfa1e61")),
                         true);
                 return true;
             }
@@ -276,7 +279,9 @@ public final class StationActions {
                 playTechChime(player, 1.4f);
                 boolean joined = ParticipationComponent.KEY.get(player.serverLevel()).toggleParticipating(player);
                 player.displayClientMessage(
-                        Component.literal(SreI18n.tr("sre.auto.259bce8ec580") + (joined ? SreI18n.tr("sre.auto.6e59ea0dbc4b") : SreI18n.tr("sre.auto.ef7b047b8982"))),
+                        Component.translatable("sre.auto.259bce8ec580")
+                                .append(joined ? Component.translatable("sre.auto.6e59ea0dbc4b")
+                                        : Component.translatable("sre.auto.ef7b047b8982")),
                         true);
                 return true;
             }
@@ -294,8 +299,10 @@ public final class StationActions {
                 boolean gotCoco = StationInfoService.giveCoconutIfAbsent(player);
                 spawnParticles(player, ParticleTypes.END_ROD, 16);
                 player.displayClientMessage(
-                        Component.literal(SreI18n.tr("sre.auto.3b5169b92018") + drink + SreI18n.tr("sre.auto.73de487c7c69")
-                                + (gotCoco ? SreI18n.tr("sre.auto.e8affaaed33a") : ""))
+                        Component.translatable("sre.auto.3b5169b92018")
+                                .append(drink)
+                                .append(Component.translatable("sre.auto.73de487c7c69"))
+                                .append(gotCoco ? Component.translatable("sre.auto.e8affaaed33a") : Component.empty())
                                 .withStyle(ChatFormatting.AQUA),
                         false);
                 return true;
@@ -306,7 +313,7 @@ public final class StationActions {
                     player.removeEffect(MobEffects.SLOW_FALLING);
                     player.removeEffect(MobEffects.JUMP);
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.d4a17f0f56b0")).withStyle(ChatFormatting.GRAY),
+                            Component.translatable("sre.auto.d4a17f0f56b0").withStyle(ChatFormatting.GRAY),
                             true);
                 } else {
                     player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 12, 0, false, false, true));
@@ -314,7 +321,7 @@ public final class StationActions {
                     player.addEffect(new MobEffectInstance(MobEffects.JUMP, 20 * 45, 1, false, false, true));
                     spawnParticles(player, ParticleTypes.SNOWFLAKE, 20);
                     player.displayClientMessage(
-                            Component.literal(SreI18n.tr("sre.auto.2b407816576e"))
+                            Component.translatable("sre.auto.2b407816576e")
                                     .withStyle(ChatFormatting.AQUA),
                             true);
                 }
@@ -323,10 +330,10 @@ public final class StationActions {
             case "chess_hint", "roulette_guide" -> {
                 playTechChime(player, 1.28f);
                 spawnParticles(player, ParticleTypes.END_ROD, 10);
-                player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.a607d3a3c788")));
-                player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.c7be1b5b256a")));
-                player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.8d4a28e93aa1")));
-                player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.bde541754c0e")));
+                player.sendSystemMessage(Component.translatable("sre.auto.a607d3a3c788"));
+                player.sendSystemMessage(Component.translatable("sre.auto.c7be1b5b256a"));
+                player.sendSystemMessage(Component.translatable("sre.auto.8d4a28e93aa1"));
+                player.sendSystemMessage(Component.translatable("sre.auto.bde541754c0e"));
                 return true;
             }
             case "train_info" -> {
@@ -346,7 +353,7 @@ public final class StationActions {
             ServerPlayNetworking.send(player, new OpenStationScreenPayload(screenId));
         } else {
             player.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.026f7010f34b") + fallbackName + SreI18n.tr("sre.auto.e9bae840ff0e"))
+                    Component.translatable("sre.auto.026f7010f34b").append(String.valueOf(fallbackName)).append(Component.translatable("sre.auto.e9bae840ff0e"))
                             .withStyle(ChatFormatting.GRAY),
                     true);
         }
@@ -364,7 +371,7 @@ public final class StationActions {
     private static boolean requireOp(ServerPlayer player) {
         if (!player.hasPermissions(2)) {
             player.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.f914a7520226")).withStyle(ChatFormatting.RED),
+                    Component.translatable("sre.auto.f914a7520226").withStyle(ChatFormatting.RED),
                     true);
             return false;
         }
@@ -379,8 +386,8 @@ public final class StationActions {
     }
 
     private static void sendDirectoryGuide(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.891276039659")));
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.74cb7af26ac9")));
+        player.sendSystemMessage(Component.translatable("sre.auto.891276039659"));
+        player.sendSystemMessage(Component.translatable("sre.auto.74cb7af26ac9"));
         MutableComponent row1 = Component.empty();
         StationZone[] zones = StationZone.values();
         for (int i = 0; i < zones.length; i++) {
@@ -389,7 +396,7 @@ public final class StationActions {
                     .withStyle(style -> style
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/sre:station teleport " + z.id))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal(SreI18n.tr("sre.auto.35a8c496fe57") + z.displayName))));
+                                    Component.translatable("sre.auto.35a8c496fe57").append(String.valueOf(z.displayName)))));
             row1.append(btn);
             if ((i + 1) % 4 == 0 || i == zones.length - 1) {
                 player.sendSystemMessage(row1);
@@ -398,7 +405,7 @@ public final class StationActions {
         }
         MapVotingComponent voting = MapVotingComponent.KEY.get(player.serverLevel());
         int ready = ParticipationComponent.KEY.get(player.serverLevel()).getParticipatingOnlineCount();
-        player.sendSystemMessage(Component.literal(SreI18n.tr("sre.auto.629dc6f5fe27") + ready + SreI18n.tr("sre.auto.817be7d1775e") + voting.getPresetGameMode()));
+        player.sendSystemMessage(Component.translatable("sre.auto.629dc6f5fe27").append(String.valueOf(ready)).append(Component.translatable("sre.auto.817be7d1775e")).append(String.valueOf(voting.getPresetGameMode())));
     }
 
     private static void playTechChime(ServerPlayer player, float pitch) {

@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
 
 /**
  * 目击者拓展补丁：监听邻近谋杀事件并生成线索、供述与贿赂封口交互。
@@ -262,7 +263,7 @@ public final class WitnessPatch {
             mem.bribed = true;
         }
         npc.refreshWitnessAlertState();
-        npc.setChatterBubble(SreI18n.tr("sre.auto.e406e21f9035"), 60);
+        npc.setChatterBubble(Component.translatable("sre.auto.e406e21f9035"), 60);
     }
 
     public static String resolveApparentPlayerName(ServerLevel level, @Nullable Player target) {

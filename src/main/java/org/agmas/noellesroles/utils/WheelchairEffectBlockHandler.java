@@ -111,7 +111,7 @@ public class WheelchairEffectBlockHandler {
         // 发送消息
         if (player != null) {
             player.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.68a1d035aba0"))
+                    Component.translatable("sre.auto.68a1d035aba0")
                             .withStyle(net.minecraft.ChatFormatting.GREEN, net.minecraft.ChatFormatting.BOLD),
                     true);
         }
@@ -138,7 +138,7 @@ public class WheelchairEffectBlockHandler {
 
         // 发送消息
         player.displayClientMessage(
-                Component.literal(SreI18n.tr("sre.auto.84c800f8541e"))
+                Component.translatable("sre.auto.84c800f8541e")
                         .withStyle(net.minecraft.ChatFormatting.GRAY),
                 true);
     }
@@ -163,7 +163,7 @@ public class WheelchairEffectBlockHandler {
 
             // 发送消息
             player.displayClientMessage(
-                    Component.literal(SreI18n.tr("sre.auto.bb98dd26f26e") + previousDurability + " → " + wheelchair.durability / 20 + "/60")
+                    Component.translatable("sre.auto.bb98dd26f26e").append(String.valueOf(previousDurability)).append(" → ").append(String.valueOf(wheelchair.durability / 20)).append("/60")
                             .withStyle(net.minecraft.ChatFormatting.WHITE),
                     true);
         }
@@ -194,7 +194,7 @@ public class WheelchairEffectBlockHandler {
 
         // 发送消息
         player.displayClientMessage(
-                Component.literal(SreI18n.tr("sre.auto.0bf75c57a387"))
+                Component.translatable("sre.auto.0bf75c57a387")
                         .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD),
                 true);
     }

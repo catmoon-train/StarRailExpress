@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
 
 /**
  * 安保警卫拓展补丁：巡检持械玩家、响应目击警报、施加高亮标记或追击打击。
@@ -41,7 +42,7 @@ public final class GuardPatch {
                 engageTarget(npc, sp, cfg);
             } else {
                 npc.getNavigation().moveTo(scenePos.x, scenePos.y, scenePos.z, cfg.moveSpeed * 1.25);
-                npc.setChatterBubble(SreI18n.tr("sre.auto.b7e14ce43573"), 60);
+                npc.setChatterBubble(Component.translatable("sre.auto.b7e14ce43573"), 60);
             }
         }
     }
@@ -55,7 +56,7 @@ public final class GuardPatch {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, cfg.guard.stunSlowSeconds * 20, 1, false, true));
             }
         }
-        npc.setChatterBubble(SreI18n.tr("sre.auto.e001ef5cd968"), 60);
+        npc.setChatterBubble(Component.translatable("sre.auto.e001ef5cd968"), 60);
         fireTrigger(npc, target, cfg);
     }
 
@@ -115,7 +116,7 @@ public final class GuardPatch {
             npc.getLookControl().setLookAt(sp, 30.0F, 30.0F);
             npc.swing(InteractionHand.MAIN_HAND, true);
             npc.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
-            npc.setChatterBubble(SreI18n.tr("sre.auto.51c72149add4"), 60);
+            npc.setChatterBubble(Component.translatable("sre.auto.51c72149add4"), 60);
             fireTrigger(npc, sp, cfg);
 
             if ("PURSUE_AND_STRIKE".equals(mode)) {

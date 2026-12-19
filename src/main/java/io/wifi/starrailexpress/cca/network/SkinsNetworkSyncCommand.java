@@ -91,10 +91,10 @@ public class SkinsNetworkSyncCommand {
             SkinsNetworkSyncInitializer.isEnabled = true;
             SkinsNetworkSyncInitializer.setNetworkServer(host, port, database);
             MysqlPlayerDataStore.initializeFromConfig();
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.7e7be3d52356") + host + ":" + port + "/" + database), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.7e7be3d52356").append(String.valueOf(host)).append(":").append(String.valueOf(port)).append("/").append(String.valueOf(database)), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.92eec7140f0e") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.92eec7140f0e").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -106,7 +106,7 @@ public class SkinsNetworkSyncCommand {
         String host = SkinsNetworkSyncInitializer.getNetworkHost();
         int port = SkinsNetworkSyncInitializer.getNetworkPort();
         String database = SkinsNetworkSyncInitializer.getNetworkKey();
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.73a2edb182fe") + host + ":" + port + "/" + database), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.73a2edb182fe").append(String.valueOf(host)).append(":").append(String.valueOf(port)).append("/").append(String.valueOf(database)), false);
         return 1;
     }
 
@@ -116,28 +116,28 @@ public class SkinsNetworkSyncCommand {
     private static int syncNow(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3892311ad36e")));
+            source.sendFailure(Component.translatable("sre.auto.3892311ad36e"));
             return 0;
         }
 
         try {
             SREPlayerSkinsComponent component = SREPlayerSkinsComponent.KEY.get(player);
             if (component == null) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f76337918ecb")));
+                source.sendFailure(Component.translatable("sre.auto.f76337918ecb"));
                 return 0;
             }
 
             if (!component.isNetworkSyncEnabled()) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.38c051c4cda0")));
+                source.sendFailure(Component.translatable("sre.auto.38c051c4cda0"));
                 return 0;
             }
             component.syncSkinsToNetwork();
             component.sync();
 
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.28b03d1e0825")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.28b03d1e0825"), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.76b58dfce256") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.76b58dfce256").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -148,27 +148,27 @@ public class SkinsNetworkSyncCommand {
     private static int pullNow(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3892311ad36e")));
+            source.sendFailure(Component.translatable("sre.auto.3892311ad36e"));
             return 0;
         }
 
         try {
             SREPlayerSkinsComponent component = SREPlayerSkinsComponent.KEY.get(player);
             if (component == null) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f76337918ecb")));
+                source.sendFailure(Component.translatable("sre.auto.f76337918ecb"));
                 return 0;
             }
 
             if (!component.isNetworkSyncEnabled()) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.38c051c4cda0")));
+                source.sendFailure(Component.translatable("sre.auto.38c051c4cda0"));
                 return 0;
             }
 
             component.pullSkinsFromNetwork();
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0e79f0880c7c")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.0e79f0880c7c"), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.965f96199bab") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.965f96199bab").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -179,33 +179,32 @@ public class SkinsNetworkSyncCommand {
     private static int showStatus(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3892311ad36e")));
+            source.sendFailure(Component.translatable("sre.auto.3892311ad36e"));
             return 0;
         }
 
         try {
             SREPlayerSkinsComponent component = SREPlayerSkinsComponent.KEY.get(player);
             if (component == null) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f76337918ecb")));
+                source.sendFailure(Component.translatable("sre.auto.f76337918ecb"));
                 return 0;
             }
 
             boolean enabled = component.isNetworkSyncEnabled();
-            String status = enabled ? SreI18n.tr("sre.auto.8bd741f1435c") : SreI18n.tr("sre.auto.fc72873699d3");
+            Component status = enabled ? Component.translatable("sre.auto.8bd741f1435c")
+                    : Component.translatable("sre.auto.fc72873699d3");
 
             String host = SkinsNetworkSyncInitializer.getNetworkHost();
             int port = SkinsNetworkSyncInitializer.getNetworkPort();
                 String database = SkinsNetworkSyncInitializer.getNetworkKey();
-                String backend = MysqlPlayerDataStore.isAvailable() ? SreI18n.tr("sre.auto.9ebe47e5ca6d") : SreI18n.tr("sre.auto.9e2ead182bbd");
+                Component backend = MysqlPlayerDataStore.isAvailable() ? Component.translatable("sre.auto.9ebe47e5ca6d")
+                        : Component.translatable("sre.auto.9e2ead182bbd");
 
-            source.sendSuccess(() -> Component.literal(
-                    SreI18n.tr("sre.auto.0f2404328458") + status + "\n" +
-                        SreI18n.tr("sre.auto.764401cdc2db") + backend + "\n" +
-                        SreI18n.tr("sre.auto.afe9072bcf6e") + host + ":" + port + "/" + database),
+            source.sendSuccess(() -> Component.translatable("sre.auto.0f2404328458").append(status).append("\n").append(Component.translatable("sre.auto.764401cdc2db")).append(backend).append("\n").append(Component.translatable("sre.auto.afe9072bcf6e")).append(String.valueOf(host)).append(":").append(String.valueOf(port)).append("/").append(String.valueOf(database)),
                     false);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7c21ef8259f7") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.7c21ef8259f7").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -216,14 +215,14 @@ public class SkinsNetworkSyncCommand {
     private static int enableSync(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3892311ad36e")));
+            source.sendFailure(Component.translatable("sre.auto.3892311ad36e"));
             return 0;
         }
 
         try {
             SREPlayerSkinsComponent component = SREPlayerSkinsComponent.KEY.get(player);
             if (component == null) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f76337918ecb")));
+                source.sendFailure(Component.translatable("sre.auto.f76337918ecb"));
                 return 0;
             }
 
@@ -233,10 +232,10 @@ public class SkinsNetworkSyncCommand {
                     SkinsNetworkSyncInitializer.getNetworkKey());
             component.sync();
 
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.0e4e2064ba0b")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.0e4e2064ba0b"), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.7e54f211e1ea") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.7e54f211e1ea").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }
@@ -247,22 +246,22 @@ public class SkinsNetworkSyncCommand {
     private static int disableSync(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.3892311ad36e")));
+            source.sendFailure(Component.translatable("sre.auto.3892311ad36e"));
             return 0;
         }
 
         try {
             SREPlayerSkinsComponent component = SREPlayerSkinsComponent.KEY.get(player);
             if (component == null) {
-                source.sendFailure(Component.literal(SreI18n.tr("sre.auto.f76337918ecb")));
+                source.sendFailure(Component.translatable("sre.auto.f76337918ecb"));
                 return 0;
             }
 
             component.disableNetworkSync();
-            source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.ffe44a756677")), true);
+            source.sendSuccess(() -> Component.translatable("sre.auto.ffe44a756677"), true);
             return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.4d64fd238f8f") + e.getMessage()));
+            source.sendFailure(Component.translatable("sre.auto.4d64fd238f8f").append(String.valueOf(e.getMessage())));
             return 0;
         }
     }

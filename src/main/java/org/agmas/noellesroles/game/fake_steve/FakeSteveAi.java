@@ -1445,12 +1445,13 @@ public class FakeSteveAi {
             return;
         }
         int seed = body.getUUID().hashCode() ^ (int) now ^ level.getRandom().nextInt();
-        String line = state.directedReplyPending
+        Component line = state.directedReplyPending
                 ? FakeSteveDialogue.directedRoleReply(seed)
                 : FakeSteveDialogue.commonPhrase(seed);
         state.directedReplyPending = false;
+        // 只发送翻译键组件，由各客户端按自己的语言渲染；不要在这里拼成纯文本，否则会被服务端语言表固化。
         level.getServer().getPlayerList().broadcastSystemMessage(
-                Component.literal("<" + body.getGameProfile().getName() + "> " + line), false);
+                Component.literal("<" + body.getGameProfile().getName() + "> ").append(line), false);
     }
 
     private static int findMatchingKey(ServerPlayer body, String keyName) {

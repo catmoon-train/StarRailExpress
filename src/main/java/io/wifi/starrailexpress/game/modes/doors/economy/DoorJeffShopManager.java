@@ -192,15 +192,15 @@ public final class DoorJeffShopManager {
     private static Component buildOfferLabel(ShopOffer offer) {
         if (!offer.usesGlobalCap()) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.99ee455f5bb7")));
+                    .append(Component.literal(" §6[").append(String.valueOf(offer.price())).append(Component.translatable("sre.auto.99ee455f5bb7")));
         }
         int stock = globalRemainingStock.getOrDefault(offer.item(), 0);
         if (stock <= 0) {
             return Component.translatable(offer.labelKey())
-                    .append(Component.literal(SreI18n.tr("sre.auto.40812d70ddf4")));
+                    .append(Component.translatable("sre.auto.40812d70ddf4"));
         }
         return Component.translatable(offer.labelKey())
-                .append(Component.literal(" §6[" + offer.price() + SreI18n.tr("sre.auto.eb5d2a19e42d") + stock + "]"));
+                .append(Component.literal(" §6[").append(String.valueOf(offer.price())).append(Component.translatable("sre.auto.eb5d2a19e42d")).append(String.valueOf(stock)).append("]"));
     }
 
     public static InteractionResult onInteractEntity(ServerPlayer player, Entity entity, InteractionHand hand) {

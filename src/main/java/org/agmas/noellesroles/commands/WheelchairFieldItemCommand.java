@@ -68,7 +68,7 @@ public class WheelchairFieldItemCommand {
         entity.setPickedUp(true);
         entity.setItem(effectType.getDisplayItem());
         world.addFreshEntity(entity);
-        context.getSource().sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.2e186a4aa1d0") + pos.toShortString() + SreI18n.tr("sre.auto.dd234dc7bb13") + effectType.name()), true);
+        context.getSource().sendSuccess(() -> Component.translatable("sre.auto.2e186a4aa1d0").append(String.valueOf(pos.toShortString())).append(Component.translatable("sre.auto.dd234dc7bb13")).append(String.valueOf(effectType.name())), true);
         return 1;
     }
 }

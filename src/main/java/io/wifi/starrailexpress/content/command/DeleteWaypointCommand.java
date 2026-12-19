@@ -70,13 +70,13 @@ public class DeleteWaypointCommand {
 
         boolean existed = manager.getWaypointsByPath(path).stream().anyMatch(wp -> wp.getName().equals(name));
         if (!existed) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.56a5753f49c1") + path + "/" + name));
+            source.sendFailure(Component.translatable("sre.auto.56a5753f49c1").append(String.valueOf(path)).append("/").append(String.valueOf(name)));
             return 0;
         }
 
         manager.removeWaypoint(path, name);
         WaypointSync.syncToAll(source.getServer());
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.9cfd42b72f9c") + path + "/" + name), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.9cfd42b72f9c").append(String.valueOf(path)).append("/").append(String.valueOf(name)), false);
         return 1;
     }
 
@@ -85,13 +85,13 @@ public class DeleteWaypointCommand {
         WaypointManager manager = WaypointManager.get(source.getServer());
 
         if (!manager.getAllPaths().contains(path)) {
-            source.sendFailure(Component.literal(SreI18n.tr("sre.auto.03a343e49873") + path));
+            source.sendFailure(Component.translatable("sre.auto.03a343e49873").append(String.valueOf(path)));
             return 0;
         }
 
         manager.removePath(path);
         WaypointSync.syncToAll(source.getServer());
-        source.sendSuccess(() -> Component.literal(SreI18n.tr("sre.auto.445ce52d33ca") + path), false);
+        source.sendSuccess(() -> Component.translatable("sre.auto.445ce52d33ca").append(String.valueOf(path)), false);
         return 1;
     }
 }

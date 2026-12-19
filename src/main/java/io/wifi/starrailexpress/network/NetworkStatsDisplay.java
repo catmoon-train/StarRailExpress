@@ -64,8 +64,15 @@ public final class NetworkStatsDisplay {
     public static List<Component> rankingLines(NetworkStatistics stats, boolean outbound,
                                                RankingMode mode, int limit) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(SreI18n.tr("sre.auto.80ef04db84a0") + (outbound ? SreI18n.tr("sre.auto.bf09ef8b0619") : SreI18n.tr("sre.auto.15e9238b799e")) + SreI18n.tr("sre.auto.0da40656c6f9") + mode.label()
-                + SreI18n.tr("sre.auto.05c00d86c13b") + limit + SreI18n.tr("sre.auto.8de95df7a8a5")).withStyle(ChatFormatting.BOLD));
+        lines.add(Component.translatable("sre.auto.80ef04db84a0")
+                .append(outbound ? Component.translatable("sre.auto.bf09ef8b0619")
+                        : Component.translatable("sre.auto.15e9238b799e"))
+                .append(Component.translatable("sre.auto.0da40656c6f9"))
+                .append(mode.label())
+                .append(Component.translatable("sre.auto.05c00d86c13b"))
+                .append(String.valueOf(limit))
+                .append(Component.translatable("sre.auto.8de95df7a8a5"))
+                .withStyle(ChatFormatting.BOLD));
 
         List<NetworkStatistics.PacketTypeStats> entries = switch (mode) {
             case COUNT -> stats.topBy(outbound, false, limit);
@@ -74,34 +81,39 @@ public final class NetworkStatsDisplay {
         };
 
         if (entries.isEmpty()) {
-            lines.add(Component.literal(SreI18n.tr("sre.auto.029c536705ef")).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("sre.auto.029c536705ef").withStyle(ChatFormatting.GRAY));
             return lines;
         }
 
         for (int i = 0; i < entries.size(); i++) {
             NetworkStatistics.PacketTypeStats entry = entries.get(i);
             PacketStats counters = outbound ? entry.getOutbound() : entry.getInbound();
-            lines.add(Component.literal((i + 1) + ". " + entry.getId() + " — " + describe(counters, mode)));
+            lines.add(Component.literal((i + 1) + ". " + entry.getId() + " — ").append(describe(counters, mode)));
         }
         return lines;
     }
 
     /** 以当前维度为主指标，并附带另外两个维度的数值，便于一次看清楚。 */
-    private static String describe(PacketStats stats, RankingMode mode) {
-        String count = stats.getCount() + SreI18n.tr("sre.auto.ebe1f697a55c");
-        String total = stats.getTotalSize() + SreI18n.tr("sre.auto.06f6fa402828");
-        String average = format(stats.getAverageSize()) + SreI18n.tr("sre.auto.f673b40272b7");
+    private static Component describe(PacketStats stats, RankingMode mode) {
+        Component count = Component.literal(String.valueOf(stats.getCount()))
+                .append(Component.translatable("sre.auto.ebe1f697a55c"));
+        Component total = Component.literal(String.valueOf(stats.getTotalSize()))
+                .append(Component.translatable("sre.auto.06f6fa402828"));
+        Component average = Component.literal(format(stats.getAverageSize()))
+                .append(Component.translatable("sre.auto.f673b40272b7"));
         return switch (mode) {
-            case COUNT -> count + SreI18n.tr("sre.auto.23e0e2d95bdc") + total + SreI18n.tr("sre.auto.0fd52c1aaecc") + average + "）";
-            case BYTES -> total + "（" + count + SreI18n.tr("sre.auto.0fd52c1aaecc") + average + "）";
-            case AVG_SIZE -> average + "（" + count + SreI18n.tr("sre.auto.95fcb9ad68d2") + total + "）";
+            case COUNT -> Component.empty().append(count).append(Component.translatable("sre.auto.23e0e2d95bdc"))
+                    .append(total).append(Component.translatable("sre.auto.0fd52c1aaecc")).append(average).append("）");
+            case BYTES -> Component.empty().append(total).append("（").append(count)
+                    .append(Component.translatable("sre.auto.0fd52c1aaecc")).append(average).append("）");
+            case AVG_SIZE -> Component.empty().append(average).append("（").append(count)
+                    .append(Component.translatable("sre.auto.95fcb9ad68d2")).append(total).append("）");
         };
     }
 
     /** 玩家维度的明细行：一份数据本就不大，直接把三个数值都列出来。 */
     public static Component typeLine(String packetId, PacketStats stats, String indent) {
-        return Component.literal(indent + packetId + ": " + stats.getCount() + SreI18n.tr("sre.auto.a0fcf5374d03")
-                + stats.getTotalSize() + SreI18n.tr("sre.auto.671511c7ccfa") + format(stats.getAverageSize()) + SreI18n.tr("sre.auto.f673b40272b7"));
+        return Component.literal(String.valueOf(indent)).append(String.valueOf(packetId)).append(": ").append(String.valueOf(stats.getCount())).append(Component.translatable("sre.auto.a0fcf5374d03")).append(String.valueOf(stats.getTotalSize())).append(Component.translatable("sre.auto.671511c7ccfa")).append(String.valueOf(format(stats.getAverageSize()))).append(Component.translatable("sre.auto.f673b40272b7"));
     }
 
     // ------------------------------------------------------------------ HTTP / SQL 通道
@@ -115,7 +127,7 @@ public final class NetworkStatsDisplay {
         for (TrafficChannel channel : TrafficChannel.values()) {
             lines.add(channelSummaryLine(channel, stats));
         }
-        lines.add(Component.literal(SreI18n.tr("sre.auto.c52119f89dd5") + stats.getTotalBytes() + SreI18n.tr("sre.auto.06f6fa402828"))
+        lines.add(Component.translatable("sre.auto.c52119f89dd5").append(String.valueOf(stats.getTotalBytes())).append(Component.translatable("sre.auto.06f6fa402828"))
                 .withStyle(ChatFormatting.GRAY));
         return lines;
     }
@@ -123,12 +135,17 @@ public final class NetworkStatsDisplay {
     private static Component channelSummaryLine(TrafficChannel channel, NetworkStatistics stats) {
         ChannelTrafficStats traffic = channel.stats(stats);
         boolean recording = channel.isRecording(stats);
-        String state = recording ? SreI18n.tr("sre.auto.a0277385ce6b") : SreI18n.tr("sre.auto.ea4a363d8fa5");
-        String body = traffic.hasData()
-                ? traffic.getOutboundCount() + SreI18n.tr("sre.auto.1d654875aebd") + traffic.getOutboundBytes()
-                        + SreI18n.tr("sre.auto.e4d935ad6824") + traffic.getInboundBytes() + SreI18n.tr("sre.auto.06f6fa402828")
-                : SreI18n.tr("sre.auto.21efd88b67a3");
-        return Component.literal(channel.label() + ": " + state + " · " + body)
+        Component state = recording ? Component.translatable("sre.auto.a0277385ce6b")
+                : Component.translatable("sre.auto.ea4a363d8fa5");
+        Component body = traffic.hasData()
+                ? Component.literal(String.valueOf(traffic.getOutboundCount()))
+                        .append(Component.translatable("sre.auto.1d654875aebd"))
+                        .append(String.valueOf(traffic.getOutboundBytes()))
+                        .append(Component.translatable("sre.auto.e4d935ad6824"))
+                        .append(String.valueOf(traffic.getInboundBytes()))
+                        .append(Component.translatable("sre.auto.06f6fa402828"))
+                : Component.translatable("sre.auto.21efd88b67a3");
+        return Component.literal(channel.label() + ": ").append(state).append(" · ").append(body)
                 .withStyle(recording ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
 
@@ -142,42 +159,40 @@ public final class NetworkStatsDisplay {
                                                      String sideLabel, boolean outbound, int limit) {
         ChannelTrafficStats traffic = channel.stats(stats);
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal("=== " + channel.label() + SreI18n.tr("sre.auto.96d278b99bac") + sideLabel + ") ===")
+        lines.add(Component.literal("=== ").append(String.valueOf(channel.label())).append(Component.translatable("sre.auto.96d278b99bac")).append(String.valueOf(sideLabel)).append(") ===")
                 .withStyle(ChatFormatting.BOLD));
 
         if (outbound) {
-            lines.add(Component.literal(SreI18n.tr("sre.auto.8c3cebac20bd") + traffic.getOutboundCount() + SreI18n.tr("sre.auto.954b6a764f51")
-                    + traffic.getOutboundBytes() + SreI18n.tr("sre.auto.706af16c177c")
-                    + format(traffic.getOutbound().getAverageSize()) + SreI18n.tr("sre.auto.cfcfaa3f15db")));
+            lines.add(Component.translatable("sre.auto.8c3cebac20bd").append(String.valueOf(traffic.getOutboundCount())).append(Component.translatable("sre.auto.954b6a764f51")).append(String.valueOf(traffic.getOutboundBytes())).append(Component.translatable("sre.auto.706af16c177c")).append(String.valueOf(format(traffic.getOutbound().getAverageSize()))).append(Component.translatable("sre.auto.cfcfaa3f15db")));
         } else {
-            lines.add(Component.literal(SreI18n.tr("sre.auto.242be4318baf") + traffic.getInboundCount() + SreI18n.tr("sre.auto.954b6a764f51")
-                    + traffic.getInboundBytes() + SreI18n.tr("sre.auto.706af16c177c")
-                    + format(traffic.getInbound().getAverageSize()) + SreI18n.tr("sre.auto.cfcfaa3f15db")));
+            lines.add(Component.translatable("sre.auto.242be4318baf").append(String.valueOf(traffic.getInboundCount())).append(Component.translatable("sre.auto.954b6a764f51")).append(String.valueOf(traffic.getInboundBytes())).append(Component.translatable("sre.auto.706af16c177c")).append(String.valueOf(format(traffic.getInbound().getAverageSize()))).append(Component.translatable("sre.auto.cfcfaa3f15db")));
         }
-        lines.add(Component.literal(SreI18n.tr("sre.auto.a399f9ac2533") + traffic.getEndpointCount() + SreI18n.tr("sre.auto.5d2af7d2aee5")).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("sre.auto.a399f9ac2533").append(String.valueOf(traffic.getEndpointCount())).append(Component.translatable("sre.auto.5d2af7d2aee5")).withStyle(ChatFormatting.GRAY));
 
-        lines.add(Component.literal(SreI18n.tr("sre.auto.43637f829122") + (outbound ? SreI18n.tr("sre.auto.bf09ef8b0619") : SreI18n.tr("sre.auto.15e9238b799e")) + SreI18n.tr("sre.auto.fc70ee1bc75a")
-                + limit + SreI18n.tr("sre.auto.1eec11be83d2")).withStyle(ChatFormatting.BOLD));
+        lines.add(Component.translatable("sre.auto.43637f829122")
+                .append(outbound ? Component.translatable("sre.auto.bf09ef8b0619")
+                        : Component.translatable("sre.auto.15e9238b799e"))
+                .append(Component.translatable("sre.auto.fc70ee1bc75a"))
+                .append(String.valueOf(limit))
+                .append(Component.translatable("sre.auto.1eec11be83d2"))
+                .withStyle(ChatFormatting.BOLD));
 
         List<Map.Entry<String, PacketStats>> entries = traffic.topEndpoints(outbound, true, limit);
         if (entries.isEmpty()) {
-            lines.add(Component.literal(SreI18n.tr("sre.auto.70351d9c6c43")).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("sre.auto.70351d9c6c43").withStyle(ChatFormatting.GRAY));
             return lines;
         }
         for (int i = 0; i < entries.size(); i++) {
             Map.Entry<String, PacketStats> entry = entries.get(i);
             PacketStats counters = entry.getValue();
-            lines.add(Component.literal((i + 1) + ". " + entry.getKey() + " — "
-                    + counters.getTotalSize() + SreI18n.tr("sre.auto.31e9d04fa799") + counters.getCount() + SreI18n.tr("sre.auto.d6935ce60653")
-                    + format(counters.getAverageSize()) + SreI18n.tr("sre.auto.a5811b460f85")));
+            lines.add(Component.literal(String.valueOf((i + 1))).append(". ").append(String.valueOf(entry.getKey())).append(" — ").append(String.valueOf(counters.getTotalSize())).append(Component.translatable("sre.auto.31e9d04fa799")).append(String.valueOf(counters.getCount())).append(Component.translatable("sre.auto.d6935ce60653")).append(String.valueOf(format(counters.getAverageSize()))).append(Component.translatable("sre.auto.a5811b460f85")));
         }
         return lines;
     }
 
     /** 端点标签里 {@code {uuid}} / {@code {token}} 占位符的含义，跟在明细后面输出。 */
     public static Component endpointPlaceholderNote() {
-        return Component.literal(SreI18n.tr("sre.auto.70bdd3d44fde")
-                + SreI18n.tr("sre.auto.f37d0daca58e")).withStyle(ChatFormatting.GRAY);
+        return Component.translatable("sre.auto.70bdd3d44fde").append(Component.translatable("sre.auto.f37d0daca58e")).withStyle(ChatFormatting.GRAY);
     }
 
     public static String format(double value) {
