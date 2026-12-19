@@ -203,6 +203,7 @@
     "client.fake_steve.FakeSteveClientInputMixin",
     "client.game.ChairWheelKeyMappingMixin",
     "client.general.AmonHideTargetMixin",
+    "client.general.DisplayInvisibleRenderMixin",
     "client.general.BackworldOutlineGlowMixin",
     "client.general.BlindnessSoundMixin",
     "client.general.BlindnessLevelRendererAccessor",
