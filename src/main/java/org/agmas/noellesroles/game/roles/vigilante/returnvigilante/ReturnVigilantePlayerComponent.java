@@ -20,6 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.game.moment.MomentManager;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
@@ -398,8 +399,10 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         // 亡命徒时刻期间被击杀的义警不会立刻转职（回溯负责把义警身份还回来）。
         // 若时刻已结束、回溯也已收尾而玩家仍在旁观，说明回溯没能把他救回来：
         // 这里补做正常的死亡转职，避免永久卡在「活着却无法再复生的返魂义警」。
+        // 被鹈鹕吞入肚内期间只是被强制切成旁观、并未死亡，同样跳过，保持义警身份与肚内状态。
         if (reborn && !trulyDead && sp.isSpectator()
                 && !MomentManager.isDesperadoActive(sp.serverLevel())
+                && !PelicanManager.isStashed(sp)
                 && game.isRole(sp, TMMRoles.VIGILANTE)) {
             ReturnVigilanteRole.completeSuspendedDeath(sp);
             return;

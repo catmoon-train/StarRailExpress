@@ -28,6 +28,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.noellesroles.game.moment.MomentManager;
+import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.packet.BroadcastMessageS2CPacket;
 import org.agmas.noellesroles.packet.ReturnVigilantePlayerListS2CPacket;
 import org.agmas.noellesroles.packet.ReturnVigilantePossessC2SPacket;
@@ -118,6 +119,9 @@ public class ReturnVigilanteRole extends NormalRole {
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
             SRERole role = game.getRole(sp);
             if (role == null || !role.identifier().equals(TMMRoles.VIGILANTE.identifier())) return;
+            // 被鹈鹕吞入肚内只是被强制切成旁观、并未真正死亡：必须保持义警身份与肚内状态，
+            // 不转回返魂义警，也不进入反生 / 附魂等后续逻辑；吐出或消化致死后再走正常流程。
+            if (PelicanManager.isStashed(sp)) return;
             // 亡命徒时刻期间，死亡会在时刻结束时被整局回溯撤销，玩家会带着义警身份复活。
             // 此时若立刻转回返魂义警，回溯后的职业（返魂义警）与快照里的职业（义警）不一致，
             // RoleData 复原会抛错，死于时刻期间的玩家复活后会卡在「活着却无法再复生的返魂义警」。
@@ -182,10 +186,14 @@ public class ReturnVigilanteRole extends NormalRole {
      * <p>正常死亡时由 {@code OnPlayerDeath} 直接调用。亡命徒时刻期间不会立刻转职
      * （回溯会把义警身份还回来），若时刻结束、回溯也已收尾而玩家仍在旁观，
      * 由 {@link ReturnVigilantePlayerComponent#serverTick} 调用这里补做转职，
-     * 避免永久卡在死亡的义警状态。</p>
+     * 避免永久卡在死亡的义警状态。被鹈鹕吞入肚内期间玩家只是被强制旁观、并未死亡，
+     * 此方法会直接跳过，保持义警身份与肚内状态，不改写职业也不进入复生 / 附魂逻辑。</p>
      */
     public static void completeSuspendedDeath(ServerPlayer sp) {
         if (sp == null || sp.level().isClientSide()) return;
+        // 被鹈鹕吞入肚内只是被强制切成旁观、并未死亡：直接跳过，不做转职与后续处理；
+        // 吐出或消化致死时肚内标记已被摘除，本守卫不再生效，按正常死亡流程继续。
+        if (PelicanManager.isStashed(sp)) return;
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
         if (!game.isRunning()) return;
         SRERole role = game.getRole(sp);
