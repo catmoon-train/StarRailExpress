@@ -355,7 +355,7 @@ public class InitModRolesMax {
             applySpecialVigilanteRoles(serverLevel, players_count, config, random, currentMap);
 
             // 地图强制职业/修饰符：放在最后应用，覆盖上面全部概率判定结果
-            applyMapForcedSettings(areasSettings);
+            applyMapForcedSettings(areasSettings, players.size());
             // 旧配置和地图强制刷新也不得分配多个梦者，保留未抽中或禁用的结果。
             Harpymodloader.MODIFIER_MAX.computeIfPresent(org.agmas.noellesroles.game.modifier.NRModifiers.DREAMER.identifier(),
                     (id, count) -> count == MODIFIER_MAX_UNLIMITED || count > 1 ? 1 : count);
@@ -445,22 +445,24 @@ public class InitModRolesMax {
      * <li>{@code enabled*}：强制进入选择池，数量取该职业/修饰符配置的最大数量（未配置则为 1）</li>
      * <li>{@code forced*}：在 enabled 的基础上，职业池内权重拉满（优先被抽中），修饰符不限制数量（尽可能多分配）</li>
      * </ul>
-     * 职业：{@code forcedRoles} 优先级最高 —— 无视一切禁用与生成限制（配置禁用 / 角色旅程锁定 /
-     * 职业轮换名单 / 地图 disabledRoles / 地图与人数限制 / 概率 / 刷新数量上限），本局必然入池；
+     * 职业：{@code forcedRoles} 优先级最高 —— 无视禁用与大部分生成限制（配置禁用 / 角色旅程锁定 /
+     * 职业轮换名单 / 地图 disabledRoles / 概率 / 刷新数量上限），本局必然入池；
+     * 但<b>仍受人数门槛限制</b>：本局人数不满足该职业（或它绑定生成的职业）的最低 / 最高人数时，
+     * 整条 {@code forcedRoles} 不生效（见 {@link ForcedRolePlanner#isPlayerCountAllowed}）。
      * {@code enabledRoles} 仍遵守「禁用优先」，被禁用时不生效并记录警告日志。
      * 修饰符：被禁用的修饰符不会被强制（禁用优先），只记录一条警告日志。
      * 互斥（opposing）与关联职业逻辑不受影响。
      */
-    private static void applyMapForcedSettings(AreasSettings areasSettings) {
+    private static void applyMapForcedSettings(AreasSettings areasSettings, int playerCount) {
         if (areasSettings == null)
             return;
         // MAP_ENABLED_ROLES / MAP_FORCED_ROLES 已在本监听器开头清空，这里只负责按当前地图重新登记。
 
         for (String id : safeSet(areasSettings.enabledRoles)) {
-            applyRoleSetting(id, false);
+            applyRoleSetting(id, false, playerCount);
         }
         for (String id : safeSet(areasSettings.forcedRoles)) {
-            applyRoleSetting(id, true);
+            applyRoleSetting(id, true, playerCount);
         }
         for (String id : safeSet(areasSettings.enabledModifiers)) {
             applyModifierSetting(id, false);
@@ -470,7 +472,7 @@ public class InitModRolesMax {
         }
     }
 
-    private static void applyRoleSetting(String rawId, boolean forced) {
+    private static void applyRoleSetting(String rawId, boolean forced, int playerCount) {
         String listName = forced ? "forcedRoles" : "enabledRoles";
         SRERole role = resolveRole(rawId);
         if (role == null) {
@@ -479,6 +481,13 @@ public class InitModRolesMax {
         }
         int maxCount = role.spawnInfo != null && role.spawnInfo.maxSpawn > 0 ? role.spawnInfo.maxSpawn : 1;
         if (forced) {
+            // 地图 forcedRoles 同样受人数门槛限制：职业本体或它绑定生成的职业不满足本局人数时，
+            // 整条强制职业不生效（此时不放行，职业保持原本「人数不足 → 不刷新」的结果）。
+            if (!ForcedRolePlanner.isPlayerCountAllowed(role, playerCount)) {
+                SRE.LOGGER.info("[MapForce] 本局 {} 人不满足职业 {}（含绑定职业）的最低 / 最高人数限制，地图 forcedRoles 不生效",
+                        playerCount, role.identifier());
+                return;
+            }
             // 地图 forcedRoles：无视一切禁用 / 无法生成条件，本局必然入池。
             boolean wasDisabled = SREDisableManager.isRoleDisabled(role);
             // 先登记进集合：SREDisableManager#isRoleDisabled 会据此放行该职业（含后续所有选角模式）。

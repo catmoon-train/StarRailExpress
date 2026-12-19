@@ -4483,7 +4483,7 @@
   "sre.map_helper.settings.enabledModifiers": "Modifiers forced into the selection pool",
   "sre.map_helper.settings.enabledModifiers.@tooltip": "Ignore normal spawn conditions and force these modifiers into the pool.",
   "sre.map_helper.settings.forcedRoles": "Forced roles",
-  "sre.map_helper.settings.forcedRoles.@tooltip": "Guaranteed in the pool with maxed weight to be picked as often as possible. Opposing/linked role logic is unaffected.",
+  "sre.map_helper.settings.forcedRoles.@tooltip": "Guaranteed in the pool with maxed weight to be picked as often as possible; ignored when the lobby size does not satisfy the role's (or its bound roles') player-count limits. Opposing/linked role logic is unaffected.",
   "sre.map_helper.settings.forcedModifiers": "Forced modifiers",
   "sre.map_helper.settings.forcedModifiers.@tooltip": "Guaranteed in the pool with no count limit, assigned to as many players as possible.",
   "gui.starrailexpress.role_screen.search": "Search player names...",

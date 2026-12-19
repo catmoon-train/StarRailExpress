@@ -366,4 +366,31 @@ class ForcedRolePlannerTest {
         assertTrue(set.opposing().isEmpty());
         assertEquals(new ArrayList<>(), set.primaries());
     }
+    // ───────────────────────── 地图 forcedRoles 的人数门槛 ─────────────────────────
+
+    @Test
+    void mapForcedRoleRespectsMinPlayerCountOfBindings() {
+        NormalRole sackGhost = role("ma_chen_xu", RoleTeam.KILLER);
+        NormalRole guestGhost = role("guest_ghost", RoleTeam.CIVILIAN);
+        sackGhost.addOccupationRoleOnce(guestGhost);
+        sackGhost.setDefaultEnableNeededPlayerCount(18);
+
+        assertFalse(ForcedRolePlanner.isPlayerCountAllowed(sackGhost, 17), "布袋鬼至少要 18 人");
+        assertTrue(ForcedRolePlanner.isPlayerCountAllowed(sackGhost, 18));
+
+        // 绑定生成的职业人数不够时，整条强制职业都算不满足
+        guestGhost.setDefaultEnableNeededPlayerCount(20);
+        assertFalse(ForcedRolePlanner.isPlayerCountAllowed(sackGhost, 18));
+        assertTrue(ForcedRolePlanner.isPlayerCountAllowed(sackGhost, 20));
+    }
+
+    @Test
+    void mapForcedRoleRespectsMaxPlayerCount() {
+        NormalRole capped = role("capped_role", RoleTeam.KILLER);
+        assertTrue(ForcedRolePlanner.isPlayerCountAllowed(capped, 100), "未设置人数限制时不做判定");
+        capped.setDefaultEnableMaxPlayerCount(18);
+        assertTrue(ForcedRolePlanner.isPlayerCountAllowed(capped, 18));
+        assertFalse(ForcedRolePlanner.isPlayerCountAllowed(capped, 19));
+    }
+
 }

@@ -382,6 +382,45 @@ public final class ForcedRolePlanner {
     }
 
     /**
+     * 单个职业的人数上下限判定（{@code spawnInfo.minEnabledPlayer / maxEnabledPlayer}）。
+     *
+     * <p>{@code -1} 表示未设置该限制。
+     */
+    public static boolean isPlayerCountAllowedForRole(SRERole role, int playerCount) {
+        if (role == null || role.spawnInfo == null) {
+            return true;
+        }
+        var info = role.spawnInfo;
+        if (info.minEnabledPlayer >= 0 && playerCount < info.minEnabledPlayer) {
+            return false;
+        }
+        if (info.maxEnabledPlayer >= 0 && playerCount > info.maxEnabledPlayer) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 地图 {@code forcedRoles} 的人数门槛判定：职业本体与绑定生成链上的每个职业都满足各自的人数上下限。
+     *
+     * <p>绑定生成的职业会和主职业一起入场，所以主职业满足人数、绑定的随从职业不满足时，
+     * 整条强制职业都视为不满足（与 safe 模式「整组一致」的口径相同）。
+     *
+     * <p>不判定地图白名单 —— {@code forcedRoles} 本来就是「把职业塞进这张地图」的开关。
+     */
+    public static boolean isPlayerCountAllowed(SRERole role, int playerCount) {
+        if (role == null) {
+            return false;
+        }
+        for (SRERole member : expandBindings(role)) {
+            if (!isPlayerCountAllowedForRole(member, playerCount)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * safe 模式的放行判定（纯逻辑，便于单测）。
      *
      * @param role                    强制职业

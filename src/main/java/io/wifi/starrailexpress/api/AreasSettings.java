@@ -444,10 +444,12 @@ public class AreasSettings {
     /**
      * 最大可能被选中的职业 ID：在保证进入选择池的基础上，池内权重拉满（优先被抽中）。
      * 互斥（opposing）与关联职业逻辑不受影响。
+     *
+     * <p>本局人数不满足该职业（或其绑定生成的职业）的最低 / 最高人数限制时，
+     * 这条强制职业不生效（见 {@code InitModRolesMax#applyMapForcedSettings}）。
      */
     @Category("roles")
     public HashSet<String> forcedRoles = new HashSet<>();
-
     /** 最大可能被选中的修饰符 ID：在保证进入选择池的基础上不限制数量，尽可能多分配。 */
     @Category("roles")
     public HashSet<String> forcedModifiers = new HashSet<>();

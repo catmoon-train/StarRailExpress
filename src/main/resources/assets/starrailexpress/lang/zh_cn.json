@@ -4480,7 +4480,7 @@
   "sre.map_helper.settings.enabledModifiers": "强制进入选择池的修饰符",
   "sre.map_helper.settings.enabledModifiers.@tooltip": "无视原本的概率生成条件，强制进入选择池。",
   "sre.map_helper.settings.forcedRoles": "强制选择的职业",
-  "sre.map_helper.settings.forcedRoles.@tooltip": "保证进入选择池并把池内权重拉满，最大可能被选中。互斥（opposing）与关联职业逻辑不受影响。",
+  "sre.map_helper.settings.forcedRoles.@tooltip": "保证进入选择池并把池内权重拉满，最大可能被选中；本局人数不满足该职业（含绑定职业）的人数限制时不生效。互斥（opposing）与关联职业逻辑不受影响。",
   "sre.map_helper.settings.forcedModifiers": "强制选择的修饰符",
   "sre.map_helper.settings.forcedModifiers.@tooltip": "保证进入选择池且不限制数量，尽可能多地分配给玩家。",
   "gui.starrailexpress.role_screen.search": "搜索玩家名…",
