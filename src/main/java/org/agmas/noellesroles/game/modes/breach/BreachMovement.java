@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 地面速度以格/刻为单位。只接管主动移动，位移技能和碰撞仍由原版处理。 */
 public final class BreachMovement {
-    public static final double BLADE_SPEED = 6.75 / 20;
+    public static final double BLADE_SPEED = 4.75 / 20;
     public static final double WALK = .52;
     public final BreachFootwork footwork = new BreachFootwork();
     private Vec3 step = Vec3.ZERO, drift = Vec3.ZERO;
@@ -71,13 +71,17 @@ public final class BreachMovement {
     public Vec3 ground(Vec3 previous, Vec3 input, float yaw, double fullSpeed, boolean crouching) {
         double pace = Math.min(aimSpeed, crouching ? .42 : walking ? WALK : 1);
         double limit = fullSpeed * pace * footwork.movement() * (1 - slowdown()) * controlFactor;
-        Vec3 flat = stunned ? Vec3.ZERO : previous.multiply(1, 0, 1);
-        Vec3 wish = stunned ? Vec3.ZERO : input.multiply(1, 0, 1).normalize().yRot((float)-Math.toRadians(yaw)).scale(limit);
-        // 反向的第一帧经过精度死区，而不是直接把速度翻转。
-        double rate = wish.horizontalDistanceSqr() < 1e-8 ? .76 : flat.dot(wish) < -1e-6 ? .86 : .45;
-        double change = Math.max(.04, fullSpeed * rate);
-        Vec3 delta = wish.subtract(flat);
-        return delta.lengthSqr() <= change*change ? wish : flat.add(delta.normalize().scale(change));
+        if (stunned) return Vec3.ZERO;
+        Vec3 flat = previous.multiply(1, 0, 1);
+        Vec3 wish = input.multiply(1, 0, 1).normalize().yRot((float)-Math.toRadians(yaw)).scale(limit);
+        // 松键三刻收稳，直接反向先刹停；直角转向则平滑混合两个方向。
+        boolean reverse = flat.dot(wish) < -.7 * flat.horizontalDistance() * limit;
+        boolean stop = reverse || wish.horizontalDistanceSqr() < 1e-8;
+        Vec3 target = stop ? Vec3.ZERO : wish;
+        double response = reverse ? .72 : stop ? .58 : .33;
+        Vec3 next = flat.lerp(target, response);
+        double snap = .1 * Math.max(limit, fullSpeed * .25);
+        return next.distanceToSqr(target) <= snap * snap ? target : next;
     }
 
     /** 上一帧实际位移用于下一帧加速，摩擦后的余速仅用于识别外加冲量。 */

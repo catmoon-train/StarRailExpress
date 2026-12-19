@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.modes.breach;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -15,7 +16,7 @@ import java.util.UUID;
 
 /** 每人每轮独立计步。只有服务端确认的触地才有声音，旁听者不必追踪到发声实体。 */
 public final class BreachAcoustics {
-    public static final int STEP_RANGE = 48, LAND_RANGE = 52;
+    public static final int STEP_RANGE = 64, LAND_RANGE = 72;
     private static final double STRIDE = 1.65;
     enum Contact { NONE, STEP, LAND }
 
@@ -102,6 +103,9 @@ public final class BreachAcoustics {
         data.putDouble("z", origin.z);
         data.putBoolean("land", land);
         data.putString("sound", sound.getLocation().toString());
+        // 客户端按落脚材质选音，不依赖远处区块或玩家实体。PF 的基础映射以 step 而非 fall 为键。
+        data.putString("block", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        if (land) data.putString("step", material.getStepSound().getLocation().toString());
         data.putFloat("pitch", material.getPitch() * ((land ? .80f : .96f) + player.getRandom().nextFloat()*.08f));
         data.putFloat("volume", Math.clamp(material.getVolume(), 0f, 1f));
         for (var listener : level.players()) {

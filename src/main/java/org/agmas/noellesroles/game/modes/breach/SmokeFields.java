@@ -84,7 +84,7 @@ public final class SmokeFields {
         if (!Double.isFinite(requested.x) || !Double.isFinite(requested.z) || !Float.isFinite(yaw)) return false;
         int x = (int)Math.floor(requested.x), z = (int)Math.floor(requested.z);
         int ceiling = Math.min(maxY, minY + 24);
-        for (int y = ceiling; y > minY; y--) {
+        for (int y = Math.min(ceiling, maxY - 2); y >= minY; y--) {
             BlockPos floorPos = new BlockPos(x, y, z), headPos = floorPos.above(), abovePos = headPos.above();
             if (!player.level().hasChunkAt(floorPos)) return false;
             if (player.level().getBlockState(floorPos).getCollisionShape(player.level(), floorPos).isEmpty()

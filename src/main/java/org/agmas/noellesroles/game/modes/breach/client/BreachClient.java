@@ -26,6 +26,8 @@ import org.agmas.noellesroles.game.modes.breach.BreachMovement;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.*;
 
 import java.util.Locale;
+import java.util.UUID;
+import org.agmas.noellesroles.game.modes.breach.SkillStock.Skill;
 
 public final class BreachClient {
     static CompoundTag state;
@@ -34,6 +36,15 @@ public final class BreachClient {
     static int[] lanes = {};
     private static final Arsenal[] GUNS = Arsenal.values();
     private static boolean using, aiming;
+    private static final Skill[] SKILLS = Skill.values();
+    public static Skill prepared(UUID actor) {
+        if (!active() || !state.contains("hands")) return null;
+        var hands = state.getCompound("hands");
+        String key = actor.toString();
+        if (!hands.contains(key)) return null;
+        int id = hands.getInt(key);
+        return id >= 0 && id < SKILLS.length ? SKILLS[id] : null;
+    }
     private static int pressedSlot = -1, pressUntil, nextDry;
     private static KeyMapping binding(String action, int code) {
         return new KeyMapping("key.breach."+action, code, "category.noellesroles.breach");
@@ -51,6 +62,7 @@ public final class BreachClient {
     private static boolean waitRelease;
     static String key(int slot) { return KEYS[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
     public static boolean blade(net.minecraft.client.player.LocalPlayer p, int action) {
+        if (SkillInput.intercept(action)) return true;
         if (!active() || !p.getMainHandItem().is(org.agmas.noellesroles.game.modes.breach.BreachItems.BLADE)) return false;
         if (action >= 0 && !drawing(p) && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
         return true;
@@ -58,6 +70,7 @@ public final class BreachClient {
     public static boolean active() { return state != null; }
     public static boolean canAim() {
         return active() && !using && !SmokeAim.active() && !watching() && state.getInt("hp") > 0 && state.getInt("reload") == 0
+                && !SkillInput.occupied() && !SkillInput.usingKey()
                 && state.getInt("blind") <= 0 && state.getInt("stun") <= 0
                 && (phase() == Phase.BUY || phase() == Phase.LIVE || phase() == Phase.ARMED);
     }
@@ -108,6 +121,7 @@ public final class BreachClient {
         WorldRenderEvents.AFTER_ENTITIES.register(SmokeRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(TeamSight::markers);
         WorldRenderEvents.AFTER_ENTITIES.register(TeamPings::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(SkillPreview::render);
     }
     private static boolean watching() {
         return active() && phase().allowsFollow() && state.hasUUID("watch");
@@ -139,6 +153,7 @@ public final class BreachClient {
         if (mc.player != null) BreachMovement.of(mc.player).reset();
         CoreRenderer.observer = null;
         waitRelease = false;
+        SkillInput.reset();
         lineup = new CompoundTag();
         radar = new int[0];
         lanes = new int[0];
@@ -180,6 +195,7 @@ public final class BreachClient {
                 if (mc.screen instanceof SmokeMapScreen) mc.setScreen(null);
             }
             case "step" -> BreachSound.step(mc, data);
+            case "invalid_target" -> BreachHud.alert("skill.invalid", 0xffff697c);
             case "cast" -> {
                 int skill = data.getInt("skill");
                 var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
@@ -203,6 +219,8 @@ public final class BreachClient {
             case "lineup" -> lineup = data;
             case "state" -> {
                 boolean entering = !active();
+                boolean regainControl = !data.contains("watch") && data.getInt("hp") > 0
+                        && (entering || watching() || state.getInt("hp") <= 0 || data.getInt("round") != state.getInt("round"));
                 if (entering || data.getInt("round") != state.getInt("round")) {
                     BreachRecoil.clear();
                     pressedSlot = -1;
@@ -215,6 +233,8 @@ public final class BreachClient {
                 BreachRecoil.sync(data);
                 if (!data.hasUUID("watch") || !Phase.values()[data.getInt("phase")].allowsFollow()) releaseWatch(mc);
                 state = data;
+                if (entering || regainControl) SkillInput.reset();
+                SkillInput.receive(data);
                 if (mc.player != null && !data.contains("watch"))
                     BreachMovement.of(mc.player).controls(data.getFloat("slow"), data.getInt("stun") > 0);
                 if (mc.screen instanceof SmokeMapScreen && (data.getInt("hp") <= 0 || phase() == Phase.END
@@ -222,7 +242,7 @@ public final class BreachClient {
                 if (data.contains("smoke")) SmokeRenderer.update(mc, data.getIntArray("smoke"));
                 if (phase() == Phase.END || data.getInt("hp") <= 0 || watching()) BioGunClientAnimState.resetAds();
                 CoreRenderer.observer = null;
-                if (entering) {
+                if (entering || regainControl) {
                     KeyMapping.releaseAll();
                     KeyMapping.resetMapping();
                 }
@@ -331,6 +351,7 @@ public final class BreachClient {
         int tick = player.tickCount, id = state.getInt("gun");
         if (pressedSlot != player.getInventory().selected || tick > pressUntil) pressedSlot = -1;
         if (!enabled || using || !BreachFeedback.local() || state.getInt("progress") > 0 || state.getInt("reload") > 0
+                || SkillInput.occupied()
                 || io.wifi.starrailexpress.cca.SREGameTimeComponent.KEY.get(player.level()).isTimeFrozen()) {
             pressedSlot = -1;
             return;
@@ -371,7 +392,7 @@ public final class BreachClient {
     private static boolean canMap() {
         return radar.length >= 5 && !SmokeAim.active() && (phase()==Phase.BUY || phase()==Phase.LIVE || phase()==Phase.ARMED);
     }
-    public static void reload() { if (active() && !drawing(Minecraft.getInstance().player)) send(Action.RELOAD, 0); }
+    public static void reload() { if (active() && !SkillInput.occupied() && !drawing(Minecraft.getInstance().player)) send(Action.RELOAD, 0); }
     private static void tick(Minecraft mc) {
         if (!active() || mc.player == null) return;
         BreachHud.tick();
@@ -401,7 +422,19 @@ public final class BreachClient {
             using = aiming = false;
             return;
         }
-        if (live && (skill || first || second)) send(Action.SKILL, skill ? 0 : first ? 1 : 2);
+        if (live && !using && (skill || first || second) && SkillInput.request(skill ? 0 : first ? 1 : 2)) {
+            aiming = false;
+            BreachRecoil.fire.aim(false, mc.player.tickCount);
+            pressedSlot = -1;
+            return;
+        }
+        SkillInput.tick(mc, live);
+        if (SkillInput.occupied()) {
+            using = aiming = false;
+            pressedSlot = -1;
+            BreachRecoil.fire.aim(false, mc.player.tickCount);
+            return;
+        }
         if (live || ready && phase() == Phase.BUY) {
             if (drop && !using) {
                 if (state.contains("swapId")) send(Action.SWAP, state.getInt("swapId"));

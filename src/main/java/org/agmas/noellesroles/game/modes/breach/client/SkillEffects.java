@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -26,12 +27,22 @@ public final class SkillEffects {
     private static final Skill[] SKILLS = Skill.values();
     private static final int[] COLORS = new int[SKILLS.length];
     private static final List<Cue> ACTIVE = new ArrayList<>();
+    private static CompoundTag snapshot;
+    private static List<BreachDevices.View> devices = List.of();
     private static final int FRIEND = 0xff7affde, ENEMY = 0xffff5a56;
     private static final float TAU = (float)(2*Math.PI);
 
     private record Cue(Skill skill, Vec3 at, int team, float yaw, boolean warning, int round, long start, int life) {}
 
     private SkillEffects() {}
+
+    static int color(Skill skill) { return COLORS[skill.ordinal()]; }
+
+    static void clear() {
+        ACTIVE.clear();
+        snapshot = null;
+        devices = List.of();
+    }
 
     private static boolean live() {
         return BreachClient.active() && (BreachClient.phase() == Phase.LIVE || BreachClient.phase() == Phase.ARMED);
@@ -66,13 +77,17 @@ public final class SkillEffects {
     static void render(WorldRenderContext ctx, RenderType material) {
         var mc = Minecraft.getInstance();
         if (!live() || mc.level == null || mc.player == null) {
-            ACTIVE.clear();
+            clear();
             return;
         }
         int round = BreachClient.state.getInt("round");
         long now = mc.level.getGameTime();
         ACTIVE.removeIf(c -> c.round != round || now < c.start || now - c.start >= c.life);
-        var devices = BreachDevices.read(BreachClient.state);
+        // 一次同步只解码一次，绘制帧只读快照，不在本地模拟装置存亡。
+        if (snapshot != BreachClient.state) {
+            snapshot = BreachClient.state;
+            devices = BreachDevices.read(snapshot);
+        }
         var pose = ctx.matrixStack();
         if (ACTIVE.isEmpty() && devices.isEmpty() || pose == null || ctx.consumers() == null) return;
         var out = ctx.consumers().getBuffer(material);
@@ -86,10 +101,15 @@ public final class SkillEffects {
             if (cue.yaw != 0) pose.mulPose(Axis.YP.rotationDegrees(-cue.yaw));
             float t = Math.min(1, (now - cue.start + partial) / cue.life);
             new Glyph(out, pose.last()).draw(cue, team == cue.team, t);
+            if (cue.skill == Skill.PULL || cue.warning && (cue.skill == Skill.SONAR
+                    || cue.skill == Skill.FREEZE || cue.skill == Skill.SILENCE)) {
+                TacticalGear.field(pose, out, cue.skill, now % 3600 + partial, t);
+            }
             pose.popPose();
         }
         for (var device : devices) {
-            if (device.a().distanceToSqr(eye) > 52*52) continue;
+            double distance = device.a().distanceToSqr(eye);
+            if (distance > 52*52 || device.life() <= 0) continue;
             pose.pushPose();
             pose.translate(device.a().x-eye.x, device.a().y-eye.y, device.a().z-eye.z);
             Glyph glyph = new Glyph(out, pose.last());
@@ -97,6 +117,7 @@ public final class SkillEffects {
             boolean ally = device.team() == team;
             int edge = ally ? FRIEND : ENEMY;
             float pulse = (device.life() % 20) / 20f;
+            TacticalGear.deployed(pose, out, device, dx, dz, edge, now % 3600 + partial, distance < 24*24);
             switch (device.kind()) {
                 case TETHER -> {
                     int ink = ally ? 0xff65ffdc : 0xffff648d;
@@ -115,12 +136,6 @@ public final class SkillEffects {
                     int ink = device.kind() == BreachDevices.Kind.WARD ? 0xff65ffdc : 0xffff85b6;
                     float height = (float)device.height();
                     glyph.wallFrame(dx, dz, height, ink, edge);
-                    float len = (float)Math.sqrt(dx*dx + dz*dz);
-                    int columns = Math.max(2, (int)Math.ceil(len / .7f));
-                    for (int i = 1; i < columns; i++) {
-                        float f = (float)i / columns;
-                        glyph.post(dx * f, dz * f, height, ink);
-                    }
                     if (device.kind() == BreachDevices.Kind.WARD) {
                         glyph.cross(.55f, .07f, ink, false);
                         glyph.ring(1.2f + pulse * .4f, .05f, .035f, ink, 0, 0);

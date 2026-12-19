@@ -41,7 +41,8 @@ class BreachRecoilTest {
             assertTrue(Math.abs(gun.recoil(2).yaw()) < .1);
             assertTrue(Math.abs(gun.recoil(10).pitch()) < 6);
             assertEquals(gun.spread(0,true,0,false), gun.spread(.04,true,0,false));
-            assertTrue(gun.spread(.27,true,0,false) > gun.spread(.14,true,0,false)*3);
+            double run = BreachMovement.BLADE_SPEED * gun.kind.movement;
+            assertTrue(gun.spread(run,true,0,false) > gun.spread(run * BreachMovement.WALK,true,0,false)*3);
             assertEquals(0, gun.recovery(2, 7));
         }
     }
@@ -50,6 +51,10 @@ class BreachRecoilTest {
         var rifle = Arsenal.MIST;
         double still = rifle.spread(0, true, 0, false);
         double burst = rifle.spread(0, true, 25, false);
+        assertEquals(still, rifle.spread(0, true, 2, false));
+        assertTrue(rifle.spread(0, true, 3, false) > still);
+        assertTrue(Math.abs(rifle.recoil(3).pitch()) < .8);
+        assertEquals(0, rifle.recovery(2, Math.ceil(rifle.period(2, true)) + 3));
         assertTrue(still < .0005 && still < burst && burst < .005);
         assertTrue(rifle.spread(0,true,25,true) < burst);
         assertTrue(rifle.spread(.18,true,0,false) > burst);

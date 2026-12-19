@@ -33,6 +33,8 @@ final class Match {
     private final CompoundTag radar = new CompoundTag();
     private final SmokeFields smoke = new SmokeFields();
     private final BreachDevices devices = new BreachDevices();
+    private record Resume(int round, int hp, Vec3 position) {}
+    private final Map<UUID, Resume> disconnected = new HashMap<>();
     private record Aim(int token, int expires, Vec3 origin, boolean mapped) {}
     private final Map<UUID, Aim> smokeAims = new HashMap<>();
     private int nextToken;
@@ -230,7 +232,11 @@ final class Match {
         if (o == null) return;
         drop(p, o);
         devices.removeOwner(p.getUUID());
-        if (o.hp > 0 && (phase == LIVE || phase == ARMED || phase == BUY)) gear.drop(p, o, true);
+        disconnected.put(p.getUUID(), new Resume(round, p.isAlive() && !p.isSpectator() ? o.hp : 0, p.position()));
+        o.buffered = null;
+        o.skills.cancel();
+        o.strikeAt = 0;
+        o.fire.lower();
         o.online = false;
         o.hp = 0;
         if (phase == DRAFT) draftUpdate();
@@ -257,9 +263,30 @@ final class Match {
             return;
         }
         BreachNet.send(p, "lineup", lineup(-1));
+        Resume saved = disconnected.remove(p.getUUID());
         o.hp = 0;
-        p.setGameMode(GameType.SPECTATOR);
+        if (saved != null && saved.round == round && saved.hp > 0 && p.isAlive()
+                && (phase == BUY || phase == LIVE || phase == ARMED) && map.contains(saved.position)) {
+            p.setCamera(p);
+            p.setGameMode(GameType.ADVENTURE);
+            Vec3 pos = saved.position;
+            p.teleportTo(level, pos.x, pos.y, pos.z, p.getYRot(), p.getXRot());
+            o.hp = saved.hp;
+            o.lastPos = pos;
+            o.poses.reset();
+            Operator.scale(p, true);
+            o.enforceGear(p);
+            o.draw.reset(p.getMainHandItem());
+        } else if (phase == BUY && saved != null && saved.round != round && p.isAlive()) {
+            p.setCamera(p);
+            prepare(p, o);
+            o.spawn(p, true);
+        } else {
+            p.setGameMode(GameType.SPECTATOR);
+        }
+        BreachMovement.of(p).reset();
         BreachNet.send(p, "map", radar);
+        sync();
     }
     void close() {
         smokeAims.clear();
@@ -391,13 +418,14 @@ final class Match {
         var o = roster.get(p.getUUID());
         if (target.cancel() || (phase != LIVE && phase != ARMED) || clock >= aim.expires
                 || o == null || !o.online || o.hp <= 0 || !p.isAlive() || p.isSpectator() || o.controls.silenced()
+                || o.controls.stunned()
                 || o.progress != 0 || !o.skills.canAim(clock) || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
-        Vec3 center = new Vec3(target.x(), target.y(), target.z());
+        int[] heights = map.heightRange();
+        Vec3 center = new Vec3(target.x(), aim.mapped ? heights[0] + 1 : target.y(), target.z());
         if (!map.contains(center)) {
             p.displayClientMessage(Component.translatable("breach.smoke.invalid"), true);
             return;
         }
-        int[] heights = map.heightRange();
         SkillStock.Skill used = o.skills.use(0, clock, skill -> {
             boolean curtain = skill == SkillStock.Skill.CURTAIN;
             return aim.mapped ? smoke.placeMapped(p, center, target.yaw(), curtain, heights[1], heights[0])
@@ -505,8 +533,16 @@ final class Match {
             return;
         }
         o.checkHand(p, clock);
+        int hand = p.getInventory().selected;
+        o.skills.validateHand(hand, clock, o.controls.stunned() || o.controls.silenced());
+        var heldSkill = o.skills.equipped();
+        if (input.action() == Action.HOLSTER) {
+            if (heldSkill != null && heldSkill.token() == value) o.skills.cancel();
+            return;
+        }
+        if (heldSkill != null && input.action() != Action.SKILL && input.action() != Action.DEPLOY) return;
         if ((o.castUntil > 0 || o.controls.stunned()) && switch (input.action()) {
-            case FIRE, SWING, SKILL -> true;
+            case FIRE, SWING, SKILL, DEPLOY, RELOAD, AIM, INTERACT -> true;
             default -> false;
         }) return;
         if (o.draw.remaining(clock) > 0 && switch (input.action()) {
@@ -557,23 +593,33 @@ final class Match {
                 o.nextSwing = clock + (o.heavy ? 18 : 10);
                 localEvent(p, o.heavy ? "heavy_swipe" : "swipe");
             }
-            case SKILL -> {
-                if (o.progress != 0 || o.controls.silenced() || o.strikeAt != 0) return;
-                if (value == 0 && o.agent.role == Role.SMOKE) {
-                    if (!o.skills.canAim(clock) || o.reload > 0) return;
-                    var aim = new Aim(++nextToken, clock + SmokeFields.AIM_TICKS, p.position(), true);
-                    smokeAims.put(p.getUUID(), aim);
+            case SKILL, DEPLOY -> {
+                if (o.progress != 0 || o.controls.silenced() || o.strikeAt != 0 || o.reload > 0 || !p.isAlive()) return;
+                boolean confirming = input.action() == Action.DEPLOY;
+                if (!confirming) {
+                    if (heldSkill != null && heldSkill.slot() == value) {
+                        o.skills.cancel();
+                        return;
+                    }
+                    if (!o.skills.available(value, clock)) return;
+                    o.skills.cancel();
                     o.fire.aim(false, clock);
                     o.buffered = null;
                     o.useUntil = 0;
+                    if (o.skills.prepare(value, hand, clock, ++nextToken)) return;
+                } else if (heldSkill == null || heldSkill.token() != value || clock < heldSkill.ready()) return;
+                if (!confirming && value == 0 && o.agent.role == Role.SMOKE) {
+                    var aim = new Aim(++nextToken, clock + SmokeFields.AIM_TICKS, p.position(), true);
+                    smokeAims.put(p.getUUID(), aim);
                     var tag = new CompoundTag();
                     tag.putInt("token", aim.token);
                     tag.putBoolean("curtain", o.agent.skills.getFirst() == SkillStock.Skill.CURTAIN);
                     BreachNet.send(p, "smoke_map", tag);
                     return;
                 }
-                SkillStock.Skill used = o.skills.use(value, clock,
-                        skill -> Abilities.cast(p, o, roster, skill, devices));
+                java.util.function.Predicate<SkillStock.Skill> cast = skill -> Abilities.cast(p, o, roster, skill, devices);
+                SkillStock.Skill used = confirming ? o.skills.deploy(value, hand, clock, cast) : o.skills.use(value, clock, cast);
+                if (used == null && confirming) BreachNet.send(p, "invalid_target", new CompoundTag());
                 if (used != null) {
                     int ticks = used.castTicks();
                     o.castUntil = Math.max(o.castUntil, ticks);
@@ -657,6 +703,7 @@ final class Match {
         // setCamera 会将旁观者移到队友处，提前保留出局位置与身高。
         CompoundTag kill = deathEvent(target, victim);
         stopAiming(target);
+        victim.skills.cancel();
         devices.removeOwner(target.getUUID());
         drop(target, victim);
         gear.drop(target, victim, true);
@@ -792,7 +839,8 @@ final class Match {
             if (phase == LIVE || phase == ARMED) o.acoustics.tick(p, o.speed, roster);
             if (phase == LIVE || phase == ARMED) o.skills.tickSmoke();
             Aim aim = smokeAims.get(p.getUUID());
-            if (aim != null && (clock >= aim.expires || o.controls.silenced()
+            o.skills.validateHand(p.getInventory().selected, clock, o.controls.stunned() || o.controls.silenced());
+            if (aim != null && (clock >= aim.expires || o.controls.silenced() || o.controls.stunned()
                     || (!aim.mapped && p.position().distanceToSqr(aim.origin) > 2.25)))
                 stopAiming(p);
             gear.tick(p, o);
@@ -888,6 +936,14 @@ final class Match {
         });
         int[][] sides = {teamIcons(0),teamIcons(1)};
         int[] clouds = smoke.encode();
+        // 只同步手持技能外观，令牌和准备时间仅供操作者本人使用。
+        CompoundTag hands = new CompoundTag();
+        if (phase == LIVE || phase == ARMED) each((actor, op) -> {
+            var equipped = op.skills.equipped();
+            if (op.hp > 0 && equipped != null) hands.putInt(actor.getStringUUID(), equipped.skill().ordinal());
+            if (op.hp > 0 && smokeAims.containsKey(actor.getUUID()))
+                hands.putInt(actor.getStringUUID(), op.agent.skills.getFirst().ordinal());
+        });
         each((recipient, member) -> {
             ServerPlayer p = member.hp <= 0 && phase.allowsFollow() ? follow(recipient, member) : recipient;
             Operator o = p == recipient ? member : roster.get(p.getUUID());
@@ -931,6 +987,16 @@ final class Match {
             tag.putInt("cash", o.cash);
             tag.putInt("agent", o.agent.ordinal());
             tag.putIntArray("charges", o.skills.snapshot());
+            if (!hands.isEmpty()) tag.put("hands", hands);
+            tag.putIntArray("cooldowns", o.skills.cooldowns(clock));
+            tag.putInt("casting", o.castUntil);
+            var equipped = o.skills.equipped();
+            if (equipped != null && o == member && o.hp > 0 && (phase == LIVE || phase == ARMED)) {
+                tag.putInt("prepareToken", equipped.token());
+                tag.putInt("prepareSlot", equipped.slot());
+                tag.putInt("prepareHand", equipped.hand());
+                tag.putInt("prepareLeft", Math.max(0, equipped.ready() - clock));
+            }
             if (phase == BUY) tag.putIntArray("skillPaid", o.skills.refundable());
             tag.putInt("smokeRefill", o.skills.refillTicks());
             tag.putInt("reload", o.reload);

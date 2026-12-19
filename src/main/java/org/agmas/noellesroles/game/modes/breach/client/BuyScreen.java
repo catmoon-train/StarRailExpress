@@ -157,7 +157,13 @@ final class BuyScreen extends Screen {
         g.fill(8, 276, W - 8, 278, 0x6665ffdc);
         text(g, hover == null ? tr("stock") : details(hover.id), 14, 281, W - 26, WHITE, true);
         text(g, hover == null ? tr("shop.rules") : offer(hover.id).prompt(), 14, 293, W - 26, MINT, true);
-        text(g, tr("exchange"), 10, 309, W - 20, DIM, true);
+        String usage = tr("exchange");
+        if (hover != null && hover.id >= SKILL) {
+            Skill skill = skill(hover.id - SKILL);
+            usage = tr("skill.cooldown", skill.cooldownTicks() / 20f);
+            if (skill.prepareTicks() > 0) usage += "   /   " + tr("skill.equip", minecraft.options.keyUse.getTranslatedKeyMessage());
+        }
+        text(g, usage, 10, 309, W - 20, DIM, true);
         g.pose().popPose();
     }
 

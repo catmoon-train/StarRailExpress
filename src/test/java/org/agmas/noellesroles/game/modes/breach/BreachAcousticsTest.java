@@ -25,6 +25,23 @@ class BreachAcousticsTest {
         assertEquals(STEP, move(RUN));
     }
 
+    @Test void bladeAndRifleUseRealDistanceWithoutRevealingSilentMovement() {
+        for (double speed : new double[]{4.75 / 20, 3.8 / 20}) {
+            feet.reset();
+            spawn();
+            int steps = 0;
+            for (int i = 0; i < 80; i++) {
+                if (feet.sample(speed, speed, speed, 64, true, false) == STEP) steps++;
+            }
+            assertEquals(speed > .2 ? 11 : 9, steps);
+            double quiet = speed * BreachMovement.WALK;
+            for (int i = 0; i < 40; i++) {
+                assertEquals(NONE, feet.sample(quiet * 2, quiet, speed, 64, true, false));
+            }
+            assertEquals(NONE, feet.sample(speed, speed, speed, 64, true, true));
+        }
+    }
+
     @Test void noLeakOnCrouchWalkOrBatchedSilentMoves() {
         for (int i = 0; i < 6; i++) move(RUN);
         assertEquals(NONE, move(.55*RUN));

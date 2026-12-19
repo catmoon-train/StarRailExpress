@@ -12,8 +12,39 @@ import java.util.List;
 
 import static org.agmas.noellesroles.game.modes.breach.map.MapZone.*;
 
-/** 服务端主线程使用。查询只读本局快照；只有显式生成命令和光幕操作会写方块。 */
+/** 服务端主线程使用。光幕和圣障只回收本局记录的临时方块。 */
 public final class BreachMap {
+    private static final Block WARD = Blocks.PRISMARINE_BRICKS;
+
+    public static Runnable placeWard(ServerLevel level, List<BlockPos> cells) {
+        BreachData data = BreachData.get(level);
+        if (data.active.isEmpty() || cells.isEmpty() || cells.size() > 21) return null;
+        for (BlockPos pos : cells) {
+            if (!data.active.getFirst().covers(pos) || !level.hasChunkAt(pos) || !level.isEmptyBlock(pos)
+                    || !level.getEntities(null, new AABB(pos)).isEmpty()) return null;
+        }
+        List<BlockPos> placed = new ArrayList<>();
+        for (BlockPos pos : cells) {
+            if (!level.setBlock(pos, WARD.defaultBlockState(), FLAGS)) {
+                removeWard(level, data, placed);
+                return null;
+            }
+            placed.add(pos);
+            data.wards.add(pos);
+            data.setDirty();
+        }
+        return () -> removeWard(level, data, placed);
+    }
+
+    private static void removeWard(ServerLevel level, BreachData data, List<BlockPos> cells) {
+        for (BlockPos pos : cells) {
+            if (!data.wards.contains(pos)) continue;
+            if (level.getBlockState(pos).is(WARD) && level.getBlockEntity(pos) == null
+                    && !level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS)) continue;
+            data.wards.remove(pos);
+            data.setDirty();
+        }
+    }
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final Block GLASS = Blocks.LIGHT_BLUE_STAINED_GLASS;
     private final ServerLevel world;
@@ -158,6 +189,7 @@ public final class BreachMap {
 
     /** 即使出生区已被破坏，管理员仍可以撤回上次成功放置且材质未变的玻璃。 */
     static void open(ServerLevel level, BreachData data) {
+        removeWard(level, data, List.copyOf(data.wards));
         var it = data.placed.iterator();
         while (it.hasNext()) {
             BlockPos p = it.next();

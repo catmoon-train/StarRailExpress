@@ -17,7 +17,7 @@ public final class BreachNet {
     public static final float HEAD_SCALE = .70f;
     public static final int MAX_HP = 100;
     public static final int PLANT_TICKS = 80, DEFUSE_TICKS = 112, DEFUSE_CHECKPOINT = DEFUSE_TICKS / 2;
-    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL, SWAP, SELL_GUN, SELL_SKILL, PING }
+    public enum Action { FIRE, RELOAD, AIM, INTERACT, BUY, SELECT, SKILL, DROP, LOCK, BUY_SKILL, SELL_ARMOR, SWING, DROP_GEAR, CHANNEL, SWAP, SELL_GUN, SELL_SKILL, PING, DEPLOY, HOLSTER }
     public enum Phase {
         BUY, LIVE, ARMED, END, DRAFT, WAVE;
 

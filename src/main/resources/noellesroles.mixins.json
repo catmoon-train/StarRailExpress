@@ -357,6 +357,8 @@
     "client.breach.BreachSprintInputMixin",
     "client.breach.BreachScopeMouseMixin",
     "client.breach.BreachCastPoseMixin",
+    "client.breach.BreachCastHandMixin",
+    "client.breach.BreachCastLayerMixin",
     "client.breach.BreachFovMixin",
     "client.breach.BreachFootstepLocalMixin",
     "client.breach.BreachFootstepPresenceMixin",

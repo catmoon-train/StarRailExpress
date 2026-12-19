@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.stream.Stream;
 
-/** Presence Footsteps 逐帧从附近实体推断脚步，与原版发声无关。仅在爆破中移除玩家，保留其余生物。 */
+/** 爆破的玩家改由 BreachFootstepSounds 按服务端触地选用 PF 音源，避免 PF 在 16 格内再逐帧推断一遍。 */
 @Pseudo
 @Mixin(targets = "eu.ha3.presencefootsteps.sound.SoundEngine", remap = false)
 abstract class BreachFootstepPresenceMixin {

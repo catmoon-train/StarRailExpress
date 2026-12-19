@@ -47,8 +47,8 @@ final class BreachSound {
 
     static Profile profile(String event) {
         return switch (event) {
-            case "step" -> new Profile(Kind.FOOT, BreachAcoustics.STEP_RANGE, .62f);
-            case "land" -> new Profile(Kind.FOOT, BreachAcoustics.LAND_RANGE, .78f);
+            case "step" -> new Profile(Kind.FOOT, BreachAcoustics.STEP_RANGE, .80f);
+            case "land" -> new Profile(Kind.FOOT, BreachAcoustics.LAND_RANGE, .94f);
             case "side" -> new Profile(Kind.GUN, 94, .60f);
             case "smg" -> new Profile(Kind.GUN, 96, .48f);
             case "shot" -> new Profile(Kind.GUN, 100, .69f);
@@ -68,10 +68,13 @@ final class BreachSound {
     }
 
     static void step(Minecraft mc, CompoundTag data) {
-        var id = ResourceLocation.tryParse(data.getString("sound"));
-        if (id == null) return;
+        var fallback = ResourceLocation.tryParse(data.getString("sound"));
+        if (fallback == null) return;
+        boolean land = data.getBoolean("land");
+        var id = BreachFootstepSounds.resolve(mc, data.getString("block"),
+                land ? data.getString("step") : fallback.toString(), land, fallback);
         var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
-        emit(mc, profile(data.getBoolean("land") ? "land" : "step"), id, at,
+        emit(mc, profile(land ? "land" : "step"), id, at,
                 data.getFloat("volume"), data.getFloat("pitch"), data.getBoolean("self"));
     }
 

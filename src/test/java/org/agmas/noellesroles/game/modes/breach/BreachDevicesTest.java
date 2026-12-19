@@ -40,6 +40,24 @@ class BreachDevicesTest {
         assertTrue(BreachDevices.read(new CompoundTag()).isEmpty());
     }
 
+    @Test void wardCleanupRunsExactlyOnceOnEveryRemovalPath() {
+        var devices = new BreachDevices();
+        var owner = UUID.randomUUID();
+        int[] count = {0};
+        for (int i = 0; i < 4; i++) {
+            devices.add(BreachDevices.Kind.WARD, 1, owner, Vec3.ZERO, Vec3.ZERO, 1).cleanup = () -> count[0]++;
+            switch (i) {
+                case 0 -> devices.tick();
+                case 1 -> devices.removeOwner(owner);
+                case 2 -> devices.removeEnemyInRange(0, Vec3.ZERO, 9);
+                case 3 -> devices.clear();
+            }
+            assertTrue(devices.isEmpty());
+            devices.clear();
+            assertEquals(i + 1, count[0]);
+        }
+    }
+
     @Test void enemyNearbyDevicesCanBeDismantledWithoutTouchingOwn() {
         var devices = new BreachDevices();
         UUID id = UUID.randomUUID();

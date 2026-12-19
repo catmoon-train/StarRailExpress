@@ -44,7 +44,7 @@ public final class SkillStock {
             };
         }
 
-        int aimRange() {
+        public int aimRange() {
             return switch (this) {
                 case SONAR -> 30;
                 case SILENCE -> 26;
@@ -53,6 +53,26 @@ public final class SkillStock {
                 case SNARE, THREAD, ORBIT -> 16;
                 case FORTIFY, TRAP, ARC -> 14;
                 default -> 0;
+            };
+        }
+
+        /** 瞄准装备需要二次确认；烟幕使用独立地图，近身技能直接释放。 */
+        public int prepareTicks() {
+            return switch (this) {
+                case FORTIFY, THREAD -> 6;
+                case TRAP, SNARE, SEED -> 5;
+                case FREEZE, SONAR, SILENCE, ARC, PULL, ORBIT -> 4;
+                default -> 0;
+            };
+        }
+
+        public int cooldownTicks() {
+            return switch (this) {
+                case DASH, UPDRAFT, SLIDE, SPRINT -> 15;
+                case SEED, SNARE, TRAP, FORTIFY, THREAD -> 50;
+                case DOME, CURTAIN -> 12;
+                case FREEZE, SONAR, SILENCE, PING, SCAN, PULL, ORBIT, ECLIPSE -> 35;
+                default -> 25;
             };
         }
 
@@ -86,13 +106,42 @@ public final class SkillStock {
     private final int[] paid = new int[3];
     private List<Skill> kit = List.of();
     private int nextCast;
+    private final int[] readyAt = new int[3];
+    record Equipped(int slot, int hand, int token, int ready, int expires, Skill skill) {}
+    private Equipped equipped;
+
+    Equipped equipped() { return equipped; }
+    void cancel() { equipped = null; }
+    boolean available(int slot, int tick) {
+        return slot >= 0 && slot < kit.size() && charges[slot] > 0 && tick >= Math.max(nextCast, readyAt[slot]);
+    }
+    int[] cooldowns(int tick) {
+        int[] left = new int[3];
+        for (int i = 0; i < left.length; i++) left[i] = Math.max(0, readyAt[i] - tick);
+        return left;
+    }
+    boolean prepare(int slot, int hand, int tick, int token) {
+        if (!available(slot, tick)) return false;
+        Skill skill = kit.get(slot);
+        if (skill.prepareTicks() == 0) return false;
+        equipped = new Equipped(slot, hand, token, tick + skill.prepareTicks(), tick + 400, skill);
+        return true;
+    }
+    void validateHand(int hand, int tick, boolean blocked) {
+        if (equipped != null && (blocked || tick >= equipped.expires || hand != equipped.hand)) cancel();
+    }
+    Skill deploy(int token, int hand, int tick, java.util.function.Predicate<Skill> cast) {
+        validateHand(hand, tick, false);
+        if (equipped == null || equipped.token != token || tick < equipped.ready) return null;
+        return use(equipped.slot, tick, cast);
+    }
     private boolean boughtSmoke;
     private int refill;
     // 与 Operator.field / fieldTicks 配对，同一个角色只有一种需要持续推进的技能。
     Skill fieldSkill;
 
     boolean canAim(int tick) {
-        return !kit.isEmpty() && kit.getFirst().smoke() && charges[0] > 0 && tick >= nextCast;
+        return available(0, tick) && kit.getFirst().smoke();
     }
 
     void tickSmoke() {
@@ -113,6 +162,8 @@ public final class SkillStock {
         charges[0] = boughtSmoke ? 2 : 1;
         refill = 0;
         nextCast = 0;
+        Arrays.fill(readyAt, 0);
+        cancel();
         fieldSkill = null;
     }
 
@@ -140,7 +191,7 @@ public final class SkillStock {
     }
 
     Skill use(int slot, int tick, java.util.function.Predicate<Skill> cast) {
-        if (slot < 0 || slot >= kit.size() || charges[slot] == 0 || tick < nextCast) return null;
+        if (!available(slot, tick)) return null;
         Skill skill = kit.get(slot);
         if (!cast.test(skill)) return null;
         charges[slot]--;
@@ -149,7 +200,9 @@ public final class SkillStock {
             if (charges[0] == 0) boughtSmoke = false;
             if (refill == 0) refill = REFILL_TICKS;
         }
-        nextCast = tick + 5;
+        cancel();
+        readyAt[slot] = tick + skill.cooldownTicks();
+        nextCast = tick + Math.max(5, skill.castTicks());
         return skill;
     }
 

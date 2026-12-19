@@ -16,7 +16,8 @@ public final class BreachDevices {
 
     public static final int TETHER_LIFE = 700, SENSOR_LIFE = 500, SENSOR_RADIUS = 8, SENSOR_REFRESH = 45;
     public static final int BARRIER_LIFE = 360, WARD_LIFE = 300, HEAL_LIFE = 160;
-    public static final double BARRIER_HEIGHT = 3.1, WARD_HEIGHT = 2.7, WARD_RANGE = 5.5;
+    static final int MAX_ACTIVE = 32;
+    public static final double BARRIER_HEIGHT = 3.1, WARD_HEIGHT = 3, WARD_RANGE = 5.5;
 
     public static final class Device {
         public final int id, team;
@@ -24,6 +25,7 @@ public final class BreachDevices {
         public final UUID owner;
         public final Vec3 a, b;
         public int life, cooldown;
+        Runnable cleanup = () -> {};
 
         Device(int id, Kind kind, int team, UUID owner, Vec3 a, Vec3 b, int life) {
             this.id = id; this.kind = kind; this.team = team; this.owner = owner;
@@ -42,33 +44,43 @@ public final class BreachDevices {
     private final List<Device> active = new ArrayList<>();
     private int nextId;
 
-    public void clear() { active.clear(); nextId = 0; }
+    public void clear() { removeIf(d -> true); nextId = 0; }
+    private void removeIf(java.util.function.Predicate<Device> match) {
+        active.removeIf(d -> {
+            if (!match.test(d)) return false;
+            d.cleanup.run();
+            return true;
+        });
+    }
     public List<Device> active() { return active; }
     public boolean isEmpty() { return active.isEmpty(); }
 
     public Device add(Kind kind, int team, UUID owner, Vec3 a, Vec3 b, int life) {
         Device device = new Device(++nextId, kind, team, owner, a, b, life);
-        if (active.size() < 32) active.add(device);
+        if (active.size() < MAX_ACTIVE) active.add(device);
         return device;
     }
 
     public void removeOwner(UUID owner) {
-        active.removeIf(d -> d.owner.equals(owner));
+        removeIf(d -> d.owner.equals(owner));
     }
 
     public void removeEnemyInRange(int team, Vec3 center, double radius) {
         double r2 = radius * radius;
-        active.removeIf(d -> d.team != team && (d.a.distanceToSqr(center) <= r2 || d.b.distanceToSqr(center) <= r2));
+        removeIf(d -> d.team != team && (d.a.distanceToSqr(center) <= r2 || d.b.distanceToSqr(center) <= r2));
     }
 
-    public void expireDead() { active.removeIf(d -> d.life <= 0); }
+    public void expireDead() { removeIf(d -> d.life <= 0); }
 
     /** 每刻递减寿命与冷却；到期屏障和疗愈场在回合内自然消失，不复用世界任务。 */
     public void tick() {
         for (Iterator<Device> it = active.iterator(); it.hasNext(); ) {
             Device d = it.next();
             if (d.cooldown > 0) d.cooldown--;
-            if (--d.life <= 0) it.remove();
+            if (--d.life <= 0) {
+                d.cleanup.run();
+                it.remove();
+            }
         }
     }
 
@@ -84,7 +96,8 @@ public final class BreachDevices {
     public double hitBarrier(Vec3 origin, Vec3 dir, double max, int shooterTeam) {
         double best = Double.POSITIVE_INFINITY;
         for (Device d : active) {
-            if (d.kind != Kind.BARRIER && d.kind != Kind.WARD || d.team == shooterTeam) continue;
+            // 圣障由真实方块截断射线，只有钢索屏障需要额外求交。
+            if (d.kind != Kind.BARRIER || d.team == shooterTeam) continue;
             double ux = d.b.x-d.a.x, uz = d.b.z-d.a.z;
             double denom = dir.x*uz - dir.z*ux;
             if (Math.abs(denom) < 1e-7) continue;

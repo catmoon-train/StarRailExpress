@@ -46,8 +46,9 @@ public final class BreachFire {
         if (weapon == null) return Recoil.ZERO;
         double age = Math.max(0, tick-last);
         float k = weapon.recovery(shots, age);
-        if (age >= .70) return end.scale(k);
-        float t = (float)(1 - age/.70);
+        // 一刻内平滑抬枪，保持下一发的相机位置与服务器弹道起点一致。
+        if (age >= 1) return end.scale(k);
+        float t = (float)(1 - age);
         return new Recoil(end.pitch() + (start.pitch()-end.pitch())*t*t,
                 end.yaw() + (start.yaw()-end.yaw())*t*t);
     }
@@ -60,11 +61,11 @@ public final class BreachFire {
         start = offset(tick);
         weapon = gun;
         shots = chain + 1;
-        float control = (ads ? .77f : 1f) * (crouching ? .82f : 1f);
+        float control = (ads ? .72f : 1f) * (crouching ? .82f : 1f);
         Recoil goal = gun.recoil(shots).scale(control);
         // 回正中续射、开关镜或改变姿态时，不能一发跨越横摆的两端。
         // 正常连射的相邻点在步长内，直接使用曲线值，不累计浮点误差。
-        float lateral = 1.25f * control;
+        float lateral = 1.05f * control;
         float vertical = (gun.automatic ? 1f : 1.6f) * control;
         end = new Recoil(Math.clamp(goal.pitch(), start.pitch()-vertical, start.pitch()+vertical),
                 Math.clamp(goal.yaw(), start.yaw()-lateral, start.yaw()+lateral));

@@ -168,7 +168,20 @@ final class BreachHud {
         if (state.getInt("hp") == 0) { g.drawCenteredString(f,tr("out"),x,h-48,RED); return; }
         boolean watching = state.contains("watch");
         drawLoadout(g, w, h, gunId);
-        if (!SmokeAim.active()) reticle(g, gunId < 0 ? null : GUNS[gunId], scoped);
+        if (state.contains("prepareToken")) {
+            int slot = state.getInt("prepareSlot"), left = state.getInt("prepareLeft");
+            var skill = AGENTS[state.getInt("agent")].skills.get(slot);
+            var name = Component.translatable(skill.key);
+            var action = left > 0 ? Component.translatable("breach.skill.prepare", name)
+                    : Component.translatable("breach.skill.confirm", name, mc.options.keyUse.getTranslatedKeyMessage(), key(slot));
+            int tint = SkillPreview.invalid ? RED : left > 0 ? GOLD : MINT;
+            g.renderOutline(x - 4, y - 4, 9, 9, tint);
+            g.fill(x, y, x+1, y+1, -1);
+            int halfWidth = Math.min(w/2-5, f.width(action)/2+7);
+            g.fill(x-halfWidth,y+17,x+halfWidth,y+32,DARK);
+            label(g, action.getString(), x, y+24, Math.min(.9f, (2*halfWidth-6f)/Math.max(1,f.width(action))), tint);
+            g.fill(x-halfWidth,y+31,x+halfWidth-2*halfWidth*left/Math.max(1,skill.prepareTicks()),y+32,tint);
+        } else if (!SmokeAim.active() && state.getInt("casting") == 0) reticle(g, gunId < 0 ? null : GUNS[gunId], scoped);
         if (watching) {
             label(g,Component.translatable("breach.watching",state.getString("watchName")).getString(),x,h-64,1,ICE);
             return;
@@ -182,7 +195,7 @@ final class BreachHud {
         else if (armed && !attack && state.getBoolean("near")) hint = Component.translatable("breach.disarm",key(5)).getString();
         if (state.contains("swapId")) hint = Component.translatable("breach.swap",key(4),weapon(state.getInt("swapGun"))).getString();
         if (SmokeAim.active()) SmokeAim.hud(g,x,y);
-        else if (phase()!=Phase.END && !hint.isEmpty()) {
+        else if (phase()!=Phase.END && !state.contains("prepareToken") && !hint.isEmpty()) {
             int hy = state.getInt("progress")>0 || state.contains("swapId") ? y+21 : 48;
             int pad = f.width(hint)/2+6;
             g.fill(x-pad,hy-7,x+pad,hy+7,DARK);
@@ -241,11 +254,14 @@ final class BreachHud {
 
         // 中：主/副技能卡，键帽、名称和充能格同位排版。
         int[] charges = state.getIntArray("charges");
+        int[] cooldowns = state.getIntArray("cooldowns");
         int silence = state.getInt("silenced"), refill = state.getInt("smokeRefill");
         for (int i = 0; i < charges.length; i++) {
             int sx = (i - 1) * 56;
             var skill = agent.skills.get(i);
-            int c = silence > 0 ? RED : charges[i] == 0 ? MUTED : i == 0 ? agent.color : MINT;
+            int cd = i < cooldowns.length ? cooldowns[i] : 0;
+            boolean selected = state.contains("prepareToken") && state.getInt("prepareSlot") == i;
+            int c = silence > 0 ? RED : selected ? GOLD : cd > 0 || charges[i] == 0 ? MUTED : i == 0 ? agent.color : MINT;
             hudCard(g, sx - 26, -44, 52, 44, charges[i] > 0 ? c : 0xff3a5064);
             if (charges[i] > 0) g.fillGradient(sx - 25, -43, sx + 25, -4, 0x55ffffff & c, 0x00000000);
             BreachIcons.icon(g, skill, sx - 13, -37, 17, c);
@@ -254,6 +270,11 @@ final class BreachHud {
             g.fill(sx + 23 - kw, -40, sx + 23, -32, 0xff0a1725);
             g.drawString(f, keyText, sx + 25 - kw, -39, c);
             String text = Component.translatable(skill.key).getString();
+            if (cd > 0) {
+                int tenths = (cd + 1) / 2;
+                text = tenths / 10 + "." + tenths % 10 + "s";
+                g.fill(sx-24, -44, sx-24 + 48*(skill.cooldownTicks()-cd)/skill.cooldownTicks(), -42, ICE);
+            }
             label(g, text, sx, -17, Math.min(.86f, 45f / Math.max(1, f.width(text))), charges[i] > 0 ? -1 : MUTED);
             for (int n = 0; n < skill.limit; n++) {
                 int from = sx - 22 + n * 44 / skill.limit;

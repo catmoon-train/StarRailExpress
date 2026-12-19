@@ -52,15 +52,14 @@ final class Combat {
             var block = level.clip(new ClipContext(origin, origin.add(dir.scale(128)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             HitRig.Hit first = null;
-            double wall = devices.hitBarrier(origin, dir, 128, shooter.team);
-            if (wall < origin.distanceTo(block.getLocation())) {
-                endpoints[i] = origin.add(dir.scale(wall));
-                continue;
-            }
-            for (HitRig rig : rigs) first = rig.nearer(origin, block.getLocation(), first);
-            endpoints[i] = first == null ? block.getLocation() : first.point();
+            // 屏障与方块共同限定射程，墙前的目标仍参与最近命中判定。
+            Vec3 end = block.getLocation();
+            double wall = devices.hitBarrier(origin, dir, origin.distanceTo(end), shooter.team);
+            if (Double.isFinite(wall)) end = origin.add(dir.scale(wall));
+            for (HitRig rig : rigs) first = rig.nearer(origin, end, first);
+            endpoints[i] = first == null ? end : first.point();
             if (first == null) {
-                if (marker == null) marker = block.getLocation();
+                if (marker == null) marker = end;
                 continue;
             }
             int damage = gun.at(first.distance()).damage(first.bone());

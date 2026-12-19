@@ -126,7 +126,8 @@ public enum Arsenal {
         double motion = Math.clamp((ratio-dead)/(1-dead), 0, 1);
         double moving = kind.runError * motion * (.22 + .78*motion);
         double air = grounded ? landing * .055 : .13;
-        double heat = Math.clamp((chain-1) / 8.0, 0, 1);
+        // 自动武器前三发由可控的枪口上跳决定落点，随后再逐步扩大随机散布。
+        double heat = Math.clamp(automatic ? (chain-2) / 9.0 : (chain-1) / 8.0, 0, 1);
         double bloom = heat * heat * switch (kind) {
             case RIFLE -> this == MIST ? .0044 : .0056;
             case HEAVY, SMG -> .008;
@@ -144,8 +145,8 @@ public enum Arsenal {
         public static final Recoil ZERO = new Recoil(0,0);
         public Recoil scale(float k) { return k <= 0 ? ZERO : new Recoil(pitch*k, yaw*k); }
     }
-    private static final float[] RISE = {0, .18f, .49f, .94f, 1.55f, 2.26f, 2.99f, 3.64f, 4.12f, 4.44f, 4.60f};
-    private static final float[] SWAY = {0, .01f, .045f, .015f, -.10f, -.29f, -.55f, -.49f, -.12f, .45f};
+    private static final float[] RISE = {0, .18f, .42f, .76f, 1.25f, 1.86f, 2.53f, 3.16f, 3.72f, 4.13f, 4.38f};
+    private static final float[] SWAY = {0, .01f, .022f, .005f, -.07f, -.19f, -.38f, -.31f, -.04f, .46f};
     private static final float[] LOOP = {1.28f, 2.12f, 2.64f, 2.48f, 1.94f, 1.08f, .11f,
             -.89f, -1.78f, -2.37f, -2.61f, -2.31f, -1.55f, -.66f, .31f};
 
@@ -170,7 +171,7 @@ public enum Arsenal {
     /** 停火后沿当前偏移直接回中，避免反向重放整个横摆序列。 */
     public float recovery(int shots, double elapsedTicks) {
         int grace = automatic ? (int)Math.ceil(period(shots, true)) : 1;
-        double duration = automatic ? Math.min(7.5, 1.8 + shots*.70)
+        double duration = automatic ? Math.min(7.5, 1.35 + shots*.64)
                 : kind == Kind.SCOPE ? 5 : Math.min(6, 2.7 + shots*.55);
         double t = Math.clamp((elapsedTicks-grace)/duration,0,1);
         return (float)(1-t*t*(3-2*t));

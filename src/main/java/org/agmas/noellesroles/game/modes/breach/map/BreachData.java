@@ -21,6 +21,7 @@ final class BreachData extends SavedData {
     // 经编辑命令发布的地图即使复用了内置分区，也不参与自动安装或升级。
     boolean custom;
     final Set<BlockPos> placed = new HashSet<>();
+    final Set<BlockPos> wards = new HashSet<>();
 
     static BreachData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(BreachData::new, BreachData::read, null),
@@ -28,7 +29,7 @@ final class BreachData extends SavedData {
     }
 
     boolean canInstall() {
-        return !custom && draft == null && placed.isEmpty();
+        return !custom && draft == null && placed.isEmpty() && wards.isEmpty();
     }
 
     void install(List<MapZone> zones) {
@@ -38,7 +39,7 @@ final class BreachData extends SavedData {
     }
 
     void publish(List<MapZone> zones) {
-        if (!placed.isEmpty()) throw new IllegalArgumentException("请先执行 /breachmap open 撤回旧光幕");
+        if (!placed.isEmpty() || !wards.isEmpty()) throw new IllegalArgumentException("请先执行 /breachmap open 撤回临时方块");
         active = List.copyOf(zones);
         custom = true;
         draft = null;
@@ -51,6 +52,7 @@ final class BreachData extends SavedData {
         tag.put("Zones", list);
         tag.putBoolean("Custom", custom);
         tag.putLongArray("Placed", placed.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Wards", wards.stream().mapToLong(BlockPos::asLong).toArray());
         return tag;
     }
 
@@ -67,6 +69,11 @@ final class BreachData extends SavedData {
             zones.add(new MapZone(a[0], new BlockPos(a[1], a[2], a[3]), new BlockPos(a[4], a[5], a[6])));
         }
         result.active = List.copyOf(zones);
+        long[] wards = tag.getLongArray("Wards");
+        if (wards.length <= 32 * 21) for (long packed : wards) {
+            BlockPos pos = BlockPos.of(packed);
+            if (zones.getFirst().covers(pos)) result.wards.add(pos);
+        }
         long[] placed = tag.getLongArray("Placed");
         if (placed.length <= MapZone.MAX_GLASS) {
             for (long packed : placed) {

@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 仅当角色处于爆破施法手势期间修改手臂姿态；其他实体和其他模式不改。 */
-@Mixin(HumanoidModel.class)
+/** 在通用动作之后、玩家袖子复制之前写入持械和施法姿态。 */
+@Mixin(value = HumanoidModel.class, priority = 850)
 abstract class BreachCastPoseMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void breach$castPose(LivingEntity entity, float limbSwing, float limbSwingAmount,
