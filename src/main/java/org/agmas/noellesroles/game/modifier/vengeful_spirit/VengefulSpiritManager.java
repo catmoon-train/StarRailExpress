@@ -28,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.packet.VengefulSpiritStateS2CPacket;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.voice.NoellesrolesVoiceChatPlugin;
@@ -36,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -47,6 +49,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     <li>附身期间语音与聊天只能被被附身者听到/看到</li>
  *     <li>附身目标死亡后自身回归死亡频道</li>
  *     <li>自身复活后脱离目标并移除怨灵修饰符</li>
+ *     <li>附身期间处于永久死亡惩罚：不被复活、计时到期、阴谋家 / 无我 / 无妄死亡等任何情况解除，
+ *     只有脱离附身或怨灵修饰符消失时才会解除</li>
  * </ul>
  */
 public final class VengefulSpiritManager {
@@ -55,6 +59,13 @@ public final class VengefulSpiritManager {
     private static final ConcurrentHashMap<UUID, UUID> POSSESSING_TARGET = new ConcurrentHashMap<>();
     /** spiritUuid -> 已同步给该客户端的附身目标UUID（用于清理失效状态） */
     private static final ConcurrentHashMap<UUID, UUID> SYNCED_TARGET = new ConcurrentHashMap<>();
+    /**
+     * 因怨灵附身而持有永久死亡惩罚的玩家（spiritUuid）。
+     *
+     * <p>只记录由本管理器施加的那一份：解除时按它判断，避免把未参与本局游戏等其它系统施加的
+     * 整局死亡惩罚误清掉。</p>
+     */
+    private static final Set<UUID> PENALTY_HOLDERS = ConcurrentHashMap.newKeySet();
 
     private VengefulSpiritManager() {
     }
@@ -74,18 +85,70 @@ public final class VengefulSpiritManager {
         return targetUuid.equals(POSSESSING_TARGET.get(spiritUuid));
     }
 
+    /**
+     * 怨灵死亡附身时施加永久死亡惩罚：附身期间不会被复活、计时到期、阴谋家 / 无我 / 无妄死亡
+     * 等任何常规条件解除（详见 {@link DeathPenaltyComponent#setStickyPenalty(boolean)}）。
+     *
+     * <p>重复调用安全：已经持有整局死亡惩罚（例如未参与本局游戏的玩家）时直接返回，不重复接管。</p>
+     */
+    public static void applyPossessionPenalty(@Nullable ServerPlayer spirit) {
+        if (spirit == null || spirit.level().isClientSide()) {
+            return;
+        }
+        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(spirit);
+        if (penalty == null || penalty.stickyPenalty) {
+            return;
+        }
+        penalty.setStickyPenalty(true);
+        PENALTY_HOLDERS.add(spirit.getUUID());
+    }
+
+    /**
+     * 脱离附身或怨灵修饰符消失时解除附身期的永久死亡惩罚（只解除由本管理器施加的那一份）。
+     */
+    public static void releasePossessionPenalty(@Nullable ServerPlayer spirit) {
+        if (spirit == null) {
+            return;
+        }
+        if (!PENALTY_HOLDERS.remove(spirit.getUUID())) {
+            return;
+        }
+        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(spirit);
+        if (penalty != null) {
+            penalty.setStickyPenalty(false);
+        }
+    }
+
+    /** 该玩家当前是否因为怨灵附身而持有永久死亡惩罚（供未参与者惩罚判定让路）。 */
+    public static boolean holdsPossessionPenalty(UUID uuid) {
+        return uuid != null && PENALTY_HOLDERS.contains(uuid);
+    }
+
+    /** 玩家仍在附身且仍拥有怨灵修饰符时，附身期的永久死亡惩罚才应当保留。 */
+    private static boolean isPossessionPenaltyActive(ServerPlayer spirit) {
+        UUID spiritUuid = spirit.getUUID();
+        if (!POSSESSING_TARGET.containsKey(spiritUuid)) {
+            return false;
+        }
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(spirit.level());
+        return modifiers != null && modifiers.isModifier(spiritUuid, TraitorAndModifiers.VENGEFUL_SPIRIT);
+    }
+
     public static void clearAll(@Nullable MinecraftServer server) {
         if (server != null) {
             for (UUID spiritUuid : POSSESSING_TARGET.keySet()) {
                 ServerPlayer spirit = server.getPlayerList().getPlayer(spiritUuid);
                 if (spirit != null) {
                     syncPossessing(spirit, null);
+                    // 附身被整体清空（新一局 / 重置）：附身期的永久死亡惩罚一并解除
+                    releasePossessionPenalty(spirit);
                 }
             }
         }
         POSSESSING_TARGET.keySet().forEach(NoellesrolesVoiceChatPlugin::resetSpiritVoiceGroup);
         POSSESSING_TARGET.clear();
         SYNCED_TARGET.clear();
+        PENALTY_HOLDERS.clear();
     }
 
     public static void removePlayer(UUID uuid) {
@@ -124,6 +187,8 @@ public final class VengefulSpiritManager {
                 ServerPlayer spirit = server.getPlayerList().getPlayer(entry.getKey());
                 if (spirit != null) {
                     syncPossessing(spirit, null);
+                    // 玩家重置会中断附身：附身期的永久死亡惩罚一并解除
+                    releasePossessionPenalty(spirit);
                 }
             }
         }
@@ -181,6 +246,8 @@ public final class VengefulSpiritManager {
                     if (spirit != null) {
                         spirit.setCamera(spirit);
                         syncPossessing(spirit, null);
+                        // 脱离附身：解除附身期的永久死亡惩罚
+                        releasePossessionPenalty(spirit);
                         spirit.displayClientMessage(
                                 Component.translatable("message.noellesroles.vengeful_spirit.target_died")
                                         .withStyle(ChatFormatting.GRAY),
@@ -204,6 +271,8 @@ public final class VengefulSpiritManager {
                     sp.setCamera(kp);
                     // 怨灵触发修饰符并附身在击杀者身上：同步给客户端以显示 HUD 提示
                     syncPossessing(sp, kp);
+                    // 死亡附身期间施加永久死亡惩罚：只有脱离附身或怨灵修饰符消失时才解除
+                    applyPossessionPenalty(sp);
                     sp.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.possess_start",
                                     kp.getDisplayName())
@@ -227,6 +296,21 @@ public final class VengefulSpiritManager {
                     return true;
                 });
             }
+            // 附身期永久死亡惩罚的兜底维护：不再附身、怨灵修饰符已消失、玩家下线或游戏结束时立刻解除
+            if (!PENALTY_HOLDERS.isEmpty()) {
+                for (UUID holderUuid : List.copyOf(PENALTY_HOLDERS)) {
+                    ServerPlayer holder = server.getPlayerList().getPlayer(holderUuid);
+                    if (holder == null) {
+                        // 玩家离线：CCA 随玩家卸载，记录直接丢弃（重连后由附身逻辑重新施加）
+                        PENALTY_HOLDERS.remove(holderUuid);
+                        continue;
+                    }
+                    if (isPossessionPenaltyActive(holder)) {
+                        continue;
+                    }
+                    releasePossessionPenalty(holder);
+                }
+            }
             if (POSSESSING_TARGET.isEmpty()) {
                 return;
             }
@@ -243,10 +327,16 @@ public final class VengefulSpiritManager {
                     NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
                     syncPossessing(spirit, null);
+                    // 游戏已结束 / 未开始：解除附身期的永久死亡惩罚
+                    releasePossessionPenalty(spirit);
                     continue;
                 }
                 if (!gameWorld.isRunning()) {
                     continue;
+                }
+                // 仍在附身且仍拥有怨灵修饰符：维持附身期的永久死亡惩罚（掉线重连后自愈）
+                if (isPossessionPenaltyActive(spirit)) {
+                    applyPossessionPenalty(spirit);
                 }
 
                 // 自身复活后脱离目标并移除怨灵修饰符
@@ -259,6 +349,8 @@ public final class VengefulSpiritManager {
                         modifiers.removeModifier(spiritUuid, TraitorAndModifiers.VENGEFUL_SPIRIT);
                     }
                     syncPossessing(spirit, null);
+                    // 怨灵修饰符消失：解除附身期的永久死亡惩罚
+                    releasePossessionPenalty(spirit);
                     spirit.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.revived")
                                     .withStyle(ChatFormatting.YELLOW),
@@ -273,6 +365,8 @@ public final class VengefulSpiritManager {
                     NoellesrolesVoiceChatPlugin.resetSpiritVoiceGroup(spiritUuid);
                     spirit.setCamera(spirit);
                     syncPossessing(spirit, null);
+                    // 脱离附身：解除附身期的永久死亡惩罚
+                    releasePossessionPenalty(spirit);
                     spirit.displayClientMessage(
                             Component.translatable("message.noellesroles.vengeful_spirit.target_died")
                                     .withStyle(ChatFormatting.GRAY),
