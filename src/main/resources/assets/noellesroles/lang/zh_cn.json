@@ -285,6 +285,7 @@
   "breach.kd.col.d": "阵亡",
   "breach.kd.col.ratio": "K/D",
   "breach.kd.line": "%s · %s（%s）  击杀 %s  阵亡 %s  K/D %s",
+  "breach.skill.charges": "  · 剩 %s 次",
   "breach.type.0": "副武器",
   "breach.type.1": "冲锋枪",
   "breach.type.2": "霰弹枪",

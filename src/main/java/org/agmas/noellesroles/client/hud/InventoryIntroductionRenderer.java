@@ -36,6 +36,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
+import org.agmas.noellesroles.game.modes.breach.client.BreachInventoryCard;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
@@ -83,9 +84,12 @@ public class InventoryIntroductionRenderer {
       int maxPanelWidth = Math.min(200, Math.max(105, (int) (context.guiWidth() * 0.27f)));
       int innerMaxPx = Math.max(80, (int) ((maxPanelWidth - 16) / scale));
 
-      // 左上角：职业信息卡片
+      // 左上角：爆破对局显示当前角色的三个技能，其余模式仍是职业信息卡片
       SRERole role = gameWorldComponent.getRole(player);
-      if (role != null) {
+      BreachInventoryCard.Card breach = BreachInventoryCard.current();
+      if (breach != null) {
+         renderBreachCard(context, font, breach, scale, maxPanelWidth, innerMaxPx);
+      } else if (role != null) {
          Component roleName = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);
          Component roleInfo = RoleUtils.getRoleSimpleDescription(role);
          Component moreInfo = Component.translatable("info.screen.role.see_more").withStyle(ChatFormatting.GRAY);
@@ -197,6 +201,61 @@ public class InventoryIntroductionRenderer {
       return false;
    }
 
+   /** 爆破角色卡：按键与技能名在前，说明在后；超出卡片高度时截断并补一行省略号。 */
+   private static void renderBreachCard(GuiGraphics context, Font font, BreachInventoryCard.Card card,
+         float scale, int maxPanelWidth, int innerMaxPx) {
+      int padX = 8;
+      int padY = 6;
+      int lineStep = Math.max(8, Math.round((font.lineHeight + 2) * scale));
+      int titleStep = Math.max(10, Math.round((font.lineHeight + 4) * scale));
+      List<FormattedCharSequence> body = new ArrayList<>();
+      List<Integer> tints = new ArrayList<>();
+      for (BreachInventoryCard.Skill skill : card.skills()) {
+         Component head = Component.literal(skill.key() + "  ").withStyle(ChatFormatting.GOLD)
+               .append(skill.name().copy().withStyle(ChatFormatting.BOLD))
+               .append(Component.translatable("breach.skill.charges", skill.charges()).withStyle(ChatFormatting.GRAY));
+         for (FormattedCharSequence line : font.split(head, innerMaxPx)) {
+            body.add(line);
+            tints.add(0xFFF2E9D8);
+         }
+         for (FormattedCharSequence line : font.split(skill.hint(), innerMaxPx)) {
+            body.add(line);
+            tints.add(0xFFD4D0C8);
+         }
+      }
+      // 卡片高度上限与职业卡一致；放不下说明时保留标题与技能名，末尾用省略号收尾。
+      int maxCardHeight = Math.max(60, (int) (context.guiHeight() * 0.42f));
+      int fit = Math.max(1, (maxCardHeight - padY * 2 - titleStep - 4) / lineStep);
+      boolean clipped = body.size() > fit;
+      int shown = clipped ? Math.max(0, fit - 1) : body.size();
+      int rows = shown + (clipped ? 1 : 0);
+
+      Component title = card.title().copy().withStyle(ChatFormatting.BOLD);
+      int contentW = Math.round((font.width(title) + 6 + font.width(card.role())) * scale);
+      for (int i = 0; i < shown; i++) {
+         contentW = Math.max(contentW, Math.round(font.width(body.get(i)) * scale));
+      }
+      int cardW = Math.min(maxPanelWidth, Math.max(105, contentW + padX * 2 + 4));
+      int cardH = padY * 2 + titleStep + 4 + rows * lineStep;
+      int cardX = 8;
+      int cardY = 8;
+      int accentColor = 0xFF000000 | (card.color() != 0 ? card.color() : SRETheme.BRASS);
+      renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
+
+      int textX = cardX + padX + 2;
+      int curY = cardY + padY;
+      drawScaledText(context, font, title, textX, curY, scale, 0xFFFFFFFF);
+      drawScaledText(context, font, card.role(), textX + Math.round(font.width(title) * scale) + 6, curY, scale,
+            0xFF9A968E);
+      curY += titleStep + 4;
+      for (int i = 0; i < shown; i++) {
+         drawScaledText(context, font, body.get(i), textX, curY, scale, tints.get(i));
+         curY += lineStep;
+      }
+      if (clipped) {
+         drawScaledText(context, font, Component.literal("..."), textX, curY, scale, 0xFF9A968E);
+      }
+   }
    private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,
          int dividerY) {
       UiSurface.card(context, x, y, w, h, SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER,

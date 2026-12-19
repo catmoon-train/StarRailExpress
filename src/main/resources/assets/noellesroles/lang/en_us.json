@@ -285,6 +285,7 @@
   "breach.kd.col.d": "D",
   "breach.kd.col.ratio": "K/D",
   "breach.kd.line": "%s · %s (%s)  Kills %s  Deaths %s  K/D %s",
+  "breach.skill.charges": "  · %s left",
   "breach.type.0": "Sidearm",
   "breach.type.1": "SMG",
   "breach.type.2": "Shotgun",

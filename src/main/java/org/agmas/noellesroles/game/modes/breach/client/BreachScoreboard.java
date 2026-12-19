@@ -28,7 +28,7 @@ final class BreachScoreboard {
     private static final int NAME = 8, AGENT = 86, KILLS = 132, DEATHS = 152, RATIO = 172;
 
     private record Row(String name, int agent, int kills, int deaths, boolean alive) {}
-
+    private static final Agent[] AGENTS = Agent.values();
     private BreachScoreboard() {}
 
     static void render(GuiGraphics g) {
@@ -71,11 +71,10 @@ final class BreachScoreboard {
             int ly = head + 12 + i * ROW;
             g.fill(x + 2, ly + 3, x + 5, ly + 6, row.alive ? ALIVE : DEAD);
             g.drawString(f, f.plainSubstrByWidth(row.name, AGENT - NAME - 8), x + NAME, ly, row.alive ? TEXT : MUTED);
-            Agent[] agents = Agent.values();
-            Component agent = row.agent >= 0 && row.agent < agents.length
+            Component agent = row.agent >= 0 && row.agent < AGENTS.length
                     ? Component.translatable("breach.agent." + row.agent) : Component.empty();
-            g.drawString(f, agent, x + AGENT, ly, row.agent >= 0 && row.agent < agents.length
-                    ? agents[row.agent].color : MUTED);
+            g.drawString(f, agent, x + AGENT, ly, row.agent >= 0 && row.agent < AGENTS.length
+                    ? AGENTS[row.agent].color : MUTED);
             g.drawString(f, String.valueOf(row.kills), x + KILLS, ly, GOLD);
             g.drawString(f, String.valueOf(row.deaths), x + DEATHS, ly, MUTED);
             g.drawString(f, ratio(row.kills, row.deaths), x + RATIO, ly, TEXT);
