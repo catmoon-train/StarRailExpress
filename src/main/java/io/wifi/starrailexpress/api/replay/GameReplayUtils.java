@@ -54,6 +54,22 @@ public class GameReplayUtils {
             return Component.translatable("death_reason." + itemId.getNamespace() + "." + itemId.getPath());
     }
 
+    /**
+     * 技能释放事件的显示名。道具/技能书类技能直接用物品名，
+     * 其余技能走 {@code skill.<命名空间>.<路径>}，不再回落到死亡原因键。
+     */
+    public static Component getSkillDisplayName(ResourceLocation skillId) {
+        if (skillId == null || "minecraft:air".equals(skillId.toString())) {
+            return Component.translatable("sre.replay.event.unknown_skill");
+        }
+        ItemStack stack = BuiltInRegistries.ITEM.getOptional(skillId).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        if (!stack.isEmpty()) {
+            return stack.getDisplayName();
+        }
+        return Component.translatableWithFallback("skill." + skillId.getNamespace() + "." + skillId.getPath(),
+                skillId.getPath());
+    }
+
     public static Component getRoleNameWithRoleColor(String path) {
         var id = ResourceLocation.tryParse(path);
         if (id != null) {

@@ -3777,6 +3777,7 @@
   "sre.replay.event.rope_pull": "§b➤ §r%s yanked back %s with a rope",
   "sre.replay.event.round_end": "Turn end: %s",
   "sre.replay.event.skill_release": "§b✦ §r%s cast skill %s",
+  "sre.replay.event.unknown_skill": "Unknown skill",
   "sre.replay.event.skill_release_with_target": "§b✦ §r%s cast skill %s on %s",
   "sre.replay.event.terminal_command": "§b✦ §r%s executed command %s via terminal",
   "sre.replay.event.skill_release.warp": "[%s]",

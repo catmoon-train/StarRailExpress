@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.game.modes.funny;
 
 import io.wifi.starrailexpress.api.SREGameModes;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -211,8 +212,13 @@ public class SREDevilRouletteGameMode extends SREBaseCustomizationGameMode {
         // game end on win and display
         if (winStatus != GameUtils.WinStatus.NONE
                 && gameWorldComponent.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) {
-            if (winStatus == GameUtils.WinStatus.CUSTOM) {
-                // 土块独立胜利：使用职业自身的 id 结算，保证胜利真正计入土块
+            if (winStatus == GameUtils.WinStatus.CUSTOM && lastSurvivor != null) {
+                // 土块独立胜利：CustomWinnerID 仍使用职业自身的 id（结算文案与职业胜场照常解析），
+                // 但胜者名单只写「存活到最后的这一名土块玩家」，由 isPlayerWinning 据此判胜，
+                // 避免按职业 id 结算把整局所有土块玩家一起判定成胜利。
+                SREGameRoundEndComponent roundEnd = SREGameRoundEndComponent.KEY.get(serverWorld);
+                roundEnd.CustomWinnerPlayers.clear();
+                roundEnd.CustomWinnerPlayers.add(lastSurvivor.getUUID());
                 RoleUtils.customWinnerWin(serverWorld, GameUtils.WinStatus.CUSTOM,
                         SpecialGameModeRoles.DIRT.identifier().getPath(),
                         OptionalInt.of(SpecialGameModeRoles.DIRT.color()));
@@ -226,6 +232,20 @@ public class SREDevilRouletteGameMode extends SREBaseCustomizationGameMode {
                     entity.reset();
             }
         }
+    }
+
+    /**
+     * 轮盘赌锦标赛的胜负判定：只有「存活到最后的这一名土块玩家」才是真正的胜者。
+     *
+     * <p>本模式所有参与者都是土块职业，若沿用默认的按职业 id（{@code CustomWinnerID}）匹配，
+     * 整局所有土块玩家都会一起被判胜；因此这里只认结算时写入
+     * {@code CustomWinnerPlayers} 的唯一胜者。</p>
+     */
+    @Override
+    public boolean isPlayerWinning(ServerLevel world, ServerPlayer player, SRERole playerRole,
+            SREGameRoundEndComponent roundEnd, SREGameWorldComponent gameComponent) {
+        return player != null && roundEnd != null && roundEnd.CustomWinnerPlayers != null
+                && roundEnd.CustomWinnerPlayers.contains(player.getUUID());
     }
 
     /**

@@ -3774,6 +3774,7 @@
   "sre.replay.event.rope_pull": "§b➤ §r%s 用繩索拽回了 %s",
   "sre.replay.event.round_end": "回合結束: %s",
   "sre.replay.event.skill_release": "§b✦ §r%s 釋放了技能 %s",
+  "sre.replay.event.unknown_skill": "未知技能",
   "sre.replay.event.skill_release_with_target": "§b✦ §r%s 對 %s 釋放了技能 %s",
   "sre.replay.event.terminal_command": "§b✦ §r%s 用終端執行了指令 %s",
   "sre.replay.event.skill_release.warp": "[%s]",

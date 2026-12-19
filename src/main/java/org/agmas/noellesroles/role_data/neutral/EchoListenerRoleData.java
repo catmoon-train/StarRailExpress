@@ -129,7 +129,7 @@ public class EchoListenerRoleData extends SimpleRoleData {
         }
     }
 
-    public boolean useSonicWave() {
+    public boolean useSonicWave(@Nullable ServerPlayer clientTarget) {
         if (!(player instanceof ServerPlayer listener) || !GameUtils.isPlayerAliveAndSurvival(listener))
             return false;
         if (!SREGameWorldComponent.KEY.get(listener.level()).isRole(listener, ModRoles.ECHO_LISTENER))
@@ -140,21 +140,14 @@ public class EchoListenerRoleData extends SimpleRoleData {
                     true);
             return false;
         }
-        Vec3 start = listener.getEyePosition();
-        Vec3 look = listener.getLookAngle();
-        ServerPlayer best = null;
-        double bestDistance = 24.0;
-        AABB search = listener.getBoundingBox().expandTowards(look.scale(24.0)).inflate(1.5);
-        for (ServerPlayer target : listener.serverLevel().getEntitiesOfClass(ServerPlayer.class, search,
-                p -> p != listener && GameUtils.isPlayerAliveAndSurvival(p))) {
-            Vec3 offset = target.getEyePosition().subtract(start);
-            double distance = offset.length();
-            if (distance < bestDistance && offset.normalize().dot(look) >= 0.985) {
-                best = target;
-                bestDistance = distance;
-            }
-        }
+        ServerPlayer best = resolveAimedTarget(listener, clientTarget);
         if (best == null) {
+        if (shop.balance < 50) {
+            listener.displayClientMessage(Component.translatable("message.noellesroles.echo_listener.no_money", 50),
+                    true);
+            return false;
+        }
+CUT 143.=157
             listener.displayClientMessage(Component.translatable("message.noellesroles.echo_listener.no_target"), true);
             return false;
         }
