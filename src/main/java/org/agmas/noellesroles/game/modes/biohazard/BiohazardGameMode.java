@@ -98,7 +98,9 @@ public final class BiohazardGameMode extends GameMode {
 
     @Override
     public void tickServerGameLoop(ServerLevel level, SREGameWorldComponent gameComp) {
-        BiohazardSession session = BiohazardSessions.getRaw(level);
+        // 用 active() 而不是 getRaw()：只有「游戏在跑 + 当前模式仍是生化」时才推进会话，
+        // 避免换模式/已结束后残留会话继续被 tick（潜伏期心跳等周期性逻辑随之外泄）。
+        BiohazardSession session = BiohazardSessions.active(level);
         if (session == null) {
             return;
         }

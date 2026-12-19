@@ -101,8 +101,10 @@ public final class SettlementManager {
             // hidden 是回放的公开边界，不能在结算时泄漏内部诊断/私密事件。
             if (event.hidden()) continue;
             var actor = event.actor(); var target = event.target();
-            Component text = SettlementEventText.resolve(event, raw,
-                    id -> BuiltInRegistries.ITEM.getOptional(id).map(item -> item.getDescription()).orElse(null));
+            // 技能释放的技能名走技能键，不套用死亡原因或物品的解析。
+            Component text = SettlementEventText.resolve(event, raw, id ->
+                    "SKILL_RELEASE".equals(event.type()) ? GameReplayUtils.getSkillDisplayName(id)
+                            : BuiltInRegistries.ITEM.getOptional(id).map(item -> item.getDescription()).orElse(null));
             // 购买记录的数量后缀只用于文本，Event.item 仍保存可解析的纯物品 ID。
             String item = SettlementEventText.item(event, raw);
             events.add(new SettlementSnapshot.Event(Math.max(0,event.relativeTimestamp()), event.type().name(),

@@ -14,6 +14,7 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.event.OnGiveKillerBalance;
+import io.wifi.starrailexpress.event.TargetingEvents;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -27,8 +28,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 
@@ -39,6 +44,10 @@ public class EchoListenerRoleData extends SimpleRoleData {
             EntityDataSerializers.BYTE);
     private static final byte GLOWING_FLAG = 0x40;
     private static final int INCOME_INTERVAL = 5 * 20;
+    /** 声波射程（格） */
+    private static final double SONIC_WAVE_RANGE = 24.0;
+    /** 射线与受击盒判定的容差，与近战/准星拾取一致 */
+    private static final double SONIC_WAVE_HITBOX_TOLERANCE = 0.25;
     private static final int RESPAWN_DELAY = 60 * 20;
     private int incomeTicks;
     private int respawnTicks = -1;
@@ -142,12 +151,6 @@ public class EchoListenerRoleData extends SimpleRoleData {
         }
         ServerPlayer best = resolveAimedTarget(listener, clientTarget);
         if (best == null) {
-        if (shop.balance < 50) {
-            listener.displayClientMessage(Component.translatable("message.noellesroles.echo_listener.no_money", 50),
-                    true);
-            return false;
-        }
-CUT 143.=157
             listener.displayClientMessage(Component.translatable("message.noellesroles.echo_listener.no_target"), true);
             return false;
         }
@@ -159,6 +162,65 @@ CUT 143.=157
         ServerLevel level = listener.serverLevel();
         level.playSound(null, listener.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.2f, 1.0f);
         return true;
+    }
+
+    /**
+     * 解析声波瞄准的玩家：优先用客户端准星直接选中的目标（鼠标真正指着的人），
+     * 拿不到时再沿玩家视线做一次射线判定兜底。
+     *
+     * <p>判定必须打「受击盒」：玩家瞄的是对方的身体（胸口/脚），不是对方的眼睛。
+     * 旧实现拿「自己的视线」与「自己眼睛→对方眼睛」的夹角做 {@code dot >= 0.985} 判定，
+     * 近距离下瞄准身体时这个夹角远大于阈值，于是明明准星在玩家身上却报「声波方向上没有玩家」。
+     * 这里的做法与 {@code BioHumanSkills#aimed}、教父招募
+     * （{@code GKeyRoleSkill#findRecruitTarget}）一致。</p>
+     */
+    private ServerPlayer resolveAimedTarget(ServerPlayer listener, @Nullable ServerPlayer clientTarget) {
+        if (isSonicWaveCandidate(listener, clientTarget)) {
+            return clientTarget;
+        }
+        ServerLevel level = listener.serverLevel();
+        Vec3 start = listener.getEyePosition();
+        Vec3 end = start.add(listener.getLookAngle().scale(SONIC_WAVE_RANGE));
+        // 视线被实心方块挡住时，遮挡点之后的玩家不算被瞄准
+        double limitSq = SONIC_WAVE_RANGE * SONIC_WAVE_RANGE;
+        BlockHitResult blockHit = level.clip(
+                new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, listener));
+        if (blockHit.getType() == HitResult.Type.BLOCK) {
+            limitSq = Math.min(limitSq, start.distanceToSqr(blockHit.getLocation()));
+        }
+        ServerPlayer best = null;
+        double bestSq = limitSq;
+        for (ServerPlayer target : level.players()) {
+            if (!isSonicWaveCandidate(listener, target))
+                continue;
+            AABB box = target.getBoundingBox().inflate(SONIC_WAVE_HITBOX_TOLERANCE);
+            double hitSq;
+            if (box.contains(start)) {
+                hitSq = 0.0;
+            } else {
+                var hit = box.clip(start, end);
+                if (hit.isEmpty())
+                    continue;
+                hitSq = start.distanceToSqr(hit.get());
+            }
+            if (hitSq >= bestSq)
+                continue;
+            best = target;
+            bestSq = hitSq;
+        }
+        return best;
+    }
+
+    /**
+     * 声波可命中的候选：存活、非自己、在射程内，且未被技能目标门禁否决
+     * （例如持有技能目标免疫效果的玩家不该被声波选中）。门禁只否决候选本身，
+     * 不会吞掉射线后方的其它候选。
+     */
+    private static boolean isSonicWaveCandidate(ServerPlayer listener, @Nullable ServerPlayer target) {
+        return target != null && target != listener
+                && GameUtils.isPlayerAliveAndSurvival(target)
+                && target.distanceToSqr(listener) <= SONIC_WAVE_RANGE * SONIC_WAVE_RANGE
+                && TargetingEvents.ALLOW_SKILL_TARGET.invoker().allow(listener, target);
     }
 
     /** 不传输内容 */

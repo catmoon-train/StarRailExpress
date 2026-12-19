@@ -359,7 +359,10 @@ public final class BiohazardSession {
         if (phase == Phase.INCUBATION) {
             long elapsed = now - phaseStartedTick;
             long remaining = BiohazardRules.INCUBATION_TICKS - elapsed;
-            if (remaining <= BiohazardRules.HEARTBEAT_WARN_TICKS && now - lastHeartbeatTick >= 20L) {
+            // 只在潜伏期真正尚未结束的窗口内播放心跳：补下界 remaining > 0，
+            // 避免 phaseStartedTick 为上一局残留值时 remaining 变成大负数而无限循环播放。
+            if (remaining > 0L && remaining <= BiohazardRules.HEARTBEAT_WARN_TICKS
+                    && now - lastHeartbeatTick >= 20L) {
                 lastHeartbeatTick = now;
                 float pitch = 0.85F + (1.0F - (remaining / (float) BiohazardRules.HEARTBEAT_WARN_TICKS)) * 0.45F;
                 for (ServerPlayer p : level.players()) {
@@ -2001,6 +2004,11 @@ public final class BiohazardSession {
     }
 
     public void finalizeCleanup(ServerLevel level) {
+        // 收尾即封口：非 finishRound 结束的局（全员退出、外部 stopGame 等）此前会把 phase 留在
+        // INCUBATION/ACTIVE 且 resultFrozen=false，残留会话仍可被 tick，潜伏期倒计时心跳就会
+        // 用旧的 phaseStartedTick 一直每 20 tick 播一次。这里与 finishRound 对齐，统一停在 ENDED。
+        resultFrozen = true;
+        phase = Phase.ENDED;
         SREGameTimeComponent.KEY.get(level).setTimeFrozen(false);
         if (level.getServer() != null) {
             MorphApi.clearAllMorphs(level.getServer());

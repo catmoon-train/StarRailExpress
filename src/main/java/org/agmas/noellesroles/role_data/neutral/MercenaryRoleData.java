@@ -246,7 +246,8 @@ public class MercenaryRoleData extends SimpleRoleData {
     }
 
     public boolean canFollowFactionWin(GameUtils.WinStatus winStatus) {
-        if (winStatus != GameUtils.WinStatus.KILLERS && winStatus != GameUtils.WinStatus.PASSENGERS) {
+        // 跟随阵营胜利：杀手胜利、平民胜利（含倒计时归零的 TIME 结算，TIME 同样属于平民方获胜）
+        if (!winStatus.isKillerWin() && !winStatus.isInnocentWin()) {
             return false;
         }
         return contractKillCount >= requiredContractKills;

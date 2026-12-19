@@ -1143,8 +1143,9 @@ public class ModRolesInitialEventRegister {
                 "skill.noellesroles.echo_listener.sonic_wave",
                 context -> {
                     EchoListenerRoleData data = RoleData.getNullable(EchoListenerRoleData.class, context.player());
-                    return data != null && data.useSonicWave();
-                }).showOnHud(true).recordReplay().cooldownSeconds(30).build());
+                    // 准星直接选中的目标走客户端 target，远程/被遮挡兜底在组件内的视线射线判定
+                    return data != null && data.useSonicWave(context.getTargetAsPlayer());
+                }).showOnHud(true).recordReplay().withTarget().cooldownSeconds(30).build());
 
         // 小透明技能注册：隐身，冷却20秒，消耗150金币
         RoleSkill.register(ModRoles.GHOST, RoleSkill.skill(
