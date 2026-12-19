@@ -41,6 +41,8 @@ public final class BladeRenderer {
         if (mc.level == null || actor == null) return;
         double now = time(mc);
         SWINGS.values().removeIf(s -> s.expired(now));
+        // 冷却与动画等长：未播完的同一击不重启，本地预测与服务端回执也不会互相打断。
+        if (SWINGS.containsKey(actor)) return;
         SWINGS.put(actor, new Swing(now, heavy));
     }
 

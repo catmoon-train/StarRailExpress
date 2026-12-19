@@ -52,7 +52,13 @@ public final class BreachClient {
     static String key(int slot) { return KEYS[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
     public static boolean blade(net.minecraft.client.player.LocalPlayer p, int action) {
         if (!active() || !p.getMainHandItem().is(org.agmas.noellesroles.game.modes.breach.BreachItems.BLADE)) return false;
-        if (action >= 0 && !drawing(p) && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) send(Action.SWING, action);
+        if (action >= 0 && !drawing(p) && !using && !SmokeAim.active() && (phase() == Phase.LIVE || phase() == Phase.ARMED)) {
+            // 第一视角动作与刀声先本地播放；服务端只把这一击广播给其他玩家，回执不会重置本机动画。
+            BladeRenderer.swing(p.getUUID(), action == 1);
+            BreachSound.play(Minecraft.getInstance(), action == 1 ? "heavy_swipe" : "swipe",
+                    new Vec3(p.getX(), p.getEyeY(), p.getZ()));
+            send(Action.SWING, action);
+        }
         return true;
     }
     public static boolean active() { return state != null; }
@@ -101,7 +107,7 @@ public final class BreachClient {
         ClientPlayNetworking.registerGlobalReceiver(Update.ID, (update, ctx) -> receive(ctx.client(), update));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
         ClientTickEvents.END_CLIENT_TICK.register(BreachClient::tick);
-        HudRenderCallback.EVENT.register((g, delta) -> { if (active()) { BreachHud.draw(g); BreachCast.render(g); BreachSound.draw(g); } });
+        HudRenderCallback.EVENT.register((g, delta) -> { if (active()) { BreachHud.draw(g); BreachCast.render(g); BreachSound.draw(g); BreachScoreboard.render(g); } });
         AgentRenderer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(CoreRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(BreachAfterimage::render);

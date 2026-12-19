@@ -297,12 +297,17 @@ final class Match {
     }
 
     private void localEvent(ServerPlayer actor, String event) {
+        localEvent(actor, event, true);
+    }
+    /** 挥刀由出手者在本地预测播放，服务端只广播给其余玩家，避免第一视角动画被回执重置。 */
+    private void localEvent(ServerPlayer actor, String event, boolean includeActor) {
         var data = new CompoundTag();
         data.putUUID("actor", actor.getUUID());
         data.putDouble("x", actor.getX());
         data.putDouble("y", actor.getY());
         data.putDouble("z", actor.getZ());
         for (var listener : level.players()) {
+            if (listener == actor && !includeActor) continue;
             int range = event.endsWith("work") ? 56 : 48;
             if (listener.distanceToSqr(actor) <= range * range) BreachNet.send(listener, event, data);
         }
@@ -394,6 +399,7 @@ final class Match {
                 || o.progress != 0 || !o.skills.canAim(clock) || SREGameTimeComponent.KEY.get(level).isTimeFrozen()) return;
         Vec3 center = new Vec3(target.x(), target.y(), target.z());
         // 地图点选只带水平坐标，实际高度由 placeMapped 逐层扫描；自由视角选点仍校验完整三维。
+        if (aim.mapped ? !map.containsColumn(target.x(), target.z()) : !map.contains(center)) {
             p.displayClientMessage(Component.translatable("breach.smoke.invalid"), true);
             return;
         }
@@ -555,7 +561,7 @@ final class Match {
                 o.heavy = value == 1;
                 o.strikeAt = clock + (o.heavy ? 8 : 4);
                 o.nextSwing = clock + (o.heavy ? 18 : 10);
-                localEvent(p, o.heavy ? "heavy_swipe" : "swipe");
+                localEvent(p, o.heavy ? "heavy_swipe" : "swipe", false);
             }
             case SKILL -> {
                 if (o.progress != 0 || o.controls.silenced() || o.strikeAt != 0) return;
