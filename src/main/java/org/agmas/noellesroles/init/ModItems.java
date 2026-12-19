@@ -1875,7 +1875,7 @@ public class ModItems {
         if (stack.isEmpty()) return false;
         Item item = stack.getItem();
         return ROLE_ITEMS.contains(item) || item == SHERIFF_REVOLVER || item == PATROLLER_REVOLVER
-                || item == SILENCED_REVOLVER || item == INTEL
+                || item == INTEL
                 || item == BANDIT_REVOLVER || item == EXECUTIONER_GUN || item == ZERO_ONE_FIVE_GUN
                 || item == NINJA_KNIFE || item == BARBARIAN_KNIFE || item == DESPERADO_KNIFE
                 || item == DESPERADO_GUN || item == STALKER_KNIFE || item == NIAOSHOU_SHOU_KNIFE;
