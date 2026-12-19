@@ -197,6 +197,10 @@ public abstract class GameMode {
 
     /**
      * 是否使用程序化地图生成（启用时在开局截断原地图加载与重置流程）。
+     *
+     * <p><b>落点规范</b>：程序化地图必须落在「很远的负 X、Z 避开 ±5000」的专属坐标带，
+     * 且与其他模式的程序化地图互不重叠，禁止按当前游玩区中心就地生成（会覆盖正在使用的普通地图）。
+     * 落点统一登记在 {@code io.wifi.starrailexpress.game.modes.ProceduralMapPlacement}，详见 {@code docs/程序化地图落点规范.md}。
      */
     public boolean usesProceduralMap() {
         return false;

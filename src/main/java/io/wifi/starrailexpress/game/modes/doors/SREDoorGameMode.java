@@ -15,6 +15,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.MapManager;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
 import io.wifi.starrailexpress.game.modes.doors.container.DoorClosetManager;
 import io.wifi.starrailexpress.game.modes.doors.economy.DoorJeffShopManager;
 import io.wifi.starrailexpress.game.modes.doors.item.DoorConsumableItem;
@@ -67,7 +68,8 @@ import java.util.*;
  * - 低 SAN 最高降低 50% 移速 + 双类柜体与实体商店
  */
 public final class SREDoorGameMode extends GameMode {
-    public static final BlockPos PROCEDURAL_ORIGIN = new BlockPos(24000, 96, 24000);
+    /** 程序化酒店落点：固定落「很远的负 X、Z 避开 ±5000」的专属坐标带，与轮椅大战等程序化地图互不重叠。 */
+    public static final BlockPos PROCEDURAL_ORIGIN = ProceduralMapPlacement.DOOR_HOTEL_ORIGIN;
     private static final int DEFAULT_TIME_MINUTES = 25;
     private static final int MIN_PLAYER_COUNT = 2;
     private static final int SURVIVOR_STARTING_COINS = 35;

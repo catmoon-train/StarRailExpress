@@ -2670,6 +2670,7 @@
   "message.noellesroles.spirit_walker.soul_return": "你的靈魂回到了本體。",
   "message.noellesroles.spirit_walker.soul_return_natural": "靈魂離體結束，你被拉回了本體。",
   "message.noellesroles.spirit_walker.too_far": "靈魂最遠只能離開本體30格。",
+  "message.noellesroles.spirit_walker.no_vehicle": "靈魂狀態下無法操作輪椅。",
   "message.noellesroles.planner.recommend_subtitle": "規劃大師的推薦任務",
   "message.noellesroles.planner.recommended": "規劃大師 %s 為你推薦了一項任務。",
   "message.noellesroles.planner.recommend_done": "完成推薦任務：額外獲得 %s 金幣，並額外回復理智。",

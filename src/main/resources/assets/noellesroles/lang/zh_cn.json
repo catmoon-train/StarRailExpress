@@ -2670,6 +2670,7 @@
   "message.noellesroles.spirit_walker.soul_return": "你的灵魂回到了本体。",
   "message.noellesroles.spirit_walker.soul_return_natural": "灵魂离体结束，你被拉回了本体。",
   "message.noellesroles.spirit_walker.too_far": "灵魂最远只能离开本体30格。",
+  "message.noellesroles.spirit_walker.no_vehicle": "灵魂状态下无法操作轮椅。",
   "message.noellesroles.planner.recommend_subtitle": "规划大师的推荐任务",
   "message.noellesroles.planner.recommended": "规划大师 %s 为你推荐了一项任务。",
   "message.noellesroles.planner.recommend_done": "完成推荐任务：额外获得 %s 金币，并额外回复理智。",

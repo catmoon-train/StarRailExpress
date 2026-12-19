@@ -167,10 +167,12 @@ public class SREConfig implements ConfigData {
     public int mirrorReunionEndEggTime = 5 * 20;
 
     // 结算舞台专用区域：地板中心。内部 33×31×15 会程序化重建，请勿指向建筑。
+    // 落点必须遵守程序化地图规范（很远的负 X + Z 避开 ±5000，避免盖到普通游玩地图），
+    // 默认值与 ProceduralMapPlacement.SETTLEMENT_STAGE_CENTER 保持一致，详见 docs/程序化地图落点规范.md。
     public boolean enableSettlementStage = true;
     public int settlementStageX = -100000;
     public int settlementStageY = 0;
-    public int settlementStageZ = 0;
+    public int settlementStageZ = 24000;
 
     // 随机地图设置
 

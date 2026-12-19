@@ -37,6 +37,7 @@ import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData;
 import org.agmas.noellesroles.wheelchair.WheelchairLockItem;
 
 import java.util.Objects;
@@ -150,7 +151,9 @@ public class WheelchairItem extends Item {
          player.awardStat(Stats.ITEM_USED.get(this));
          level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
          player.stopRiding();
-         player.startRiding(entity);
+         // 灵界行者灵魂态不能骑上轮椅（服务端权威；客户端左右键封印拦不到落座逻辑）。
+         if (!SpiritWalkerRoleData.isSoulOut(player))
+            player.startRiding(entity);
          player.getCooldowns().addCooldown(TMMBlocks.ACACIA_BRANCH.asItem(), 10);
 
          return InteractionResultHolder.consume(itemStack);

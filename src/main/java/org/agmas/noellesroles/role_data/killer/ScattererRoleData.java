@@ -198,6 +198,13 @@ public final class ScattererRoleData extends SimpleRoleData {
             var captor = POSSESSIONS.remove(sp.getUUID());
             if (captor != null) captor.releaseTarget(false);
         });
+        // 会议期间玩家 CCA 被冻结，serverTick 里的会议分支执行不到，必须在会议开始事件里把散相状态收回原态。
+        MeetingStartEvent.EVENT.register((serverLevel, reporter) -> {
+            for (ServerPlayer sp : serverLevel.players()) {
+                var d = get(sp);
+                if (d != null) d.restoreScatterOnMeeting(sp);
+            }
+        });
         OnPlayerDeathWithKiller.FINAL_EVENT.register((victim, killer, reason) -> {
             if (killer instanceof ServerPlayer sp) {
                 ScattererRoleData data = get(sp);
@@ -700,6 +707,28 @@ public final class ScattererRoleData extends SimpleRoleData {
         }
         p.refreshDimensions();
         sync();
+    }
+
+    /**
+     * 会议开始时把散相客从散相状态收回原态（人形）。
+     *
+     * <p>会议开始后玩家会先被传送到会议席位并叠加 {@code CCA_FREEZED}/{@code SKILL_FREEZED}，
+     * 期间 {@link #serverTick()} 不再执行，原本写在其中的会议分支永远走不到，所以这里改用会议开始事件。
+     * 收相不传送（玩家留在会议席位），常驻变形 / 扮演状态（{@code keepResidentMorph}）保持不变；
+     * 坍塌状态与暂停时的既有处理一致，保留原样等其自然结束。</p>
+     */
+    private void restoreScatterOnMeeting(ServerPlayer p) {
+        if (!moving() || !active(p)) return;
+        if (!shadow() && phase == Phase.COLLAPSED) return;
+        int cooldown = COOLDOWNS[tier(p)];
+        if (shadow()) {
+            // 夺身中先松手但不把目标传送回原位：会议已把双方安置到席位，不能把人拉出会场。
+            releaseTarget(false);
+            cooldown = 0;
+        }
+        finish(p, false, cooldown, true);
+        // finish 在 keepResidentMorph 且不传送时不会重发外观，这里补一份常驻变形外观（默认形态即收相过渡）。
+        broadcastResidentVisual(p, true);
     }
 
     private boolean canStandInForm(ServerPlayer p, Vec3 point) {

@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole;
@@ -87,6 +88,23 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         return soulOut;
     }
 
+    /**
+     * 玩家当前是否处于灵界行者的灵魂离体状态（供轮椅 / 载具等其它系统做服务端校验）。
+     *
+     * <p>
+     * 灵魂离体原先只在客户端封印左右键按键（{@code ATTACK_BANED} / {@code INTERACT_BANED}），
+     * 但驾驶载具走的是 WASD 载具输入、打开轮椅管理界面走的是自定义按键与屏幕点击，
+     * 都不经过那两个键位，因此必须在服务端再拦一次。
+     * </p>
+     */
+    public static boolean isSoulOut(@Nullable Player player) {
+        if (player == null) {
+            return false;
+        }
+        SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, player);
+        return data != null && data.soulOut;
+    }
+
     /** 本体所在的 x / y / z 坐标（供测试与外部查询）。 */
     public Vec3 bodyPosition() {
         return new Vec3(bodyX, bodyY, bodyZ);
@@ -108,6 +126,14 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(level);
         if (!gameWorld.isRunning() || !gameWorld.isRole(serverPlayer, ModRoles.SPIRIT_WALKER)) {
             return false;
+        }
+
+        // 灵魂离体不允许带着骑乘关系：先下车再记录本体，否则记录到的本体坐标是「座位坐标」
+        // （模块化轮椅的座位比车体低半格），留下的傀儡本体会直接卡进地面方块里；
+        // 而且人还留在车上时灵魂态照样能被 WASD 带着把轮椅开走。
+        if (serverPlayer.isPassenger()) {
+            serverPlayer.stopRiding();
+            serverPlayer.setDeltaMovement(Vec3.ZERO);
         }
 
         // 记录本体位置与朝向，玩家傀儡就留在原地。
@@ -340,6 +366,15 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             applySoulEffects(serverPlayer, remaining);
         }
 
+        // 灵魂态不能乘坐在任何载具上（轮椅等）：兜底强制下车。
+        // 灵魂态仍能用 WASD 驱动载具（左键/右键封印拦不到），留在车上就能把轮椅开走。
+        if (serverPlayer.isPassenger()) {
+            serverPlayer.stopRiding();
+            serverPlayer.setDeltaMovement(Vec3.ZERO);
+        }
+        // 傀儡本体钉在离体位置，避免它被重力带进地面方块里卡住。
+        pinBodyEntity(level);
+
         // 最远离开本体 30 格。
         double dx = serverPlayer.getX() - bodyX;
         double dy = serverPlayer.getY() - bodyY;
@@ -363,12 +398,62 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
     private void createBodyEntity(ServerPlayer serverPlayer) {
         ServerLevel level = serverPlayer.serverLevel();
         PuppeteerBodyEntity body = new PuppeteerBodyEntity(ModEntities.PUPPETEER_BODY, level);
+        // 本体落点校正：贴地 / 刚从载具下来时记录的坐标可能正好落在方块碰撞箱里，
+        // 那样傀儡本体一生成就被方块埋住（半截入土）。这里向上找第一个不与方块相交的站位。
+        bodyY = safeBodyY(level, bodyX, bodyY, bodyZ);
         body.setPos(bodyX, bodyY, bodyZ);
         body.setYRot(bodyYaw);
         body.setXRot(bodyPitch);
         body.setOwner(serverPlayer);
         level.addFreshEntity(body);
         bodyEntityUuid = body.getUUID();
+    }
+
+    /** 本体（玩家傀儡）的最大抬升校正格数。 */
+    private static final int MAX_BODY_LIFT = 3;
+
+    /**
+     * 计算傀儡本体的合法站立足点：从记录坐标开始向上找第一个不与方块碰撞的 Y。
+     *
+     * <p>
+     * 只向上校正、不向下沉，保证本体不会生成在地面方块内部；全都撞方块时（极端挤压场景）
+     * 退回到记录坐标，由后面的每 tick 定位兜底。
+     * </p>
+     */
+    private static double safeBodyY(ServerLevel level, double x, double y, double z) {
+        for (int i = 0; i <= MAX_BODY_LIFT; i++) {
+            double candidate = y + i;
+            // 0.6 x 1.8 —— 与 PuppeteerBodyEntity 的碰撞箱尺寸一致。
+            AABB box = new AABB(x - 0.3D, candidate, z - 0.3D, x + 0.3D, candidate + 1.8D, z + 0.3D);
+            if (level.noCollision(null, box)) {
+                return candidate;
+            }
+        }
+        return y;
+    }
+
+    /**
+     * 把傀儡本体钉在离体位置。
+     *
+     * <p>
+     * 本体是有重力的 {@code LivingEntity}，离体坐标一旦有一丝偏差（座位坐标、贴边站姿等）
+     * 它就会被重力带进地面方块里卡住；灵魂态期间每 tick 把它的位置与速度拉回记录坐标，
+     * 就能保证它稳定站在玩家离体的位置。
+     * </p>
+     */
+    private void pinBodyEntity(ServerLevel level) {
+        if (bodyEntityUuid == null) {
+            return;
+        }
+        var entity = level.getEntity(bodyEntityUuid);
+        if (entity == null) {
+            return;
+        }
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.fallDistance = 0.0F;
+        if (entity.position().distanceToSqr(bodyX, bodyY, bodyZ) > 1.0E-6D) {
+            entity.setPos(bodyX, bodyY, bodyZ);
+        }
     }
 
     private void discardBodyEntity(ServerPlayer serverPlayer) {

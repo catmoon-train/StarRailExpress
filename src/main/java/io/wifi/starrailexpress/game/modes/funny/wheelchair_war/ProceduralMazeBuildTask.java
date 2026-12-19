@@ -4,6 +4,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,25 +48,14 @@ public final class ProceduralMazeBuildTask extends ServerTaskInfoClasses.ServerT
         this.areas = areas;
         this.gameMode = gameMode;
         this.startTime = startTime;
-        this.origin = resolveOrigin(areas);
         this.maze = ProceduralMazeGenerator.generate(new Random(world.random.nextLong()));
+        // 程序化地图必须落在「很远的负 X、Z 避开 ±5000」的专属坐标带，绝不能按当前游玩区中心就地生成，
+        // 否则会直接覆盖正在使用的普通地图（详见 docs/程序化地图落点规范.md）。
+        this.origin = ProceduralMapPlacement.WHEELCHAIR_WAR_ORIGIN;
+        ProceduralMapPlacement.requireValidBox(this.origin, maze.sizeX, maze.sizeZ, "轮椅大战程序化迷宫");
         this.totalBlocks = maze.sizeX * maze.sizeY * maze.sizeZ;
     }
 
-    private static BlockPos resolveOrigin(AreasWorldComponent areas) {
-        AABB play = areas.getPlayArea();
-        if (play != null && (play.getXsize() > 1 || play.getZsize() > 1)) {
-            int cx = (int) Math.floor((play.minX + play.maxX) * 0.5);
-            int cz = (int) Math.floor((play.minZ + play.maxZ) * 0.5);
-            int minY = Math.max(-50, Math.min(200, (int) Math.floor(play.minY)));
-            return new BlockPos(
-                    cx - ProceduralMazeGenerator.DEFAULT_SIZE_X / 2,
-                    minY,
-                    cz - ProceduralMazeGenerator.DEFAULT_SIZE_Z / 2
-            );
-        }
-        return new BlockPos(-ProceduralMazeGenerator.DEFAULT_SIZE_X / 2, 64, -ProceduralMazeGenerator.DEFAULT_SIZE_Z / 2);
-    }
 
     @Override
     public boolean onTick(MinecraftServer server) {

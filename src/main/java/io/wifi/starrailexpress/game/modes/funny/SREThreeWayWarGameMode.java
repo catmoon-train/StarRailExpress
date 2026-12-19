@@ -59,8 +59,8 @@ import java.util.UUID;
 /**
  * 三方会战 (haiman:three_way_war)
  *
- * <p>最低 12 人开局，时长 10 分钟。场上不分配任何修饰符，所有玩家（林家子弟除外）开局携带
- * {@value #STARTING_GOLD} 金币。
+ * <p>最低 12 人开局，时长 10 分钟。场上不分配任何修饰符，所有玩家（林家子弟与小偷除外）开局携带
+ * {@value #STARTING_GOLD} 金币；小偷不给任何初始金币（拿了初始金币就能立刻买下小偷的荣誉并开局获胜）。
  *
  * <p>职业分配：把当前人数平均分为四组——教父组、蜜蜂组、兔兔组、辅助组；人数无法被 4 整除时，
  * 余出的人数全部并入辅助组。人数不足时依旧严格按照下列顺序分配：
@@ -91,7 +91,7 @@ public class SREThreeWayWarGameMode extends SREBaseCustomizationGameMode {
     /** 模式最低开局人数 */
     private static final int MIN_PLAYER_COUNT = 12;
 
-    /** 所有玩家的开局金币（林家子弟不受此影响） */
+    /** 所有玩家的开局金币（林家子弟、小偷不受此影响） */
     public static final int STARTING_GOLD = 3000;
 
     /** 蜜蜂组人数达到该值时，额外生成第二个蜂后 */
@@ -199,9 +199,14 @@ public class SREThreeWayWarGameMode extends SREBaseCustomizationGameMode {
             ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, role);
         }
 
-        // 统一开局金币；林家子弟按自身规则发放，不受模式初始金币影响
+        // 统一开局金币；林家子弟按自身规则发放，不受模式初始金币影响；
+        // 小偷不给任何初始金币：本模式的金币足够直接买下「小偷的荣誉」，给了就等于开局获胜
         for (ServerPlayer player : players) {
             if (gameWorldComponent.isRole(player, ModRoles.LIN_FAMILY)) {
+                continue;
+            }
+            if (gameWorldComponent.isRole(player, ModRoles.THIEF)) {
+                SREPlayerShopComponent.KEY.get(player).setBalance(0);
                 continue;
             }
             int gold = STARTING_GOLD;

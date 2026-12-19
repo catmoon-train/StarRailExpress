@@ -2661,6 +2661,7 @@
   "message.noellesroles.spirit_walker.soul_return": "Your soul returns to your body.",
   "message.noellesroles.spirit_walker.soul_return_natural": "Your soul-out ends and you are pulled back to your body.",
   "message.noellesroles.spirit_walker.too_far": "Your soul can get at most 30 blocks away from your body.",
+  "message.noellesroles.spirit_walker.no_vehicle": "Your soul cannot operate a wheelchair.",
   "message.noellesroles.planner.recommend_subtitle": "Task recommended by the Planner",
   "message.noellesroles.planner.recommended": "The Planner %s recommended a task for you.",
   "message.noellesroles.planner.recommend_done": "Recommended task finished: +%s coins and extra sanity.",

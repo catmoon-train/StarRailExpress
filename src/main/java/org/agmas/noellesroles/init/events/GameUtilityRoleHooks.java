@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.event.AllowSpectatorPlayerInAreas;
 import io.wifi.starrailexpress.event.GameUtilityEvents;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +60,9 @@ public final class GameUtilityRoleHooks {
                 !(victim instanceof ServerPlayer player
                         && org.agmas.noellesroles.content.effects.TrueDreamManager.isImmersed(player)));
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::environmentalImmunity);
+        // 冒险家环境免疫的入口级拦截：ALLOW_KILL_ENTRY 早于击杀 / 存活回放的写入，
+        // 在这里挡下无玩家击杀者的环境致死，回放时间线不会被同一条环境击杀反复刷屏；仅对开启环境免疫的职业生效。
+        GameplayExtensionEvents.ALLOW_KILL_ENTRY.register(GameUtilityRoleHooks::environmentalImmunityEntry);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::executionerConfirm);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::increaseMoney);
         GameUtilityEvents.BEFORE_KILL.register(GameUtilityRoleHooks::jesterJest);
@@ -118,12 +122,44 @@ public final class GameUtilityRoleHooks {
                 || (killer == null && GameConstants.DeathReasons.LASER_PENETRATE.equals(reason));
         if (!sceneHazard || !AdventurerRoleData.isEnvironmentalDeath(reason)
                 || !(victim instanceof ServerPlayer sp)) return true;
+        if (!hasEnvironmentalImmunity(sp, reason)) return true;
+        notifyEnvironmentalImmunity(sp, reason);
+        return false;
+    }
+
+    /**
+     * 冒险家环境免疫的入口级拦截：{@code ALLOW_KILL_ENTRY} 早于击杀 / 存活回放的写入，
+     * 在这里挡下环境致死，回放时间线不会被「被击杀 / 成功存活」条目反复刷屏。
+     *
+     * <p>只拦没有玩家击杀者的环境致死（机关、激光、溺水等）以及强制死亡时的场景危害；
+     * 有玩家击杀者的同名死因（枪械、手雷、职业技能等）照常结算，判定口径与
+     * {@link #environmentalImmunity} 保持一致。仅对开启了环境免疫的职业（冒险家）生效。</p>
+     */
+    private static boolean environmentalImmunityEntry(Player victim, boolean spawnBody, Player killer,
+            ResourceLocation reason, boolean force) {
+        if (!force && killer != null) return true;
+        if (!AdventurerRoleData.isEnvironmentalDeath(reason)) return true;
+        if (!(victim instanceof ServerPlayer sp)) return true;
+        if (!hasEnvironmentalImmunity(sp, reason)) return true;
+        notifyEnvironmentalImmunity(sp, reason);
+        return false;
+    }
+
+    /** 该玩家当前职业是否免疫这次环境致死（只有开启环境免疫的职业，即冒险家，才会命中）。 */
+    private static boolean hasEnvironmentalImmunity(ServerPlayer sp, ResourceLocation reason) {
+        if (!AdventurerRoleData.isEnvironmentalDeath(reason)) return false;
         var game = SREGameWorldComponent.KEY.get(sp.level());
-        if (game == null) return true;
+        if (game == null) return false;
         SRERole role = game.getRole(sp);
-        if (role == null || !role.hasEnvironmentalImmunity()) return true;
-        // 保留旧逻辑：冷却随拦截次数推进，而不是擅自改成 tick 计时。
-        var cooldowns = playerMessageCooldowns.computeIfAbsent(victim.getUUID(), k -> new HashMap<>());
+        return role != null && role.hasEnvironmentalImmunity();
+    }
+
+    /**
+     * 提示本次环境致死已被免疫。保留旧逻辑：冷却随拦截次数推进，而不是擅自改成 tick 计时，
+     * 避免持续性危害（如喷火装置、雾区）的提示刷屏。
+     */
+    private static void notifyEnvironmentalImmunity(ServerPlayer sp, ResourceLocation reason) {
+        var cooldowns = playerMessageCooldowns.computeIfAbsent(sp.getUUID(), k -> new HashMap<>());
         if (!cooldowns.containsKey(reason)) {
             cooldowns.put(reason, MESSAGE_COOLDOWN_TICKS);
             sp.displayClientMessage(Component.translatable("message.noellesroles.adventurer.immunity")
@@ -131,7 +167,6 @@ public final class GameUtilityRoleHooks {
         }
         cooldowns.replaceAll((k, v) -> Math.max(0, v - 1));
         cooldowns.values().removeIf(v -> v <= 0);
-        return false;
     }
 
     private static boolean executionerConfirm(Player victim, boolean spawnBody, Player killer,

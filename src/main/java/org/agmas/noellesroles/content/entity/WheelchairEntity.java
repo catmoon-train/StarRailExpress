@@ -23,6 +23,7 @@ import java.util.UUID;
 import org.agmas.noellesroles.ModDataComponentTypes;
 import org.agmas.noellesroles.game.modes.ChairWheelRaceGame;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData;
 import org.agmas.noellesroles.utils.WheelchairEffectBlockHandler;
 import org.agmas.noellesroles.wheelchair.WheelchairLockItem;
 import org.jetbrains.annotations.Nullable;
@@ -440,7 +441,8 @@ public class WheelchairEntity extends Mob {
     @Override
     public LivingEntity getControllingPassenger() {
         Entity rider = getRider();
-        if (rider instanceof Player player && !level().isClientSide && !hasLockAccess(player)) return null;
+        if (rider instanceof Player player && !level().isClientSide
+                && (!hasLockAccess(player) || SpiritWalkerRoleData.isSoulOut(player))) return null;
         if (rider instanceof LivingEntity living) return living;
         return null;
     }
@@ -520,6 +522,8 @@ public class WheelchairEntity extends Mob {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        // 灵界行者灵魂态不能操作 / 乘坐轮椅（服务端权威，客户端左右键封印拦不到交互包）。
+        if (SpiritWalkerRoleData.isSoulOut(player)) return InteractionResult.CONSUME;
         InteractionResult lockAction = interactLock(player, hand);
         if (lockAction != InteractionResult.PASS) return lockAction;
         if (!isPlayerLookingAtLowerPart(player)) {
