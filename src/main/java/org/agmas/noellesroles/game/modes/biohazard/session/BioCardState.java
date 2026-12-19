@@ -11,6 +11,9 @@ import static org.agmas.noellesroles.game.modes.biohazard.roguelike.BiohazardCar
 /** 每名玩家独立结算。复活清连招但保留冷却，转阵营时整体替换。 */
 final class BioCardState {
     private final EnumMap<BiohazardCardId, Long> readyAt = new EnumMap<>(BiohazardCardId.class);
+    private UUID focus, riposte, cut;
+    private long focusTick = -1, riposteUntil, cutUntil;
+    private int streak;
     private UUID lastTarget;
     private UUID lastShooter;
     private long targetUntil, crossfireUntil;
@@ -27,6 +30,9 @@ final class BioCardState {
 
     void respawn(long now, boolean unbound) {
         lastTarget = lastShooter = null;
+        focus = riposte = cut = null;
+        focusTick = -1;
+        streak = 0;
         staticStacks = 0;
         inkUntil = 0;
         unboundUntil = unbound ? now + 80 : 0;
@@ -43,6 +49,39 @@ final class BioCardState {
     boolean consumeInk(long now) {
         if (now >= inkUntil) return false;
         inkUntil = 0;
+        return true;
+    }
+
+    // 每刻只计一次，避免霰弹或贯穿瞬间叠满。
+    boolean focused(UUID target, long now) {
+        if (now == focusTick) return false;
+        streak = target.equals(focus) && now - focusTick < 30 ? streak + 1 : 1;
+        focus = target;
+        focusTick = now;
+        if (streak < 3) return false;
+        streak = 0;
+        return true;
+    }
+
+    void challenge(UUID attacker, long now) {
+        riposte = attacker;
+        riposteUntil = now + 40;
+    }
+
+    boolean counter(UUID target, long now) {
+        if (now >= riposteUntil || !target.equals(riposte)) return false;
+        riposte = null;
+        return true;
+    }
+
+    void markCut(UUID target, long now) {
+        cut = target;
+        cutUntil = now + 60;
+    }
+
+    boolean followUp(UUID target, long now) {
+        if (now >= cutUntil || !target.equals(cut)) return false;
+        cut = null;
         return true;
     }
 

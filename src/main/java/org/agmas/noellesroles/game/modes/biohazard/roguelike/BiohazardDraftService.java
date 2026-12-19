@@ -29,14 +29,14 @@ public final class BiohazardDraftService {
         if (tempExclude != null) excluded.addAll(tempExclude);
         List<BiohazardCardId> pool = new ArrayList<>();
         for (BiohazardCardId card : BiohazardCardId.values()) {
-            if (card.faction == targetFaction && !excluded.contains(card)) {
+            if (card.weight > 0 && card.faction == targetFaction && !excluded.contains(card)) {
                 pool.add(card);
             }
         }
         if (pool.size() < 3) {
             Set<BiohazardCardId> hardExcluded = owned == null ? Set.of() : new HashSet<>(owned);
             for (BiohazardCardId card : BiohazardCardId.values()) {
-                if (card.faction == targetFaction && !hardExcluded.contains(card) && !pool.contains(card)) {
+                if (card.weight > 0 && card.faction == targetFaction && !hardExcluded.contains(card) && !pool.contains(card)) {
                     pool.add(card);
                 }
             }
@@ -44,7 +44,7 @@ public final class BiohazardDraftService {
         if (pool.size() < 3) {
             // 若极少数极端情况已抽近池底，允许兜底补足 3 个候选
             for (BiohazardCardId card : BiohazardCardId.values()) {
-                if (card.faction == targetFaction && !pool.contains(card)) {
+                if (card.weight > 0 && card.faction == targetFaction && !pool.contains(card)) {
                     pool.add(card);
                 }
             }

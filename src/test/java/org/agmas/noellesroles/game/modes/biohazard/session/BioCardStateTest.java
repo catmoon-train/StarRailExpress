@@ -14,6 +14,37 @@ class BioCardStateTest {
     private final UUID a = new UUID(0, 1), b = new UUID(0, 2);
 
     @Test
+    void focusCountsDistinctTicksAndResetsOnSwitchOrTimeout() {
+        assertFalse(state.focused(a, 1));
+        assertFalse(state.focused(a, 1));
+        assertFalse(state.focused(a, 2));
+        assertFalse(state.focused(b, 3));
+        assertFalse(state.focused(b, 33));
+        assertFalse(state.focused(b, 34));
+        assertTrue(state.focused(b, 63));
+        assertFalse(state.focused(b, 64));
+    }
+
+    @Test
+    void retaliationAndCutHaveIndependentSingleUseWindows() {
+        state.challenge(a, 10);
+        state.markCut(b, 10);
+        assertFalse(state.counter(b, 11));
+        assertTrue(state.counter(a, 48));
+        assertFalse(state.counter(a, 49));
+        assertFalse(state.followUp(a, 50));
+        assertTrue(state.followUp(b, 68));
+        assertFalse(state.followUp(b, 69));
+        state.challenge(a, 70);
+        state.markCut(b, 70);
+        assertFalse(state.counter(a, 110));
+        assertFalse(state.followUp(b, 130));
+        state.markCut(b, 140);
+        state.respawn(141, false);
+        assertFalse(state.followUp(b, 142));
+    }
+
+    @Test
     void gunCombosRequireTheCorrectTargetAndExpire() {
         var cards = List.of(H_SWITCHBACK, H_LAST_ROUND, H_QUICKDRAW);
         assertEquals(18, state.gunHit(cards, a, 10, true));

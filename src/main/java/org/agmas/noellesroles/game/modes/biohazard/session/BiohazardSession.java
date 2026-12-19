@@ -3,7 +3,6 @@ package org.agmas.noellesroles.game.modes.biohazard.session;
 import com.mojang.authlib.GameProfile;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.*;
-import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.event.OnShieldBroken;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -31,8 +30,6 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
-import org.agmas.noellesroles.content.item.ReinforcementItem;
-import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
@@ -96,7 +93,6 @@ public final class BiohazardSession {
         public int clawHits;
         public long breakthroughUntil;
         Vec3 cocoonAnchor;
-        private int lifelineTasks;
         BioCardState cards = new BioCardState();
         private long rangedChargeTick;
         private long lastClawChargeTick = -1;
@@ -129,13 +125,11 @@ public final class BiohazardSession {
         public long lastScreechTick = 0L;
         public int recentDmgWindow = 0;
         public long recentDmgStartTick = 0L;
-        public long lastScavengerGoldTick = 0L;
         public boolean commandoHero = false;
         public long spawnProtectUntilTick = 0L;
         public long crowdArmorUntilTick = 0L;
         public int gunHitsWindowCount = 0;
         public long gunHitsWindowStartTick = 0L;
-        public final Map<UUID, Long> ramVictimCooldown = new HashMap<>();
         public final Map<UUID, Integer> damageByAttacker = new HashMap<>();
         public final Map<UUID, Long> damageTickByAttacker = new HashMap<>();
         public final Map<UUID, Long> recentShooterTick = new HashMap<>();
@@ -596,11 +590,6 @@ public final class BiohazardSession {
             if (st.faction.isInfected() && hasSynergy(sp.getUUID(), BiohazardSynergy.STALKER)
                     && sp.isShiftKeyDown() && now - st.lastHurtTick >= 30L) {
                 sp.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 15, 0, true, false, false));
-            }
-
-            // 重装暴冲：疾跑撞飞 1.65m 内人类并直接撞碎未加固关闭车门
-            if (st.faction.isInfected() && sp.isSprinting() && hasCard(sp.getUUID(), BiohazardCardId.Z_JUGGERNAUT_RAM)) {
-                tickJuggernautRam(level, sp, st, now);
             }
         }
 
@@ -1659,12 +1648,6 @@ public final class BiohazardSession {
                         "",
                         shieldsBefore > 0 ? "S" : "F"));
             }
-            if (ast != null && !isMelee && ast.faction.isHumanAligned()
-                    && hasCard(attacker.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)
-                    && now - ast.lastScavengerGoldTick >= 40L) {
-                ast.lastScavengerGoldTick = now;
-                SREPlayerShopComponent.KEY.get(attacker).addToBalance(3);
-            }
         }
 
         if (!res.died() && damage > 0) {
@@ -1824,33 +1807,6 @@ public final class BiohazardSession {
         }
     }
 
-    private void tickJuggernautRam(ServerLevel level, ServerPlayer rammer, PlayerState st, long now) {
-        for (ServerPlayer h : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(h) || !factionOf(h.getUUID()).isHumanAligned()) continue;
-            if (h.distanceToSqr(rammer) <= 1.65D * 1.65D
-                    && now - st.ramVictimCooldown.getOrDefault(h.getUUID(), 0L) >= 100L) {
-                st.ramVictimCooldown.put(h.getUUID(), now);
-                Vec3 push = h.position().subtract(rammer.position());
-                if (push.lengthSqr() > 1e-4) {
-                    Vec3 n = push.normalize();
-                    SpecialWeaponHitFeedback.knockback(h, 0.85D, -n.x, -n.z);
-                }
-                applyVirtualDamage(h, rammer, 16, GameConstants.DeathReasons.GENERAL_ATTACK, false, false);
-            }
-        }
-        Vec3 ahead = rammer.position().add(rammer.getViewVector(1.0F).multiply(1.15D, 0.0D, 1.15D));
-        BlockPos bp = BlockPos.containing(ahead.x, rammer.getY() + 0.5D, ahead.z);
-        if (level.getBlockEntity(bp) instanceof SmallDoorBlockEntity door && !door.isBlasted() && !door.isOpen()) {
-            if (!ReinforcementItem.isDoorReinforced(door)) {
-                door.setOpen(true);
-                door.blast();
-                door.setChanged();
-                doorManager.markFatigue(bp, now, doorFatigueTicks());
-                level.playSound(null, bp, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 0.9F, 0.9F);
-            }
-        }
-    }
-
     private boolean hasNearbyInfectedWithSynergy(ServerLevel level, ServerPlayer self, BiohazardSynergy synergy, double radius) {
         double rSq = radius * radius;
         for (ServerPlayer p : level.players()) {
@@ -1868,19 +1824,8 @@ public final class BiohazardSession {
         PlayerState st = states.get(player.getUUID());
         if (st == null || !st.faction.isHumanAligned()) return;
         st.objectivesClaimed++;
-        cardEffects.task(player, st);
-        if (st.ownedCards.contains(BiohazardCardId.H_COURIER)) {
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1, false, false, true));
-        }
-        if (st.ownedCards.contains(BiohazardCardId.H_LIFELINE) && ++st.lifelineTasks % 2 == 0) {
-            grantTemporaryShield(player, 1, 30 * 20);
-        }
         SREPlayerShopComponent.KEY.get(player).addToBalance(BiohazardRules.MINIGAME_QUEST_GOLD);
         addDraftCharge(player, BiohazardRules.MINIGAME_QUEST_CHARGE);
-        if (st.ownedCards.contains(BiohazardCardId.H_FIELD_RESEARCH)) addDraftCharge(player, 25);
-        if (hasCard(player.getUUID(), BiohazardCardId.H_SCAVENGER_BOUNTY)) {
-            grantTemporaryShield(player, 1, 20 * 20);
-        }
         player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.task_reward",
                 BiohazardRules.MINIGAME_QUEST_GOLD, BiohazardRules.MINIGAME_QUEST_CHARGE).withStyle(ChatFormatting.GOLD), true);
         syncSinglePlayer(player);

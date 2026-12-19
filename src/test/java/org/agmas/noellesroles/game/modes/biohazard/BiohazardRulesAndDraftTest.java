@@ -156,14 +156,14 @@ public class BiohazardRulesAndDraftTest {
                     ids.add(card.id);
                 }
             }
-            assertEquals(faction.isInfected() ? 43 : 40, ids.size());
+            assertEquals(faction.isInfected() ? 42 : 76, ids.size());
         }
     }
 
     @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
         assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(83, BiohazardCardId.values().length);
+        assertEquals(125, BiohazardCardId.values().length);
         assertEquals(BiohazardCardId.Z_BREAKTHROUGH, BiohazardCardId.byOrdinal(52));
         for (var card : BiohazardCardId.values()) {
             assertSame(card, BiohazardCardId.byOrdinal((byte) card.ordinal()));
@@ -196,7 +196,7 @@ public class BiohazardRulesAndDraftTest {
 
         // Human-to-Infected corruption preserves exact card rarity tier
         List<BiohazardCardId> humanOwned = List.of(
-                BiohazardCardId.H_SCAVENGER_BOUNTY,
+                BiohazardCardId.H_ENGINEER_PROTOCOL,
                 BiohazardCardId.H_RAILGUN_CAPACITOR);
         List<BiohazardCardId.Rarity> inherited = BiohazardDraftService.corruptToInfectedGuarantees(humanOwned);
         assertEquals(List.of(BiohazardCardId.Rarity.COMMON, BiohazardCardId.Rarity.LEGENDARY), inherited);
