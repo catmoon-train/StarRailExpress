@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.breach.BreachDevices;
@@ -69,7 +68,7 @@ public final class SkillEffects {
                     case SILENCE -> .65f;
                     default -> 1;
                 };
-                level.playLocalSound(at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, .55f, pitch, false);
+                level.playLocalSound(at.x, at.y, at.z, BreachClient.sound("warning"), SoundSource.PLAYERS, .55f, pitch, false);
             }
         });
     }

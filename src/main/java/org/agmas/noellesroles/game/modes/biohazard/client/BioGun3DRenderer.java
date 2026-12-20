@@ -79,13 +79,13 @@ public final class BioGun3DRenderer {
         float bolt = Math.max(0.0F, anim.boltTravel);
         float magDrop = 0.0F;
         float magTilt = 0.0F;
-        if (anim.reloading) {
+        if (anim.reloadWeight > 0) {
             float p = anim.reloadProgress;
-            float arc = smooth(p, 0.12F, 0.36F) * (1 - smooth(p, 0.49F, 0.68F));
+            float arc = smooth(p, 0.12F, 0.36F) * (1 - smooth(p, 0.49F, 0.68F)) * anim.reloadWeight;
             magDrop = arc * (spec.isDrumFed() ? 0.22F : 0.27F);
             magTilt = arc * (spec.isSidearm() ? -12 : 18);
             if (p > 0.72F && p < 0.96F) {
-                bolt = Mth.sin(((p - 0.72F) / 0.24F) * (float) Math.PI);
+                bolt = Mth.lerp(anim.reloadWeight, bolt, Mth.sin(((p - 0.72F) / 0.24F) * (float) Math.PI));
             }
         }
 
@@ -169,7 +169,7 @@ public final class BioGun3DRenderer {
         renderSkinnedArm(ps, buffer, light, cp, arms, mainIsRight,
                 0.039F * side, -0.078F, mainZ, -59, 21 * side, 4 * side, 0.62F);
         if (mainIsRight != (cp.getMainArm() == HumanoidArm.RIGHT) || !cp.getOffhandItem().isEmpty()) return;
-        if (!spec.isTwoHandedGrip() && !anim.reloading) return;
+        if (!spec.isTwoHandedGrip() && anim.reloadWeight == 0) return;
 
         boolean brace = model.support == 0;
         float offX = brace ? -0.068F : -0.041F;
@@ -178,9 +178,9 @@ public final class BioGun3DRenderer {
         if (spec == BiohazardGunSpec.SHOTGUN || spec == BiohazardGunSpec.DRIFT) offZ += bolt * 0.083F;
         float yaw = brace ? -19 : -34;
         float roll = -12;
-        if (anim.reloading) {
+        if (anim.reloadWeight > 0) {
             float p = anim.reloadProgress;
-            float reach = smooth(p, 0, 0.15F) * (1 - smooth(p, 0.86F, 1));
+            float reach = smooth(p, 0, 0.15F) * (1 - smooth(p, 0.86F, 1)) * anim.reloadWeight;
             float rack = spec.hasRevolvingCylinder() ? 0 : smooth(p, 0.66F, 0.79F);
             float targetY = spec.hasRevolvingCylinder() ? 0.012F : -0.118F - magDrop;
             float targetX = spec.hasRevolvingCylinder() ? -0.082F - magDrop * 0.375F : -0.043F - magDrop * 0.13F;

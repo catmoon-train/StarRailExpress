@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.breach.TacticalPing;
 
@@ -40,7 +39,8 @@ final class TeamPings {
         var pos = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
         marks.put(owner, new Mark(type,pos,data.getString("name"),ticks+TacticalPing.LIFE));
         float pitch = type == TacticalPing.DANGER ? .72f : 1.42f;
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(),pitch,.55f));
+        var event = BreachClient.sound(type == TacticalPing.DANGER ? "danger" : "ping");
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, .55f));
     }
 
     static void radar(GuiGraphics g, int left, int top, double scale, boolean expanded) {
