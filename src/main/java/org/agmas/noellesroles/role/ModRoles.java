@@ -1369,12 +1369,12 @@ public class ModRoles {
      * - 主题色：棕褐 #7F421D；假心情；体力无限；开局金币 0，不能靠被动收入赚钱
      * - 三个技能：扑倒吸金（吸取金币长体型）、怯懦（体型 0.10 解锁）、产卵（死亡时孵化重生）
      * - 特殊中立（setSpecialNeutral）：只参与个人结算，不主动结束对局，文案写「依附任意一方获胜」
-     * - 投票池 10% 概率刷新，最多 1 人，不能被其它职业随机转换
+     * - 投票池 11.5% 概率刷新，最多 1 人，不能被其它职业随机转换
      */
     public static final SRERole SOUTHERN_COCKROACH = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachRole())
             .setCanBeRandomedByOtherRoles(false).setDefaultMax(1)
-            .setDefaultEnableChance(1000).setAddedVersion("4.5");
+            .setDefaultEnableChance(1150).setAddedVersion("4.5");
     /**
      * 雪傀儡 —— 好人方中立，只在「有保暖值状态栏」的地图刷新。
      *
