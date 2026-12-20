@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.game.utils.RoleInstance;
 import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.noellesroles.game.dragon.link.DragonDraw;
+import org.agmas.noellesroles.game.roles.innocence.nurse.NurseRole;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -215,6 +216,9 @@ public class RoleAssignmentManager {
                 if (companion == null) {
                     continue;
                 }
+                // 爆炸狂与恶龙少年都需要护士；已有护士时不要再挤掉一名平民。
+                if (companion instanceof NurseRole && (companionRoles.contains(companion)
+                        || expandedRoles.stream().anyMatch(instance -> instance.role() == companion))) continue;
                 int slotsToFree = Math.max(1, companion.getOccupiedRoleCount());
                 int freed = removeRolesForCompanion(companion, expandedRoles, companionRoles, companedRoles,
                         safeProtected);

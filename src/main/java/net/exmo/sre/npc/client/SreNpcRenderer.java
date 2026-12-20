@@ -184,11 +184,11 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
 
         if (lines.isEmpty()) return;
 
-        float scale = entity.getNpcScale();
+        // 与原版名牌保持同向；碰撞箱高度已包含实体缩放。
         poseStack.pushPose();
-        poseStack.translate(0.0D, entity.getBbHeight() * scale + 0.45D, 0.0D);
+        poseStack.translate(0.0D, entity.getBbHeight() + 0.45D, 0.0D);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(-0.025F, -0.025F, 0.025F);
+        poseStack.scale(0.025F, -0.025F, 0.025F);
 
         Font font = this.getFont();
         int y = -lines.size() * 11;
@@ -229,12 +229,6 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
         @Override
         protected boolean shouldShowName(SreNpcEntity entity) {
             return false;
-        }
-
-        @Override
-        protected void scale(SreNpcEntity entity, PoseStack poseStack, float partialTick) {
-            float s = entity.getNpcScale();
-            poseStack.scale(s, s, s);
         }
     }
 }

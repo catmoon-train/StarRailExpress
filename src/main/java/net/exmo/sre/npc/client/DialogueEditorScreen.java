@@ -4,6 +4,7 @@ import io.wifi.utils.SreI18n;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import net.exmo.sre.client.chat.ChatDialogueData;
 import net.exmo.sre.client.chat.ChatDialogueManager;
+import net.exmo.sre.client.chat.ChatDialogueScreen;
 import net.exmo.sre.npc.network.NpcPayloads;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -51,6 +52,9 @@ public class DialogueEditorScreen extends Screen {
     private int selectedLineIdx = 0;
     private int selectedChoiceIdx = 0;
     private int listScroll = 0;
+    private EditBox idField;
+    private ChatDialogueData editing;
+    private final @Nullable NpcConfigScreen parent;
 
     private int panelX, panelY, panelW, panelH;
 
@@ -58,6 +62,10 @@ public class DialogueEditorScreen extends Screen {
     }
 
     public DialogueEditorScreen(Map<String, ChatDialogueData> initial) {
+        this(initial, null);
+    }
+
+    DialogueEditorScreen(Map<String, ChatDialogueData> initial, @Nullable Screen previous) {
         super(Component.literal(SreI18n.tr("sre.auto.fa10d9b11008")));
         if (initial != null) {
             initial.forEach((k, v) -> {
@@ -68,9 +76,20 @@ public class DialogueEditorScreen extends Screen {
             });
         }
         refreshSortedIds();
+        // 服务端保存、删除后会重新下发整个列表，仍需保留原 NPC 未保存的编辑内容。
+        parent = previous instanceof DialogueEditorScreen editor ? editor.parent
+                : previous instanceof NpcConfigScreen npc ? npc : null;
+        String requested = parent != null ? parent.refreshDialogueIds(sortedIds) : "";
+        if (previous instanceof DialogueEditorScreen editor) requested = editor.selectedId;
         if (!sortedIds.isEmpty()) {
-            selectedId = sortedIds.get(0);
+            selectedId = dialogues.containsKey(requested) ? requested : sortedIds.getFirst();
+            listScroll = sortedIds.indexOf(selectedId);
         }
+    }
+
+    @Override
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     private void refreshSortedIds() {
@@ -81,6 +100,7 @@ public class DialogueEditorScreen extends Screen {
 
     @Override
     protected void init() {
+        if (!commitHooks.isEmpty()) commitInputs();
         this.panelW = Math.min(680, this.width - 16);
         this.panelH = Math.min(380, this.height - 16);
         this.panelX = (this.width - this.panelW) / 2;
@@ -110,6 +130,10 @@ public class DialogueEditorScreen extends Screen {
         return line.choices.get(selectedChoiceIdx);
     }
 
+    private int visibleDialogues() {
+        return Math.clamp((panelH - 194) / 20, 1, 7);
+    }
+
     private void rebuild() {
         this.clearWidgets();
         labels.clear();
@@ -120,7 +144,7 @@ public class DialogueEditorScreen extends Screen {
         int midX = leftX + leftW + 10;
         int midW = 248;
         int rightX = midX + midW + 10;
-        int rightW = panelX + panelW - 10 - rightX;
+        int rightW = Math.max(200, panelX + panelW - 10 - rightX);
         int topY = panelY + 30;
 
         // ── 左栏：对话列表与基础保存 ──
@@ -153,7 +177,8 @@ public class DialogueEditorScreen extends Screen {
             }
         }).bounds(leftX + 76, topY, 72, 18).build());
 
-        int maxRows = 7;
+        int maxRows = visibleDialogues();
+        listScroll = Math.clamp(listScroll, 0, Math.max(0, sortedIds.size() - maxRows));
         for (int i = 0; i < maxRows; i++) {
             int idx = listScroll + i;
             if (idx >= sortedIds.size()) break;
@@ -169,14 +194,16 @@ public class DialogueEditorScreen extends Screen {
         }
 
         ChatDialogueData curDlg = getSelectedDialogue();
-        int dlgMetaY = topY + 166;
-        EditBox idBox = addBox(leftX, dlgMetaY, leftW, SreI18n.tr("sre.auto.aed7a241899b"), curDlg == null ? "" : curDlg.id, 64);
+        int dlgMetaY = topY + 26 + maxRows * 20;
+        String draftId = curDlg == null ? "" : editing == curDlg ? idField.getValue() : curDlg.id;
+        editing = curDlg;
+        idField = addBox(leftX, dlgMetaY, leftW, SreI18n.tr("sre.auto.aed7a241899b"), draftId, 64);
         EditBox titleBox = addBox(leftX, dlgMetaY + 32, leftW, SreI18n.tr("sre.auto.362ac4fa814b"), curDlg == null ? "" : curDlg.title, 64);
 
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.80c8b5ad24a4")), b -> {
             commitInputs();
             if (curDlg != null) {
-                syncDialogueIdBeforeSend(curDlg, idBox.getValue());
+                syncDialogueIdBeforeSend(curDlg, idField.getValue());
                 curDlg.stripClientRuntimeFields();
                 ClientPlayNetworking.send(new NpcPayloads.TestDialogueC2SPayload(ChatDialogueData.GSON.toJson(curDlg)));
             }
@@ -185,7 +212,7 @@ public class DialogueEditorScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.5b3154d477b3")), b -> {
             commitInputs();
             if (curDlg != null) {
-                syncDialogueIdBeforeSend(curDlg, idBox.getValue());
+                syncDialogueIdBeforeSend(curDlg, idField.getValue());
                 curDlg.stripClientRuntimeFields();
                 ClientPlayNetworking.send(new NpcPayloads.SaveDialogueC2SPayload(ChatDialogueData.GSON.toJson(curDlg)));
             }
@@ -195,6 +222,14 @@ public class DialogueEditorScreen extends Screen {
                 .bounds(leftX, panelY + panelH - 28, leftW, 20).build());
 
         if (curDlg == null) return;
+        this.addRenderableWidget(NpcClientSpecFormat.dialogueStyleButton(panelX + panelW - 208, panelY + 5, 136,
+                false, () -> curDlg.style, style -> curDlg.style = style));
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.display_block.preview"), b -> {
+            commitInputs();
+            if (minecraft != null && !curDlg.lines.isEmpty()) {
+                minecraft.setScreen(ChatDialogueScreen.preview(curDlg, selectedLineIdx, this));
+            }
+        }).bounds(panelX + panelW - 68, panelY + 5, 58, 18).build());
 
         // ── 中栏：对话行编辑 ──
         int lineCount = curDlg.lines.size();
@@ -428,8 +463,9 @@ public class DialogueEditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int maxScroll = Math.max(0, sortedIds.size() - 7);
+        int maxScroll = Math.max(0, sortedIds.size() - visibleDialogues());
         if (maxScroll > 0 && mouseX < panelX + 170) {
+            commitInputs();
             listScroll = Math.max(0, Math.min(maxScroll, listScroll - (int) Math.signum(scrollY)));
             rebuild();
             return true;
@@ -442,7 +478,8 @@ public class DialogueEditorScreen extends Screen {
         g.fill(0, 0, this.width, this.height, SRETheme.withAlpha(SRETheme.BLACK, 165));
         g.fill(panelX, panelY, panelX + panelW, panelY + panelH, SRETheme.SURFACE_TOP);
         NpcClientSpecFormat.drawBorder(g, panelX, panelY, panelW, panelH, SRETheme.BORDER);
-        g.drawString(this.font, "服务端对话树编辑器 (<world>/chat_dialogues/*.json)", panelX + 12, panelY + 10, SRETheme.TITLE, false);
+        String heading = getTitle().getString() + "  ·  <world>/chat_dialogues/*.json";
+        g.drawString(this.font, this.font.plainSubstrByWidth(heading, panelW - 226), panelX + 12, panelY + 10, SRETheme.TITLE, false);
 
         for (LabeledPos lp : labels) {
             g.drawString(this.font, lp.label(), lp.x(), lp.y(), SRETheme.MUTED, false);

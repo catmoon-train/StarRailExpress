@@ -2,17 +2,20 @@ package org.agmas.noellesroles.game.dragon.weapon;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,36 +30,48 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 少年和恶龙共用的服务端命中结算。燃烧只扣虚拟血，不点燃原版实体。 */
+/** 少年和恶龙共用的服务端命中结算。燃烧与流血只扣虚拟血。 */
 public final class DragonWeapons {
     private static final ResourceLocation SPEAR = Noellesroles.id("dragon_spear");
     private static final ResourceLocation FIREBALL = Noellesroles.id("dragon_fireball");
     private static final int BURN_TICKS = 15 * 20;
+    private static final ResourceLocation CLAW = Noellesroles.id("dragon_claw");
+    private static final int BLEED_TICKS = 20 * 20;
     /** 石矛冷却：命中目标 20 秒，未命中 5 秒；疯魔期间固定 5 秒。 */
     public static final int SPEAR_HIT_COOLDOWN_TICKS = 20 * 20;
     public static final int SPEAR_MISS_COOLDOWN_TICKS = 5 * 20;
     public static final int SPEAR_PSYCHO_COOLDOWN_TICKS = 5 * 20;
-    private static final Map<ServerLevel, Map<ServerPlayer, Burn>> BURNS = new HashMap<>();
+    private static final Map<ServerLevel, Map<Wound, Source>> WOUNDS = new HashMap<>();
 
-    private record Burn(ServerPlayer owner, long start) {}
+    private record Wound(ServerPlayer target, Holder<MobEffect> effect) {}
+    private record Source(ServerPlayer owner, long start, int duration, ResourceLocation reason) {}
 
     private DragonWeapons() {}
 
     public static void register() {
-        ServerTickEvents.END_WORLD_TICK.register(DragonWeapons::tickBurns);
+        ServerTickEvents.END_WORLD_TICK.register(DragonWeapons::tickWounds);
         OnGameEnd.EVENT.register((level, game) -> clear(level));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> server.getAllLevels().forEach(DragonWeapons::clear));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            var burns = BURNS.get(handler.player.serverLevel());
-            if (burns != null && burns.remove(handler.player) != null) {
-                handler.player.removeEffect(ModEffects.DRAGON_BURN);
-            }
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> removeWounds(handler.player));
+        OnPlayerDeath.EVENT.register((player, reason) -> {
+            if (player instanceof ServerPlayer sp) removeWounds(sp);
+        });
+    }
+
+    private static void removeWounds(ServerPlayer player) {
+        var wounds = WOUNDS.get(player.serverLevel());
+        if (wounds == null) return;
+        wounds.entrySet().removeIf(entry -> {
+            Wound wound = entry.getKey();
+            if (wound.target() != player && entry.getValue().owner() != player) return false;
+            wound.target().removeEffect(wound.effect());
+            return true;
         });
     }
 
     private static void clear(ServerLevel level) {
-        var burns = BURNS.remove(level);
-        if (burns != null) burns.keySet().forEach(target -> target.removeEffect(ModEffects.DRAGON_BURN));
+        var wounds = WOUNDS.remove(level);
+        if (wounds != null) wounds.keySet().forEach(wound -> wound.target().removeEffect(wound.effect()));
         var shots = new ArrayList<DragonProjectile>();
         for (var entity : level.getAllEntities()) {
             if (entity instanceof DragonProjectile shot) shots.add(shot);
@@ -106,42 +121,53 @@ public final class DragonWeapons {
         for (ServerPlayer target : level.getEntitiesOfClass(ServerPlayer.class, new AABB(at, at).inflate(3))) {
             if (target == owner || !DragonData.isEnemy(target)
                     || target.getBoundingBox().distanceToSqr(at) > 9) continue;
-            // 重复点燃仅刷新时长，不叠加伤害；图标和粒子均可见。
-            target.addEffect(new MobEffectInstance(ModEffects.DRAGON_BURN, BURN_TICKS, 0, false, true, true), owner);
-            if (target.hasEffect(ModEffects.DRAGON_BURN)) {
-                BURNS.computeIfAbsent(level, key -> new HashMap<>()).put(target, new Burn(owner, level.getGameTime()));
-            }
+            wound(owner, target, ModEffects.DRAGON_BURN, BURN_TICKS, FIREBALL);
         }
     }
 
-    private static void tickBurns(ServerLevel level) {
-        var burns = BURNS.get(level);
-        if (burns == null) return;
+    public static void bleed(ServerPlayer owner, ServerPlayer target) {
+        wound(owner, target, ModEffects.DRAGON_BLEED, BLEED_TICKS, CLAW);
+    }
+
+    private static void wound(ServerPlayer owner, ServerPlayer target, Holder<MobEffect> effect,
+            int duration, ResourceLocation reason) {
+        target.addEffect(new MobEffectInstance(effect, duration, 0, false, true, true), owner);
+        if (!target.hasEffect(effect)) return;
+        var level = owner.serverLevel();
+        // 同类只刷新，燃烧与流血可以独立存在。
+        WOUNDS.computeIfAbsent(level, key -> new HashMap<>()).put(new Wound(target, effect),
+                new Source(owner, level.getGameTime(), duration, reason));
+    }
+
+    private static void tickWounds(ServerLevel level) {
+        var wounds = WOUNDS.get(level);
+        if (wounds == null) return;
         var game = SREGameWorldComponent.KEY.get(level);
         if (!game.isRunning()) {
             clear(level);
             return;
         }
         // 致死可能同步触发结算；遍历快照并在每跳前核对来源和黑烟。
-        for (ServerPlayer target : new ArrayList<>(burns.keySet())) {
-            if (BURNS.get(level) != burns) break;
-            Burn burn = burns.get(target);
-            if (burn == null) continue;
-            ServerPlayer owner = burn.owner();
-            long age = level.getGameTime() - burn.start();
+        for (Wound wound : new ArrayList<>(wounds.keySet())) {
+            if (WOUNDS.get(level) != wounds) break;
+            Source source = wounds.get(wound);
+            if (source == null) continue;
+            ServerPlayer target = wound.target(), owner = source.owner();
+            long age = level.getGameTime() - source.start();
             boolean valid = !target.isRemoved() && target.level() == level && DragonData.isEnemy(target)
-                    && owner.level() == level && !owner.isRemoved() && GameUtils.isPlayerAliveAndSurvival(owner);
-            // 玩家若在命中同一 tick 后于弹体更新，图标会在 age=299 到期，最后一跳仍在第 300 tick 结算。
-            if (!valid || age > BURN_TICKS || (age < BURN_TICKS - 1 && !target.hasEffect(ModEffects.DRAGON_BURN))) {
-                burns.remove(target);
-                target.removeEffect(ModEffects.DRAGON_BURN);
+                    && owner.level() == level && !owner.isRemoved() && GameUtils.isPlayerAliveAndSurvival(owner)
+                    && DragonData.isDragon(owner);
+            // 命中当刻玩家后于攻击更新时，图标会比末跳早一刻到期。
+            if (!valid || age > source.duration() || (age < source.duration() - 1 && !target.hasEffect(wound.effect()))) {
+                wounds.remove(wound);
+                target.removeEffect(wound.effect());
                 continue;
             }
             if (age > 0 && age % 20 == 0 && !DragonData.isSmoke(owner)) {
-                DreamHealthComponent.KEY.get(target).hurt(owner, 1, FIREBALL);
+                DreamHealthComponent.KEY.get(target).hurt(owner, 1, source.reason());
             }
-            if (age == BURN_TICKS && burns.remove(target, burn)) target.removeEffect(ModEffects.DRAGON_BURN);
+            if (age == source.duration() && wounds.remove(wound, source)) target.removeEffect(wound.effect());
         }
-        if (burns.isEmpty()) BURNS.remove(level, burns);
+        if (wounds.isEmpty()) WOUNDS.remove(level, wounds);
     }
 }

@@ -76,14 +76,44 @@ public final class NpcModuleRegistry {
     }
 
     public static boolean hasInteractiveService(@Nullable SreNpcEntity npc) {
-        if (npc == null) return false;
-        NpcConfigData cfg = npc.getConfig();
+        return npc != null && hasInteractiveModule(npc.getConfig());
+    }
+
+    private static boolean hasInteractiveModule(NpcConfigData cfg) {
         for (NpcModule m : MODULES.values()) {
             if (m.isInteractiveService(cfg)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** 兼容旧地图：普通对话未绑定脚本时，服务模块也会自动接管交互。 */
+    public static boolean usesServiceHub(NpcConfigData cfg) {
+        return "MODULE_SERVICE".equals(cfg.interactMode)
+                || ("DIALOGUE".equals(cfg.interactMode) && cfg.dialogueId.isEmpty() && hasInteractiveModule(cfg));
+    }
+
+    public static void setInteractionMode(NpcConfigData cfg, String mode) {
+        if ("MODULE_SERVICE".equals(mode)) {
+            if (!"MODULE_SERVICE".equals(cfg.interactMode)) cfg.modeBeforeService = cfg.interactMode;
+        } else {
+            cfg.modeBeforeService = "";
+        }
+        cfg.interactMode = mode;
+    }
+
+    public static void toggleServiceHub(NpcConfigData cfg) {
+        if (!usesServiceHub(cfg)) {
+            setInteractionMode(cfg, "MODULE_SERVICE");
+            return;
+        }
+        String restore = cfg.modeBeforeService;
+        if (restore.isEmpty() || ("DIALOGUE".equals(restore) && cfg.dialogueId.isEmpty() && hasInteractiveModule(cfg))) {
+            // 空对话会再次触发服务兜底；无可用入口时明确关闭，而不清空模块配置。
+            restore = !cfg.dialogueId.isEmpty() ? "DIALOGUE" : cfg.trades.isEmpty() ? "NONE" : "TRADE";
+        }
+        setInteractionMode(cfg, restore);
     }
 
     public static void tickAll(SreNpcEntity npc) {
@@ -223,5 +253,6 @@ public final class NpcModuleRegistry {
         @Override public String displayName() { return SreI18n.tr("sre.auto.b0925caf7e3f"); }
         @Override public boolean isEnabled(NpcConfigData c) { return c != null && c.chatter != null && c.chatter.enabled; }
         @Override public void onTick(SreNpcEntity npc) { ChatterPatch.tickChatter(npc); }
+        @Override public void onReset(SreNpcEntity npc) { ChatterPatch.reset(npc); }
     }
 }

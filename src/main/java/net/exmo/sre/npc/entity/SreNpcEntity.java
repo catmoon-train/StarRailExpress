@@ -242,10 +242,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         this.entityData.set(SUBTITLE, this.config.subtitle);
         this.entityData.set(NAME_COLOR, this.config.parseNameColorRgb());
         this.entityData.set(SHOW_NAME, this.config.showName);
-        this.entityData.set(MODEL_TYPE, this.config.modelType);
-        this.entityData.set(ARM_STYLE, this.config.armStyle);
-        this.entityData.set(SKIN_SOURCE, this.config.skinSource);
-        this.entityData.set(NPC_SCALE, this.config.scale);
+        refreshAppearance();
         this.entityData.set(NPC_POSE, this.config.pose);
         this.entityData.set(KILLABLE, this.config.killable);
         this.entityData.set(PERSISTENT_LOBBY, this.config.persistentLobby);
@@ -266,14 +263,8 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         if (moveSpeed != null) {
             moveSpeed.setBaseValue(0.28D * this.config.moveSpeed);
         }
-        AttributeInstance scaleAttr = this.getAttribute(Attributes.SCALE);
-        if (scaleAttr != null) {
-            scaleAttr.setBaseValue(this.config.scale);
-        }
-
         if (!level().isClientSide()) {
             applyEquipmentSlots();
-            resolveSkinIfNeeded();
         }
         applyPoseFromConfig();
         resetMovementState();
@@ -281,6 +272,19 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         npcGlobalCooldownUntil.clear();
         modulePlayerCounts.clear();
         NpcModuleRegistry.resetAll(this);
+    }
+
+    /** 预览和实体都交给原版骨架按 SCALE 缩放；仅皮肤来源改变时重查贴图。 */
+    public void refreshAppearance() {
+        boolean reload = !config.skinSource.equals(getSkinSource()) || !config.modelType.equals(getModelType())
+                || !config.armStyle.equals(getArmStyle());
+        entityData.set(MODEL_TYPE, config.modelType);
+        entityData.set(ARM_STYLE, config.armStyle);
+        entityData.set(SKIN_SOURCE, config.skinSource);
+        entityData.set(NPC_SCALE, config.scale);
+        AttributeInstance scale = getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(config.scale);
+        if (reload && !level().isClientSide()) resolveSkinIfNeeded();
     }
 
     /** 客户端预览界面专用配置同步（跳过异步皮肤请求，保留装备与姿态展示）。 */
@@ -292,10 +296,7 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         this.entityData.set(SUBTITLE, this.config.subtitle);
         this.entityData.set(NAME_COLOR, this.config.parseNameColorRgb());
         this.entityData.set(SHOW_NAME, this.config.showName);
-        this.entityData.set(MODEL_TYPE, this.config.modelType);
-        this.entityData.set(ARM_STYLE, this.config.armStyle);
-        this.entityData.set(SKIN_SOURCE, this.config.skinSource);
-        this.entityData.set(NPC_SCALE, this.config.scale);
+        refreshAppearance();
         this.entityData.set(NPC_POSE, this.config.pose);
         applyEquipmentSlots();
         applyPoseFromConfig();

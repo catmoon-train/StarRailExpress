@@ -1,16 +1,21 @@
 package net.exmo.sre.npc.client;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
+import net.exmo.sre.client.chat.ChatDialogueData.DialogueStyle;
 import net.exmo.sre.npc.data.NpcItemSpec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * NPC 与对话编辑界面的共享文本规格转换与控件构建工具。
@@ -100,6 +105,22 @@ public final class NpcClientSpecFormat {
         box.setValue(value == null ? "" : value);
         box.setTextColor(SRETheme.BODY);
         return box;
+    }
+
+    public static Button dialogueStyleButton(int x, int y, int width, boolean allowInherit,
+                                              Supplier<DialogueStyle> get, Consumer<DialogueStyle> set) {
+        return Button.builder(styleLabel(get.get()), b -> {
+            DialogueStyle[] values = DialogueStyle.values();
+            DialogueStyle current = get.get();
+            int next = current == null ? 0 : current.ordinal() + 1;
+            set.accept(allowInherit && next == values.length ? null : values[next % values.length]);
+            b.setMessage(styleLabel(get.get()));
+        }).bounds(x, y, width, 18).build();
+    }
+
+    private static Component styleLabel(DialogueStyle style) {
+        String key = style == null ? "inherit" : style.name().toLowerCase(Locale.ROOT);
+        return Component.translatable("screen.sre.dialogue.style." + key);
     }
 
     public static void drawBorder(GuiGraphics g, int x, int y, int w, int h, int color) {

@@ -15,15 +15,17 @@
 
 package io.wifi.starrailexpress.mixin.client;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.content.item.SleepingBagManager;
 import net.exmo.sre.planecrash.client.PlaneCrashClientEffects;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -50,19 +52,27 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         super(ctx);
     }
 
-    @WrapWithCondition(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
-    private boolean tmm$allowFeatureLayer(RenderLayer<T, M> layer, PoseStack poses, MultiBufferSource buffers,
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
+    private void tmm$renderFeatureLayer(RenderLayer<T, M> layer, PoseStack poses, MultiBufferSource buffers,
             int light, X renderedEntity, float limbAngle, float limbDistance, float tickDelta,
-            float animationProgress, float headYaw, float headPitch, T livingEntity) {
-        if (!(livingEntity instanceof Player player)) return true;
-        // 隐身 HIM 连手持层也隐藏；必须先于手持层快速放行。
-        if (player.isInvisible() && player.level() != null
-                && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
-                        .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM)) return false;
-        return layer instanceof ItemInHandLayer<?, ?>
-                || layer instanceof io.wifi.starrailexpress.client.render.PsychoVisibleRenderLayer
-                || "io.sre.skins.client.cosmetics.CosmeticLayer".equals(layer.getClass().getName())
-                || !SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false);
+            float animationProgress, float headYaw, float headPitch, Operation<Void> original) {
+        if (renderedEntity instanceof Player player) {
+            // 隐身 HIM 连手持层也隐藏；必须先于手持层快速放行。
+            if (player.isInvisible() && player.level() != null
+                    && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
+                            .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM)) return;
+            boolean hand = layer instanceof ItemInHandLayer<?, ?>;
+            boolean cosmetics = "io.sre.skins.client.cosmetics.CosmeticLayer".equals(layer.getClass().getName());
+            if (!hand && !cosmetics && !(layer instanceof io.wifi.starrailexpress.client.render.PsychoVisibleRenderLayer)
+                    && SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false)) return;
+            // 饰品、披风和装备仍正常绘制，但不写入描边。装扮层自行区分奶蛙本体和挂件。
+            if (buffers instanceof OutlineBufferSource && !cosmetics && (!hand || (player != Minecraft.getInstance().player
+                    && RoleTeam.NEUTRAL_INDEPENDENT_WIN.matches(SREClient.getCachedPlayerRole())))) {
+                buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            }
+        }
+        original.call(layer, poses, buffers, light, renderedEntity, limbAngle, limbDistance, tickDelta,
+                animationProgress, headYaw, headPitch);
     }
 
     @Inject(method = "isEntityUpsideDown", at = @At("HEAD"), cancellable = true)

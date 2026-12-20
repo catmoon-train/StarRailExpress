@@ -37,7 +37,7 @@ public final class DragonDamage {
         if (d.flying && d.shield != null && d.shield.absorb()) {
             ServerPlayer other = DragonData.partner(sp);
             d.sync();
-            if (other != null) {
+            if (DragonData.isFlying(other)) {
                 DragonData mate = DragonData.of(other);
                 mate.sync();
                 DragonBond.tell(other, "broken");
@@ -46,7 +46,7 @@ public final class DragonDamage {
             DragonBond.fx(sp, 3);
             return true;
         }
-        if (d.flying || d.pending != null || !DragonData.isBoy(sp)) return false;
+        if (d.flying || d.preparing() || d.pending != null || !DragonData.isBoy(sp)) return false;
         ServerPlayer dragon = DragonData.partner(sp);
         if (!DragonBond.available(sp, dragon)) return false;
         long now = sp.level().getGameTime();

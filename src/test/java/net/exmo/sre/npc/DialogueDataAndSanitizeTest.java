@@ -30,6 +30,7 @@ class DialogueDataAndSanitizeTest {
         ChatDialogueData data = ChatDialogueData.GSON.fromJson(legacy, ChatDialogueData.class);
         assertNotNull(data);
         data.normalize();
+        assertEquals(ChatDialogueData.DialogueStyle.BRASS, data.style);
         assertEquals("server", data.lines.get(0).commandSide);
         assertEquals("say hi", data.lines.get(0).command);
         assertEquals("NONE", data.lines.get(0).actionType);
@@ -42,6 +43,23 @@ class DialogueDataAndSanitizeTest {
         assertNull(data.clientStartLine);
         assertNull(data.lines.get(0).choices.get(0).clientLocked);
         assertNull(data.lines.get(0).choices.get(0).clientLockReason);
+    }
+
+    @Test
+    void stylesSurviveSaveAndInvalidStylesFallBack() {
+        for (var style : ChatDialogueData.DialogueStyle.values()) {
+            ChatDialogueData data = new ChatDialogueData();
+            data.style = style;
+            data.stripClientRuntimeFields();
+            var restored = ChatDialogueData.GSON.fromJson(ChatDialogueData.GSON.toJson(data), ChatDialogueData.class);
+            restored.normalize();
+            assertEquals(style, restored.style);
+        }
+        for (String raw : new String[]{"null", "\"unknown\""}) {
+            var data = ChatDialogueData.GSON.fromJson("{\"style\":" + raw + "}", ChatDialogueData.class);
+            data.normalize();
+            assertEquals(ChatDialogueData.DialogueStyle.BRASS, data.style);
+        }
     }
 
     @Test

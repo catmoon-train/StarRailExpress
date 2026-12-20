@@ -5,6 +5,8 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.mapsystem.MapPackageManifest;
 import net.exmo.sre.npc.data.NpcConfigData;
 import net.exmo.sre.npc.entity.SreNpcEntity;
+import net.exmo.sre.npc.patch.ChatterPatch;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +70,35 @@ public final class NpcRuntimeManager {
             }
             loadedManifestSpawns.put(level.dimension(), copy);
         }
+    }
+
+    /** 生成点保存后同步已生成的地图 NPC，不能用整套 applyConfig 重置血量、巡逻和服务冷却。 */
+    public static void syncSpawnPresentation(ServerLevel level, BlockPos pos, NpcConfigData source) {
+        for (SreNpcEntity npc : getNpcsInLevel(level)) {
+            if (npc.isPersistentLobby() || !pos.equals(npc.getBoundSpawnBlockPos())) continue;
+            copyPresentation(source, npc.getConfig());
+            npc.refreshAppearance();
+            ChatterPatch.reset(npc);
+        }
+        List<MapPackageManifest.NpcSpawnEntry> entries = loadedManifestSpawns.get(level.dimension());
+        if (entries == null) return;
+        for (MapPackageManifest.NpcSpawnEntry entry : entries) {
+            if (entry.config != null && pos.equals(BlockPos.containing(entry.x, entry.y, entry.z))) {
+                copyPresentation(source, entry.config);
+            }
+        }
+    }
+
+    private static void copyPresentation(NpcConfigData source, NpcConfigData target) {
+        target.modelType = source.modelType;
+        target.armStyle = source.armStyle;
+        target.skinSource = source.skinSource;
+        target.scale = source.scale;
+        target.chatter = source.chatter.copy();
+        target.interactMode = source.interactMode;
+        target.modeBeforeService = source.modeBeforeService;
+        target.dialogueId = source.dialogueId;
+        target.dialogueStyle = source.dialogueStyle;
     }
 
     public static void respawnMapNpcs(ServerLevel level) {

@@ -1479,45 +1479,24 @@ public class NRDeathEvents {
                 return true;
 
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(victim.level());
+            if (killer == null || killer == victim) return true;
             var victimRole = gameWorld.getRole(victim);
-            var killerRole = killer != null ? gameWorld.getRole(killer) : null;
-
-            if (victimRole != null && !victimRole.isInnocent() && victimRole.isCanUseKiller()) {
-                if (killer != null && killer != victim && killerRole != null
-                        && !killerRole.isInnocent() && killerRole.isCanUseKiller()) {
-                    if (victim instanceof ServerPlayer sp) {
-                        sp.displayClientMessage(Component.translatable("message.sre.unyielding.immune_killer")
-                                .withStyle(ChatFormatting.RED), true);
-                        sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.SHIELD_BLOCK,
-                                SoundSource.MASTER, 1.0F, 1.0F);
-                        ServerLevel level = sp.serverLevel();
-                        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                                sp.getX(), sp.getY() + 0.5, sp.getZ(),
-                                30, 1.0, 1.25, 1.0, 0.0);
-                    }
-                    return false;
-                }
+            var killerRole = gameWorld.getRole(killer);
+            // 误杀按真实胜利团队判定，伪装身份不影响免疫。仅好人方消耗一次机会。
+            boolean killerSide = RoleTeam.isKillerTeamReal(victimRole) && RoleTeam.isKillerTeamReal(killerRole);
+            if (!killerSide && !(RoleTeam.isInnocentTeamReal(victimRole) && RoleTeam.isInnocentTeamReal(killerRole)
+                    && SEModifiers.UNYIELDING_IMMUNITY_USED.add(victim.getUUID()))) return true;
+            if (victim instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable(killerSide
+                        ? "message.sre.unyielding.immune_killer" : "message.sre.unyielding.immune_civilian")
+                        .withStyle(killerSide ? ChatFormatting.RED : ChatFormatting.GREEN), true);
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.SHIELD_BLOCK,
+                        SoundSource.MASTER, 1.0F, 1.0F);
+                sp.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                        sp.getX(), sp.getY() + (killerSide ? 0.5 : 0), sp.getZ(),
+                        30, 1, killerSide ? 1.25 : 1, 1, 0);
             }
-
-            if (victimRole != null && victimRole.isInnocent() && killer != null && killer != victim
-                    && killerRole != null && killerRole.isInnocent()) {
-                if (!SEModifiers.UNYIELDING_IMMUNITY_USED.contains(victim.getUUID())) {
-                    SEModifiers.UNYIELDING_IMMUNITY_USED.add(victim.getUUID());
-                    if (victim instanceof ServerPlayer sp) {
-                        sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.SHIELD_BLOCK,
-                                SoundSource.MASTER, 1.0F, 1.0F);
-                        sp.displayClientMessage(Component.translatable("message.sre.unyielding.immune_civilian")
-                                .withStyle(ChatFormatting.GREEN), true);
-                        ServerLevel level = sp.serverLevel();
-                        // 原实现是遍历所有玩家、给每人发一份完全相同的包，纯重复；改为一次广播
-                        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                                sp.getX(), sp.getY(), sp.getZ(),
-                                30, 1, 1, 1, 0);
-                    }
-                    return false;
-                }
-            }
-            return true;
+            return false;
         });
 
         // 塔罗牌清除追踪目标

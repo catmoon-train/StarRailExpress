@@ -34,6 +34,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.agmas.noellesroles.game.dragon.DragonFlight;
+import org.agmas.noellesroles.game.dragon.DragonRole;
 import org.agmas.noellesroles.utils.MCItemsUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.NotNull;
@@ -176,10 +178,24 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
 
         if (this.psychoTicks > 0)
             return false;
+        SRERole role = SRERoleWorldComponent.KEY.get(this.player.level()).getRole(this.player);
+        if (role instanceof DragonRole && player instanceof ServerPlayer sp) {
+            // 购买时只接受一次召唤并开始正常冷却。前摇结束才发武器、计时、加盾和广播疯魔。
+            if (!DragonFlight.canStartPsycho(sp)) return false;
+            var dragon = DragonFlight.distantPartner(sp);
+            if (dragon != null) {
+                if (!forceStart && !hasPsychoSupportedWeapon() && !RoleUtils.isPlayerHasFreeSlot(sp)) return false;
+                // 前摇中最后一个空槽可能被占用，此时沿用强制启动的暂存和归还逻辑。
+                DragonFlight.summonForPsycho(sp, dragon, () -> startPsychoNow(role, time, armour, true));
+                return true;
+            }
+        }
+        return startPsychoNow(role, time, armour, forceStart);
+    }
+
+    private boolean startPsychoNow(SRERole role, int time, int armour, boolean forceStart) {
         this.savedItemSlot0 = null;
         this.grantedPsychoWeapon = null;
-
-        SRERole role = SRERoleWorldComponent.KEY.get(this.player.level()).getRole(this.player);
         boolean success = equipExistingPsychoWeapon(role);
         if (!success) {
             success = givePsychoItem(role);
@@ -349,6 +365,7 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
     }
 
     public boolean stopPsycho(boolean refresh) {
+        DragonFlight.cancelSummon(this.player);
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(this.player.level());
         this.psychoTicks = -1;
         if (this.player instanceof ServerPlayer serverPlayer) {
@@ -386,6 +403,7 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
     }
 
     public void stopPsychoAndRefreshPsychoCount(boolean shouldSync) {
+        DragonFlight.cancelSummon(this.player);
         if (this.psychoTicks > 0)
             this.stopPsycho();
         if (shouldSync) {
@@ -394,6 +412,7 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
     }
 
     public void stopPsychoIfNeccessary() {
+        DragonFlight.cancelSummon(this.player);
         if (this.psychoTicks > 0) {
             this.stopPsycho();
             sync();

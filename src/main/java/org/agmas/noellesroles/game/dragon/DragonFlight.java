@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.dragon;
 
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
@@ -17,12 +18,58 @@ import net.minecraft.world.phys.Vec3;
 public final class DragonFlight {
     record Pilot(boolean allowed, boolean flying, float speed, boolean noGravity) {}
 
-    /** 仅在新一轮疯魔成功骑乘后重置，上轮的落地黑烟不能遮住本轮龙形。 */
+    /** 只有已相认、存活且不在身旁的恶龙需要先召回。 */
+    public static ServerPlayer distantPartner(ServerPlayer boy) {
+        if (!DragonData.isBoy(boy)) return null;
+        ServerPlayer dragon = DragonData.partner(boy);
+        return DragonBond.available(boy, dragon) && DragonRules.needsSummon(boy.distanceToSqr(dragon)) ? dragon : null;
+    }
+
+    public static boolean canStartPsycho(ServerPlayer sp) {
+        DragonData d = DragonData.of(sp);
+        if (d == null || d.flying || d.preparing() || d.pending != null || !GameUtils.isPlayerAliveAndSurvival(sp)
+                || !SREGameWorldComponent.KEY.get(sp.level()).isRunning()) return false;
+        if (DragonData.isDragon(sp)) return DragonData.hasFallenMate(sp) && !sp.isPassenger() && !sp.isVehicle();
+        ServerPlayer dragon = DragonData.partner(sp);
+        return !DragonBond.available(sp, dragon) || (!dragon.isVehicle() || sp.getVehicle() == dragon);
+    }
+
+    public static void summonForPsycho(ServerPlayer boy, ServerPlayer dragon, Runnable start) {
+        DragonData d = DragonData.of(boy);
+        d.psychoAt = boy.level().getGameTime() + DragonRules.PSYCHO_DELAY;
+        d.startPsycho = start;
+        d.syncTo(boy);
+        DragonBond.descend(boy, dragon, true);
+    }
+
+    public static void cancelSummon(Player p) {
+        if (!(p instanceof ServerPlayer sp)) return;
+        DragonData d = DragonData.of(sp);
+        if (d == null || !d.preparing()) return;
+        d.psychoAt = 0;
+        d.startPsycho = null;
+        if (!sp.hasDisconnected()) d.syncTo(sp);
+    }
+
+    static void finishSummon(ServerPlayer boy, DragonData d) {
+        try {
+            if (!boy.hasDisconnected() && DragonData.isBoy(boy) && GameUtils.isPlayerAliveAndSurvival(boy)
+                    && !DragonData.isPsycho(boy)) d.startPsycho.run();
+        } finally {
+            cancelSummon(boy);
+        }
+    }
+
+    /** 关闭上一轮的落地黑烟；少年阵亡后恶龙单飞，使用同一套护盾和飞行能力。 */
     static void beginFlight(DragonData rider, DragonData mount) {
-        rider.smokeUntil = mount.smokeUntil = 0;
-        mount.jawUntil = 0;
-        rider.flying = mount.flying = true;
-        rider.shield = mount.shield = new DragonRules.Shield();
+        mount.smokeUntil = mount.jawUntil = 0;
+        mount.flying = true;
+        mount.shield = new DragonRules.Shield();
+        if (rider != null) {
+            rider.smokeUntil = 0;
+            rider.flying = true;
+            rider.shield = mount.shield;
+        }
     }
 
     // 原版跟踪器不向作为载具的玩家本人发送乘客列表，其他观察者仍由原版同步。
@@ -30,37 +77,48 @@ public final class DragonFlight {
         if (!dragon.hasDisconnected()) dragon.connection.send(new ClientboundSetPassengersPacket(dragon));
     }
 
-    static void start(ServerPlayer boy, SREPlayerPsychoComponent psycho) {
-        ServerPlayer dragon = DragonData.partner(boy);
+    static void start(ServerPlayer owner, SREPlayerPsychoComponent psycho) {
+        ServerPlayer boy = DragonData.isBoy(owner) ? owner : null;
+        ServerPlayer dragon = boy == null ? owner : DragonData.partner(boy);
         DragonData rider = DragonData.of(boy);
-        if (rider == null || rider.pending != null || !DragonBond.available(boy, dragon)
-                || boy.distanceToSqr(dragon) > 36 || dragon.isPassenger()) return;
-        // 已骑在搭档身上时原版 startRiding 会返回 false，直接沿用这段骑乘关系。
-        if (boy.getVehicle() != dragon && (dragon.isVehicle() || !boy.startRiding(dragon, true))) return;
+        if (boy != null) {
+            if (rider == null || !DragonBond.available(boy, dragon)) return;
+            dragon.stopRiding();
+            if (boy.getVehicle() != dragon && (dragon.isVehicle() || !boy.startRiding(dragon, true))) return;
+            rider.lastClear = boy.position();
+            boy.noPhysics = true;
+            boy.fallDistance = 0;
+        } else if (!DragonData.hasFallenMate(dragon)) return;
         DragonData mount = DragonData.of(dragon);
         var ability = dragon.getAbilities();
         if (mount.pilot == null) {
             mount.pilot = new Pilot(ability.mayfly, ability.flying, ability.getFlyingSpeed(), dragon.isNoGravity());
         }
         beginFlight(rider, mount);
+        mount.lastClear = dragon.position();
+        dragon.noPhysics = true;
+        dragon.setOnGround(false);
         dragon.setNoGravity(true);
         dragon.setDeltaMovement(Vec3.ZERO);
         dragon.hurtMarked = true;
-        dragon.fallDistance = boy.fallDistance = 0;
+        dragon.fallDistance = 0;
         ability.mayfly = ability.flying = true;
         ability.setFlyingSpeed(.061f);
         dragon.onUpdateAbilities();
-        dragon.positionRider(boy);
-        syncPassengers(dragon);
+        if (boy != null) {
+            if (!rider.preparing()) DragonBond.notifySummon(dragon, "called_near");
+            dragon.positionRider(boy);
+            syncPassengers(dragon);
+            rider.sync();
+            DragonBond.tell(boy, "rider");
+        }
         // 接管疯魔盾，不再让少年额外保留一层个人盾。
         psycho.setArmour(0);
         psycho.sync();
         mount.sync();
-        rider.sync();
         DragonBond.fx(dragon, 1);
-        dragon.serverLevel().playSound(null, dragon.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, .65f, 1.25f);
+        dragon.playNotifySound(SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, .65f, 1.25f);
         DragonBond.tell(dragon, "pilot");
-        DragonBond.tell(boy, "rider");
     }
 
     /** 从脚底向下探测实际碰撞面，室内楼板也算地面，不能用世界最高方块。 */
@@ -71,7 +129,7 @@ public final class DragonFlight {
         return hit.getType() == HitResult.Type.MISS ? 32 : Math.max(0, dragon.getY() - hit.getLocation().y);
     }
 
-    /** 先按视角转向，再交给原版移动处理碰撞。俯仰只影响瞄准，不带动升降。 */
+    /** 按视角转向，俯仰只影响瞄准，不带动升降。 */
     public static Vec3 steer(Vec3 velocity, float yaw, double forward, double left, int lift,
             boolean boost, double height) {
         double magnitude = Math.hypot(forward, left);
@@ -81,7 +139,7 @@ public final class DragonFlight {
         double z = (forward * Math.cos(angle) + left * Math.sin(angle)) * speed;
         // 松键快速悬停，反向时比同向加速更灵敏，斜飞不额外加速。
         double response = magnitude < .01 ? .78 : velocity.x * x + velocity.z * z < 0 ? .68 : .43;
-        // 松开升降键即定高；低空自动离地，仍交给原版碰撞限制头顶空间。
+        // 松开升降键即定高；低空自动离地。
         double vertical = lift == 0 ? Math.clamp((1.2 - height) * .45, 0, .24)
                 : velocity.y * .24 + lift * .36;
         Vec3 next = new Vec3(velocity.x + (x - velocity.x) * response,
@@ -104,24 +162,36 @@ public final class DragonFlight {
         return rider.level().getBlockCollisions(rider, space).iterator().hasNext() ? eye : shoulder;
     }
 
+    private static boolean clearAt(ServerPlayer p, Vec3 position) {
+        var box = p.getBoundingBox().move(position.subtract(p.position()));
+        return p.level().getWorldBorder().isWithinBounds(box) && box.minY >= p.level().getMinBuildHeight()
+                && box.maxY <= p.level().getMaxBuildHeight() && !p.level().getBlockCollisions(p, box).iterator().hasNext();
+    }
+
     static void tick(ServerPlayer p, DragonData d) {
-        ServerPlayer other = DragonData.partner(p);
-        if (!DragonBond.available(p, other) || !DragonData.isFlying(other)) { end(p); return; }
+        boolean solo = d.pilot != null && DragonData.isPsycho(p);
+        ServerPlayer other = solo ? null : DragonData.partner(p);
+        if (!GameUtils.isPlayerAliveAndSurvival(p) || (solo ? !DragonData.hasFallenMate(p)
+                : !DragonBond.available(p, other) || !DragonData.isFlying(other))) {
+            end(p);
+            if (solo) SREPlayerPsychoComponent.KEY.get(p).stopPsychoAndSync();
+            return;
+        }
+        if (clearAt(p, p.position())) d.lastClear = p.position();
+        p.noPhysics = true;
         p.fallDistance = 0;
         if (d.pilot == null) {
             if (!DragonData.isPsycho(p) || p.getVehicle() != other) end(p);
             return;
         }
-        if (other.getVehicle() != p || !DragonData.isPsycho(other)) { end(p); return; }
+        if (!solo && (other.getVehicle() != p || !DragonData.isPsycho(other))) { end(p); return; }
         if (!p.getAbilities().mayfly || !p.getAbilities().flying) {
             p.getAbilities().mayfly = p.getAbilities().flying = true;
             p.onUpdateAbilities();
         }
         double drop = -DragonRules.verticalSpeed(clearance(p), 0);
         if (drop > .001) {
-            if (!p.level().getBlockCollisions(p, p.getBoundingBox().move(0, -drop, 0)).iterator().hasNext()) {
-                p.connection.teleport(p.getX(), p.getY() - drop, p.getZ(), p.getYRot(), p.getXRot());
-            }
+            p.connection.teleport(p.getX(), p.getY() - drop, p.getZ(), p.getYRot(), p.getXRot());
         }
         if (p.tickCount % 28 == 0) p.serverLevel().playSound(null, p.blockPosition(),
                 SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, .4f, 1.1f);
@@ -139,6 +209,8 @@ public final class DragonFlight {
         if (!d.flying) return;
         d.flying = false;
         d.shield = null;
+        d.jawUntil = 0;
+        p.noPhysics = p.isSpectator();
         if (d.pilot != null) {
             // 下骑可能由驾驶者、乘客或断线触发，先解除关系再同步空座。
             if (p.getFirstPassenger() instanceof Player rider && rider.getUUID().equals(d.mate)) {
@@ -157,6 +229,13 @@ public final class DragonFlight {
         } else if (p.getVehicle() instanceof Player vehicle && vehicle.getUUID().equals(d.mate)) {
             p.stopRiding();
         }
+        // 关掉穿墙时不能把人留在实心方块里；乘客先解骑，再独立检查自己的落点。
+        if (!p.hasDisconnected() && !p.isSpectator() && !clearAt(p, p.position())) {
+            Vec3 safe = d.lastClear;
+            if (safe == null || !clearAt(p, safe)) safe = GameUtils.getPlayerRoomSpawnPos(p);
+            if (safe != null) p.teleportTo(safe.x, safe.y, safe.z);
+        }
+        d.lastClear = null;
         if (landing && GameUtils.isPlayerAliveAndSurvival(p)) {
             p.fallDistance = 0;
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false));

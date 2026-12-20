@@ -22,17 +22,17 @@ public final class DragonInstinct {
 
     public static void register() {
         var phase = Noellesroles.id("dragon_link");
-        // 恶龙职业本身已授权直觉。相认后放行原开关、特殊道具以及禁本能判定。
+        // 相认或少年阵亡后放行原开关、特殊道具以及禁本能判定。
         ClientGameplayEvents.INSTINCT_OVERRIDE.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(phase, player ->
                 player != null && DragonData.isDragon(player) && GameUtils.isPlayerAliveAndSurvival(player)
-                        && !DragonData.isBonded(player) ? TrueFalseResult.FALSE : TrueFalseResult.PASS);
+                        && !DragonData.unlocked(player) ? TrueFalseResult.FALSE : TrueFalseResult.PASS);
 
         // 此事件首个非 PASS 生效，必须排在通用描边及杀手队友高亮之前。
         var highlights = CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT;
         highlights.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         highlights.register(phase, (self, target, enabled) -> {
-            if (DragonData.isDragon(self) && !DragonData.isBonded(self)) return TrueFalseAndCustomResult.disallow();
+            if (DragonData.isDragon(self) && !DragonData.unlocked(self)) return TrueFalseAndCustomResult.disallow();
             if (!(target instanceof Player other) || !opposite(self, other)) {
                 return TrueFalseAndCustomResult.pass();
             }

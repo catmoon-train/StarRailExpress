@@ -31,6 +31,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.MoneyUtils;
 import org.joml.Vector3f;
 
 public final class DragonClient implements RoleInventoryScreenExtension {
@@ -94,10 +95,10 @@ public final class DragonClient implements RoleInventoryScreenExtension {
         if (revive == null) return;
         Player p = Minecraft.getInstance().player;
         DragonData d = DragonData.of(p);
-        revive.visible = d != null && !p.isSpectator() && DragonData.isBonded(p);
+        revive.visible = d != null && !p.isSpectator() && DragonData.hasFallenMate(p);
         if (!revive.visible) return;
-        revive.active = d.reviveSeconds() == 0;
-        revive.setMessage(revive.active ? label("revive") : label("countdown", d.reviveSeconds()));
+        revive.active = d.reviveSeconds() == 0 && MoneyUtils.getBalance(p) >= DragonBond.REVIVE_COST;
+        revive.setMessage(d.reviveSeconds() == 0 ? label("revive") : label("countdown", d.reviveSeconds()));
     }
 
     private static void hud(FakeGuiGraphics g) {
@@ -119,11 +120,16 @@ public final class DragonClient implements RoleInventoryScreenExtension {
             }
         }
         Component text;
-        if (DragonData.isSmoke(p)) text = label("smoke");
+        if (d.preparing()) text = label("preparing");
+        else if (DragonData.isSmoke(p)) text = label("smoke");
         else if (DragonData.isFlying(p)) {
             Player mount = p.getVehicle() instanceof Player dragon ? dragon : p;
             text = label(d.shielded() ? "flight" : "exposed", (int) DragonFlight.clearance(mount));
         } else if (d.reviveSeconds() > 0) text = label("countdown", d.reviveSeconds());
+        else if (DragonData.hasFallenMate(p)) {
+            if (DragonData.isDragon(p)) text = label("solo");
+            else text = label(MoneyUtils.getBalance(p) < DragonBond.REVIVE_COST ? "aid" : "revive");
+        }
         else if (!DragonData.isBonded(p)) text = label("seek");
         else return;
         int w = mc.font.width(text), x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + 35;

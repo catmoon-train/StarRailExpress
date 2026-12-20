@@ -12,6 +12,7 @@
     "roles.decree.DecreeServerPlayerMixin",
     "roles.decree.DecreeLivingMixin",
     "roles.decree.DecreeAttackMixin",
+    "dragon.DragonPhysicsMixin",
     "roles.spirit_walker.SpiritWalkerPhysicsMixin",
     "roles.spirit_walker.SpiritWalkerMovePacketMixin",
     "item.PortableScannerMenuDropMixin",

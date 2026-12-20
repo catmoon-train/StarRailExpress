@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.dragon;
 
 import io.wifi.starrailexpress.api.data.RoleDataContext;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
@@ -35,13 +36,64 @@ class DragonRulesTest {
         assertFalse(dragon.shield.absorb());
     }
 
-    @Test void bondedKillsPaySixtyPercentButOtherIncomeIsNotReduced() {
-        assertEquals(60, DragonRules.riderIncome(100, true));
-        assertEquals(12, DragonRules.riderIncome(20, true));
+    @Test void riderKillsPayNinetyPercentButOtherIncomeIsNotReduced() {
+        assertEquals(90, DragonRules.riderIncome(100, true));
+        assertEquals(18, DragonRules.riderIncome(20, true));
         assertEquals(20, DragonRules.riderIncome(20, false));
         assertEquals(1, DragonRules.riderIncome(1, false));
-        assertEquals(4, DragonRules.riderIncome(7, true));
+        assertEquals(6, DragonRules.riderIncome(7, true));
         assertEquals(0, DragonRules.riderIncome(1, true));
+    }
+
+    @Test void soloDragonGetsOneFreshShieldAndLongerClawCooldown() {
+        var dragon = new DragonData(new RoleDataContext(null, null, null, null));
+        dragon.smokeUntil = dragon.jawUntil = 100;
+        DragonFlight.beginFlight(null, dragon);
+        assertTrue(dragon.flying);
+        assertEquals(0, dragon.smokeUntil);
+        assertEquals(0, dragon.jawUntil);
+        assertTrue(dragon.shield.absorb());
+        assertFalse(dragon.shield.absorb());
+        assertEquals(30 * 20, DragonRules.clawCooldown(false));
+        assertEquals(50 * 20, DragonRules.clawCooldown(true));
+        assertEquals(400, DragonRules.SOLO_PSYCHO_COST);
+    }
+
+    @Test void onlyDistantDragonNeedsOneSecondWindup() {
+        assertFalse(DragonRules.needsSummon(36));
+        assertTrue(DragonRules.needsSummon(36.001));
+        assertTrue(DragonRules.needsSummon(40000));
+        assertEquals(20, DragonRules.PSYCHO_DELAY);
+    }
+
+    @Test void revivalAidStopsWhenAffordableOrAlreadyReviving() {
+        assertEquals(150, DragonRules.REVIVE_COST);
+        assertEquals(100, DragonRules.AID_INTERVAL);
+        assertEquals(5, DragonRules.AID_AMOUNT);
+        assertTrue(DragonRules.needsAid(149, true, false));
+        assertFalse(DragonRules.needsAid(150, true, false));
+        assertFalse(DragonRules.needsAid(0, false, false));
+        assertFalse(DragonRules.needsAid(0, true, true));
+    }
+
+    @Test void syncClearsWindupAndRevivalWithoutCreatingABond() {
+        var data = new DragonData(new RoleDataContext(null, null, null, null));
+        var tag = new CompoundTag();
+        tag.putLong("PsychoAt", 120);
+        tag.putLong("Revive", 600);
+        tag.putBoolean("MateDead", true);
+        data.readFromSyncNbt(tag, null);
+        assertTrue(data.preparing());
+        assertNull(data.mate);
+        var copy = new CompoundTag();
+        data.writeToSyncNbt(copy, null);
+        assertTrue(copy.getBoolean("MateDead"));
+        data.readFromSyncNbt(new CompoundTag(), null);
+        assertFalse(data.preparing());
+        assertEquals(0, data.reviveAt);
+        copy = new CompoundTag();
+        data.writeToSyncNbt(copy, null);
+        assertFalse(copy.getBoolean("MateDead"));
     }
 
     @Test void flightSteeringBrakesReversesAndLimitsDiagonalSpeed() {

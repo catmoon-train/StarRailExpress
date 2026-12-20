@@ -8,7 +8,7 @@
 package io.wifi.starrailexpress.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.wifi.starrailexpress.client.gui.RoundTextRenderer;
+import io.wifi.starrailexpress.client.util.NamedPlayerSkins;
 import io.wifi.starrailexpress.client.gui.screen.TrainDummyScreen;
 import io.wifi.starrailexpress.client.model.TMMModelLayers;
 import io.wifi.starrailexpress.traindummy.TrainDummyEntity;
@@ -25,16 +25,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 列车假人使用玩家模型和正版皮肤，头顶按命中状态画多行翻译文本。
  */
 public class TrainDummyRenderer extends LivingEntityRenderer<TrainDummyEntity, PlayerModel<TrainDummyEntity>> {
-
-    private static final Map<String, CachedSkin> SKINS = new HashMap<>();
 
     public TrainDummyRenderer(EntityRendererProvider.Context context, boolean slim) {
         super(context, new PlayerModel<>(context.bakeLayer(
@@ -44,35 +40,13 @@ public class TrainDummyRenderer extends LivingEntityRenderer<TrainDummyEntity, P
 
     @Override
     public ResourceLocation getTextureLocation(TrainDummyEntity entity) {
-        CachedSkin skin = skin(entity);
-        return skin == null ? DefaultPlayerSkin.getDefaultTexture() : skin.texture;
+        PlayerSkin skin = NamedPlayerSkins.find(entity.skinName(), entity.skinUuid().orElse(null));
+        return skin == null ? DefaultPlayerSkin.getDefaultTexture() : skin.texture();
     }
 
     public static boolean slim(TrainDummyEntity entity) {
-        CachedSkin skin = skin(entity);
-        return skin != null ? skin.slim : entity.slim();
-    }
-
-    private static CachedSkin skin(TrainDummyEntity entity) {
-        String name = entity.skinName();
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        long tick = entity.level().getGameTime();
-        CachedSkin cached = SKINS.get(name);
-        if (cached != null && tick - cached.tick < 80L) {
-            return cached;
-        }
-        try {
-            PlayerSkin loaded = RoundTextRenderer.getSkinTextures(name);
-            if (loaded != null) {
-                CachedSkin next = new CachedSkin(loaded.texture(), loaded.model() == PlayerSkin.Model.SLIM, tick);
-                SKINS.put(name, next);
-                return next;
-            }
-        } catch (Exception ignored) {
-        }
-        return cached;
+        PlayerSkin skin = NamedPlayerSkins.find(entity.skinName(), entity.skinUuid().orElse(null));
+        return skin != null ? skin.model() == PlayerSkin.Model.SLIM : entity.slim();
     }
 
     @Override
@@ -161,6 +135,4 @@ public class TrainDummyRenderer extends LivingEntityRenderer<TrainDummyEntity, P
                 && entity.distanceToSqr(Minecraft.getInstance().player) < Mth.square(64);
     }
 
-    private record CachedSkin(ResourceLocation texture, boolean slim, long tick) {
-    }
 }

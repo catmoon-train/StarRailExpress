@@ -2,6 +2,7 @@ package net.exmo.sre.npc.data;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import net.exmo.sre.client.chat.ChatDialogueData;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,6 +58,10 @@ public class NpcConfigData {
 
     // 交互与经济
     public String interactMode = "DIALOGUE"; // NONE | DIALOGUE | MODULE_SERVICE | TRADE | DIALOGUE_AND_TRADE | WITNESS
+    /** 手动开启模块终端之前的交互方式；旧配置留空，由已有对话和交易决定关闭后的去向。 */
+    public String modeBeforeService = "";
+    /** 为空时跟随对话文件；指定后也适用于模块终端等动态对话。 */
+    public ChatDialogueData.DialogueStyle dialogueStyle;
     public String dialogueId = "";
     public String tradeTitle = "";
     public List<NpcTradeOffer> trades = new ArrayList<>();
@@ -229,6 +234,11 @@ public class NpcConfigData {
             if (bubbleDurationTicks > 200) bubbleDurationTicks = 200;
             lines = cleanStrings(lines);
             witnessPanicLines = cleanStrings(witnessPanicLines);
+        }
+
+        public static List<String> parseEditorLines(String text) {
+            if (text == null || text.isBlank()) return new ArrayList<>();
+            return cleanStrings(List.of(text.split("[;；\\r\\n]")));
         }
 
         public ChatterPatchConfig copy() {
@@ -796,6 +806,9 @@ public class NpcConfigData {
 
         interactMode = normalizeEnum(interactMode, "DIALOGUE",
                 "NONE", "DIALOGUE", "MODULE_SERVICE", "TRADE", "DIALOGUE_AND_TRADE", "WITNESS");
+        modeBeforeService = "MODULE_SERVICE".equals(interactMode)
+                ? normalizeEnum(modeBeforeService, "", "NONE", "DIALOGUE", "TRADE", "DIALOGUE_AND_TRADE", "WITNESS")
+                : "";
         dialogueId = safeTrim(dialogueId);
         tradeTitle = safeTrim(tradeTitle);
 

@@ -926,14 +926,9 @@ public class RoundTextRenderer {
         return optional.orElse(failCache(disguise).get());
     }
 
-    /** 从皮肤管理器获取皮肤纹理，若失败返回 null。 */
+    /** 加载完成前返回 null；贴图上传本身也需要渲染线程。 */
     public static PlayerSkin getSkinTextures(String disguise) {
-        try {
-            return Minecraft.getInstance().getSkinManager().getOrLoad(getGameProfile(disguise)).get();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return null;
+        return io.wifi.starrailexpress.client.util.NamedPlayerSkins.find(disguise, null);
     }
 
     /** 缓存失败时的 GameProfile，避免重复请求服务器。 */
