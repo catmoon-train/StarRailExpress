@@ -15,10 +15,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
-import org.agmas.noellesroles.game.modes.biohazard.client.BioGunAudioClient;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.client.gunfx.GunTracerRenderer;
 import org.agmas.noellesroles.game.modes.breach.Arsenal;
@@ -172,8 +170,11 @@ public final class BreachClient {
         BreachCast.clear();
         GunTracerRenderer.clearBreach();
     }
-    private static SoundEvent sound(String name) {
+    static SoundEvent sound(String name) {
         return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("breach", name));
+    }
+    public static void handling(String name) {
+        cue(Minecraft.getInstance(), name);
     }
     private static void cue(Minecraft mc, String name) {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(name), 1, .78f));
@@ -206,13 +207,14 @@ public final class BreachClient {
                 int skill = data.getInt("skill");
                 var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
                 BreachCast.start(data.getUUID("actor"), skill, data.getInt("ticks"));
-                BreachSound.play(mc, "skill", at, 1f + (skill % 5) * .055f);
+                if (skill >= 0 && skill < SKILLS.length)
+                    BreachSound.play(mc, "skill_" + SKILLS[skill].name().toLowerCase(Locale.ROOT), at);
             }
             case "device" -> {
                 String kind = data.getString("kind");
                 var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
                 BreachHud.alert("device." + kind, kind.equals("sensor") ? 0xffffce72 : 0xffff8fba);
-                BreachSound.play(mc, "skill", at, kind.equals("sensor") ? 1.35f : kind.equals("tether") ? .9f : 1f);
+                if (kind.equals("sensor") || kind.equals("tether")) BreachSound.play(mc, kind, at);
             }
             case "observer_core" -> CoreRenderer.observer = data;
             case "ping" -> TeamPings.receive(data);
@@ -392,7 +394,7 @@ public final class BreachClient {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(gun.kind.name().toLowerCase(Locale.ROOT)),
                 pitch, gun.automatic ? .58f : .75f));
         if (BreachRecoil.ammo() == 1 || gun.capacity >= 12 && BreachRecoil.ammo() == gun.capacity/5)
-            BioGunAudioClient.playLowAmmoTick();
+            cue(mc, "low_ammo");
         BreachHud.kick = gun.pellets > 1 ? 3 : 2;
     }
     private static boolean canMap() {

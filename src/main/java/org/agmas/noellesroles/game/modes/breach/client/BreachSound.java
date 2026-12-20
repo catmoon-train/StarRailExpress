@@ -62,7 +62,7 @@ final class BreachSound {
             case "burst" -> new Profile(Kind.CORE, 64, .72f);
             case "pulse" -> new Profile(Kind.CORE, 64, .46f);
             case "plant_work", "defuse_work" -> new Profile(Kind.CORE, 64, .56f);
-            case "skill" -> new Profile(Kind.SKILL, 64, .56f);
+            case "skill", "sensor", "tether" -> new Profile(Kind.SKILL, 64, .56f);
             default -> null;
         };
     }
@@ -73,6 +73,11 @@ final class BreachSound {
         boolean land = data.getBoolean("land");
         var id = BreachFootstepSounds.resolve(mc, data.getString("block"),
                 land ? data.getString("step") : fallback.toString(), land, fallback);
+        // 材质库命中时保留 Presence Footsteps，否则优先使用 sre-lib 的爆破脚步。
+        if (id.equals(fallback)) {
+            var step = ResourceLocation.fromNamespaceAndPath("breach", land ? "land" : "step");
+            if (mc.getSoundManager().getSoundEvent(step) != null) id = step;
+        }
         var at = new Vec3(data.getDouble("x"), data.getDouble("y"), data.getDouble("z"));
         emit(mc, profile(land ? "land" : "step"), id, at,
                 data.getFloat("volume"), data.getFloat("pitch"), data.getBoolean("self"));
@@ -83,13 +88,9 @@ final class BreachSound {
     }
 
     static void play(Minecraft mc, String event, Vec3 origin, float pitch) {
-        var profile = profile(event);
+        var profile = profile(event.startsWith("skill_") ? "skill" : event);
         if (profile == null || profile.kind == Kind.FOOT) return;
-        var id = switch (event) {
-            case "burst" -> SoundEvents.GENERIC_EXPLODE.value().getLocation();
-            case "skill" -> SoundEvents.NOTE_BLOCK_PLING.value().getLocation();
-            default -> clip(mc, event);
-        };
+        var id = clip(mc, event);
         emit(mc, profile, id, origin, 1, pitch, false);
     }
 
@@ -106,7 +107,10 @@ final class BreachSound {
                 return false;
             }
         })) return id;
+        if (event.startsWith("skill_") || event.equals("sensor") || event.equals("tether"))
+            return SoundEvents.NOTE_BLOCK_PLING.value().getLocation();
         var fallback = switch (event) {
+            case "burst" -> SoundEvents.GENERIC_EXPLODE.value();
             case "side", "smg" -> SoundEvents.FIREWORK_ROCKET_BLAST;
             case "reload" -> SoundEvents.CROSSBOW_LOADING_END.value();
             case "swipe" -> SoundEvents.PLAYER_ATTACK_SWEEP;

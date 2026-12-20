@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
+import org.agmas.noellesroles.game.modes.breach.client.BreachClient;
 
 @Environment(EnvType.CLIENT)
 public final class BioGunAudioClient {
@@ -66,6 +67,10 @@ public final class BioGunAudioClient {
     }
 
     public static void playReload(BiohazardGunSpec spec, Vec3 pos, boolean finish, boolean isSelf) {
+        if (finish && isSelf && BreachClient.active()) {
+            BreachClient.handling("reload_in");
+            return;
+        }
         float gain = computeAtten(pos, isSelf);
         if (gain <= 0.02F) return;
         boolean heavy = spec.hasScopeOverlay() || spec.isDrumFed();
@@ -129,6 +134,10 @@ public final class BioGunAudioClient {
     public static void playEquipFoley() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (BreachClient.active()) {
+            BreachClient.handling("equip");
+            return;
+        }
         playLayer(Channel.HANDLING, SoundEvents.ARMOR_EQUIP_IRON.value(), mc.player.getEyePosition(1.0F), true,
                 0.30F, 1.32F + (System.nanoTime() % 5L) * 0.02F);
     }
@@ -136,6 +145,10 @@ public final class BioGunAudioClient {
     public static void playAdsToggle(boolean enter) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (BreachClient.active()) {
+            BreachClient.handling(enter ? "ads_in" : "ads_out");
+            return;
+        }
         playLayer(Channel.HANDLING, enter ? TMMSounds.ITEM_SCOPE_ATTACH : TMMSounds.ITEM_SCOPE_DETACH,
                 mc.player.getEyePosition(1.0F), true, 0.38F, enter ? 1.08F : 0.94F);
     }
