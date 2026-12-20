@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -78,10 +79,9 @@ public final class SREHitManager {
 
     public static HitResult getTarget(Player user, HitType type, double range, HitTracer tracer) {
         HitResult primary = tracer.trace(user, entity -> isPrimaryTarget(entity, user, type), range);
-        if (primary instanceof EntityHitResult) {
-            return primary;
-        }
-        return tracer.trace(user, entity -> isFallbackTarget(entity, user, type), range);
+        HitResult hit = primary instanceof EntityHitResult ? primary
+                : tracer.trace(user, entity -> isFallbackTarget(entity, user, type), range);
+        return type.isRanged() ? VehicleGunfire.prefer(user, hit, range, type == HitType.SNIPER) : hit;
     }
 
     public static boolean isTarget(Entity entity, Player attacker, HitType type) {

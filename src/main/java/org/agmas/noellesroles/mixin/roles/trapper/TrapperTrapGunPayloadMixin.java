@@ -15,12 +15,13 @@
 
 package org.agmas.noellesroles.mixin.roles.trapper;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import io.wifi.starrailexpress.network.original.GunShootPayload;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import org.agmas.noellesroles.content.entity.TripwireTrapEntity;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,14 +34,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(GunShootPayload.Receiver.class)
 public class TrapperTrapGunPayloadMixin {
-    @Inject(method = "receive", at = @At("HEAD"))
-    private void handleTripwireTarget(GunShootPayload payload, ServerPlayNetworking.Context context, CallbackInfo ci) {
-        ServerPlayer player = context.player();
+    @Inject(method = "shoot", at = @At("TAIL"))
+    private static void handleTripwireTarget(ServerPlayer player, int targetId, CallbackInfo ci,
+            @Local VehicleGunfire.Hit shot) {
         ItemStack mainHand = player.getMainHandItem();
         if (!mainHand.is(TMMItemTags.GUNS)) {
             return;
         }
-        if (player.serverLevel().getEntity(payload.target()) instanceof TripwireTrapEntity wire) {
+        if (shot.target() instanceof TripwireTrapEntity wire) {
             wire.shotDown(player);
         }
     }

@@ -54,6 +54,7 @@ import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.content.item.SheriffRevolverItem;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.NotNull;
 
 public record GunShootPayload(int target) implements CustomPacketPayload {
@@ -119,7 +120,8 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
                 }
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
-            Entity hitEntity = player.serverLevel().getEntity(targetId);
+            var shot = VehicleGunfire.handgun(player, player.serverLevel().getEntity(targetId));
+            Entity hitEntity = shot.target();
             // 亡灵被枪械命中即消散；不触发打中玩家的惩罚和常规冷却。
             boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 30.0D);
             if (killedUndead) {
@@ -310,6 +312,7 @@ public record GunShootPayload(int target) implements CustomPacketPayload {
                 OnRevolverUsed.EVENT.invoker().onPlayerShoot(player, target);
             } else {
                 OnRevolverUsed.EVENT.invoker().onPlayerShoot(player, null);
+                shot.damageHandgun(player, mainHandStack);
                 // 通用马匹伤害处理
                 HorseDamageUtil.tryDamageHorse(hitEntity, player, 8.0F, 30.0);
             }

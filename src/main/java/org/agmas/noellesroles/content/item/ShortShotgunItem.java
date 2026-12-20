@@ -22,6 +22,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -41,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.init.NRSounds;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 
 import java.util.List;
 
@@ -137,11 +139,19 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
             Vec3 origin = player.getEyePosition();
             double cosHalfAngle = Math.cos(Math.toRadians(FAN_HALF_ANGLE_DEGREES)); // 70度锥角
 
+            double range = killRange >= KNOCKBACK_UNLOCK_RANGE ? killRange + KNOCKBACK_RANGE_EXTENSION : killRange;
+            var vehicleHits = VehicleGunfire.fan(player, origin, aim, getFanRight(aim), FAN_HALF_ANGLE_DEGREES,
+                    killRange, range);
             java.util.Set<Integer> processed = new java.util.HashSet<>();
             applyFanEffect(world, player, origin, aim, cosHalfAngle, 0.0, killRange, true, processed);
             if (killRange >= KNOCKBACK_UNLOCK_RANGE) {
                 applyFanEffect(world, player, origin, aim, cosHalfAngle,
                         killRange, killRange + KNOCKBACK_RANGE_EXTENSION, false, processed);
+            }
+            if (player instanceof ServerPlayer shooter) {
+                for (var hit : vehicleHits) {
+                    hit.damage(shooter, origin.distanceTo(hit.point()) <= killRange ? 30.0F : 5.0F);
+                }
             }
         }
 
@@ -441,6 +451,9 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
     private static boolean canSeeTarget(Level world, Player shooter, Entity target) {
         Vec3 from = shooter.getEyePosition(); // 射击者眼睛位置
         Vec3 to = target.getEyePosition(); // 目标眼睛位置
+        if (VehicleGunfire.between(shooter, target) != null) {
+            return false;
+        }
 
         // 执行方块碰撞射线检测（忽略流体，只考虑固体碰撞箱）
         BlockHitResult hit = world

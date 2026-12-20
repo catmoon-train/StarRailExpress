@@ -135,7 +135,8 @@ public class StandardRevolverItem extends SkinableItem {
                 result = wireResult;
             }
         }
-        return io.wifi.starrailexpress.event.ItemGameplayEvents.STANDARD_REVOLVER_TARGET.invoker().modify(user, result);
+        result = io.wifi.starrailexpress.event.ItemGameplayEvents.STANDARD_REVOLVER_TARGET.invoker().modify(user, result);
+        return org.agmas.noellesroles.vehicle.VehicleGunfire.prefer(user, result, 20.0D, false);
     }
 
     @Override

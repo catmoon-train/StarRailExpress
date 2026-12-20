@@ -92,7 +92,7 @@ public class PatrollerRevolverItem extends SkinableItem {
     }
 
     public static HitResult getGunTarget(Player user) {
-        return ProjectileUtil.getHitResultOnViewVector(user, (entity) -> {
+        HitResult hit = ProjectileUtil.getHitResultOnViewVector(user, (entity) -> {
             boolean var10000;
             if (entity instanceof Player player) {
                 if (GameUtils.isPlayerAliveAndSurvival(player)) {
@@ -104,6 +104,7 @@ public class PatrollerRevolverItem extends SkinableItem {
             var10000 = UndeadEntity.isGunTarget(entity);
             return var10000;
         }, 15.0);
+        return org.agmas.noellesroles.vehicle.VehicleGunfire.prefer(user, hit, 15.0D, false);
     }
 
     @Override

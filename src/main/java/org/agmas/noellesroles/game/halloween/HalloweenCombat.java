@@ -54,6 +54,7 @@ import org.agmas.noellesroles.client.gunfx.GunTracers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -233,14 +234,16 @@ public final class HalloweenCombat {
         }
         Round r = round(p.serverLevel());
         if (r.gunReady.getOrDefault(p.getUUID(), 0L) > r.state.now() || p.getCooldowns().isOnCooldown(stack.getItem())) return false;
-        ServerPlayer target = rayPlayer(p, GUN_RANGE);
+        var shot = VehicleGunfire.resolve(p, rayEntity(p, GUN_RANGE), GUN_RANGE, false);
+        ServerPlayer target = shot.target() instanceof ServerPlayer player ? player : null;
         // 射中安全期玩家不扣次数；打空/打墙是正常开火，会扣次数并冷却。
         if (target != null && (!validPair(p, target) || isActionLocked(target))) return false;
         int cooldown = HalloweenRewardRules.gunCooldown(HalloweenConfig.get().gunCooldownTicks);
         r.gunReady.put(p.getUUID(), r.state.now() + cooldown);
         p.getCooldowns().addCooldown(HalloweenItems.FRIGHT_GUN, cooldown);
         spendUse(p, stack, GUN_USES);
-        gunFx(p, target);
+        gunFx(p, target, shot);
+        shot.damage(p, VehicleGunfire.HANDGUN);
         if (target == null) return true;
         if (p.getRandom().nextBoolean()) {
             attemptKill(r, p, target, GUN_DEATH);
@@ -684,13 +687,14 @@ public final class HalloweenCombat {
         p.displayClientMessage(Component.translatable("message.noellesroles.halloween.uses_left", Math.max(0, limit - used)), true);
     }
 
-    private static void gunFx(ServerPlayer shooter, @Nullable ServerPlayer target) {
+    private static void gunFx(ServerPlayer shooter, @Nullable ServerPlayer target, VehicleGunfire.Hit shot) {
         ServerLevel level = shooter.serverLevel();
         level.playSound(null, shooter.getX(), shooter.getEyeY(), shooter.getZ(), TMMSounds.ITEM_REVOLVER_CLICK,
                 SoundSource.PLAYERS, 0.5f, 1);
         level.playSound(null, shooter.getX(), shooter.getEyeY(), shooter.getZ(), TMMSounds.ITEM_REVOLVER_SHOOT,
                 SoundSource.PLAYERS, 3, 0.7f);
-        GunTracers.broadcast(shooter, target, GUN_RANGE);
+        if (shot.point() != null) shot.trace(shooter, GUN_RANGE);
+        else GunTracers.broadcast(shooter, target, GUN_RANGE);
         for (ServerPlayer tracking : PlayerLookup.tracking(shooter)) PacketTracker.sendToClient(tracking, new ShootMuzzleS2CPayload(shooter.getId()));
         PacketTracker.sendToClient(shooter, new ShootMuzzleS2CPayload(shooter.getId()));
     }

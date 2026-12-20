@@ -30,6 +30,7 @@ public class PigeonGunPayloadMixin {
     private void handlePigeonTarget(GunShootPayload payload, ServerPlayNetworking.Context context, CallbackInfo ci) {
         ServerPlayer player = context.player();
         if (player.serverLevel().getEntity(payload.target()) instanceof PigeonEntity pigeon) {
+            if (org.agmas.noellesroles.vehicle.VehicleGunfire.handgun(player, pigeon).target() != pigeon) return;
             pigeon.hurt(player.damageSources().playerAttack(player), 20.0F);
             ci.cancel();
         }

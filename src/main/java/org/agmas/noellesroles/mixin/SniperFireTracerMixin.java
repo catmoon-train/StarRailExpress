@@ -15,11 +15,10 @@
 
 package org.agmas.noellesroles.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import io.wifi.starrailexpress.network.original.SniperShootPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import org.agmas.noellesroles.client.gunfx.GunTracers;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,10 +38,7 @@ public abstract class SniperFireTracerMixin {
                             + "DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V",
                     ordinal = 0))
     private void noellesroles$sniperTracer(SniperShootPayload payload, ServerPlayNetworking.Context context,
-            CallbackInfo ci) {
-        ServerPlayer player = context.player();
-        Entity hit = payload.targetOrShooterId() >= 0
-                ? player.serverLevel().getEntity(payload.targetOrShooterId()) : null;
-        GunTracers.broadcast(player, hit, 200.0D);
+            CallbackInfo ci, @Local VehicleGunfire.Hit shot) {
+        shot.trace(context.player(), 200.0D);
     }
 }

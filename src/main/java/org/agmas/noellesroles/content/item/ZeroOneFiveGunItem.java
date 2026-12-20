@@ -309,12 +309,13 @@ public class ZeroOneFiveGunItem extends SkinableItem implements DropRevolverWhen
     }
 
     public static HitResult getGunTarget(Player user) {
-        return ProjectileUtil.getHitResultOnViewVector(user, entity -> {
+        HitResult hit = ProjectileUtil.getHitResultOnViewVector(user, entity -> {
             if (entity instanceof Player player) {
                 return GameUtils.isPlayerAliveAndSurvival(player);
             }
             return UndeadEntity.isGunTarget(entity);
         }, RANGE);
+        return org.agmas.noellesroles.vehicle.VehicleGunfire.prefer(user, hit, RANGE, false);
     }
 
     public static void spawnHandParticle() {

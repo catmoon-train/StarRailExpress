@@ -105,7 +105,7 @@ public class RevolverItem extends SkinableItem implements HeldLikeRevolver {
     public static HitResult getGunTarget(Player user) {
         HitResult clientTarget = io.wifi.starrailexpress.event.ItemGameplayEvents.REVOLVER_TARGET.invoker().query(user);
         if (clientTarget != null) {
-            return clientTarget;
+            return org.agmas.noellesroles.vehicle.VehicleGunfire.prefer(user, clientTarget, 20.0D, false);
         }
         return SREHitManager.getTarget(user, HitType.GUN, 20f);
     }

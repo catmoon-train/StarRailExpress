@@ -23,15 +23,23 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.wheelchair.WheelchairModuleEntity;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
+import org.agmas.noellesroles.vehicle.VehiclePart;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /** 轮椅工作灯与 Door 模式安神手电筒动态锥形光束。 */
 public class DynamiclightsEntry implements DynamicLightsInitializer {
+    private static boolean headlightsOn(VehicleEntity car) {
+        return !car.isRemoved() && car.active(VehicleEntity.LIGHTS)
+                && !(car.broken(VehiclePart.LAMP_L) && car.broken(VehiclePart.LAMP_R));
+    }
+
     private static final float WORK_LAMP_RADIUS = 6.0F;
     private static final float WORK_LAMP_DEPTH = 12.0F;
     private static final Map<WheelchairModuleEntity, FlashlightLightProvider> lamps = new HashMap<>();
+    private static final Map<VehicleEntity, FlashlightLightProvider> headlights = new HashMap<>();
     private static final Map<Player, FlashlightLightProvider> doorFlashlights = new HashMap<>();
     public static DynamicLightsContext context;
 
@@ -39,9 +47,11 @@ public class DynamiclightsEntry implements DynamicLightsInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             if (context != null) {
                 lamps.values().forEach(context.dynamicLightBehaviorManager()::remove);
+                headlights.values().forEach(context.dynamicLightBehaviorManager()::remove);
                 doorFlashlights.values().forEach(context.dynamicLightBehaviorManager()::remove);
             }
             lamps.clear();
+            headlights.clear();
             doorFlashlights.clear();
         });
         ClientTickEvents.START_WORLD_TICK.register(level -> {
@@ -50,6 +60,12 @@ public class DynamiclightsEntry implements DynamicLightsInitializer {
             lamps.entrySet().removeIf(entry -> {
                 var lamp = entry.getKey();
                 if (lamp.level() == level && !lamp.isRemoved() && lamp.lampLit()) return false;
+                manager.remove(entry.getValue());
+                return true;
+            });
+            headlights.entrySet().removeIf(entry -> {
+                VehicleEntity car = entry.getKey();
+                if (car.level() == level && headlightsOn(car)) return false;
                 manager.remove(entry.getValue());
                 return true;
             });
@@ -63,7 +79,13 @@ public class DynamiclightsEntry implements DynamicLightsInitializer {
                 return true;
             });
             for (var entity : level.entitiesForRendering()) {
-                if (entity instanceof WheelchairModuleEntity lamp && lamp.lampLit() && !lamp.isRemoved()) {
+                if (entity instanceof VehicleEntity car && headlightsOn(car)) {
+                    headlights.computeIfAbsent(car, source -> {
+                        var light = new FlashlightLightProvider(source, 6, 16);
+                        manager.add(light);
+                        return light;
+                    });
+                } else if (entity instanceof WheelchairModuleEntity lamp && lamp.lampLit() && !lamp.isRemoved()) {
                     lamps.computeIfAbsent(lamp, part -> {
                         var light = new FlashlightLightProvider(part, WORK_LAMP_RADIUS, WORK_LAMP_DEPTH);
                         manager.add(light);

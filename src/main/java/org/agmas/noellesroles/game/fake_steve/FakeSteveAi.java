@@ -65,6 +65,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.agmas.noellesroles.content.entity.LockEntityManager;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import io.wifi.starrailexpress.content.item.GrenadeItem;
 
 /** Server-side controller for a replaced player body. */
@@ -946,9 +947,10 @@ public class FakeSteveAi {
         }
         boolean derringer = gun && org.agmas.noellesroles.content.item.DesperadoGunItem
                 .isDerringerWeapon(attacker.getMainHandItem());
+        var car = gun ? VehicleGunfire.between(attacker, target) : null;
         if (requireOriginalRolePermission && role != null
                 && !(gun ? (derringer ? role.onUseDerringer(attacker) : role.onUseGun(attacker))
-                        && role.onGunHit(attacker, target)
+                        && (car != null || role.onGunHit(attacker, target))
                 : role.onUseKnife(attacker) && role.onUseKnifeHit(attacker, target)))
             return false;
         if (gun) {
@@ -960,6 +962,11 @@ public class FakeSteveAi {
                             GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.REVOLVER, 600)));
             if (derringer) {
                 firedGun.set(SREDataComponentTypes.USED, true);
+            }
+            if (car != null) {
+                car.damageHandgun(attacker, firedGun);
+                attacker.swing(InteractionHand.MAIN_HAND, true);
+                return false;
             }
             GameUtils.killPlayer(target, true, attacker, derringer
                     ? GameConstants.DeathReasons.DERRINGER : GameConstants.DeathReasons.REVOLVER);

@@ -22,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -96,11 +97,12 @@ public class SniperProjectileUtil {
      * 检查方块是否是屏障方块
      */
     private static boolean isBarrierBlock(Level level, BlockPos pos) {
-        return level.getBlockState(pos).is(Blocks.BARRIER) ||
-               level.getBlockState(pos).is(Blocks.LIGHT) ||
-               level.getBlockState(pos).is(SREBlocks.TRAIN_LIGHT) ||
-               level.getBlockState(pos).is(SREBlocks.REMOTE_REDSTONE) ||
-               level.getBlockState(pos).is(TMMBlocks.BARRIER_PANEL) ||
-               level.getBlockState(pos).is(TMMBlocks.LIGHT_BARRIER);
+        return isBarrierBlock(level.getBlockState(pos));
+    }
+
+    public static boolean isBarrierBlock(BlockState state) {
+        return state.is(Blocks.BARRIER) || state.is(Blocks.LIGHT) || state.is(SREBlocks.TRAIN_LIGHT)
+                || state.is(SREBlocks.REMOTE_REDSTONE) || state.is(TMMBlocks.BARRIER_PANEL)
+                || state.is(TMMBlocks.LIGHT_BARRIER);
     }
 }

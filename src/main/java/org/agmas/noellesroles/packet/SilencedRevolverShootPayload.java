@@ -44,6 +44,7 @@ import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.killer.SpellbreakerRoleData;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.NotNull;
 
 public record SilencedRevolverShootPayload(int target) implements CustomPacketPayload {
@@ -92,7 +93,8 @@ public record SilencedRevolverShootPayload(int target) implements CustomPacketPa
                     1.25f + player.getRandom().nextFloat() * .1f - .05f);
 
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
-            Entity hitEntity = player.serverLevel().getEntity(targetId);
+            var shot = VehicleGunfire.handgun(player, player.serverLevel().getEntity(targetId));
+            Entity hitEntity = shot.target();
             boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 30.0D);
             if (killedUndead) {
                 hitEntity = null;
@@ -179,6 +181,7 @@ public record SilencedRevolverShootPayload(int target) implements CustomPacketPa
                 OnRevolverUsed.EVENT.invoker().onPlayerShoot(player, target);
             } else {
                 OnRevolverUsed.EVENT.invoker().onPlayerShoot(player, null);
+                shot.damage(player, VehicleGunfire.HANDGUN);
                 HorseDamageUtil.tryDamageHorse(hitEntity, player, 8.0F, 30.0);
             }
 
