@@ -134,6 +134,13 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
     }
 
     public boolean isPickable() { return !entityData.get(COVERED); }
+
+    /**
+     * 挂点模块不参与投射物命中判定：它们只是轮椅的交互与渲染替身，
+     * 若算作可被投射物命中的实体，玩家躲在轮椅上或乘车时会被这些小块挡住飞刀、飞斧、手榴弹等投掷物。
+     * 交互仍走 {@link #isPickable()}，不受影响。
+     */
+    @Override public boolean canBeHitByProjectile() { return false; }
     protected void readAdditionalSaveData(CompoundTag tag) {}
     protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override public void tick() {

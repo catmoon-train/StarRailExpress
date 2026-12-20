@@ -258,6 +258,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     public ModularWheelchairEntity(EntityType<? extends Mob> type, Level level) { super(type, level); }
     @Override public boolean usesDurability() { return false; }
 
+    /**
+     * 改装轮椅车体不参与投射物命中判定：飞刀、飞斧、手榴弹、箭矢、子弹射线等都应直接穿过车体，
+     * 命中只由乘员自身的受击盒结算（见 {@link #isPickable()} 仅用于交互选中，不受影响）。
+     */
+    @Override public boolean canBeHitByProjectile() { return false; }
+
     /** 可乘坐人数等于已安装的座位模块数量，没有座位时不能载人。 */
     @Override protected int seatCapacity() {
         int seats = 0;

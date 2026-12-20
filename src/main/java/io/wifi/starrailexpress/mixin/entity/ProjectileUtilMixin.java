@@ -25,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.entity.WheelchairEntity;
+import org.agmas.noellesroles.wheelchair.WheelchairModuleEntity;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -65,8 +66,9 @@ public class ProjectileUtilMixin {
             if (MirrorCopies.isCopy(candidate)) {
                 continue;
             }
-            // 忽略轮椅实体
-            if (candidate instanceof WheelchairEntity) {
+            // 忽略轮椅实体与其挂点模块：轮椅（包含汽车修理工的改装轮椅）不应挡住射线 / 投射物，
+            // 命中只由乘员与车体后的玩家结算。
+            if (candidate instanceof WheelchairEntity || candidate instanceof WheelchairModuleEntity) {
                 continue;
             }
 
