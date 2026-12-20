@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.innocence.auto_mechanic;
 
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,11 @@ import java.util.List;
 import java.util.Set;
 
 public final class AutoMechanicRole extends NormalRole {
+    /** 「可改装轮椅」一局最多可购买的次数。 */
+    public static final int MODULAR_CHAIR_PURCHASE_LIMIT = 3;
+    /** 「两轮车架」一局最多可购买的次数。 */
+    public static final int BICYCLE_FRAME_PURCHASE_LIMIT = 3;
+
     public AutoMechanicRole(ResourceLocation id) {
         super(id, 0x537F9B, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
         setPassiveIncome(true);
@@ -48,8 +54,10 @@ public final class AutoMechanicRole extends NormalRole {
     public List<ShopEntry> getShopEntries() {
         var entries = new ArrayList<>(List.of(
                 entry(ModItems.WHEELCHAIR_WARRANTY, 50),
-                entry(ModItems.MODULAR_CHAIR, 25),
-                entry(ModItems.BICYCLE_FRAME, 25),
+                limitedEntry(ModItems.MODULAR_CHAIR, 25, MODULAR_CHAIR_PURCHASE_LIMIT,
+                        "message.noellesroles.auto_mechanic.modular_chair_limit"),
+                limitedEntry(ModItems.BICYCLE_FRAME, 25, BICYCLE_FRAME_PURCHASE_LIMIT,
+                        "message.noellesroles.auto_mechanic.bicycle_frame_limit"),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
                 entry(ModItems.CHAIR_ADVANCED_WHEEL, 75),
@@ -100,6 +108,49 @@ public final class AutoMechanicRole extends NormalRole {
             }
         }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /**
+     * 带「每局购买次数上限」的商品条目（可改装轮椅、两轮车架等）。
+     *
+     * <p>购买次数记在 {@link DynamicShopComponent} 的「每局商品购买次数」里（开局 / 局末统一清空，
+     * 与其它商品的涨价 / 降价计数共用同一份数据，按商品价格键区分）；达到上限后购买直接失败并给出原因提示，
+     * 不会扣款也不会消耗折扣券（扣款发生在 {@code onBuy} 成功之后）。</p>
+     *
+     * @param maxPurchases    一局最多可购买次数
+     * @param limitMessageKey 达到上限时的失败原因翻译键，接受一个「每局上限次数」参数
+     */
+    private static ShopEntry limitedEntry(Item item, int price, int maxPurchases, String limitMessageKey) {
+        return new ShopEntry(item.getDefaultInstance(), price, ShopEntry.Type.TOOL) {
+            @Override
+            public boolean canBuy(Player player) {
+                if (purchasedCount(player) >= maxPurchases) {
+                    setFailedMessage(Component.translatable(limitMessageKey, maxPurchases));
+                    return false;
+                }
+                return super.canBuy(player);
+            }
+
+            @Override
+            public boolean onBuy(Player player) {
+                if (!super.onBuy(player)) {
+                    return false;
+                }
+                // 只有真的放进背包才计入次数：背包已满导致购买失败时不算买过。
+                if (!player.level().isClientSide()) {
+                    DynamicShopComponent.KEY.get(player).recordPurchase(priceKey());
+                }
+                return true;
+            }
+
+            private String priceKey() {
+                return DynamicShopComponent.keyOf(this.stack());
+            }
+
+            private int purchasedCount(Player player) {
+                return DynamicShopComponent.KEY.get(player).getPurchaseCount(priceKey());
+            }
+        };
     }
 
     private static ShopEntry entry(Item item, int price) {

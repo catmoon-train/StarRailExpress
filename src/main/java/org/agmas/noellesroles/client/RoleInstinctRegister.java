@@ -691,6 +691,20 @@ public class RoleInstinctRegister {
                     return TrueFalseAndCustomResult.disallow();
                 });
 
+        // 宿命的罪人：本能仅能透视 30 格内的其他玩家，颜色统一为自身职业颜色
+        RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.DOOMED_SINNER_ID,
+                (client, viewer, target, isInstinctEnabled) -> {
+                    if (!isInstinctEnabled)
+                        return TrueFalseAndCustomResult.pass();
+                    if (target instanceof Player targetPlayer) {
+                        if (targetPlayer == viewer || targetPlayer.distanceToSqr(viewer) > 30.0D * 30.0D) {
+                            return TrueFalseAndCustomResult.disallow();
+                        }
+                        return TrueFalseAndCustomResult.custom(ModRoles.DOOMED_SINNER.color());
+                    }
+                    return TrueFalseAndCustomResult.pass();
+                });
+
         // // 小丑/亡命徒系列
         // RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.JESTER_ID,
         // (client, viewer, target, isInstinctEnabled) -> {

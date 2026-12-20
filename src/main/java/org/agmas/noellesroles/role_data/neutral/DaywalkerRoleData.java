@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.role_data.neutral;
 
+import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -50,6 +51,41 @@ import org.jetbrains.annotations.NotNull;
  * <p>仅在状态变化时 {@link #sync()}，绝不每 tick 同步。</p>
  */
 public class DaywalkerRoleData extends SimpleRoleData {
+
+    /**
+     * 向统一时刻管理器登记逐日者时刻的「持有者」校验。
+     *
+     * <p>
+     * 终末追逐（{@link MomentType#DAYWALKER}）的生命周期绑在逐日者的 {@link RoleData} 实例上：
+     * 一旦逐日者被转职 / 被撤销职业 / 职业数据被整套替换（{@code RoleUtils#changeRole} 会直接丢弃
+     * 旧实例），原实例再也收不到 {@code serverTick}，{@link #refundOnDeath()} 同样不会被调用，
+     * 时刻就会永远留在活动栈里——音乐停不下来、发光也不移除。登记之后由 {@link MomentManager#tick}
+     * 每 2 秒复查一次「触发时刻的那名逐日者」是否仍持有（{@link #stillHoldsMoment}），不再持有就
+     * 立刻出栈并停播时刻音乐。单次判定只读这一名玩家，不遍历全场。
+     * </p>
+     */
+    static {
+        MomentManager.registerHolderCheck(MomentType.DAYWALKER, DaywalkerRoleData::stillHoldsMoment);
+    }
+
+    /**
+     * 该玩家（触发时刻的那名逐日者）此刻是否仍持有终末追逐：当前职业仍为逐日者、存活、
+     * 且其职业数据里 {@link #finalChaseActive} 为 {@code true}。
+     */
+    public static boolean stillHoldsMoment(ServerPlayer holder) {
+        if (holder == null || !(holder.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        if (!game.isRole(holder, ModRoles.DAYWALKER)) {
+            return false;
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(holder)) {
+            return false;
+        }
+        DaywalkerRoleData data = RoleData.getNullable(DaywalkerRoleData.class, holder);
+        return data != null && data.finalChaseActive;
+    }
 
     // ==================== 常量 ====================
 
@@ -203,6 +239,24 @@ public class DaywalkerRoleData extends SimpleRoleData {
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
         if (!game.isRole(player, ModRoles.DAYWALKER)) {
+            // 职业已不是逐日者（被转职 / 被撤销职业）：本实例不再持有终末追逐。
+            // 放开自己的追逐标记后，统一的持有者校验（见 hasActiveHolder）会立刻结束逐日者时刻；
+            // 原先这里直接 return，时刻会永远留在活动栈里——音乐停不下来、发光也不会移除。
+            if (finalChaseActive) {
+                finalChaseActive = false;
+                rateEnabled = false;
+                fastForwardRate = 0.0D;
+                fastForwardAccumulator = 0.0D;
+                worldTimeAccumulator = 0.0D;
+                storedMoments = 0;
+                if (glowApplied) {
+                    glowApplied = false;
+                    if (player.hasEffect(MobEffects.GLOWING)) {
+                        player.removeEffect(MobEffects.GLOWING);
+                    }
+                }
+                sync();
+            }
             return;
         }
         if (!game.isRunning()) {
@@ -321,6 +375,8 @@ public class DaywalkerRoleData extends SimpleRoleData {
                 if (player.level() instanceof ServerLevel serverLevel
                         && MomentManager.reserve(serverLevel, MomentType.DAYWALKER)) {
                     // 占位成功即本局唯一的一次触发：先播提示音效，再延迟开始音乐并全场广播。
+                    // 登记本局的「持有者」= 触发时刻的这名逐日者：统一管理器的持有者校验只判定他一个人。
+                    MomentManager.setHolder(serverLevel, MomentType.DAYWALKER, serverPlayer);
                     // 回放记录：逐日者时刻触发
                     ReplayEventLog.record("replay.event.moment.daywalker", ReplayEventLog.player(player));
                     for (ServerPlayer listener : serverLevel.players()) {
@@ -331,7 +387,9 @@ public class DaywalkerRoleData extends SimpleRoleData {
                     Scheduler.schedule(() -> {
                         if (serverLevel == player.level()
                                 && GameUtils.isPlayerAliveAndSurvival(player)
-                                && SREGameWorldComponent.KEY.get(serverLevel).isRunning()) {
+                                && SREGameWorldComponent.KEY.get(serverLevel).isRunning()
+                                // 30 tick 延迟期间被转职的逐日者不再入栈，避免时刻无人持有却已开启
+                                && SREGameWorldComponent.KEY.get(serverLevel).isRole(player, ModRoles.DAYWALKER)) {
                             MomentManager.begin(serverLevel, MomentType.DAYWALKER);
                         }
                     }, 30);

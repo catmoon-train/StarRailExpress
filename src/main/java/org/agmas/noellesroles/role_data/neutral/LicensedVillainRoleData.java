@@ -105,6 +105,41 @@ public class LicensedVillainRoleData extends SimpleRoleData {
         momentTriggeredGuard = false;
     }
 
+    /**
+     * 向统一时刻管理器登记黑警时刻的「持有者」校验。
+     *
+     * <p>
+     * 黑警时刻的生命周期绑在黑警的 {@link RoleData} 实例上：一旦黑警被转职 / 被撤销职业 /
+     * 职业数据被整套替换（走 {@code RoleUtils#changeRole} 时旧实例会被直接丢弃），原实例就再也
+     * 收不到 {@code serverTick} 回调，没有机会自己结束时刻。登记之后 {@link MomentManager#tick}
+     * 每 2 秒复查一次「触发时刻的那名黑警」是否仍持有（{@link #stillHoldsMoment}），不再持有就
+     * 立刻出栈并停播 / 回退时刻音乐。单次判定只读这一名玩家，不遍历全场。
+     * </p>
+     */
+    static {
+        MomentManager.registerHolderCheck(MomentType.LICENSED_VILLAIN,
+                LicensedVillainRoleData::stillHoldsMoment);
+    }
+
+    /**
+     * 该玩家（触发黑警时刻的那名黑警）此刻是否仍持有黑警时刻：当前职业仍为黑警、存活、
+     * 且其职业数据里 {@link #momentTriggered} 为 {@code true}。
+     */
+    public static boolean stillHoldsMoment(ServerPlayer holder) {
+        if (holder == null || !(holder.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(level);
+        if (!gameWorld.isRole(holder, BounsRoles.LICENSED_VILLAIN)) {
+            return false;
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(holder)) {
+            return false;
+        }
+        LicensedVillainRoleData data = RoleData.getNullable(LicensedVillainRoleData.class, holder);
+        return data != null && data.momentTriggered;
+    }
+
     // ---- 服务端的黑警时刻触发与状态 ----
 
     @Override
@@ -112,8 +147,17 @@ public class LicensedVillainRoleData extends SimpleRoleData {
         super.serverTick();
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
         if (!gameWorld.isRole(player, BounsRoles.LICENSED_VILLAIN)) {
+            // 职业已不是黑警（被转职 / 被撤销职业）：本实例不再持有黑警时刻。
+            // 放开自己的持有标记后，统一的持有者校验（见 hasActiveHolder）会立刻结束时刻；
+            // 原先这里直接 return，时刻会永远留在活动栈里，音乐停不下来、进度也不再结算。
+            if (momentTriggered || targetPhase != PHASE_NONE) {
+                momentTriggered = false;
+                targetPhase = PHASE_NONE;
+                sync();
+            }
             return;
         }
+
         if (!gameWorld.isRunning() || !GameUtils.isPlayerAliveAndSurvival(player)) {
             // 黑警时刻结束（游戏结束或黑警死亡）：统一管理器出栈并停播/回退时刻音乐。
             if (momentTriggered) {
@@ -171,6 +215,11 @@ public class LicensedVillainRoleData extends SimpleRoleData {
         // 统一时刻入口：一局仅第一次真正触发；之后保持已有状态，不重复开场。
         if (!MomentManager.trigger(level, MomentType.LICENSED_VILLAIN))
             return;
+
+        // 登记本局的「持有者」= 触发时刻的这名黑警：统一管理器的持有者校验只判定他一个人。
+        if (player instanceof ServerPlayer holder) {
+            MomentManager.setHolder(level, MomentType.LICENSED_VILLAIN, holder);
+        }
 
         // 回放记录：黑警时刻触发
         ReplayEventLog.record("replay.event.moment.licensed_villain", ReplayEventLog.player(player));

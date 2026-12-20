@@ -3617,10 +3617,13 @@ public class ModRoles {
     /**
      * 宿命的罪人 —— 中立独立胜利角色。
      * - 中立独立胜利（setNeutrals(true)，杀手视角不视为队友）
-     * - 通过以不同死因死去累积胜利进度（人数越多需要越多，最低 5 最高 10）
+     * - 通过以不同死因死去累积胜利进度（人数越多需要越多，区间由
+     *   {@code NoellesRolesConfig.doomedSinnerMinReasons / doomedSinnerMaxReasons} 决定）
      * - 每次非彻底死亡后在自己的房间复活，尸体数秒后消失
-     * - 同一死因死去 3 次则彻底死亡
+     * - 同一死因死去 3 次则彻底死亡；退出游戏（掉入后室）与挂机死亡直接彻底死亡且不推进进度
      * - 技能 1「命运的启示」近距离查看目标杀人方式；技能 2「重启」死亡脱离
+     * - 本能透视只能看到 30 格内的其他玩家（渲染见 RoleInstinctRegister）
+     * - 不计入其它职业的独立胜利人数结算
      * 胜利条件在 CustomWinnerClass 判定，技能在 ModRolesInitialEventRegister 注册。
      */
     public static SRERole DOOMED_SINNER = TMMRoles.registerRole(new EggRole(
@@ -3650,6 +3653,7 @@ public class ModRoles {
             .setNeutrals(true).setCanSeeTeammateKillerRole(false)
             .setCanUseInstinctAndNightVision(true)
             .setCanSeeCoin(true)
+            .setNotCountedInOtherRoleVictory(true)
             .setDefaultMax(1)
             .setDefaultEnableNeededPlayerCount(12)
             .setDefaultEnableChance(5000);

@@ -33,12 +33,14 @@ import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * 全项目「时刻」的统一管理器（服务端权威）。
  *
  * <p>
- * 负责四件事：
+ * 负责五件事：
  * </p>
  * <ol>
  * <li><b>统一触发（一局一次）</b>：{@link #trigger} 是各时刻的唯一触发入口，负责记录
@@ -50,6 +52,12 @@ import java.util.Map;
  * {@link #end} 为出栈；管理器维护一个按触发先后排序的活动时刻栈。</li>
  * <li><b>进度记录</b>：{@link #tick} 每 level tick 遍历活动时刻累加进度（≤7 次 int 运算，
  * 完全在内存中，不做逐 tick 序列化，保证性能）；暂停中的时刻不推进。</li>
+ * <li><b>持有者校验</b>：由 {@link #registerHolderCheck} 登记了校验谓词的时刻（例如由玩家职业
+ * 持有的黑警时刻、逐日者时刻）每 2 秒（{@link #HOLDER_CHECK_INTERVAL}）复查一次，且只判定
+ * {@link #setHolder} 登记的那一名持有者（触发该时刻的玩家），成本与在场人数无关；持有者不再持有
+ * （被转职 / 被移除 / 死亡 / 职业数据被替换）时管理器立刻 {@link #end} 该时刻，避免时刻永远留在
+ * 活动栈里、音乐停不下来且进度不再结算。亡命徒插队期间不做这项校验——其它时刻此时本就处于暂停
+ * 状态，而亡命徒的时间回溯正好会在这段时间里重建职业数据。</li>
  * <li><b>音乐与触发音效</b>：{@link #refreshMusic} 从栈顶（最新）向下取第一个「带音乐」的时刻
  * 作为当前音乐，仅在其变化时向客户端下发 {@link MomentMusicS2CPacket}，因此天然支持：
  * 新时刻音乐覆盖旧时刻；新时刻无音乐则保持；新时刻结束而旧时刻仍在则回退到旧时刻音乐；
@@ -72,6 +80,23 @@ public final class MomentManager {
     /** 每个世界（ServerLevel）一份时刻状态。 */
     private static final Map<ServerLevel, State> STATES = new IdentityHashMap<>();
 
+    /**
+     * 各时刻可选的「持有者」校验谓词：只针对该时刻的持有者本人（{@link #setHolder} 登记的玩家）判定，
+     * 返回 {@code false} 表示此人已不再持有该时刻（被转职 / 被移除 / 死亡 / 职业数据被替换），
+     * {@link #tick} 会立刻把它 {@link #end} 出栈。未登记谓词的时刻不做这项校验。
+     */
+    private static final Map<MomentType, Predicate<ServerPlayer>> HOLDER_CHECKS = new EnumMap<>(MomentType.class);
+
+    /**
+     * 持有者校验的节流间隔（tick）：每 40 tick（2 秒）复查一次。
+     *
+     * <p>
+     * 单次校验只是「按 UUID 取 1 名玩家 + 读一次职业与职业数据」，成本与在场人数无关；
+     * 2 秒的收尾延迟对玩家不可感知，因此不需要更密的节拍。
+     * </p>
+     */
+    private static final int HOLDER_CHECK_INTERVAL = 40;
+
     private MomentManager() {
     }
 
@@ -86,6 +111,10 @@ public final class MomentManager {
         MomentType currentMusic = null;
         /** 亡命徒时刻是否正插队。 */
         boolean desperado = false;
+        /** 持有者校验的节流计时（tick）；亡命徒插队期间不推进。 */
+        int holderCheckTimer = 0;
+        /** 各时刻的持有者（触发该时刻的玩家 UUID）；{@link #setHolder} 登记，{@link #end} 出栈时清除。 */
+        final EnumMap<MomentType, UUID> holders = new EnumMap<>(MomentType.class);
     }
 
     /** 注册全局钩子：每 world tick 推进进度、玩家加入补发当前音乐、局末/卸载清理。 */
@@ -191,6 +220,26 @@ public final class MomentManager {
         refreshMusic(level, state);
     }
 
+    /**
+     * 登记某时刻的「持有者」：由触发该时刻的职业在触发成功时调用（黑警时刻 = 黑警本人，
+     * 逐日者时刻 = 逐日者本人）。
+     *
+     * <p>
+     * 持有者校验（{@link #registerHolderCheck}）只针对这一个人判定，因此不需要遍历全场玩家。
+     * 同一时刻重复登记以最后一次为准；{@link #end} 出栈时自动清除。
+     * </p>
+     *
+     * @param level  触发该时刻的世界
+     * @param type   时刻
+     * @param holder 触发该时刻的玩家
+     */
+    public static void setHolder(ServerLevel level, MomentType type, ServerPlayer holder) {
+        if (level == null || type == null || holder == null) {
+            return;
+        }
+        state(level).holders.put(type, holder.getUUID());
+    }
+
     /** 时刻结束：出栈，必要时刷新音乐；不清空本局的触发记录。 */
     public static void end(ServerLevel level, MomentType type) {
         if (level == null || type == null) {
@@ -202,6 +251,7 @@ public final class MomentManager {
         }
         state.order.remove(type);
         state.progress.remove(type);
+        state.holders.remove(type);
         if (type == MomentType.DESPERADO) {
             state.desperado = false;
         }
@@ -254,11 +304,27 @@ public final class MomentManager {
         }
     }
 
-    /** 每 world tick 推进活动时刻进度；亡命徒期间的其它时刻不推进（即暂停）。 */
+    /**
+     * 每 world tick 推进活动时刻进度；亡命徒期间的其它时刻不推进（即暂停）。
+     *
+     * <p>
+     * 持有者校验（见 {@link #registerHolderCheck}）按 {@value #HOLDER_CHECK_INTERVAL} tick 节流复查：
+     * 只判定触发该时刻的那一名玩家，成本与在场人数无关；不再持有则在最多 2 秒内结束出栈。黑警死亡、
+     * 目标阵营清空、时限耗尽等常规收尾路径仍由各职业自己的 {@code serverTick} 即时结算，不受节流影响。
+     * </p>
+     */
     public static void tick(ServerLevel level) {
         State state = STATES.get(level);
         if (state == null || state.order.isEmpty()) {
             return;
+        }
+        // 亡命徒插队期间（!state.desperado 为假）不做校验、也不推进节流计时。
+        if (!state.desperado && ++state.holderCheckTimer >= HOLDER_CHECK_INTERVAL) {
+            state.holderCheckTimer = 0;
+            checkHolders(level, state);
+            if (state.order.isEmpty()) {
+                return;
+            }
         }
         for (MomentType type : state.order) {
             if (state.desperado && type != MomentType.DESPERADO) {
@@ -266,6 +332,57 @@ public final class MomentManager {
             }
             state.progress.merge(type, 1, Integer::sum);
         }
+    }
+
+    /**
+     * 复查活动时刻的持有者：只判定触发该时刻的那一名玩家，已不再持有就立刻结束出栈。
+     *
+     * <p>
+     * 仅在 {@link #tick} 的节流节拍（每 {@value #HOLDER_CHECK_INTERVAL} tick）上执行，单次成本是
+     * 「登记了谓词的时刻数 ×（按 UUID 取 1 名玩家 + 1 次职业查询 + 1 次职业数据查询）」，
+     * 与在场玩家数无关；未登记谓词的时刻只多一次 {@code EnumMap} 查表。
+     * 亡命徒插队期间不执行：其它时刻本就暂停，而时间回溯正是在这段时间里重建职业数据，
+     * 避免把「正在被回溯还原」的时刻误判成无人持有。
+     * </p>
+     */
+    private static void checkHolders(ServerLevel level, State state) {
+        for (int i = state.order.size() - 1; i >= 0; i--) {
+            MomentType type = state.order.get(i);
+            Predicate<ServerPlayer> check = HOLDER_CHECKS.get(type);
+            if (check == null) {
+                continue;
+            }
+            UUID holderId = state.holders.get(type);
+            ServerPlayer holder = holderId == null ? null
+                    : level.getServer().getPlayerList().getPlayer(holderId);
+            if (holder == null || holder.serverLevel() != level || !check.test(holder)) {
+                // 持有者已不存在 / 已离开该世界 / 不再持有（被转职、被移除、死亡、职业数据被替换）：
+                // 立刻出栈，否则音乐停不下来、进度也不再有人结算。
+                end(level, type);
+            }
+        }
+    }
+
+    /**
+     * 登记某时刻的「持有者」校验谓词：{@link #tick} 每 {@value #HOLDER_CHECK_INTERVAL} tick 复查一次，
+     * 且只对 {@link #setHolder} 登记的那一名持有人调用；谓词返回 {@code false} 时立刻结束该时刻
+     * （出栈、清进度、刷新音乐）。
+     *
+     * <p>
+     * 用于生命周期绑在玩家职业数据上的时刻（例如黑警时刻、逐日者时刻）：持有者一旦被转职、
+     * 被移除、死亡或职业数据被整套替换，原职业数据实例不会再收到 {@code serverTick} 回调，
+     * 也就没有机会自己收尾，必须由管理器兜底。谓词只描述「这一名玩家现在是否仍持有该时刻」，
+     * 不做全场玩家遍历。
+     * </p>
+     *
+     * @param type         要校验的时刻
+     * @param stillHolding 校验谓词：传入登记的持有者，返回其是否仍持有该时刻
+     */
+    public static void registerHolderCheck(MomentType type, Predicate<ServerPlayer> stillHolding) {
+        if (type == null || stillHolding == null) {
+            return;
+        }
+        HOLDER_CHECKS.put(type, stillHolding);
     }
 
     // ==================== 音乐 / 触发音效 ====================

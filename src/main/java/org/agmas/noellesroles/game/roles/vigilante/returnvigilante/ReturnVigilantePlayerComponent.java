@@ -8,6 +8,7 @@ import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.exmo.sre.meeting.MeetingApi;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +19,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
+import org.agmas.noellesroles.component.DefibrillatorComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
@@ -154,6 +156,9 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
      */
     public boolean canUseSkill(ServerPlayer sp) {
         if (sp.level().isClientSide()) return false;
+        // 会议期间禁止复活：此时复活者不在参会名单里，会议结束后不会被送回原位，
+        // 还会被 GameDeath 塞一枚除颤器「待复活」标记，白得一次不进冷却的复活。
+        if (MeetingApi.isMeetingActive()) return false;
         if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0 || awaitingPick) return false;
         if (!sp.isSpectator()) return false;
         long now = SRE.getTicksFromGameStart();
@@ -251,6 +256,9 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         awaitingRebirth = !trulyDead;
         awaitingPick = false;
         awaitingPossessPick = false;
+        // 返魂义警只能通过「反生」复活：清掉其它途径（如会议期间复活的兜底）遗留的待复活标记，
+        // 避免义警死亡后又被除颤器免费救起，多出一次不消耗次数、不进冷却的复活。
+        clearForeignRevive(sp);
         if (!trulyDead && usesLeft > 0 && sp.isSpectator()) {
             applyRestrictions(sp);
             syncSkillState(sp);
@@ -261,6 +269,19 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
             clearRestrictions();
             syncSkillState(sp);
             sync();
+        }
+    }
+
+    /**
+     * 清除其它复活途径留下的「待复活」标记（除颤器 / 会议期间复活的兜底）。
+     *
+     * <p>返魂义警（含义警形态）的复活只能由「反生」完成：一旦残留标记，
+     * 玩家在旁观等待期间会被免费救活，既不消耗反生次数也不进入冷却。</p>
+     */
+    private void clearForeignRevive(ServerPlayer sp) {
+        DefibrillatorComponent defibrillator = DefibrillatorComponent.KEY.get(sp);
+        if (defibrillator.isDead || defibrillator.isReviving()) {
+            defibrillator.init();
         }
     }
 
