@@ -238,10 +238,6 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         this.config = newConfig.copy();
         this.config.normalize();
 
-        this.entityData.set(NPC_NAME, this.config.name);
-        this.entityData.set(SUBTITLE, this.config.subtitle);
-        this.entityData.set(NAME_COLOR, this.config.parseNameColorRgb());
-        this.entityData.set(SHOW_NAME, this.config.showName);
         refreshAppearance();
         this.entityData.set(NPC_POSE, this.config.pose);
         this.entityData.set(KILLABLE, this.config.killable);
@@ -251,8 +247,6 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
 
         this.setNoGravity(this.config.noGravity);
         this.setSilent(this.config.silent);
-        this.setCustomName(Component.literal(this.config.name));
-        this.setCustomNameVisible(false); // 由 SreNpcRenderer 统一渲染名称/副标题/气泡，避免重影
 
         AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null) {
@@ -276,6 +270,13 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
 
     /** 预览和实体都交给原版骨架按 SCALE 缩放；仅皮肤来源改变时重查贴图。 */
     public void refreshAppearance() {
+        entityData.set(NPC_NAME, config.name);
+        // 只省略发送到头顶的文字；保留原配置，重新打开时无需重新填写。
+        entityData.set(SUBTITLE, Boolean.TRUE.equals(config.showSubtitle) ? config.subtitle : "");
+        entityData.set(NAME_COLOR, config.parseNameColorRgb());
+        entityData.set(SHOW_NAME, config.showName);
+        setCustomName(Component.literal(config.name));
+        setCustomNameVisible(false); // 主副名称由 NPC 渲染器统一绘制，避免原版名牌重影。
         boolean reload = !config.skinSource.equals(getSkinSource()) || !config.modelType.equals(getModelType())
                 || !config.armStyle.equals(getArmStyle());
         entityData.set(MODEL_TYPE, config.modelType);
@@ -292,10 +293,6 @@ public class SreNpcEntity extends PathfinderMob implements IsTargetObject {
         if (previewConfig == null) return;
         this.config = previewConfig.copy();
         this.config.normalize();
-        this.entityData.set(NPC_NAME, this.config.name);
-        this.entityData.set(SUBTITLE, this.config.subtitle);
-        this.entityData.set(NAME_COLOR, this.config.parseNameColorRgb());
-        this.entityData.set(SHOW_NAME, this.config.showName);
         refreshAppearance();
         this.entityData.set(NPC_POSE, this.config.pose);
         applyEquipmentSlots();

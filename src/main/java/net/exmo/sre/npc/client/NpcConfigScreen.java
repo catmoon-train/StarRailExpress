@@ -194,8 +194,8 @@ public class NpcConfigScreen extends Screen {
 
     private void buildBasicTab(int x, int y) {
         int colW = 195;
-        EditBox nameBox = addBox(x, y, colW, SreI18n.tr("sre.auto.fdf6f7f64975"), config.name, 64);
-        EditBox subBox = addBox(x, y + 34, colW, SreI18n.tr("sre.auto.72cf373be86a"), config.subtitle, 64);
+        EditBox nameBox = addBox(x, y, colW, SreI18n.tr("screen.sre.npc.label.name"), config.name, 64);
+        EditBox subBox = addBox(x, y + 34, colW, SreI18n.tr("screen.sre.npc.label.subtitle"), config.subtitle, 64);
         EditBox colorBox = addBox(x, y + 68, 92, SreI18n.tr("sre.auto.4d2f44481015"), config.nameColor, 10);
         EditBox scaleBox = addBox(x + 103, y + 68, 92, SreI18n.tr("sre.auto.3a5b04aa5ec0"), String.valueOf(config.scale), 8);
 
@@ -209,11 +209,18 @@ public class NpcConfigScreen extends Screen {
         EditBox skinBox = addBox(x, y + 136, colW, SreI18n.tr("sre.auto.b5de6d6a34f8"), config.skinSource, 256);
 
         int cx = x + colW + 16;
-        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a8f7a085b66b") + (config.showName ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.sre.npc.label.show_name",
+                Component.translatable(config.showName ? "options.on" : "options.off")), b -> {
             commitCurrentTab();
             config.showName = !config.showName;
             rebuildTab();
-        }).bounds(cx, y + 10, 180, 20).build());
+        }).bounds(cx, y + 10, 88, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.sre.npc.label.show_subtitle",
+                Component.translatable(config.showSubtitle ? "options.on" : "options.off")), b -> {
+            commitCurrentTab();
+            config.showSubtitle = !config.showSubtitle;
+            rebuildTab();
+        }).bounds(cx + 92, y + 10, 88, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.3ba9c0720ebc") + config.armStyle), b -> {
             commitCurrentTab();
@@ -1267,6 +1274,7 @@ public class NpcConfigScreen extends Screen {
         config.subtitle = applied.subtitle;
         config.nameColor = applied.nameColor;
         config.showName = applied.showName;
+        config.showSubtitle = applied.showSubtitle;
         config.modelType = applied.modelType;
         config.armStyle = applied.armStyle;
         config.skinSource = applied.skinSource;
@@ -1387,8 +1395,21 @@ public class NpcConfigScreen extends Screen {
                     previewEntity.applyClientPreviewConfig(config);
                     previewDirty = false;
                 }
+                // 预览实体不在世界追踪列表中，单独画二维名牌，避免受相机距离和预览裁剪影响。
+                int labelY = py1 + 8;
+                if (previewEntity.shouldShowNpcName()) {
+                    g.drawCenteredString(font, font.plainSubstrByWidth(previewEntity.getNpcName(), px2 - px1 - 10),
+                            (px1 + px2) / 2, labelY, 0xFF000000 | previewEntity.getNameColorRgb());
+                    labelY += 12;
+                }
+                if (!previewEntity.getSubtitle().isBlank()) {
+                    g.drawCenteredString(font, font.plainSubstrByWidth(previewEntity.getSubtitle(), px2 - px1 - 10),
+                            (px1 + px2) / 2, labelY, 0xFFCED8E6);
+                    labelY += 12;
+                }
+                int zoom = Math.clamp((int) ((py2 - labelY - 6) / (2.2F * config.scale)), 8, 46);
                 InventoryScreen.renderEntityInInventoryFollowsMouse(
-                        g, px1, py1, px2, py2, 46, 0.0625F, mouseX, mouseY, previewEntity);
+                        g, px1, labelY, px2, py2, zoom, 0.0625F, mouseX, mouseY, previewEntity);
             }
         }
 

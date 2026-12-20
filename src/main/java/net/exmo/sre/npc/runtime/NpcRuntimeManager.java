@@ -90,6 +90,11 @@ public final class NpcRuntimeManager {
     }
 
     private static void copyPresentation(NpcConfigData source, NpcConfigData target) {
+        target.name = source.name;
+        target.subtitle = source.subtitle;
+        target.nameColor = source.nameColor;
+        target.showName = source.showName;
+        target.showSubtitle = source.showSubtitle;
         target.modelType = source.modelType;
         target.armStyle = source.armStyle;
         target.skinSource = source.skinSource;

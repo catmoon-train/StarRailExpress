@@ -13,6 +13,25 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NpcConfigDataTest {
+    @Test
+    void overheadNamesDefaultOnAndRoundTripIndependently() {
+        NpcConfigData cfg = NpcConfigData.fromJson("{}");
+        assertTrue(cfg.showName);
+        assertTrue(cfg.showSubtitle);
+        assertFalse(NpcConfigData.fromJson("{\"showName\":false}").showSubtitle);
+        cfg.name = "列车长";
+        cfg.subtitle = "一号车厢";
+        for (int flags = 0; flags < 4; flags++) {
+            cfg.showName = (flags & 1) != 0;
+            cfg.showSubtitle = (flags & 2) != 0;
+            NpcConfigData copy = cfg.copy();
+            assertEquals(cfg.showName, copy.showName);
+            assertEquals(cfg.showSubtitle, copy.showSubtitle);
+            assertEquals(cfg.name, copy.name);
+            assertEquals(cfg.subtitle, copy.subtitle);
+        }
+    }
+
 
     @Test
     void chatterEditorAndDialogueStyleRoundTrip() {

@@ -25,6 +25,8 @@ public class NpcConfigData {
     public String subtitle = "";
     public String nameColor = "#FFFFFF";
     public boolean showName = true;
+    /** 旧配置只有总开关，首次读取时沿用原名牌可见性。 */
+    public Boolean showSubtitle;
     public boolean persistentLobby = false;
     public Faction faction = Faction.NONE;
 
@@ -760,6 +762,7 @@ public class NpcConfigData {
         id = safeTrim(id);
         name = (name == null || name.isBlank()) ? "NPC" : name.trim();
         subtitle = safeTrim(subtitle);
+        if (showSubtitle == null) showSubtitle = showName;
         nameColor = normalizeHexColor(nameColor);
         modelType = (modelType == null || modelType.isBlank()) ? "minecraft:player" : modelType.trim();
         armStyle = normalizeEnum(armStyle, "AUTO", "AUTO", "WIDE", "SLIM");

@@ -1,4 +1,8 @@
 {
+  "screen.sre.npc.label.name": "Display name",
+  "screen.sre.npc.label.subtitle": "Subtitle",
+  "screen.sre.npc.label.show_name": "Name: %s",
+  "screen.sre.npc.label.show_subtitle": "Subtitle: %s",
   "screen.sre.dialogue.style.inherit": "Style: From script",
   "screen.sre.dialogue.style.brass": "Style: Brass panel",
   "screen.sre.dialogue.style.subtitle": "Style: Subtitles",

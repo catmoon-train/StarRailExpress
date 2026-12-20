@@ -1,4 +1,8 @@
 {
+  "screen.sre.npc.label.name": "主名称",
+  "screen.sre.npc.label.subtitle": "副名称",
+  "screen.sre.npc.label.show_name": "主名称：%s",
+  "screen.sre.npc.label.show_subtitle": "副名称：%s",
   "screen.sre.dialogue.style.inherit": "样式：沿用脚本",
   "screen.sre.dialogue.style.brass": "样式：黄铜面板",
   "screen.sre.dialogue.style.subtitle": "样式：无框居中字幕",
