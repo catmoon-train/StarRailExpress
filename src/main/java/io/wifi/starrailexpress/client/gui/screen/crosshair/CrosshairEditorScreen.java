@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.client.gui.screen.crosshair;
 
 import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.client.gui.CrosshairGeometry;
 import io.wifi.starrailexpress.client.gui.CrosshairRenderer;
 import io.wifi.starrailexpress.client.gui.DynamicCrosshairState;
 import io.wifi.starrailexpress.client.gui.DynamicCrosshairState.TargetKind;
@@ -28,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -434,8 +436,14 @@ public class CrosshairEditorScreen extends Screen {
 
         drawChip(g, x, y, w, 16, tr("screen.starrailexpress.crosshair.import_to_canvas"), true, mouseX, mouseY, () -> {
             this.canvas.pushUndoSnapshot();
-            this.canvas.loadRaw(this.canvas.getSize(),
-                    CrosshairTemplates.generate(CrosshairTemplates.Template.TACTICAL_CROSS, this.canvas.getSize()), false);
+            int size = this.canvas.getSize();
+            int[] pixels = new int[size * size];
+            CrosshairGeometry.solidCross((x0, y0, x1, y1, color) -> {
+                for (int row = y0; row < y1; row++) {
+                    Arrays.fill(pixels, row * size + x0, row * size + x1, color);
+                }
+            }, size / 2, size / 2, this.config.primaryColor);
+            this.canvas.loadRaw(size, pixels, false);
             this.config.mode = CrosshairMode.PIXEL_CANVAS;
             syncCanvasToProfile();
             computeLayout();

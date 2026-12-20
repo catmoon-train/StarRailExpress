@@ -12,6 +12,7 @@ public final class DynamicCrosshairState {
 
     public static final float HIT_DURATION_MS = 85.0f;
     public static final float KILL_DURATION_MS = 140.0f;
+    static final float COMBAT_EXPAND = 0.72f;
 
     private static final float SPRING_OMEGA = 22.0f;
 
@@ -42,7 +43,7 @@ public final class DynamicCrosshairState {
 
         float baseTargetExpand = switch (this.targetKind) {
             case INTERACTABLE -> 1.0f;
-            case COMBAT -> 0.72f;
+            case COMBAT -> COMBAT_EXPAND;
             case NONE -> 0.0f;
         };
         float desiredExpand = baseTargetExpand + this.recoilKick * 0.45f;

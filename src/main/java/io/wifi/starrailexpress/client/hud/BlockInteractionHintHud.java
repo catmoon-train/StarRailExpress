@@ -134,7 +134,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <h2>动画</h2>
  * 可见度用「指数趋近时间常数」而不是一次性插值：出现、消失、以及扫视时反复进出
  * 都是同一条曲线上的点，因此不会在边界上跳变或重播入场动画。入场额外有 6px 的滑入，
- * 换目标只让文字淡一档再回来；胶囊描边用 360ms 正弦呼吸（全屏唯一一处脉冲）。
+ * 按键描边从四角合拢；换目标时只让文字淡一档再回来，描边保持稳定。
  *
  * <p>
  * 必须走 {@link io.wifi.utils.client.betterrender.FakeHudRenderCallback}
@@ -165,8 +165,6 @@ public final class BlockInteractionHintHud {
     private static final float EASE_MS = 90.0F;
     /** 换目标时文字重新变亮的时长（毫秒）。 */
     private static final long SWAP_MS = 130L;
-    /** 呼吸周期（毫秒，见 ui_style §6 的约 360ms）。 */
-    private static final long BREATH_MS = 360L;
     /** 没读到 {@code block_interaction_range} 属性时的兜底距离（原版默认值）。 */
     private static final double DEFAULT_REACH = 4.5;
     /** 判定「点到」时允许多出来的余量：瞄准方块边缘 / 斜角时有一点点容差。 */
@@ -391,8 +389,8 @@ public final class BlockInteractionHintHud {
         int textW = Math.max(font.width(shownAction), font.width(shownName));
         int totalW = badgeW + KEY_GAP + textW;
 
-        // 入场：从准心侧滑出一点
-        int slide = Math.round(-SLIDE_PX * (1.0F - vis));
+        // 与准心折角一起向内收拢，入场不再从准心侧划出一条短线。
+        int slide = Math.round(SLIDE_PX * (1.0F - vis));
         int x = centerX + CROSSHAIR_GAP + slide;
         int overflow = (x + totalW) - rightLimit;
         if (overflow > 0) {
@@ -406,17 +404,9 @@ public final class BlockInteractionHintHud {
         int actionY = rowTop + (badgeH - font.lineHeight) / 2;
         int nameY = rowTop + badgeH + LINE_GAP;
 
-        // 准心 → 胶囊的细引线（半透明黄铜），把提示「挂」在准心上
-        int lineAlpha = Mth.clamp((int) (alpha * 0.45F * breath(now)), 0, 255);
-        if (lineAlpha > 0 && x - 4 > centerX + 6) {
-            graphics.fill(centerX + 6, centerY, x - 4, centerY + 1,
-                    SRETheme.withAlpha(SRETheme.BRASS, lineAlpha));
-        }
-
-        // 按键胶囊：1px 描边、内部透明
-        int borderAlpha = Mth.clamp((int) (alpha * breath(now)), 0, 255);
-        badgeOutline(graphics, x, rowTop, badgeW, badgeH,
-                SRETheme.withAlpha(SRETheme.BRASS, borderAlpha));
+        // 按键的上下边从四角向中间合拢，稳定后不再反复闪烁。
+        badgeOutline(graphics, x, rowTop, badgeW, badgeH, vis,
+                SRETheme.withAlpha(SRETheme.BRASS, Math.round(220 * vis)));
         graphics.drawString(font, keyText, x + BADGE_PAD_X, actionY,
                 SRETheme.withAlpha(SRETheme.BRASS_BRIGHT, alpha), true);
 
@@ -428,22 +418,23 @@ public final class BlockInteractionHintHud {
     }
 
     /** 1px 描边（微圆角胶囊）：只描边、不填底，保证背景透明。 */
-    private static void badgeOutline(FakeGuiGraphics graphics, int x, int y, int w, int h, int color) {
+    private static void badgeOutline(FakeGuiGraphics graphics, int x, int y, int w, int h, float vis, int color) {
         if (w <= 2 || h <= 2) {
             return;
         }
         int x2 = x + w;
         int y2 = y + h;
-        graphics.fill(x + 1, y, x2 - 1, y + 1, color);
-        graphics.fill(x + 1, y2 - 1, x2 - 1, y2, color);
+        int gap = Math.round(Math.max(0, w / 2 - 3) * (1.0F - vis));
+        int end = gap == 0 ? x2 - 1 : x + w / 2 - gap;
+        graphics.fill(x + 1, y, end, y + 1, color);
+        graphics.fill(x + 1, y2 - 1, end, y2, color);
+        if (gap > 0) {
+            int start = x2 - w / 2 + gap;
+            graphics.fill(start, y, x2 - 1, y + 1, color);
+            graphics.fill(start, y2 - 1, x2 - 1, y2, color);
+        }
         graphics.fill(x, y + 1, x + 1, y2 - 1, color);
         graphics.fill(x2 - 1, y + 1, x2, y2 - 1, color);
-    }
-
-    /** 360ms 正弦呼吸（0.65~1.0）。 */
-    private static float breath(long now) {
-        double phase = (now % BREATH_MS) / (double) BREATH_MS * Math.PI * 2.0;
-        return 0.65F + 0.35F * (float) ((Math.sin(phase) + 1.0) * 0.5);
     }
 
     /** 按宽度裁字（优先在空格处断开，中文逐字裁）。 */
