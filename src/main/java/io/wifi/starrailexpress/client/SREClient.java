@@ -255,6 +255,26 @@ public class SREClient implements ClientModInitializer {
             PLAYER_PSYCHO_CACHE.put(id, active);
         }
     }
+    /**
+     * 清掉本地玩家的疯狂模式视觉残留（本地副本 / 皮肤缓存 / 精神栏 / 视觉效果累计量）。
+     *
+     * <p>由 {@code PsychoVisualResetPayload} 的接收器薄转发调用：服务端已强制结束疯狂模式、
+     * 客户端本地副本却没归零时（例如被鹈鹕吞进肚子里），滤镜会一直画着，这里负责兜底清理。
+     */
+    public static void resetLocalPlayerPsychoVisuals() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            SREPlayerPsychoComponent psycho = SREPlayerPsychoComponent.KEY.get(player);
+            if (psycho != null) {
+                psycho.resetClientCopy();
+            }
+            PLAYER_PSYCHO_CACHE.remove(player.getUUID());
+        }
+        localPlayerPsychoActive = false;
+        // 精神栏与视觉累计量同属客户端残留状态，一并清掉。
+        StatusBarHUD.getInstance().removeStatusBar("Psycho");
+        SansRenderer.instance.resetVisualEffects();
+    }
     private static ItemStack prevMainHandSnapshot = ItemStack.EMPTY;
     private static ItemStack prevOffHandSnapshot = ItemStack.EMPTY;
     private static int prevSelectedHotbarSlot = -1;
@@ -934,6 +954,8 @@ public class SREClient implements ClientModInitializer {
         TriggerScreenEdgeEffectPayload.registerReceiver();
         RemoveStatusBarPayload.registerReceiver();
         TriggerStatusBarPayload.registerReceiver();
+        // 强制结束疯狂模式时的客户端兜底重置（清本地副本 / 滤镜 / 精神栏 / 皮肤缓存）
+        io.wifi.starrailexpress.network.PsychoVisualResetPayload.registerReceiver();
         io.wifi.starrailexpress.client.network.CustomItemCooldownClientNetwork.register();
 
         // 注册自定义职业同步接收器（客户端）

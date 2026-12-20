@@ -18,6 +18,7 @@ package org.agmas.noellesroles.game.roles.neutral.pelican;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.replay.GameReplayUtils;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPoisonComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -388,6 +389,11 @@ public final class PelicanManager {
         target.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(),
                 target.getYRot(), target.getXRot());
         target.connection.send(new ClientboundSetCameraPacket(target));
+
+        // 肚内旁观期间客户端仍按「存活」处理（ALIVE_OVERRIDE），本地理智副本会继续被扣减；
+        // 而服务端在肚内一直把理智强制回满值却从不同步，出来后会残留低理智后处理滤镜
+        // （与疯狂模式同一套着色器）。吐出时补一次同步，把客户端理智对齐回服务端。
+        SREPlayerMoodComponent.KEY.sync(target);
 
         // 如果被释放的是疫使，重新检查疫使时刻的触发条件
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(target.level());

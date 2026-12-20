@@ -152,7 +152,9 @@ public final class BarbarianRoleData extends SimpleRoleData {
                 .withStyle(ChatFormatting.DARK_RED), true);
         SREPlayerPsychoComponent psycho = SREPlayerPsychoComponent.KEY.get(player);
         if (psycho.inPsycho()) {
-            psycho.stopPsycho();
+            // 必须同步：只 stopPsycho 的话客户端还留着本地疯狂模式副本，
+            // 出来以后疯狂模式滤镜/精神栏会继续显示（finishing 已置位，不会递归回调）。
+            psycho.stopPsychoAndSync();
         }
         if (GameUtils.isPlayerAliveAndSurvival(player) && !GameUtils.isForcedDeathInProgress()) {
             GameUtils.forceKillPlayer(player, true, null, GameConstants.DeathReasons.TIMEOUT);

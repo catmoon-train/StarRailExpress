@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.network.PsychoVisualResetPayload;
 import io.wifi.starrailexpress.network.RemoveStatusBarPayload;
 import io.wifi.starrailexpress.network.TriggerStatusBarPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -352,6 +353,9 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
         this.psychoTicks = -1;
         if (this.player instanceof ServerPlayer serverPlayer) {
             ServerPlayNetworking.send(serverPlayer, new RemoveStatusBarPayload("Psycho"));
+            // 除了状态栏，还要让客户端把本地疯狂模式副本清零：滤镜/皮肤/HUD 都由客户端副本驱动，
+            // 强制收尾（鹈鹕吞人、野人魔了形态被打断）时不补这一下，离开了疯狂模式滤镜还会留着。
+            ServerPlayNetworking.send(serverPlayer, new PsychoVisualResetPayload());
         }
 
         SRERole role = SRERoleWorldComponent.KEY.get(this.player.level()).getRole(player);
@@ -477,5 +481,19 @@ public class SREPlayerPsychoComponent implements RoleComponent, ServerTickingCom
 
     public boolean inPsycho() {
         return this.psychoTicks > 0;
+    }
+
+    /**
+     * 仅客户端使用：把本地疯狂模式副本直接清零。
+     *
+     * <p>由 {@link PsychoVisualResetPayload} 触发，用于服务端已强制结束疯狂模式、但客户端副本
+     * 仍为正数（滤镜 / 精神栏 / 疯魔皮肤会继续显示）的兜底场景。不改动服务端数据。
+     */
+    public void resetClientCopy() {
+        this.psychoTicks = -1;
+        this.armour = 1;
+        this.type = -1;
+        this.savedItemSlot0 = null;
+        this.grantedPsychoWeapon = null;
     }
 }
