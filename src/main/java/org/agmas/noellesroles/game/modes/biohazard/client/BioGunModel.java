@@ -454,12 +454,13 @@ final class BioGunModel {
                 }
                 case ROTOR -> {
                     ps.translate(-side * drop * 375, 60, 0);
-                    ps.mulPose(Axis.ZP.rotationDegrees(60 * (anim.shotSeq % 6 - anim.muzzleFlash) + 360 * anim.reloadProgress));
+                    float turn = Mth.wrapDegrees(360f * anim.reloadProgress) * anim.reloadWeight;
+                    ps.mulPose(Axis.ZP.rotationDegrees(60 * (anim.shotSeq % 6 - anim.muzzleFlash) + turn));
                     ps.translate(0, -60, 0);
                 }
                 case FIN_LEFT, FIN_RIGHT -> {
                     int dir = entry.getKey() == Group.FIN_LEFT ? -1 : 1;
-                    float pulse = bolt + anim.barrelHeat * 0.75F + Mth.sin(anim.inspectProgress * Mth.PI);
+                    float pulse = bolt + anim.barrelHeat * 0.75F + Mth.sin(anim.inspectProgress * Mth.PI) * anim.inspectWeight;
                     ps.translate(dir * pulse * 16, pulse * 8, 0);
                     ps.mulPose(Axis.ZP.rotationDegrees(-dir * pulse * 9));
                 }

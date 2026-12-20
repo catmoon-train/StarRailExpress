@@ -55,7 +55,7 @@ public final class BioGunThirdPersonPose {
         float lookYaw = Mth.clamp(Mth.wrapDegrees(yaw), -60F, 60F) * Mth.DEG_TO_RAD;
         float lookPitch = Mth.clamp(pitch, -60F, 60F) * Mth.DEG_TO_RAD;
         var anim = BioGunClientAnimState.sample(entity.getUUID());
-        float drop = anim.reloading ? 0.25F * Mth.sin(anim.reloadProgress * Mth.PI) : 0F;
+        float drop = 0.25F * Mth.sin(anim.reloadProgress * Mth.PI) * anim.reloadWeight;
         int sign = entity.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         Rotation primary = null;
         Rotation secondary = null;

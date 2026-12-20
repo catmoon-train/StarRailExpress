@@ -351,6 +351,8 @@
     "client.biohazard.BioSoundEngineMixin",
     "client.biohazard.BioGunRenderOwnerMixin",
     "client.biohazard.BioGunFirstPersonMixin",
+    "client.gunfx.ClassicGunUseMixin",
+    "client.gunfx.GunFirePoseMixin",
     "client.biohazard.BioGunThirdPersonMixin",
     "client.biohazard.BioGunCameraRecoilMixin",
     "client.breach.BreachKeysMixin",
