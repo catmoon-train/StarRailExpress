@@ -332,6 +332,7 @@
   "message.noellesroles.cockroach.growth": "Coins stolen: size %s",
   "message.noellesroles.cockroach.egg_laid": "You laid a tiny egg here.",
   "message.noellesroles.cockroach.egg_cooldown": "Your egg-laying skill is not ready yet.",
+  "message.noellesroles.cockroach.detached": "You were pulled too far apart — the attachment broke off.",
   "message.noellesroles.cockroach.revived": "You hatched from your egg at minimum size.",
   "item.noellesroles.chair_lead_shot": "Lead Shot",
   "item.noellesroles.wheelchair_lock": "Wheelchair Lock",

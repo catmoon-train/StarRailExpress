@@ -332,6 +332,7 @@
   "message.noellesroles.cockroach.growth": "吸取金幣：體型 %s",
   "message.noellesroles.cockroach.egg_laid": "你在這裏產下了一枚卵。",
   "message.noellesroles.cockroach.egg_cooldown": "產卵技能尚未準備好。",
+  "message.noellesroles.cockroach.detached": "距離過遠，附著已解除。",
   "message.noellesroles.cockroach.revived": "你從卵中孵化重生，體型恢復到最小。",
   "item.noellesroles.chair_lead_shot": "鉛彈",
   "item.noellesroles.wheelchair_lock": "車鎖",

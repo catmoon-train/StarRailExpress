@@ -2,7 +2,10 @@ package org.agmas.noellesroles.game.roles.neutral.cockroach;
 
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -11,10 +14,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
 import org.agmas.noellesroles.role_data.neutral.CockroachRoleData;
+import org.jetbrains.annotations.Nullable;
 
 /** 俯冲和附着由同一个职业实例维护，只有本次目标无法伤害施法者。 */
 public final class CockroachPounce {
     private static final int ATTACH_TICKS = 10 * 20;
+    /**
+     * 附着期间允许的最大「蟑螂—宿主」距离（格）。
+     * <p>
+     * 超过即视为被外力拆开（领域传送、命令传送、跨维度等）：蟑螂骑在宿主身上，
+     * 宿主的 {@code positionRider} 会把乘客一起拖走，宁可立刻松手把蟑螂留在原地，
+     * 也不要被拖进两万格外的领域 / 虚空。与卡布奇诺咖啡师的
+     * {@code ChinoHeadRideManager#MAX_RIDE_DISTANCE}、双生之子的
+     * {@code TwinChildrenHandler#MAX_BIND_TELEPORT_DISTANCE} 保持同一取舍。
+     */
+    public static final double MAX_ATTACH_DISTANCE = 20.0D;
+    private static final double MAX_ATTACH_DISTANCE_SQ = MAX_ATTACH_DISTANCE * MAX_ATTACH_DISTANCE;
     private ServerPlayer target;
     private int diveTicks;
     private int elapsed;
@@ -49,6 +64,11 @@ public final class CockroachPounce {
         if (target.isRemoved() || target.isSpectator() || target.level() != player.level()
                 || !GameUtils.isPlayerAliveAndSurvival(target)) {
             clear(player);
+            return;
+        }
+        if (isFarFrom(player, target)) {
+            // 兜底：未经 teleportTo 钩子的远距离位移（领域吸附、命令直接改坐标等）同样立刻松手。
+            detach(player);
             return;
         }
         if (!attached) {
@@ -167,6 +187,69 @@ public final class CockroachPounce {
         attached = false;
         ownSlow = null;
         target = null;
+    }
+
+    /** 因宿主被远距离传走/位移而松手；原本已在附着中就再给双方一句提示。 */
+    private void detach(ServerPlayer player) {
+        ServerPlayer host = target;
+        boolean wasAttached = attached;
+        clear(player);
+        if (wasAttached) notifyBroken(player, host);
+    }
+
+    /** 目标点与参照玩家的距离是否超过 {@link #MAX_ATTACH_DISTANCE}。 */
+    private static boolean isFarFrom(double x, double y, double z, ServerPlayer reference) {
+        double dx = x - reference.getX();
+        double dy = y - reference.getY();
+        double dz = z - reference.getZ();
+        return dx * dx + dy * dy + dz * dz > MAX_ATTACH_DISTANCE_SQ;
+    }
+
+    private static boolean isFarFrom(ServerPlayer a, ServerPlayer b) {
+        return a.distanceToSqr(b) > MAX_ATTACH_DISTANCE_SQ;
+    }
+
+    /**
+     * 瞬间传送前置钩子（由 {@code CockroachTeleportMixin} 在 {@code teleportTo} 前调用）。
+     * <p>
+     * 镜像 {@code ChinoHeadRideManager#onTeleportStarting}：落点离「另一方」超过
+     * {@link #MAX_ATTACH_DISTANCE} 格就先把附着解除，再让传送生效。否则下一 tick 宿主的
+     * {@code positionRider} 会把骑在身上的蟑螂一并拖过去，领域崩解时人留在虚空里。
+     * <p>
+     * 两个方向都处理：宿主被传送 → 蟑螂留在原地；蟑螂自己被传送 → 宿主留在原地。
+     *
+     * @param teleported 即将被传送的玩家
+     * @param destX      传送目标 X
+     * @param destY      传送目标 Y
+     * @param destZ      传送目标 Z
+     */
+    public static void onTeleportStarting(ServerPlayer teleported, double destX, double destY, double destZ) {
+        if (teleported == null || teleported.level().isClientSide()) return;
+        // 没有骑乘关系就不可能有附着，快速跳过（蟑螂自己的俯冲位移每 tick 都会走这里）。
+        if (teleported.getVehicle() == null && teleported.getPassengers().isEmpty()) return;
+        // 情况一：被传送的是宿主——挂在它身上的蟑螂留在原地
+        MinecraftServer server = teleported.server;
+        if (server != null) {
+            for (ServerPlayer rider : server.getPlayerList().getPlayers()) {
+                if (rider == teleported) continue;
+                var data = CockroachRole.data(rider);
+                if (data == null || data.pounce.target != teleported) continue;
+                if (isFarFrom(destX, destY, destZ, rider)) data.pounce.detach(rider);
+            }
+        }
+        // 情况二：被传送的是蟑螂本人——宿主留在原地
+        var own = CockroachRole.data(teleported);
+        if (own != null && own.pounce.target != null && isFarFrom(destX, destY, destZ, own.pounce.target)) {
+            own.pounce.detach(teleported);
+        }
+    }
+
+    /** 因远距离传送/位移被动松手时给双方一句提示，避免玩家以为是自己掉下来的。 */
+    private static void notifyBroken(@Nullable ServerPlayer rider, @Nullable ServerPlayer host) {
+        Component message = Component.translatable("message.noellesroles.cockroach.detached")
+                .withStyle(ChatFormatting.YELLOW);
+        if (rider != null) rider.displayClientMessage(message, true);
+        if (host != null) host.displayClientMessage(message, true);
     }
 
     public int remainingSeconds() {
