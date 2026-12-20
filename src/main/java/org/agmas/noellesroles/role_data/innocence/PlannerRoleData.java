@@ -43,7 +43,9 @@ import java.util.UUID;
  * <p>
  * 技能「推荐任务」：花 25 金币给准星 32 格内、视线可及的玩家额外添加一项任务
  * （不会与目标已有任务重复；准星下没有人时推荐给自己）。
- * 平民阵营完成推荐任务额外获得 15 金币并额外回复 25% 理智，其它阵营额外获得 5 金币。
+ * 推荐任务与目标原有任务互为并列任务：完成其中任意一个都算作完成本次任务并进入正常的
+ * 心情与金币结算，另一个自动消失；若完成的是推荐任务，该次任务结算额外多给 25 金币，
+ * 平民阵营还会额外回复 25% 理智。
  * </p>
  *
  * <p>
@@ -63,10 +65,8 @@ public class PlannerRoleData extends SimpleRoleData {
     public static final double TASK_SHEET_RANGE = 5.0D;
     /** 任务单售价。 */
     public static final int TASK_SHEET_PRICE = 75;
-    /** 平民阵营完成推荐任务的额外金币。 */
-    public static final int INNOCENT_BONUS_COINS = 15;
-    /** 其它阵营完成推荐任务的额外金币。 */
-    public static final int OTHER_BONUS_COINS = 5;
+    /** 完成推荐任务时，本次任务结算额外多给的金币。 */
+    public static final int RECOMMEND_COMPLETE_EXTRA_COINS = 25;
     /** 平民阵营完成推荐任务额外回复的理智比例（占理智上限）。 */
     public static final float INNOCENT_BONUS_MOOD_RATIO = 0.25F;
 
@@ -163,7 +163,12 @@ public class PlannerRoleData extends SimpleRoleData {
     // 推荐任务
     // ------------------------------------------------------------------
 
-    /** 给目标玩家额外添加一项推荐任务，并记下奖励归属。 */
+    /**
+     * 给目标玩家额外添加一项推荐任务，并记下奖励归属。
+     *
+     * <p>推荐任务与目标原有的任务互为并列任务（沿用任务组件的并列任务标记）：
+     * 完成其中任意一个都会算作完成本次任务（进入正常的心情与金币结算），另一个自动消失。</p>
+     */
     public boolean recommendTo(ServerPlayer owner, ServerPlayer target) {
         SREPlayerTaskComponent taskComp = SREPlayerTaskComponent.KEY.maybeGet(target).orElse(null);
         if (taskComp == null) {
@@ -178,7 +183,11 @@ public class PlannerRoleData extends SimpleRoleData {
         if (task == null) {
             return false;
         }
+        // 标记为并列任务：完成推荐任务或目标原有任务中的任意一个，都算作完成本次任务，
+        // 另一个会自动消失（见 SREPlayerTaskComponent 的并列任务结算）。
         taskComp.tasks.put(chosen, task);
+        taskComp.parallelTaskTypes.add(chosen);
+        taskComp.parallelTaskGenerated = true;
         taskComp.timesGotten.merge(chosen, 1, Integer::sum);
         taskComp.sync();
         recommendations.put(target.getUUID(), new Recommendation(chosen, task.getName()));
@@ -190,7 +199,12 @@ public class PlannerRoleData extends SimpleRoleData {
         return true;
     }
 
-    /** 推荐任务完成后发放额外奖励。 */
+    /**
+     * 推荐任务完成时，在本次任务结算上额外多给 25 金币；平民阵营还会额外回复理智。
+     *
+     * <p>推荐任务与目标原有任务互为并列任务：正常的心情与金币结算（含角色自身的任务奖励）
+     * 由任务组件统一发放，这里只补上规划大师承诺的额外金币与额外理智。</p>
+     */
     private static void onQuestFinished(Player player, String quest, int streak, boolean parallel) {
         if (player == null || quest == null) {
             return;
@@ -208,14 +222,14 @@ public class PlannerRoleData extends SimpleRoleData {
                 continue;
             }
             data.recommendations.remove(player.getUUID());
-            SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
-            SRERole role = gameWorld != null ? gameWorld.getRole(player) : null;
-            boolean innocent = role != null && role.isInnocent();
-            int coins = innocent ? INNOCENT_BONUS_COINS : OTHER_BONUS_COINS;
+            int coins = RECOMMEND_COMPLETE_EXTRA_COINS;
             MoneyFlow.recordIncome(player, MoneyFlow.IncomeType.TASK, coins);
             MoneyUtils.addToBalance(player, coins);
             if (player instanceof ServerPlayer serverPlayer) {
-                if (innocent) {
+                SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
+                SRERole role = gameWorld != null ? gameWorld.getRole(player) : null;
+                if (role != null && role.isInnocent()) {
+                    // 平民阵营额外回复理智（其它阵营没有这项加成）。
                     SREPlayerMoodComponent mood = SREPlayerMoodComponent.KEY.maybeGet(serverPlayer).orElse(null);
                     if (mood != null) {
                         mood.addMood(mood.getMoodMax() * INNOCENT_BONUS_MOOD_RATIO);
