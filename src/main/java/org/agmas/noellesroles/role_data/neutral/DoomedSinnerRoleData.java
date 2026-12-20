@@ -80,6 +80,10 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
             if (!gameWorld.isRunning()) {
                 return;
             }
+            // 已进入胜利结算流程（STOPPING）后发生的死亡不再推进胜利进度
+            if (isGameInSettlement(gameWorld)) {
+                return;
+            }
             if (!gameWorld.isRole(player, ModRoles.DOOMED_SINNER)) {
                 return;
             }
@@ -93,6 +97,26 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
                 removeRefugeeIfDoomedSinner(serverPlayer);
             }
         });
+    }
+
+    /**
+     * 对局是否已经结束并进入胜利结算流程。
+     *
+     * <p>结算阶段（{@code GameStatus.STOPPING}）里 {@code isRunning()} 仍为真，
+     * 因此罪人必须额外判断结算状态，避免在结算里的死亡继续累积胜利进度。</p>
+     */
+    public static boolean isGameInSettlement(SREGameWorldComponent gameWorld) {
+        return gameWorld != null
+                && gameWorld.getGameStatus() == SREGameWorldComponent.GameStatus.STOPPING;
+    }
+
+    /**
+     * 该死因是否属于「不允许累积胜利进度」的死因：
+     * 退出游戏（掉入后室）与挂机死亡。这类死亡会直接彻底死亡且不推进进度。
+     */
+    public static boolean isProgresslessDeathReason(ResourceLocation deathReason) {
+        return GameConstants.DeathReasons.DISCONNECT.equals(deathReason)
+                || GameConstants.DeathReasons.DEATH_AFK.equals(deathReason);
     }
 
     private static final Item[] FALSE_DEATH_REASON_REWARDS = {
@@ -191,6 +215,13 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
             return;
         }
         NoellesRolesConfig config = NoellesRolesConfig.HANDLER.instance();
+        // 0) 退出游戏（掉入后室）与挂机死亡：直接彻底死亡，不累积胜利进度、也不计入死因次数
+        if (isProgresslessDeathReason(deathReason)) {
+            permanentlyDead = true;
+            broadcastPermanentDeath(deathReason);
+            sync();
+            return;
+        }
 
         int newCount = reasonCounts.getOrDefault(deathReason, 0) + 1;
         reasonCounts.put(deathReason, newCount);
@@ -210,10 +241,8 @@ public class DoomedSinnerRoleData extends SimpleRoleData {
             return;
         }
 
-        // 2) 同一死因达到上限 / 不可复活的死因 -> 彻底死亡（保留普通尸体）
-        boolean nonRevivable = deathReason.equals(GameConstants.DeathReasons.DISCONNECT)
-                || deathReason.equals(GameConstants.DeathReasons.DEATH_AFK);
-        if (newCount >= Math.max(2, config.doomedSinnerSamePermanentCount) || nonRevivable) {
+        // 2) 同一死因达到上限 -> 彻底死亡（保留普通尸体）
+        if (newCount >= Math.max(2, config.doomedSinnerSamePermanentCount)) {
             permanentlyDead = true;
             broadcastPermanentDeath(deathReason);
             sync();
