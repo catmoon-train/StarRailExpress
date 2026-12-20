@@ -14,6 +14,7 @@ import io.wifi.starrailexpress.event.OnGameTrueStarted;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.exmo.sre.meeting.MeetingApi;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -107,9 +108,15 @@ public class ReturnVigilanteRole extends NormalRole {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> REJOIN_DEATHS.clear());
 
-        // 超时 / 退出重进造成的真正死亡不可被任何复活入口救回。
-        GameUtilityEvents.ALLOW_REVIVE.register((player, destination) ->
-                !ReturnVigilantePlayerComponent.isTrulyDead(player));
+        // 超时 / 退出重进造成的真正死亡不可被任何复活入口救回；会议期间也不允许返魂义警复活。
+        // 会议期间复活会绕过会议流程（复生者不在参会名单里，会议结束后不会被送回），
+        // 而且 GameDeath 会用除颤器给会议期间的复活者塞一枚「待复活」标记，
+        // 让其之后再死时免费复活一次且不消耗反生次数、不进冷却，等于白得一次复活。
+        GameUtilityEvents.ALLOW_REVIVE.register((player, destination) -> {
+            if (ReturnVigilantePlayerComponent.isTrulyDead(player)) return false;
+            if (!MeetingApi.isMeetingActive()) return true;
+            return !isReturnVigilante(player);
+        });
 
         // 义警死亡后变回返魂义警。
         OnPlayerDeath.EVENT.register((player, reason) -> {
@@ -161,6 +168,12 @@ public class ReturnVigilanteRole extends NormalRole {
             component.trueDeath(sp);
             GameUtils.forceKillPlayer(sp, false, null, GameConstants.DeathReasons.FELL_OUT_OF_TRAIN);
         }));
+    }
+
+    /** 该玩家当前是否还是返魂义警本人（尚未复生为义警）。 */
+    private static boolean isReturnVigilante(ServerPlayer player) {
+        if (player == null || player.level().isClientSide()) return false;
+        return SREGameWorldComponent.KEY.get(player.level()).isRole(player, ModRoles.RETURN_VIGILANTE);
     }
 
     /**
@@ -239,6 +252,13 @@ public class ReturnVigilanteRole extends NormalRole {
         if (sp == null || sp.level().isClientSide()) return false;
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
         if (!game.isRunning() || !game.isRole(sp, ModRoles.RETURN_VIGILANTE)) return false;
+        // 会议期间禁止复活：会议中复活既绕过会议流程，又会拿到一枚免费复活的除颤器标记。
+        if (MeetingApi.isMeetingActive()) {
+            sp.displayClientMessage(
+                    Component.translatable("message.noellesroles.return_vigilante.meeting_blocked")
+                            .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         ReturnVigilantePlayerComponent component = ReturnVigilantePlayerComponent.KEY.get(sp);
         if (!component.canUseSkill(sp)) {
             sp.displayClientMessage(
@@ -321,6 +341,14 @@ public class ReturnVigilanteRole extends NormalRole {
         if (!component.isAwaitingPick()) return;
         if (payload.cancel()) {
             component.setAwaitingPick(false);
+            return;
+        }
+        // 页面可能在会议开始前就已打开：会议期间确认同样不放行，直接关掉页面，不消耗次数与冷却。
+        if (MeetingApi.isMeetingActive()) {
+            component.setAwaitingPick(false);
+            sp.displayClientMessage(
+                    Component.translatable("message.noellesroles.return_vigilante.meeting_blocked")
+                            .withStyle(ChatFormatting.RED), true);
             return;
         }
         if (!component.isWaitingRebirth() || component.isTrulyDead()) {

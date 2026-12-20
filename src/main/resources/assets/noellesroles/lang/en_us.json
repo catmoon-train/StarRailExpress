@@ -1118,6 +1118,7 @@
   "screen.noellesroles.return_vigilante.ready": "You will be reborn as a Vigilante in Room %s",
   "message.noellesroles.return_vigilante.reborn": "A soul knocks on the door; an old ally returns to the living",
   "message.noellesroles.return_vigilante.cannot_use": "You cannot use Rebirth right now.",
+  "message.noellesroles.return_vigilante.meeting_blocked": "You cannot use Rebirth during a meeting.",
   "message.noellesroles.return_vigilante.no_room": "This map has no available room spawn point.",
   "message.noellesroles.return_vigilante.spawn_failed": "That room has no spawn point. Please choose again.",
   "skill.noellesroles.return_vigilante.possess": "Soul Attachment",

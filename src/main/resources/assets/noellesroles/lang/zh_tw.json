@@ -1147,6 +1147,7 @@
   "screen.noellesroles.return_vigilante.ready": "將在房間 %s 複生為義警",
   "message.noellesroles.return_vigilante.reborn": "靈魂叩響房門，昔日的戰友重返人間",
   "message.noellesroles.return_vigilante.cannot_use": "你現在無法使用反生。",
+  "message.noellesroles.return_vigilante.meeting_blocked": "會議進行中，無法使用反生。",
   "message.noellesroles.return_vigilante.no_room": "當前地圖沒有可用的房間出生點。",
   "message.noellesroles.return_vigilante.spawn_failed": "該房間沒有出生點，請重新選擇。",
   "skill.noellesroles.return_vigilante.possess": "附魂",
