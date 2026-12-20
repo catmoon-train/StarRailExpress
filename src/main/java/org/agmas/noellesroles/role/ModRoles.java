@@ -132,6 +132,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.data.MapStatusBarType;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -1231,13 +1232,12 @@ public class ModRoles {
     public static void dropUnearnedRevolverOnDeath(Player victim, SRERole role) {
         if (!(victim instanceof ServerPlayer sp))
             return;
-        if (role.hasReceivedTaskReward(sp.getUUID()))
+        // 首次死亡已补枪或由通用掉落移除了原枪。回光返照结束时背包为空，不能再次补发。
+        if (TraitorAndModifiers.LAST_GASP_TRIGGERED.contains(sp.getUUID()) || role.hasReceivedTaskReward(sp.getUUID()))
             return;
-        for (ItemStack stack : sp.getInventory().items) {
-            if (stack.is(io.wifi.starrailexpress.index.TMMItems.REVOLVER))
-                return;
-        }
-        sp.drop(io.wifi.starrailexpress.index.TMMItems.REVOLVER.getDefaultInstance().copy(), false);
+        if (SREItemUtils.countItem(sp, TMMItems.REVOLVER) > 0)
+            return;
+        sp.drop(TMMItems.REVOLVER.getDefaultInstance(), false);
     }
 
     public static SRERole WIND_YAOSE = TMMRoles.registerRole(
