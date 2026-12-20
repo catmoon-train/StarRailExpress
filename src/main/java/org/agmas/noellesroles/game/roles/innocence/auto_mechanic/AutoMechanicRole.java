@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.innocence.auto_mechanic;
 
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.cca.DynamicShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,9 @@ import java.util.List;
 import java.util.Set;
 
 public final class AutoMechanicRole extends NormalRole {
+    /** 「可改装轮椅」一局最多可购买的次数。 */
+    public static final int MODULAR_CHAIR_PURCHASE_LIMIT = 3;
+
     public AutoMechanicRole(ResourceLocation id) {
         super(id, 0x537F9B, true, false, MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false);
         setPassiveIncome(true);
@@ -48,7 +52,7 @@ public final class AutoMechanicRole extends NormalRole {
     public List<ShopEntry> getShopEntries() {
         var entries = new ArrayList<>(List.of(
                 entry(ModItems.WHEELCHAIR_WARRANTY, 50),
-                entry(ModItems.MODULAR_CHAIR, 25),
+                modularChairEntry(),
                 entry(ModItems.BICYCLE_FRAME, 25),
                 entry(ModItems.CHAIR_BUDGET_WHEEL, 25),
                 entry(ModItems.CHAIR_WHEEL, 50),
@@ -100,6 +104,48 @@ public final class AutoMechanicRole extends NormalRole {
             }
         }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /**
+     * 「可改装轮椅」商品条目：一局最多购买 {@link #MODULAR_CHAIR_PURCHASE_LIMIT} 次。
+     *
+     * <p>购买次数记在 {@link DynamicShopComponent} 的「每局商品购买次数」里（开局 / 局末统一清空，
+     * 与其它商品的涨价 / 降价计数共用同一份数据）；达到上限后购买直接失败并给出原因提示，
+     * 不会扣款也不会消耗折扣券（扣款发生在 {@code onBuy} 成功之后）。</p>
+     */
+    private static ShopEntry modularChairEntry() {
+        return new ShopEntry(ModItems.MODULAR_CHAIR.getDefaultInstance(), 25, ShopEntry.Type.TOOL) {
+            @Override
+            public boolean canBuy(Player player) {
+                if (purchasedCount(player) >= MODULAR_CHAIR_PURCHASE_LIMIT) {
+                    setFailedMessage(Component.translatable(
+                            "message.noellesroles.auto_mechanic.modular_chair_limit",
+                            MODULAR_CHAIR_PURCHASE_LIMIT));
+                    return false;
+                }
+                return super.canBuy(player);
+            }
+
+            @Override
+            public boolean onBuy(Player player) {
+                if (!super.onBuy(player)) {
+                    return false;
+                }
+                // 只有真的放进背包才计入次数：背包已满导致购买失败时不算买过。
+                if (!player.level().isClientSide()) {
+                    DynamicShopComponent.KEY.get(player).recordPurchase(priceKey());
+                }
+                return true;
+            }
+
+            private String priceKey() {
+                return DynamicShopComponent.keyOf(this.stack());
+            }
+
+            private int purchasedCount(Player player) {
+                return DynamicShopComponent.KEY.get(player).getPurchaseCount(priceKey());
+            }
+        };
     }
 
     private static ShopEntry entry(Item item, int price) {
