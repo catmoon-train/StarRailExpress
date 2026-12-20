@@ -9,7 +9,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
-import org.agmas.noellesroles.client.gunfx.ClassicGunPose;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -38,12 +37,8 @@ public class BioGunFirstPersonMixin {
             MultiBufferSource buffer,
             int packedLight,
             CallbackInfo ci) {
-        if (player == null || stack.isEmpty()) return;
+        if (player == null || !(stack.getItem() instanceof BioGunItem gunItem)) return;
         int side = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT) ? 1 : -1;
-        if (!(stack.getItem() instanceof BioGunItem gunItem)) {
-            ClassicGunPose.apply(player, hand, stack, side, partialTicks, poseStack);
-            return;
-        }
         BiohazardGunSpec spec = gunItem.spec();
         if (hand == InteractionHand.MAIN_HAND || !(player.getMainHandItem().getItem() instanceof BioGunItem)) {
             BioGunClientAnimState.updateLocalPose(player, spec);
