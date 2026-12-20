@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.BackpackManager;
@@ -123,6 +124,12 @@ public class VolunteerOpenSelectScreen extends Screen {
     private String searchText = "";
     private final List<SRERole> filteredRoles = new ArrayList<>();
     private int lastPhase = -1;
+    // 第一项不限制阵营；泛中立与各中立细分均按真实阵营判定。
+    private static final RoleTeam[] FILTERS = { null, RoleTeam.CIVILIAN, RoleTeam.SHERIFF, RoleTeam.KILLER,
+            RoleTeam.NEUTRAL, RoleTeam.NEUTRAL_INNOCENT, RoleTeam.NEUTRAL_KILLER,
+            RoleTeam.NEUTRAL_INDEPENDENT_WIN, RoleTeam.NEUTRAL_SPECIAL, RoleTeam.NEUTRAL_EVENT };
+    private RoleTeam teamFilter;
+    private boolean filterOpen;
 
     public VolunteerOpenSelectScreen() {
         super(Component.translatable("gui.sre.volunteer_open.title").withStyle(ChatFormatting.GOLD));
@@ -134,6 +141,12 @@ public class VolunteerOpenSelectScreen extends Screen {
     protected void init() {
         super.init();
         searchBox = null;
+        if (VolunteerOpenCache.getPhase() != VolunteerOpenCache.PHASE_OPEN) {
+            hideChosenRolesCheckbox = null;
+            hideRoleDetailCheckbox = null;
+        }
+        if (lastPhase != VolunteerOpenCache.getPhase()) teamFilter = null;
+        filterOpen = false;
         computeLayout();
         recalcPlayerScroll();
         lastPhase = VolunteerOpenCache.getPhase();
@@ -141,6 +154,9 @@ public class VolunteerOpenSelectScreen extends Screen {
             refreshRoleList();
             ensureSearchBox();
         } else if (lastPhase == VolunteerOpenCache.PHASE_OPEN) {
+            // 重新进入或调整窗口时，Screen 已移除原控件，保留勾选状态并重新挂载。
+            if (hideChosenRolesCheckbox != null) addRenderableWidget(hideChosenRolesCheckbox);
+            if (hideRoleDetailCheckbox != null) addRenderableWidget(hideRoleDetailCheckbox);
             ensureHideChosenRolesCheckbox();
         }
     }
@@ -157,6 +173,9 @@ public class VolunteerOpenSelectScreen extends Screen {
         int phase = VolunteerOpenCache.getPhase();
         if (phase != lastPhase) {
             lastPhase = phase;
+            // 志愿筛选不能让刚进入海选池的玩家看不到未揭晓的位置。
+            teamFilter = null;
+            filterOpen = false;
             volScroll = 0;
             if (phase == VolunteerOpenCache.PHASE_VOLUNTEER) {
                 refreshRoleList();
@@ -182,6 +201,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         searchBox.setHint(SREPanelStyle.hint(
                 Component.translatable("screen.noellesroles.search.placeholder")));
         searchBox.setMaxLength(32);
+        searchBox.setValue(searchText);
         searchBox.setResponder(text -> {
             searchText = text == null ? "" : text;
             refreshRoleList();
@@ -229,7 +249,58 @@ public class VolunteerOpenSelectScreen extends Screen {
         }
     }
 
+    private int filterRowHeight() {
+        return Mth.clamp((height - leftY - 20) / (FILTERS.length + 1), 12, 18);
+    }
+
+    private Component filterLabel(RoleTeam team) {
+        if (team == null) return Component.translatable("gui.sre.volunteer_open.filter_all");
+        if (team == RoleTeam.NEUTRAL_INNOCENT) {
+            return Component.translatable("gui.sre.volunteer_open.filter_neutral_innocent");
+        }
+        return team.displayName();
+    }
+
+    private void drawTeamFilter(GuiGraphics g, int mouseX, int mouseY) {
+        if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_CONFIRM) return;
+        int x = leftX + PAD, y = leftY + 17, w = leftW - 2 * PAD, h = filterRowHeight();
+        for (int row = 0; row <= (filterOpen ? FILTERS.length : 0); row++, y += h) {
+            RoleTeam team = row == 0 ? teamFilter : FILTERS[row - 1];
+            boolean hover = inside(mouseX, mouseY, x, y, w, h);
+            g.fill(x, y, x + w, y + h, hover ? 0xFF334051 : 0xFF101C2A);
+            g.renderOutline(x, y, w, h, hover || (row > 0 && team == teamFilter) ? GOLD : BORDER);
+            int textY = y + (h - font.lineHeight) / 2;
+            g.drawString(font, trim(filterLabel(team).getString(), w - 20), x + 5, textY,
+                    team == null ? TEXT : team.color(), false);
+            if (row == 0) g.drawString(font, filterOpen ? "▲" : "▼", x + w - 13, textY, GOLD, false);
+        }
+    }
+
+    private boolean clickTeamFilter(double mouseX, double mouseY) {
+        if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_CONFIRM) return false;
+        int x = leftX + PAD, y = leftY + 17, w = leftW - 2 * PAD, h = filterRowHeight();
+        if (inside(mouseX, mouseY, x, y, w, h)) {
+            filterOpen = !filterOpen;
+            setFocused(null);
+            playClickSound();
+            return true;
+        }
+        if (!filterOpen) return false;
+        filterOpen = false;
+        if (inside(mouseX, mouseY, x, y + h, w, h * FILTERS.length)) {
+            teamFilter = FILTERS[(int) (mouseY - y - h) / h];
+            hoveredPoolIndex = -1;
+            if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_VOLUNTEER) refreshRoleList();
+            playClickSound();
+        }
+        // 点到菜单外只收起，不穿透到下方职业。
+        return true;
+    }
+
     private boolean shouldHidePoolCell(int index) {
+        // 仅筛选本人已知的职业，隐藏职业和问号不能通过切换阵营推断；不重排池下标。
+        if (teamFilter != null && index != VolunteerOpenCache.getMyPickIndex()
+                && !teamFilter.matches(roleAtPoolIndex(index))) return true;
         return hideChosenRolesCheckbox != null
                 && hideChosenRolesCheckbox.selected()
                 && index != VolunteerOpenCache.getMyPickIndex()
@@ -241,16 +312,17 @@ public class VolunteerOpenSelectScreen extends Screen {
     }
 
     private void refreshRoleList() {
+        hoveredRoleIndex = -1;
         filteredRoles.clear();
         List<SRERole> all = new ArrayList<>(Noellesroles.getAllRolesSorted(false));
         // 排除不可选职业（其它模式 / 原版特殊 / 亡命徒 / 事件职业等）。
         // 注意：这里用 isDraftSelectable 而不是 isStructurallySelectable——
         // 后者会连带排除「自然刷新上限为 0」的伴生职业（飞行员 / 诡客 / 摘星者 等），
         // 而海选是玩家主动点选，候选池应当收录全部职业。
-        all.removeIf(r -> !BackpackManager.isDraftSelectable(r));
+        all.removeIf(r -> !BackpackManager.isDraftSelectable(r) || (teamFilter != null && !teamFilter.matches(r)));
         // 按「大阵营 + 中立细分」统一排序（与 U 键介绍一致）：
         // 平民 → 警长 → 杀手 → 中立（偏好 → 杀手方 → 事件 → 特殊 → 独立胜利）
-        all.sort(java.util.Comparator.comparingInt(io.wifi.starrailexpress.api.RoleTeam::factionDisplayOrder));
+        all.sort(Comparator.comparingInt(RoleTeam::factionDisplayOrder));
         String query = searchText == null ? "" : searchText.trim().toLowerCase(Locale.ROOT);
         for (SRERole role : all) {
             if (query.isEmpty()) {
@@ -273,7 +345,8 @@ public class VolunteerOpenSelectScreen extends Screen {
     private void computeLayout() {
         leftX = PAD;
         leftY = PAD + 22;
-        panelH = Math.max(120, height - leftY - PAD);
+        int confirmSpace = isConfirmStageActive() ? CONFIRM_H + GAP : 0;
+        panelH = Math.max(120, height - leftY - PAD - confirmSpace);
         leftW = Mth.clamp((int) (width * 0.26F), MIN_LEFT_W, MAX_LEFT_W);
         rightX = leftX + leftW + GAP;
         rightY = leftY;
@@ -416,6 +489,10 @@ public class VolunteerOpenSelectScreen extends Screen {
         drawFooter(g);
         renderPlayerRoleTooltip(g, mouseX, mouseY);
         renderOverlayMessageOnScreen(g, mouseX, mouseY, partialTick);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 100);
+        drawTeamFilter(g, mouseX, mouseY);
+        g.pose().popPose();
     }
 
     private void renderOverlayMessageOnScreen(GuiGraphics g, int mouseX, int mouseY, float delta) {
@@ -448,6 +525,7 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     private void drawTitleBar(GuiGraphics g) {
         g.drawString(font, title, PAD, 10, GOLD, false);
+        g.drawString(font, Component.translatable("gui.sre.volunteer_open.muted"), PAD, 21, MUTED, false);
         int phase = VolunteerOpenCache.getPhase();
         Component right;
         if (phase == VolunteerOpenCache.PHASE_VOLUNTEER) {
@@ -501,7 +579,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         int h = getPlayerListHeight();
 
         Component listTitle = Component.translatable("gui.sre.volunteer_open.player_list");
-        g.drawString(font, listTitle, x, leftY + PAD, TEXT, false);
+        g.drawString(font, listTitle, x, leftY + 6, TEXT, false);
 
         List<Map.Entry<UUID, Integer>> players = getSortedPlayers();
         Set<UUID> groupMembers = VolunteerOpenCache.getCurrentGroupMembers();
@@ -516,7 +594,8 @@ public class VolunteerOpenSelectScreen extends Screen {
             if (rowY + PLAYER_ROW_H < y || rowY > y + h) {
                 continue;
             }
-            boolean rowHover = inside(mouseX, mouseY, x, rowY, hoverZoneW, PLAYER_ROW_H);
+            boolean rowHover = !filterOpen && mouseY >= y && mouseY < y + h
+                    && inside(mouseX, mouseY, x, rowY, hoverZoneW, PLAYER_ROW_H);
             if (rowHover) {
                 hoveredPlayerIndex = i;
             }
@@ -635,6 +714,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         volScroll = Mth.clamp(volScroll, 0, maxVolScroll);
 
         g.enableScissor(volListX, volListY, volListX + volListW, volListY + volListH);
+        if (filteredRoles.isEmpty()) drawEmptyFilter(g, volListX, volListY, volListW, volListH);
         int drawY = volListY - volScroll;
         for (int i = 0; i < filteredRoles.size(); i++) {
             int col = i % volCols;
@@ -708,6 +788,7 @@ public class VolunteerOpenSelectScreen extends Screen {
 
         computePoolGrid();
         int size = VolunteerOpenCache.getPoolSize();
+        boolean anyVisible = false;
 
         for (int index = 0; index < size; index++) {
             int row = index / gridCols;
@@ -725,8 +806,10 @@ public class VolunteerOpenSelectScreen extends Screen {
                 hoveredPoolIndex = index;
             }
             drawPoolCell(g, index, x, y, poolCellW, poolCellH, hover);
+            anyVisible = true;
         }
 
+        if (!anyVisible && teamFilter != null) drawEmptyFilter(g, poolX, poolY, poolW, poolH);
         if (!isRoleDetailHidden()) {
             // 底部：介绍
             SREPanelStyle.drawPanel(g, detailX, detailY, detailW, detailH, SRETheme.withAlpha(SRETheme.SURFACE_TOP_SOFT, 0xAA), SRETheme.withAlpha(SRETheme.SURFACE_BOTTOM_ALT, 0xAA));
@@ -873,21 +956,27 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     private Component getRoleFactionText(SRERole role) {
         // 阵营 → 名称 + 颜色，完全由 RoleTeam 决定
-        io.wifi.starrailexpress.api.RoleTeam team = io.wifi.starrailexpress.api.RoleTeam.of(role);
+        RoleTeam team = RoleTeam.of(role);
         return team != null ? team.displayName()
                 : Component.translatable("gui.sre.volunteer_open.unknown_faction").withStyle(ChatFormatting.GRAY);
     }
 
     private int factionColor(SRERole role) {
         // 阵营 → 颜色 的唯一来源：RoleTeam（不再在本类维护一份 if-else 映射）
-        io.wifi.starrailexpress.api.RoleTeam team = io.wifi.starrailexpress.api.RoleTeam.of(role);
+        RoleTeam team = RoleTeam.of(role);
         return team != null ? team.color() : BLUE;
     }
 
 
 
+    private void drawEmptyFilter(GuiGraphics g, int x, int y, int w, int h) {
+        Component empty = Component.translatable("gui.sre.volunteer_open.filter_empty");
+        g.drawCenteredString(font, trim(empty.getString(), w), x + w / 2, y + h / 2 - 4, MUTED);
+    }
+
     private void drawFooter(GuiGraphics g) {
-        Component hint = Component.translatable("gui.sre.volunteer_open.scroll_hint").withStyle(ChatFormatting.GRAY);
+        Component hint = Component.translatable(VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_CONFIRM
+                ? "gui.sre.volunteer_open.confirm_hint" : "gui.sre.volunteer_open.scroll_hint").withStyle(ChatFormatting.GRAY);
         g.drawCenteredString(font, hint, width / 2, height - 12, MUTED);
     }
 
@@ -1021,6 +1110,7 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && clickTeamFilter(mouseX, mouseY)) return true;
         if (button == 0) {
             if (inside(mouseX, mouseY, autoToggleX, autoToggleY, autoToggleW, AUTO_TOGGLE_H)) {
                 playClickSound();
@@ -1055,7 +1145,9 @@ public class VolunteerOpenSelectScreen extends Screen {
                     }
                     return true;
                 }
-            } else if (hoveredPoolIndex >= 0 && VolunteerOpenCache.canSelect()) {
+            } else if (hoveredPoolIndex >= 0 && VolunteerOpenCache.canSelect()
+                    && !shouldHidePoolCell(hoveredPoolIndex)
+                    && !VolunteerOpenCache.getChosenIndices().contains(hoveredPoolIndex)) {
                 playClickSound();
                 ClientPlayNetworking.send(new VolunteerOpenSelectC2SPacket(false, hoveredPoolIndex, ""));
                 return true;
@@ -1092,6 +1184,7 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (filterOpen) return true;
         if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_VOLUNTEER
                 && inside(mouseX, mouseY, volListX, volListY, volListW, volListH) && maxVolScroll > 0) {
             volScroll = Mth.clamp(volScroll - (int) Math.signum(scrollY) * (volCellH + 4), 0, maxVolScroll);
@@ -1133,6 +1226,10 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (filterOpen && keyCode == 256) {
+            filterOpen = false;
+            return true;
+        }
         if (searchBox != null && searchBox.isFocused()) {
             // 让搜索框先吃掉按键（包括 ESC 取消焦点）
             if (searchBox.keyPressed(keyCode, scanCode, modifiers)) {

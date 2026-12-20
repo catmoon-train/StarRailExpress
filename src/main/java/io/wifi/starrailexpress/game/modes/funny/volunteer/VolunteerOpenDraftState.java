@@ -37,6 +37,7 @@ import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * 志愿海选模式的服务端状态机。
@@ -216,8 +217,7 @@ public class VolunteerOpenDraftState {
     /** 所有在线玩家是否都把界面打开了（离线玩家不阻塞）。 */
     public boolean allUiReady(ServerLevel world) {
         for (UUID id : playerOrder) {
-            ServerPlayer p = world.getServer().getPlayerList().getPlayer(id);
-            if (p == null || p.isRemoved()) {
+            if (!isActiveParticipant(world, id)) {
                 continue;
             }
             if (!uiReadyPlayers.contains(id)) {
@@ -327,11 +327,7 @@ public class VolunteerOpenDraftState {
     /** 是否所有在线玩家都已提交志愿。 */
     public boolean allVolunteersSubmitted(ServerLevel world) {
         for (UUID id : playerOrder) {
-            ServerPlayer p = world.getServer().getPlayerList().getPlayer(id);
-            if (p == null || p.isRemoved()) {
-                continue;
-            }
-            if (!canPlayerParticipate(world, id)) {
+            if (!isActiveParticipant(world, id)) {
                 continue;
             }
             if (!volunteerRoleIds.containsKey(id)) {
@@ -718,32 +714,43 @@ public class VolunteerOpenDraftState {
         phase = Phase.CONFIRM;
         waitingForClients = false;
         groupIndex = groups.size();
-        confirmRequired = SREConfig.instance().roleRotationPreparingConfirmRequire;
+        // 海选始终允许提前确认。未启用轮选的长确认阶段时，仍保留原来的 6 秒自动开局。
+        confirmRequired = true;
         confirmedPlayers.clear();
-        confirmCountdown = confirmRequired
+        confirmCountdown = SREConfig.instance().roleRotationPreparingConfirmRequire
                 ? Math.max(1, SREConfig.instance().roleRotationPreparingConfirmTimeout) * 20
                 : 6 * 20;
     }
 
     public boolean confirm(UUID playerUuid) {
-        if (!confirmRequired) {
+        if (phase != Phase.CONFIRM || !confirmRequired || confirmCountdown <= 0
+                || !playerOrder.contains(playerUuid) || !picks.containsKey(playerUuid)) {
             return false;
         }
         return confirmedPlayers.add(playerUuid);
     }
 
-    /** 所有（在线且已选职业）的玩家是否都已确认。 */
-    public boolean allConfirmed(ServerLevel world) {
+    /** 只统计本局仍在线参赛且已分配身份的玩家，离线者既不投票也不占分母。 */
+    public boolean hasConfirmationQuorum(ServerLevel world) {
+        return hasConfirmationQuorum(id -> isActiveParticipant(world, id));
+    }
+
+    boolean hasConfirmationQuorum(Predicate<UUID> active) {
+        if (phase != Phase.CONFIRM || !confirmRequired) {
+            return false;
+        }
+        int eligible = 0;
+        int confirmed = 0;
         for (UUID id : playerOrder) {
-            ServerPlayer p = world.getServer().getPlayerList().getPlayer(id);
-            if (p == null || p.isRemoved()) {
+            if (!picks.containsKey(id) || !active.test(id)) {
                 continue;
             }
-            if (!confirmedPlayers.contains(id)) {
-                return false;
+            eligible++;
+            if (confirmedPlayers.contains(id)) {
+                confirmed++;
             }
         }
-        return true;
+        return eligible > 0 && confirmed * 100 >= eligible * 85;
     }
 
     // ==================== 离线处理 ====================
@@ -755,18 +762,11 @@ public class VolunteerOpenDraftState {
         }
         boolean changed = false;
         for (UUID id : playerOrder) {
-            ServerPlayer p = world.getServer().getPlayerList().getPlayer(id);
-            if (p != null && !p.isRemoved()) {
+            if (isActiveParticipant(world, id)) {
                 continue;
             }
             switch (phase) {
-                case VOLUNTEER -> {
-                    if (!volunteerRoleIds.containsKey(id)) {
-                        volunteerRoleIds.put(id, "");
-                        volunteerPoolIndex.put(id, -1);
-                        changed = true;
-                    }
-                }
+                case VOLUNTEER -> changed |= uiReadyPlayers.remove(id);
                 case OPEN -> {
                     if (groupIndex >= 0 && groupIndex < groups.size()
                             && groups.get(groupIndex).contains(id) && !picks.containsKey(id)) {
@@ -789,11 +789,7 @@ public class VolunteerOpenDraftState {
                         changed = true;
                     }
                 }
-                case CONFIRM -> {
-                    if (confirmedPlayers.add(id)) {
-                        changed = true;
-                    }
-                }
+                case CONFIRM -> changed |= confirmedPlayers.remove(id);
                 default -> {
                 }
             }
@@ -927,7 +923,12 @@ public class VolunteerOpenDraftState {
 
     /** 当前玩家是否属于本局且仍处于参与状态。 */
     public boolean canPlayerParticipate(ServerLevel world, UUID id) {
-        return id != null && playerOrder.contains(id)
+        return id != null && playerOrder.contains(id) && isActiveParticipant(world, id);
+    }
+
+    private boolean isActiveParticipant(ServerLevel world, UUID id) {
+        ServerPlayer player = world.getServer().getPlayerList().getPlayer(id);
+        return player != null && !player.isRemoved() && player.level() == world && !player.isSpectator()
                 && ParticipationComponent.KEY.get(world).isParticipating(id);
     }
 
