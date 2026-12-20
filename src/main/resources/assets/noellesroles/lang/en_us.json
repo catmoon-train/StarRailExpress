@@ -363,6 +363,7 @@
   "message.noellesroles.warranty.chair_occupied": "Wait for the passenger to get off before converting the wheelchair.",
   "message.noellesroles.warranty.conversion_failed": "The wheelchair could not be converted here.",
   "message.noellesroles.auto_mechanic.modular_chair_limit": "Modular Wheelchair purchase limit reached (%s per round).",
+  "message.noellesroles.auto_mechanic.bicycle_frame_limit": "Bicycle Frame purchase limit reached (%s per round).",
   "chair.motor_on": "Motor on",
   "chair.motor_off": "Motor off",
   "chair.motor_required": "Firing requires a running motor and a charged battery",

@@ -363,6 +363,7 @@
   "message.noellesroles.warranty.chair_occupied": "請等乘客下車後再改裝。",
   "message.noellesroles.warranty.conversion_failed": "這裏無法完成輪椅改裝。",
   "message.noellesroles.auto_mechanic.modular_chair_limit": "可改裝輪椅購買次數已達上限（%s 次）。",
+  "message.noellesroles.auto_mechanic.bicycle_frame_limit": "兩輪車架購買次數已達上限（%s 次）。",
   "chair.motor_on": "電機已開啟",
   "chair.motor_off": "電機已關閉",
   "chair.motor_required": "開炮需要已開啟的電機和有電的電池",
