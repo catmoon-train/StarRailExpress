@@ -16,7 +16,8 @@ abstract class BreachScopeMouseMixin {
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void breach$scopeLook(LocalPlayer player, double yaw, double pitch, Operation<Void> original) {
         double factor = 1;
-        if (BreachClient.active() && !player.isSpectator() && Minecraft.getInstance().getCameraEntity() == player
+        if (org.agmas.noellesroles.vehicle.client.TankSight.zoomed()) factor = .42;
+        else if (BreachClient.active() && !player.isSpectator() && Minecraft.getInstance().getCameraEntity() == player
                 && player.getMainHandItem().getItem() instanceof org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem gun) {
             var kind = org.agmas.noellesroles.game.modes.breach.Arsenal.kindOf(gun.spec());
             factor = org.agmas.noellesroles.game.modes.breach.BreachOptics.look(

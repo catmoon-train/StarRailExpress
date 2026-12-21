@@ -16,6 +16,8 @@ final class CarRenderer extends EntityRenderer<VehicleEntity> {
     }
 
     @Override public void render(VehicleEntity car, float yaw, float delta, PoseStack pose, MultiBufferSource buffers, int light) {
+        // 炮镜相机在炮管上方，向下瞄准时不能让本车炮管盖住落点标记。
+        if (TankSight.zoomed() && TankSight.gunner() == car) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(delta, car.yRotO, car.getYRot())));
         shadowRadius = (float) car.model().width * .66f;
