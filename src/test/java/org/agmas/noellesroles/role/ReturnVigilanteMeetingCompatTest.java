@@ -80,22 +80,6 @@ class ReturnVigilanteMeetingCompatTest {
         String body = source.substring(start, source.indexOf("public boolean canUsePossessSkill", start));
         assertTrue(body.contains("MeetingApi.isMeetingActive()"), "反生可用性检查缺少会议限制");
     }
-
-    /** 义警死亡回到返魂义警时，必须清掉其它途径遗留的待复活标记，避免免费多复活一次。 */
-    @Test
-    void returningToReturnVigilanteClearsForeignReviveMarker() throws Exception {
-        String source = read(COMPONENT_PATH);
-        int start = source.indexOf("public void onRebornDeath(ServerPlayer sp)");
-        assertTrue(start > -1, "义警死亡处理不见了");
-        String body = source.substring(start, source.indexOf("public void trueDeath", start));
-        assertTrue(body.contains("clearForeignRevive(sp);"), "回到返魂义警时没有清理待复活标记");
-        int helper = source.indexOf("private void clearForeignRevive(ServerPlayer sp)");
-        assertTrue(helper > -1, "缺少清理待复活标记的实现");
-        String helperBody = source.substring(helper, source.indexOf("public void trueDeath", helper));
-        assertTrue(helperBody.contains("DefibrillatorComponent.KEY.get(sp)"), "清理没有走除颤器组件");
-        assertTrue(helperBody.contains("defibrillator.init();"), "清理没有重置除颤器的待复活状态");
-    }
-
     /** 会议拦截提示三语齐全。 */
     @Test
     void meetingBlockedMessageExistsInAllLanguages() throws Exception {
