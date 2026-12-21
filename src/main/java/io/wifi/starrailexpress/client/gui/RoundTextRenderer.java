@@ -722,6 +722,12 @@ public class RoundTextRenderer {
                 return Component.translatable("announcement.star.win.noplayer", winner)
                         .withColor(Color.LIGHT_GRAY.getRGB());
             case CUSTOM: {
+                // 自定义胜利若已写入原文（自定义职业、命令方块等），直接显示原文：
+                // CUSTOM 与 CUSTOM_COMPONENT 只差「有没有原文」，状态被后续写回改成 CUSTOM 时
+                // 也必须显示玩家配置的自定义标语，不能退回默认文案。
+                if (roundEnd.CustomWinnerTitle != null && !roundEnd.CustomWinnerTitle.getString().isBlank())
+                    return Component.literal("").withColor(roundEnd.CustomWinnerColor)
+                            .append(roundEnd.CustomWinnerTitle);
                 // 语言键缺失时 Component.translatable 会原样显示 "announcement.star.win.xxx"。
                 // 自定义胜利的 ID 来自职业/模式/脚本，任何一处拼错都会漏出键名，所以先确认键存在，
                 // 查不到就用「<名字> 获胜！」这类通用文案兜底，绝不让键名出现在结算画面里。
@@ -783,8 +789,11 @@ public class RoundTextRenderer {
             if (winner != null) return Component.translatable(key, winner);
             return Component.translatable(key, roundEnd.getCustomWinners());
         } else if (roundEnd.getWinStatus().equals(WinStatus.CUSTOM_COMPONENT)) {
+            // 只填了胜利标语、没填胜利副标语时副标题是空的：这里必须收口，
+            // 否则会掉到语言表里并不存在的 game.win.star.custom_component 键上，把键名显示给玩家。
             if (roundEnd.CustomWinnerSubtitle != null)
                 return Component.literal("").append(roundEnd.CustomWinnerSubtitle);
+            return Component.empty();
         }
         if (winner != null) {
             return Component.translatable("game.win.star." + roundEnd.getWinStatus().name().toLowerCase(), winner);
