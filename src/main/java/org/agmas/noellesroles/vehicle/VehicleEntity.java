@@ -193,6 +193,54 @@ public final class VehicleEntity extends Entity {
         return count;
     }
 
+    /** 后排座位起始索引：5 座轿车（警车）与 4 座直升机都从索引 2 起算后排。 */
+    public static final int BACK_SEAT_FIRST = 2;
+
+    /**
+     * 把玩家直接送到空的后座（民警「逮捕」用）。
+     *
+     * @return 是否成功入座；车正在自毁、没有空后座或目标当下不能乘车时返回 false
+     */
+    public boolean seatInBack(ServerPlayer rider) {
+        if (level().isClientSide || !isAlive() || fuse() > 0 || rider.isPassenger() || rider.isSpectator()
+                || !mayRide(rider)) {
+            return false;
+        }
+        CompoundTag seats = entityData.get(RIDERS);
+        int preferred = -1;
+        for (int i = BACK_SEAT_FIRST; i < spec.get(SEATS); i++) {
+            if (!seats.contains(Integer.toString(i))) {
+                preferred = i;
+                break;
+            }
+        }
+        if (preferred < 0) {
+            return false;
+        }
+        pendingSeat = preferred;
+        try {
+            return rider.startRiding(this, true);
+        } finally {
+            pendingSeat = -1;
+        }
+    }
+
+    /** 该乘客是否坐在后座（民警判定「被逮捕的玩家」时用）。 */
+    public boolean inBackSeat(Entity rider) {
+        return seat(rider) >= BACK_SEAT_FIRST;
+    }
+
+    /** 后座是否还有空位（不实际入座，仅查询）。 */
+    public boolean hasFreeBackSeat() {
+        CompoundTag seats = entityData.get(RIDERS);
+        for (int i = BACK_SEAT_FIRST; i < spec.get(SEATS); i++) {
+            if (!seats.contains(Integer.toString(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean mayRide(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || player.level() != level()) return false;
         var game = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(level());
@@ -317,6 +365,14 @@ public final class VehicleEntity extends Entity {
 
     @Override public InteractionResult interactAt(Player player, Vec3 relative, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+        // 油桶：右键载具直接加油（见 FuelCanItem）
+        if (player.getMainHandItem().getItem()
+                instanceof org.agmas.noellesroles.content.item.FuelCanItem) {
+            return player instanceof ServerPlayer fueler
+                    ? org.agmas.noellesroles.content.item.FuelCanItem.refuel(fueler, this,
+                            fueler.getMainHandItem())
+                    : InteractionResult.SUCCESS;
+        }
         if (!player.getMainHandItem().isEmpty() && !player.getMainHandItem().is(Vehicles.EDITOR)) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (player.getMainHandItem().is(Vehicles.EDITOR) && player.isCreative()) {

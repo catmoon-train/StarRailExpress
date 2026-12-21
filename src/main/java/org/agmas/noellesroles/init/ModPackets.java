@@ -379,6 +379,11 @@ public class ModPackets {
         // 注册零一五枪射击网络包
         PayloadTypeRegistry.playC2S().register(ZeroOneFiveShootPayload.ID, ZeroOneFiveShootPayload.CODEC);
 
+        // 注册空军枪械射击网络包
+        PayloadTypeRegistry.playC2S().register(
+                org.agmas.noellesroles.packet.AirForceShootPayload.ID,
+                org.agmas.noellesroles.packet.AirForceShootPayload.CODEC);
+
         // 注册枪械射击轨迹网络包
         PayloadTypeRegistry.playS2C().register(GunTracerS2CPacket.ID,
                 GunTracerS2CPacket.CODEC);

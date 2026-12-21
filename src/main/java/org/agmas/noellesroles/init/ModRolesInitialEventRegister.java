@@ -468,6 +468,23 @@ public class ModRolesInitialEventRegister {
         // 反重力方块：接触翻转重力方向（服务端权威 + 客户端同步）
         org.agmas.noellesroles.content.effects.GravityFlipManager.register();
 
+        // 民警：两个并列可切换技能（Y 键切换），HUD 用默认统一技能栏
+        // 技能一「逮捕」（冷却 75 秒）：把准心指向的被铐玩家送进 10 格内警车后座并施加「无法下车」
+        // 技能二「释放」（无冷却）：对着后座里被铐住的玩家或对着警车使用，放人并摘下手铐
+        RoleSkill.register(ModRoles.CIVIL_POLICE,
+                RoleSkill.skill(SRE.id("civil_police_arrest"),
+                        "skill.noellesroles.civil_police.arrest",
+                        org.agmas.noellesroles.role.vigilante.CivilPoliceRole::arrest)
+                        .cooldownSeconds(
+                                org.agmas.noellesroles.role.vigilante.CivilPoliceRole.ARREST_COOLDOWN_SECONDS)
+                        .showOnHud(true).announceToSelf(false).build(),
+                RoleSkill.skill(SRE.id("civil_police_release"),
+                        "skill.noellesroles.civil_police.release",
+                        org.agmas.noellesroles.role.vigilante.CivilPoliceRole::release)
+                        .targetType(entity -> entity instanceof net.minecraft.world.entity.player.Player
+                                || entity instanceof org.agmas.noellesroles.vehicle.VehicleEntity)
+                        .showOnHud(true).announceToSelf(false).build());
+
         RoleSkill.register(ModRoles.NET_COP,
                 RoleSkill.skill(SRE.id("net_cop_swap_hands"),
                         "skill.noellesroles.net_cop.swap_hands",

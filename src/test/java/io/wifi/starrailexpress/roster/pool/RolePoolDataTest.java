@@ -39,10 +39,11 @@ class RolePoolDataTest {
 
     @Test
     void everyPoolKeepsItsRoleCount() {
-        assertEquals(81, pool("resident").rolePaths().size());
-        assertEquals(77, pool("blast_carnival").rolePaths().size());
+        // 4.5 版本新增民警（civil_police）与空军（air_force），三个池各 +2
+        assertEquals(83, pool("resident").rolePaths().size());
+        assertEquals(79, pool("blast_carnival").rolePaths().size());
         assertEquals(41, pool("touhou_night").rolePaths().size());
-        assertEquals(84, pool("dark_hours").rolePaths().size());
+        assertEquals(86, pool("dark_hours").rolePaths().size());
         for (String id : List.of("blast_carnival", "dark_hours")) {
             assertTrue(pool(id).rolePaths().containsAll(List.of("dragon_boy", "evil_dragon")));
         }
@@ -159,7 +160,8 @@ class RolePoolDataTest {
         assertEquals("测试常驻池", resident.fallbackName());
         assertFalse(resident.rolePaths().contains("sheriff"));
         assertTrue(resident.rolePaths().contains("custom_role"));
-        assertEquals(81, resident.rolePaths().size());
+        // 常驻池原始 83，补丁移除 sheriff(-1) 并加入 custom_role(+1)
+        assertEquals(83, resident.rolePaths().size());
         assertNull(snapshot.pools().stream().filter(p -> p.id().equals("dark_hours")).findFirst().orElse(null));
         RolePool extra = snapshot.pools().stream().filter(p -> p.id().equals("extra_pool")).findFirst().orElseThrow();
         assertEquals(5, snapshot.orders().get("extra_pool"));

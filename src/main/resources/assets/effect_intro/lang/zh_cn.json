@@ -185,6 +185,7 @@
   "effect.noellesroles.domain_sanctuary.desc": "你不会被拉入除愚者会议以外的任何领域。",
   "effect.noellesroles.dreadlord_dread.desc": "精神持续流失；你会频繁变换外观，名字显示为 ????，其他玩家会不由自主地看向你。",
   "effect.noellesroles.roulette_devil_dread.desc": "你看向的玩家会持续损失心情值，距离较近且视线没有遮挡时才会生效；假心情不受影响。",
+  "effect.noellesroles.no_dismount.desc": "骑乘任何载具或坐骑期间，潜行键都无法让你下车；被押送在警车后座的玩家会一直带着它。",
   "effect.stupid_express.extinguisher_immunity.desc": "短期内不会被浇汽油或点燃，已经着火的玩家也会停止燃烧。",
   "effect.noellesroles.true_dream.desc": "真实梦境：持有者会间歇性地陷入隐藏状态的梦境，最长持续1分30秒，且无法看到剩余时间；外界看来本体只是躺在床或地上。梦中所有人物与事件均系本地幻象且真假难辨，受到惊吓刺激或点击识破梦中异常破绽可加速脱离梦境；梦境即将破碎时会耳鸣并视野渐渐模糊，最终在床上猛然大口喘气惊醒。"
 }

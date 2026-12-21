@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "stupid_express:item/large_oil_can"
+  }
+}

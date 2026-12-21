@@ -1092,6 +1092,14 @@ public class NRDeathEvents {
                 sniperRifleCount--;
             }
         }
+        // 民警：身上的消音左轮掉落为消音左轮本身（与掉普通左轮的职业不同，不换算成普通左轮）
+        if (gameWorldComponent.isRole(player, ModRoles.CIVIL_POLICE)) {
+            int silencedCount = SREItemUtils.clearItem(player, ModItems.SILENCED_REVOLVER);
+            while (silencedCount > 0) {
+                player.drop(ModItems.SILENCED_REVOLVER.getDefaultInstance(), false);
+                silencedCount--;
+            }
+        }
         if (gameWorldComponent.isRole(player, ModRoles.BETTER_VIGILANTE)) {
             // init 由 RoleData 在职业赋予时自动调用
         }

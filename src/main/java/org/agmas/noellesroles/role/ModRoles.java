@@ -1533,6 +1533,51 @@ public class ModRoles {
             .setRefreshableSpecialVigilante(2000, true);
 
     /**
+     * 民警（警长阵营 · 特殊警长，4.5 版本新增）
+     * - 警长阵营 + 特殊警长 + 被动收入；最大 1 人；生成概率 65%
+     * - 仅 12 人及以上对局、且仅大图（BIGMAP）刷新；不能被其它职业随机成其它身份
+     * - 完成 2 个任务后获得一把消音左轮（沿用警长的任务奖励链）
+     * - 目睹凶杀案获得警车、商店、逮捕 / 释放技能与 20 秒自动放人全部集中在
+     * {@link org.agmas.noellesroles.role.vigilante.CivilPoliceRole}
+     */
+    public static final ResourceLocation CIVIL_POLICE_ID = Noellesroles.id("civil_police");
+    public static SRERole CIVIL_POLICE = TMMRoles.registerRole(
+            new org.agmas.noellesroles.role.vigilante.CivilPoliceRole(
+                    CIVIL_POLICE_ID, new Color(52, 110, 208).getRGB(), true, false,
+                    SRERole.MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false)
+                    .setRoleData(org.agmas.noellesroles.role_data.vigilante.CivilPoliceRoleData::new))
+            .setVigilanteTeam(true).setSpecialVigilante(true)
+            .setCanPickUpRevolver(true).setCanAutoAddMoney(true)
+            .setCanBeRandomedByOtherRoles(false)
+            .setDefaultMax(1).setDefaultEnableChance(6500)
+            .setDefaultEnableNeededPlayerCount(12)
+            .setSpecialMapRolesCondition((t) -> t.contains(MapSpecialFeatures.BIGMAP))
+            .setTaskReward(2, 1,
+                    org.agmas.noellesroles.init.ModItems.SILENCED_REVOLVER.getDefaultInstance())
+            .setTaskRewardMessage("message.noellesroles.civil_police.revolver_received")
+            .setAddedVersion("4.5");
+
+    /**
+     * 空军（警长阵营 · 特殊警长，4.5 版本新增）
+     * - 警长阵营 + 特殊警长 + 被动收入；最大 1 人；生成概率 65%
+     * - 仅 18 人及以上对局、且仅飞行地图（FLY，即配置里的直升机地图）刷新
+     * - 开局自带一架直升机（血量 180）；商店与枪械集中在
+     * {@link org.agmas.noellesroles.role.vigilante.AirForceRole}
+     */
+    public static final ResourceLocation AIR_FORCE_ID = Noellesroles.id("air_force");
+    public static SRERole AIR_FORCE = TMMRoles.registerRole(
+            new org.agmas.noellesroles.role.vigilante.AirForceRole(
+                    AIR_FORCE_ID, new Color(96, 152, 224).getRGB(), true, false,
+                    SRERole.MoodType.REAL, TMMRoles.CIVILIAN.getMaxSprintTime(), false))
+            .setVigilanteTeam(true).setSpecialVigilante(true)
+            .setCanPickUpRevolver(true).setCanAutoAddMoney(true)
+            .setCanBeRandomedByOtherRoles(false)
+            .setDefaultMax(1).setDefaultEnableChance(6500)
+            .setDefaultEnableNeededPlayerCount(18)
+            .setSpecialMapRolesCondition((t) -> t.contains(MapSpecialFeatures.FLY))
+            .setAddedVersion("4.5");
+
+    /**
      * 里昂（警长阵营）。
      * - 警长阵营（isInnocent = true, setVigilanteTeam = true），不能使用杀手能力。
      * - 开局拥有一把左轮手枪（{@link io.wifi.starrailexpress.index.TMMItems#REVOLVER}，死亡时掉落）。

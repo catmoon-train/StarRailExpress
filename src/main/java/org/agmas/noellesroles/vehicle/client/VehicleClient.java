@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.vehicle.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -125,8 +126,11 @@ public final class VehicleClient {
         boolean focus = mc.screen == null && mc.isWindowActive();
         int keys = !focus ? 0 : (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0) | (o.keyJump.isDown() ? 16 : 0);
-        if (focus && car.model().flying()) {
-            if (DOWN.isDown()) keys |= 32;
+        if (focus && seat == 0 && car.model().flying()) {
+            // 读取物理按键，避免与原版疾跑绑定冲突，也不受切换式疾跑状态影响。
+            long window = mc.getWindow().getWindow();
+            if (DOWN.isDown() || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
+                    || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL)) keys |= 32;
             if (SIDE_L.isDown()) keys |= 64;
             if (SIDE_R.isDown()) keys |= 128;
             if (hold) action = PARK;
