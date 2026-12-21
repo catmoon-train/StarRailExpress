@@ -57,7 +57,9 @@ public final class VehicleClient {
         PumpClient.register();
         org.agmas.noellesroles.vehicle.track.client.TyreMarks.register();
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
-        EntityRendererRegistry.register(Vehicles.SHELL, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        EntityRendererRegistry.register(Vehicles.SHELL, TankShellRenderer::new);
+        TankBlastFx.register();
+        io.wifi.starrailexpress.event.client.ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(player -> TankSight.gunner() == null);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return Noellesroles.id("road_models"); }
             @Override public void onResourceManagerReload(ResourceManager manager) { CarModel.reload(manager); }

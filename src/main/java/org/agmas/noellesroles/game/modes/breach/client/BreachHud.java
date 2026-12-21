@@ -108,7 +108,8 @@ final class BreachHud {
         int w = g.guiWidth(), h = g.guiHeight(), x = w/2, y = h/2;
         var f = mc.font;
         int gunId = state.getInt("gun");
-        boolean scoped = sniperScopeVisible();
+        boolean gunner = org.agmas.noellesroles.vehicle.client.TankSight.gunner() != null;
+        boolean scoped = !gunner && sniperScopeVisible();
         if (scoped) {
             g.pose().pushPose();
             g.pose().translate(w*.5f-x-.5f,h*.5f-y-.5f,0);
@@ -181,7 +182,7 @@ final class BreachHud {
             g.fill(x-halfWidth,y+17,x+halfWidth,y+32,DARK);
             label(g, action.getString(), x, y+24, Math.min(.9f, (2*halfWidth-6f)/Math.max(1,f.width(action))), tint);
             g.fill(x-halfWidth,y+31,x+halfWidth-2*halfWidth*left/Math.max(1,skill.prepareTicks()),y+32,tint);
-        } else if (!SmokeAim.active() && state.getInt("casting") == 0) reticle(g, gunId < 0 ? null : GUNS[gunId], scoped);
+        } else if (!gunner && !SmokeAim.active() && state.getInt("casting") == 0) reticle(g, gunId < 0 ? null : GUNS[gunId], scoped);
         if (watching) {
             label(g,Component.translatable("breach.watching",state.getString("watchName")).getString(),x,h-64,1,ICE);
             return;

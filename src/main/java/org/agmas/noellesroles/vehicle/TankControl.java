@@ -21,6 +21,8 @@ public final class TankControl {
     public static final Vec3 RING = new Vec3(0, 1.52, -.32);
     public static final Vec3 PIVOT = new Vec3(0, 2.01, .74);
     public static final double LENGTH = 4.13;
+    public static final float SHELL_SPEED = 2.85f;
+    public static final double SHELL_GRAVITY = .026;
 
     public static Vec3 rotate(Vec3 point, float yaw) {
         return point.subtract(RING).yRot(-yaw * Mth.DEG_TO_RAD).add(RING);

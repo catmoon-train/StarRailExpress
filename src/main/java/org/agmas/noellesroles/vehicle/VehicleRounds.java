@@ -50,6 +50,7 @@ public final class VehicleRounds {
     private VehicleRounds() {}
 
     public static void register() {
+        TankBlast.register();
         OnGameInitialized.EVENT.register(VehicleRounds::reset);
         OnGameEnd.EVENT.register((level, game) -> reset(level));
         ServerWorldEvents.UNLOAD.register((server, level) -> STATES.remove(level));

@@ -1,10 +1,10 @@
 package org.agmas.noellesroles.vehicle;
 
-import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
-import io.wifi.starrailexpress.training.TrainingRules;
+import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -21,22 +21,28 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
-import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.Noellesroles;
 
 import java.util.UUID;
 
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 
-/** 真实投射物，随弹保存发射时的伤害参数；爆炸只结算虚拟生命和车损，不破坏地图。 */
+/** 炮弹保存发射时的伤害参数，命中后产生冲击波并结算虚拟生命和车损，不破坏地图。 */
 public final class TankShell extends ThrowableItemProjectile {
+    public static final ResourceLocation BLAST_FX = Noellesroles.id("tank_shell_blast");
     private UUID source;
     private int center, edge;
     private boolean inRound;
 
     public TankShell(EntityType<? extends TankShell> type, Level level) { super(type, level); }
     @Override protected Item getDefaultItem() { return Vehicles.AMMO; }
-    @Override protected double getDefaultGravity() { return .026; }
+    @Override protected double getDefaultGravity() { return TankControl.SHELL_GRAVITY; }
+
+    // 按已配置的实体追踪范围显示，避免开镜时在原版小投掷物的 64 格界限突然消失。
+    @Override public boolean shouldRenderAtSqrDistance(double distance) {
+        double range = getType().clientTrackingRange() * 16.0;
+        return distance < range * range;
+    }
 
     void launch(ServerPlayer owner, VehicleEntity tank, Vec3 muzzle, Vec3 direction) {
         setOwner(owner);
@@ -45,7 +51,7 @@ public final class TankShell extends ThrowableItemProjectile {
         edge = Math.min(center, tank.spec().get(SHELL_EDGE));
         inRound = GameUtils.isGameRunning(level());
         setPos(muzzle);
-        shoot(direction.x, direction.y, direction.z, 2.85f, 0);
+        shoot(direction.x, direction.y, direction.z, TankControl.SHELL_SPEED, 0);
     }
 
     @Override protected boolean canHitEntity(Entity other) {
@@ -98,22 +104,14 @@ public final class TankShell extends ThrowableItemProjectile {
     private void explode(Vec3 at, ServerPlayer shooter, VehicleGunfire.Hit direct) {
         if (isRemoved() || !(level() instanceof ServerLevel level)) return;
         discard();
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        ParticleFx.sendCustom(level, BLAST_FX, at);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3, .85f);
         // 主炮有自己的装填周期，不能缩短炮手手持物的冷却。
         if (direct != null && direct.target() instanceof VehicleEntity target) {
             VehicleCombat.hitVehicle(target, direct.part(), shooter, center, false);
         }
-        var bio = BiohazardSessions.active(level);
-        var area = new AABB(at, at).inflate(4.01);
-        for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
-            if (!player.isAlive() || player.isSpectator() || player.isCreative() || !GameUtils.isPlayerAliveAndSurvival(player)
-                    || !TrainingRules.canInteract(shooter, player)) continue;
-            int amount = damageAt(player.position().distanceTo(at), center, edge);
-            if (amount <= 0) continue;
-            if (bio != null) bio.applyVirtualDamage(player, shooter, amount, GameConstants.DeathReasons.GRENADE, false, false);
-            else DreamHealthComponent.KEY.get(player).hurt(shooter, amount, GameConstants.DeathReasons.GRENADE);
-        }
+        var area = new AABB(at, at).inflate(TankBlast.RADIUS + .01);
+        TankBlast.apply(level, area, at, getDeltaMovement(), shooter, center, edge);
         for (VehicleEntity car : level.getEntitiesOfClass(VehicleEntity.class, area)) {
             if (direct != null && direct.target() == car) continue;
             int amount = damageAt(car.position().distanceTo(at), center, edge);

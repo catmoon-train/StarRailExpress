@@ -16,7 +16,10 @@ final class Dashboard {
         int x = g.guiWidth() - 120, y = g.guiHeight() - (g.guiWidth() < 430 ? 139 : 100);
         var font = mc.font;
         boolean flight = car.model().flying();
-        if (car.gunner(mc.player)) TankSight.draw(g, car);
+        if (TankSight.gunner() == car) {
+            TankSight.draw(g, car);
+            if (TankSight.zoomed()) return;
+        }
         var aimed = car.gunner(mc.player) || car.onDeck(mc.player) ? null : CabinInteraction.hint(mc, car);
         if (aimed != null) g.drawCenteredString(font, aimed, g.guiWidth()/2, g.guiHeight()/2 + 14, 0x90ffe5);
         int max = car.spec().get(SPEED);
