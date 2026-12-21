@@ -93,6 +93,9 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                     this.getX(), this.getY() + .1f, this.getZ(), 100, 0, 0, 0, 1f);
 
             Vec3 explosionPos = this.position();
+            // 载具：被手榴弹命中或爆炸波及时直接开始引爆（规则统一在 VehicleCombat）。
+            org.agmas.noellesroles.vehicle.VehicleCombat.igniteInRadius(world, explosionPos, EXPLOSION_RADIUS,
+                    this.getOwner() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
             io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.onExplosion(
                     world, explosionPos, EXPLOSION_RADIUS + 0.5,
                     io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarRuinManager.UnlockCause.GRENADE);

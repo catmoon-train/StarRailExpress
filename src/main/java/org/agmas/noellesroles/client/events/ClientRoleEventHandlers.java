@@ -235,7 +235,9 @@ public final class ClientRoleEventHandlers {
         // 原客户端 HEAD 完全替换：玩家不走 GameUtils 判活，允许傀儡本体与裂缝。
         HitResult result = ProjectileUtil.getHitResultOnViewVector(user,
                 entity -> (entity instanceof Player player && player.isAlive() && !player.isSpectator())
-                        || entity instanceof PuppeteerBodyEntity || WeaponDestructibleTargets.isTarget(entity),
+                        || entity instanceof PuppeteerBodyEntity || WeaponDestructibleTargets.isTarget(entity)
+                        // 刀右键也能选中载具（精确车体求交见 VehicleCombat.knifeTarget）。
+                        || entity instanceof org.agmas.noellesroles.vehicle.VehicleEntity,
                 4f);
         if (result instanceof EntityHitResult) {
             return result;

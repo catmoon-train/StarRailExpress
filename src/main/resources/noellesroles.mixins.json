@@ -143,7 +143,9 @@
     "roles.odm_scout.OdmBladesSwingMixin",
     "roles.odm_scout.OdmScoutCollisionMixin",
     "roles.odm_scout.OdmScoutTakeoffMixin",
-    "roles.director.CameraStandEntityMixin"
+    "roles.director.CameraStandEntityMixin",
+    "vehicle.VehicleAttackMixin",
+    "vehicle.VehicleCooldownMixin"
   ],
   "injectors": {
     "defaultRequire": 1

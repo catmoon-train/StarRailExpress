@@ -173,6 +173,11 @@ public record KnifeStabPayload(int target) implements CustomPacketPayload {
                 player.swing(InteractionHand.MAIN_HAND);
                 return;
             }
+            // 载具：扣左轮等量耐久，并按三分之一写入刀冷却（规则统一在 VehicleCombat）。
+            if (targetEntity instanceof org.agmas.noellesroles.vehicle.VehicleEntity vehicle) {
+                org.agmas.noellesroles.vehicle.VehicleCombat.knifeStab(player, vehicle);
+                return;
+            }
             if (target == null)
                 return;
             if (target.distanceTo(player) > 3.0)

@@ -8,7 +8,6 @@ import io.wifi.starrailexpress.customitem.CustomItemData;
 import io.wifi.starrailexpress.event.TargetingEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
-import io.wifi.starrailexpress.training.TrainingRules;
 import io.wifi.starrailexpress.util.SniperProjectileUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,8 +36,10 @@ import java.util.function.Predicate;
 
 /** 车的外包围只用于粗筛。命中、损伤部件和弹道终点均取同一次车体求交。 */
 public final class VehicleGunfire {
-    public static final float HANDGUN = 20.0F;
-    public static final float SNIPER = 50.0F;
+    /** 手枪对载具的单发耐久，数值统一由 {@link VehicleCombat} 管理。 */
+    public static final float HANDGUN = VehicleCombat.REVOLVER_DAMAGE;
+    /** 狙击枪对载具的单发耐久（手枪的 2.5 倍），数值统一由 {@link VehicleCombat} 管理。 */
+    public static final float SNIPER = VehicleCombat.SNIPER_DAMAGE;
 
     private VehicleGunfire() {}
 
@@ -51,11 +52,10 @@ public final class VehicleGunfire {
             }
         }
 
+        /** 耐久与冷却规则统一转交 {@link VehicleCombat}，这里只负责“确实命中了车体”。 */
         public void damage(ServerPlayer shooter, float damage) {
-            if (point != null && target instanceof VehicleEntity vehicle && vehicle.isAlive()
-                    && shooter.isAlive() && !shooter.isSpectator() && TrainingRules.canInteract(shooter, vehicle)) {
-                vehicle.hitByGun(shooter, part, damage);
-            }
+            if (point == null || !(target instanceof VehicleEntity vehicle)) return;
+            VehicleCombat.hitVehicle(vehicle, part, shooter, damage, true);
         }
 
         public void trace(ServerPlayer shooter, double range) {

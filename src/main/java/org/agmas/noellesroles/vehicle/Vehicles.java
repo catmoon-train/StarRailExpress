@@ -59,6 +59,7 @@ public final class Vehicles {
         VehicleRounds.register();
         org.agmas.noellesroles.vehicle.track.RaceTrack.register();
         VehicleNetwork.register();
+        VehicleCombat.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
                 Commands.literal("sre:vehicle").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("editor").executes(c -> {

@@ -172,6 +172,13 @@ public abstract class FireworkRocketMixin {
         }
     }
 
+    /** 弩射出的烟花命中载具时的耐久与冷却规则统一在 VehicleCombat。 */
+    @Inject(method = "explode", at = @At("TAIL"))
+    private void noellesroles$damageVehicles(CallbackInfo ci) {
+        FireworkRocketEntity rocket = (FireworkRocketEntity) (Object) this;
+        org.agmas.noellesroles.vehicle.VehicleCombat.onFireworkExplode(rocket);
+    }
+
     /** 射手是否为杀手职业（杀手溅射可致死；非杀手溅射保留 1 点）。 */
     @Unique
     private static boolean noellesroles$isKillerShooter(FireworkRocketEntity rocket, ServerPlayer shooter) {

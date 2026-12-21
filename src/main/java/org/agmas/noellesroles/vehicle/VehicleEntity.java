@@ -303,8 +303,17 @@ public final class VehicleEntity extends Entity {
         return VehicleMesh.of(model()).clip(this, local(start), local(end));
     }
 
-    void hitByGun(ServerPlayer shooter, VehiclePart part, float damage) {
+    void hitByGun(@Nullable ServerPlayer shooter, @Nullable VehiclePart part, float damage) {
         damage(part, damage, shooter);
+    }
+
+    /** 直接开始自毁倒计时：手榴弹、C4 等爆炸物命中时由 {@link VehicleCombat} 调用。 */
+    void ignite(@Nullable ServerPlayer attacker) {
+        if (level().isClientSide || fuse() > 0 || !isAlive()) return;
+        ignitedBy = attacker == null ? null : attacker.getUUID();
+        entityData.set(FUSE, Math.max(1, spec.get(DELAY) * 20));
+        engine(false);
+        flag(SIGNAL_L | SIGNAL_R, true);
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
@@ -312,10 +321,9 @@ public final class VehicleEntity extends Entity {
             discard();
             return true;
         }
-        if (level().isClientSide || source.getDirectEntity() == null || source.getDirectEntity() instanceof Player) return false;
-        damage(VehiclePart.at(local(source.getDirectEntity().position()), model()), amount,
-                source.getEntity() instanceof ServerPlayer p ? p : null);
-        return true;
+        if (level().isClientSide) return false;
+        // 被武器、投掷物或爆炸打中的结算规则统一由 VehicleCombat 管理。
+        return VehicleCombat.onHurt(this, source, amount);
     }
 
     private void damage(@Nullable VehiclePart part, float amount, @Nullable ServerPlayer attacker) {
@@ -337,12 +345,7 @@ public final class VehicleEntity extends Entity {
         }
         entityData.set(HP, Math.max(0, health() - amount));
         level.sendParticles(ParticleTypes.CRIT, getX(), getY() + .8, getZ(), 6, .6, .25, .6, .1);
-        if (health() * 100 <= spec.get(HEALTH) * spec.get(CRITICAL)) {
-            ignitedBy = attacker == null ? null : attacker.getUUID();
-            entityData.set(FUSE, spec.get(DELAY) * 20);
-            engine(false);
-            flag(SIGNAL_L | SIGNAL_R, true);
-        }
+        if (health() * 100 <= spec.get(HEALTH) * spec.get(CRITICAL)) ignite(attacker);
     }
 
     private void explode(ServerLevel level) {

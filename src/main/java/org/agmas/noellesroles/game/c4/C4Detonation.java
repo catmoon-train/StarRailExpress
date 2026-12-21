@@ -400,8 +400,15 @@ public final class C4Detonation {
             return followAttachedEntity(level, entity, charge);
         }
         if (charge.stuck()) {
+            // 已经钉在方块上的 C4 若与载具接触（含重启后重建的记录），改吸附到载具上。
+            ThrownCharge onVehicle = tryAttachToVehicle(level, entity, charge);
+            if (onVehicle != null) return onVehicle;
             keepStuck(entity, charge.stuckPos());
             return charge.withPreviousPos(entity.position());
+        }
+        ThrownCharge onVehicle = tryAttachToVehicle(level, entity, charge);
+        if (onVehicle != null) {
+            return onVehicle;
         }
         ThrownCharge attachedToBird = tryAttachToBird(level, entity, charge);
         if (attachedToBird != null) {
@@ -420,6 +427,19 @@ public final class C4Detonation {
             return charge.stuck(entity.position(), entity.position());
         }
         return charge.withPreviousPos(current);
+    }
+
+    /** 投出的 C4 遇到载具时吸附到车体上（位置换算成相对载具的局部坐标，之后随车移动）。 */
+    private static ThrownCharge tryAttachToVehicle(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
+        org.agmas.noellesroles.vehicle.VehicleEntity vehicle =
+                org.agmas.noellesroles.vehicle.VehicleCombat.findVehicleForThrownC4(level, entity,
+                        charge.previousPos());
+        if (vehicle == null) return null;
+        Vec3 local = org.agmas.noellesroles.vehicle.VehicleCombat.stickC4ToVehicle(entity, vehicle);
+        if (local == null) return null;
+        level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.8F, 1.3F);
+        return charge.attachedToVehicle(vehicle.getUUID(), entity.position(), local);
     }
 
     private static ThrownCharge tryAttachToBird(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
@@ -478,6 +498,13 @@ public final class C4Detonation {
 
     private static ThrownCharge followAttachedEntity(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
         Entity host = level.getEntity(charge.stuckToEntity());
+        if (host instanceof org.agmas.noellesroles.vehicle.VehicleEntity vehicle) {
+            if (org.agmas.noellesroles.vehicle.VehicleCombat.followVehicleC4(entity, vehicle, charge.stuckPos())) {
+                return charge.withPreviousPos(entity.position());
+            }
+            detachFromHost(entity);
+            return charge.releasedFromHost(entity.position());
+        }
         if (!(host instanceof MechanicalBirdEntity bird) || !isBirdAttachable(bird)) {
             detachFromHost(entity);
             return charge.released(entity.position());
@@ -675,6 +702,9 @@ public final class C4Detonation {
         double y = blastCenter.y + 0.1D;
         double z = blastCenter.z;
         BlockPos pos = BlockPos.containing(blastCenter);
+        // 载具：C4 爆炸波及直接开始引爆（规则统一在 VehicleCombat）。
+        org.agmas.noellesroles.vehicle.VehicleCombat.igniteInRadius(level, blastCenter, BLAST_RADIUS,
+                attacker instanceof ServerPlayer sp ? sp : null);
 
         level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS,
                 5.0F, 1.0F + (level.getRandom().nextFloat() * 0.1F) - 0.05F);
@@ -880,6 +910,15 @@ public final class C4Detonation {
         private ThrownCharge stuckTo(UUID host, Vec3 previousPos) {
             return new ThrownCharge(owner, armedAt, detonationAt, previousPos, true, placedAt, canAttach, previousPos,
                     host);
+        }
+
+        private ThrownCharge attachedToVehicle(UUID host, Vec3 previousPos, Vec3 localAnchor) {
+            return new ThrownCharge(owner, armedAt, detonationAt, previousPos, true, placedAt, false, localAnchor,
+                    host);
+        }
+
+        private ThrownCharge releasedFromHost(Vec3 previousPos) {
+            return new ThrownCharge(owner, armedAt, detonationAt, previousPos, false, placedAt, true, null, null);
         }
 
         private ThrownCharge released(Vec3 previousPos) {

@@ -42,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.init.NRSounds;
+import org.agmas.noellesroles.vehicle.VehicleCombat;
 import org.agmas.noellesroles.vehicle.VehicleGunfire;
 
 import java.util.List;
@@ -150,7 +151,8 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
             }
             if (player instanceof ServerPlayer shooter) {
                 for (var hit : vehicleHits) {
-                    hit.damage(shooter, origin.distanceTo(hit.point()) <= killRange ? 30.0F : 5.0F);
+                    // 载具伤害按短管霰弹枪自身判定距离换算成 1~3 倍，规则统一在 VehicleCombat。
+                    hit.damage(shooter, VehicleCombat.shotgunDamage(origin.distanceTo(hit.point()), killRange));
                 }
             }
         }
