@@ -288,6 +288,18 @@
 
 ## 二、自定义内容与建造
 
+### `sre:vehicle` 道路载具（权限 2）
+
+| 命令 | 用途 |
+| --- | --- |
+| `/sre:vehicle editor` | 打开载具编辑器，预览模型、生成卡片或复制指令 |
+| `/sre:vehicle spawn {}` | 生成默认白色轿车，配置复合标签不可省略 |
+| `/sre:vehicle spawn {police:1,seats:5,fuel:0}` | 生成五座免加油警车 |
+| `/give @s noellesroles:vehicle_editor` | 获取创造模式编辑工具 |
+| `/give @s noellesroles:fuel_pump` | 获取加油柱，创造模式潜行右键设置 |
+
+详见[道路载具完整指南](docs/道路载具.md)：操作、仪表、加油、枪击与爆炸、全部参数和地图示例。
+
 > 用于发放 / 放置 / 复制 / 重载“自定义列车物品、自定义方块、自定义职业、自定义修饰符”。
 
 ### `sre:give [玩家] block|item <id>[组件] [数量]`
