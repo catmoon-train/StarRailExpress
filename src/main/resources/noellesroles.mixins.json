@@ -161,6 +161,7 @@
     "client.scatterer.ScattererCameraMixin",
     "client.scatterer.ScattererEntityRenderMixin",
     "client.scatterer.ScattererGameRenderMixin",
+    "client.HeldItemInspectionMixin",
     "client.scatterer.ScattererHandMixin$FirstPerson",
     "client.scatterer.ScattererHandMixin$ThirdPerson",
     "client.scatterer.ScattererTravelMixin",

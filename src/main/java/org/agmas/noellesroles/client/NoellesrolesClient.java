@@ -702,6 +702,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         org.agmas.noellesroles.client.chalk.ChalkClientManager.register();
         org.agmas.noellesroles.client.chalk.ChalkMarkWorldRenderer.register();
         org.agmas.noellesroles.client.chalk.ChalkMarkAimHud.register();
+        org.agmas.noellesroles.client.hud.HeldItemInspectionHud.register();
         CommonClientHudRenderer.registerRenderersEvent();
         WorldRenderEvents.AFTER_TRANSLUCENT.register((renderContext) -> {
             TaskBlockOverlayRenderer.render(renderContext);

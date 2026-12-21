@@ -1,4 +1,6 @@
 {
+  "hud.noellesroles.held_item.start": "开局获得：",
+  "hud.noellesroles.held_item.shop": "商店可购：",
   "item.noellesroles.vehicle_editor": "载具编辑器",
   "item.noellesroles.vehicle_card": "载具生成卡",
   "entity.noellesroles.road_vehicle": "轿车",

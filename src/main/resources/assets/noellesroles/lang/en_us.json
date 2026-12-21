@@ -1,4 +1,6 @@
 {
+  "hud.noellesroles.held_item.start": "Starts with: ",
+  "hud.noellesroles.held_item.shop": "Sold to: ",
   "item.noellesroles.vehicle_editor": "Vehicle Editor",
   "item.noellesroles.vehicle_card": "Vehicle Spawn Card",
   "entity.noellesroles.road_vehicle": "Car",
