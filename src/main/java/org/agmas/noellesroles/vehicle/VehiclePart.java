@@ -10,7 +10,8 @@ public enum VehiclePart {
     DOOR_FL(30), DOOR_FR(30), DOOR_RL(30), DOOR_RR(30),
     ENGINE(52), RESERVOIR(35), BRAKES(30), STEERING(32),
     LAMP_L(12), LAMP_R(12), TAIL(18), BAR(18), GLASS(22),
-    TYRE_ML(18), TYRE_MR(18), ROTOR(60), TAIL_ROTOR(32);
+    TYRE_ML(18), TYRE_MR(18), ROTOR(60), TAIL_ROTOR(32),
+    TRACK_L(38), TRACK_R(38), TURRET(65), CANNON(42);
 
     public final int standard;
     public final String key;
@@ -24,11 +25,17 @@ public enum VehiclePart {
 
     public int bit() { return 1 << ordinal(); }
     public static VehiclePart wheel(VehicleModel m, int i) {
+        if (m == VehicleModel.TANK) return i % 2 == 0 ? TRACK_L : TRACK_R;
         if (m == VehicleModel.DAYUN && (i == 2 || i == 3)) return i == 2 ? TYRE_ML : TYRE_MR;
         return WHEELS[i >= 4 ? i - 2 : i];
     }
 
     static VehiclePart at(Vec3 p, VehicleModel m) {
+        if (m == VehicleModel.TANK) {
+            if (p.y > 1.54) return TURRET;
+            if (p.y < .92 && Math.abs(p.x) > .93) return p.x > 0 ? TRACK_L : TRACK_R;
+            if (p.z < -1.25) return p.x > 0 ? ENGINE : RESERVOIR;
+        }
         if (m.flying()) {
             if (p.z < -4.4) return TAIL_ROTOR;
             if (p.y >= 2.27) return ROTOR;

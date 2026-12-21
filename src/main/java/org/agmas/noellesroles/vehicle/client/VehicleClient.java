@@ -30,6 +30,17 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.SPEED;
 
 public final class VehicleClient {
     static final KeyMapping PANEL = key("panel", GLFW.GLFW_KEY_KP_0);
+    static final KeyMapping SEATS = key("change_seat", GLFW.GLFW_KEY_KP_ENTER);
+    private static boolean leaving;
+    private static int previousSeat = -1;
+
+    static void requestSeat(VehicleEntity car, int index) {
+        ClientPlayNetworking.send(new VehicleNetwork.Crew(car.getId(), index));
+    }
+
+    static void leave(VehicleEntity car) {
+        ClientPlayNetworking.send(new VehicleNetwork.Crew(car.getId(), VehicleNetwork.Crew.LEAVE));
+    }
     static int currentKeys() { return lastKeys; }
     static final KeyMapping DOWN = key("descend", GLFW.GLFW_KEY_KP_DECIMAL),
             SIDE_L = key("strafe_left", GLFW.GLFW_KEY_KP_7), SIDE_R = key("strafe_right", GLFW.GLFW_KEY_KP_9),
@@ -46,11 +57,12 @@ public final class VehicleClient {
         PumpClient.register();
         org.agmas.noellesroles.vehicle.track.client.TyreMarks.register();
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
+        EntityRendererRegistry.register(Vehicles.SHELL, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return Noellesroles.id("road_models"); }
             @Override public void onResourceManagerReload(ResourceManager manager) { CarModel.reload(manager); }
         });
-        for (var key : new KeyMapping[]{PANEL, LIGHT, POLICE, ALARM, HONK, START, DOOR, DOWN, SIDE_L, SIDE_R, HOLD}) KeyBindingHelper.registerKeyBinding(key);
+        for (var key : new KeyMapping[]{PANEL, SEATS, LIGHT, POLICE, ALARM, HONK, START, DOOR, DOWN, SIDE_L, SIDE_R, HOLD}) KeyBindingHelper.registerKeyBinding(key);
         ClientPlayNetworking.registerGlobalReceiver(VehicleNetwork.Open.ID, (packet, context) ->
                 context.client().setScreen(new VehicleEditor(packet.target(), VehicleSpec.read(packet.spec()))));
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -80,19 +92,34 @@ public final class VehicleClient {
             }
         }
         boolean panel = PANEL.consumeClick();
+        boolean chooseSeat = SEATS.consumeClick();
         int action = LIGHT.consumeClick() ? LIGHTS : POLICE.consumeClick() ? BEACON : ALARM.consumeClick() ? SIREN :
                 HONK.consumeClick() ? HORN : START.consumeClick() ? IGNITION : DOOR.consumeClick() ? 1 : 0;
         boolean hold = HOLD.consumeClick();
         if (!mc.options.keyUse.isDown()) CabinInteraction.release();
-        if (!(mc.player.getVehicle() instanceof VehicleEntity car)) { lastKeys = -1; return; }
+        TankSight.tick(mc);
+        if (!(mc.player.getVehicle() instanceof VehicleEntity car)) {
+            lastKeys = previousSeat = -1;
+            leaving = false;
+            return;
+        }
+        boolean exit = mc.screen == null && mc.isWindowActive() && (mc.options.keyShift.isDown()
+                || car.onDeck(mc.player) && mc.options.keyJump.isDown());
+        if (exit && !leaving) leave(car);
+        leaving = exit;
         int seat = car.seat(mc.player);
         if (seat < 0) return;
         var o = mc.options;
-        if (lastKeys == -1) {
-            mc.player.setYRot(car.getYRot());
-            mc.player.yRotO = car.getYRot();
+        if (seat != previousSeat) {
+            previousSeat = seat;
+            lastKeys = -1;
+            float yaw = car.getYRot() + (car.gunner(mc.player) ? car.turretYaw() : 0);
+            mc.player.setYRot(yaw);
+            mc.player.yRotO = yaw;
+            if (car.gunner(mc.player)) mc.player.setXRot(-car.gunPitch());
         }
         if (mc.screen == null && panel) mc.setScreen(new Cockpit(car, seat));
+        if (mc.screen == null && chooseSeat) mc.setScreen(new SeatPicker(car));
         boolean focus = mc.screen == null && mc.isWindowActive();
         int keys = !focus ? 0 : (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0) | (o.keyJump.isDown() ? 16 : 0);
@@ -104,7 +131,7 @@ public final class VehicleClient {
         }
         if (!focus) action = 0;
         if (action == 1) action = 1 << car.model().doorForSeat(seat);
-        if (action != 0 || seat == 0 && (keys != lastKeys || mc.player.tickCount % 4 == 0)) {
+        if (action != 0 || (seat == 0 || car.onDeck(mc.player)) && (keys != lastKeys || mc.player.tickCount % 4 == 0)) {
             ClientPlayNetworking.send(new VehicleNetwork.Drive(keys, action));
         }
         lastKeys = keys;

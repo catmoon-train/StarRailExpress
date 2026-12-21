@@ -13,10 +13,26 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 货斗中的玩家不是骑乘实体，保留走动、跳跃和独立视角。 */
+/** 货斗以车内相对坐标站立，原版骑乘负责网络跟随；走动不依赖客户端上报的世界坐标。 */
 final class VehicleContact {
     private final Map<UUID, Integer> pushedUntil = new HashMap<>();
     private static final double BED = 1.4;
+    static final int DECK = 14, END = DECK + 8;
+
+    static int packed(Vec3 p) {
+        return (int) Math.round(p.x * 1000) << 16 | ((int) Math.round(p.z * 1000) & 0xffff);
+    }
+
+    static Vec3 unpack(int packed) {
+        return new Vec3((packed >> 16) / 1000d, BED + .001, (short) packed / 1000d);
+    }
+
+    static Vec3 walk(Vec3 from, float yaw, int keys) {
+        int x = ((keys & 4) == 0 ? 0 : 1) - ((keys & 8) == 0 ? 0 : 1);
+        int z = ((keys & 1) == 0 ? 0 : 1) - ((keys & 2) == 0 ? 0 : 1);
+        Vec3 move = new Vec3(x, 0, z).normalize().scale(.115).yRot(-yaw * Mth.DEG_TO_RAD);
+        return new Vec3(Mth.clamp(from.x + move.x, -.74, .74), BED + .001, Mth.clamp(from.z + move.z, -3.31, .78));
+    }
 
     static boolean board(VehicleEntity car, ServerPlayer player) {
         if (car.model() != VehicleModel.DAYUN || Math.abs(car.speed()) > .02 || !car.grounded()) return false;
@@ -28,29 +44,20 @@ final class VehicleContact {
             AABB box = player.getBoundingBox().move(target.subtract(player.position()));
             if (target.distanceToSqr(player.position()) > 20 || !car.level().noCollision(player, box)
                     || !car.level().getEntitiesOfClass(Player.class, box, p -> p != player && !p.isSpectator()).isEmpty()) continue;
-            player.teleportTo(target.x, target.y, target.z);
-            player.resetFallDistance();
-            return true;
+            return car.boardDeck(player, car.local(target));
         }
         return false;
     }
 
-    static void carry(VehicleEntity car, Vec3 before, float oldYaw) {
-        if (car.model() != VehicleModel.DAYUN || before.distanceToSqr(car.position()) > 12) return;
-        if (before.equals(car.position()) && oldYaw == car.getYRot()) return;
-        AABB area = new AABB(before, before).inflate(4.5, 3, 4.5);
-        for (Player p : car.level().getEntitiesOfClass(Player.class, area)) {
-            if (p.isPassenger() || p.isSpectator() || p.getAbilities().flying || !p.isAlive()) continue;
-            if (car.level().isClientSide && !p.isLocalPlayer()) continue;
-            Vec3 relative = p.position().subtract(before).yRot(oldYaw * Mth.DEG_TO_RAD);
-            if (Math.abs(relative.y - BED) > .095 || Math.abs(relative.x) > 1.06 || relative.z < -3.65 || relative.z > 1.12
-                    || p.getDeltaMovement().y > .12) continue;
-            Vec3 target = car.world(new Vec3(relative.x, BED + .001, relative.z));
-            Vec3 shift = target.subtract(p.position());
-            if (!car.level().noBlockCollision(p, p.getBoundingBox().expandTowards(shift))) continue;
-            p.setPos(target);
-            p.resetFallDistance();
-            p.setOnGround(true);
+    static void capture(VehicleEntity car) {
+        if (car.model() != VehicleModel.DAYUN || car.fuse() > 0) return;
+        // 从上方直接跳进货斗时也要落在相同的站立乘位上。
+        for (ServerPlayer p : car.level().getEntitiesOfClass(ServerPlayer.class, car.getBoundingBox())) {
+            if (p.isPassenger() || !p.onGround() || p.isSpectator() || p.getAbilities().flying || !p.isAlive() || p.isShiftKeyDown()) continue;
+            Vec3 relative = car.local(p.position());
+            if (Math.abs(relative.y - BED) <= .08 && Math.abs(relative.x) <= .76 && relative.z >= -3.33 && relative.z <= .8) {
+                car.boardDeck(p, relative);
+            }
         }
     }
 

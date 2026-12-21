@@ -64,6 +64,14 @@ public final class VehicleCollision {
         }
     }
 
+    // 既有车辆重启不应被桨尖的旧重叠锁死；生成仍走严格 fits。
+    static boolean canStartRotor(VehicleEntity car) {
+        Vec3 pos = car.position();
+        var scene = new VehicleCollision(car, disc(pos));
+        for (Box wall : scene.obstacles) if (rotorDistance(pos, wall) < 1.05 * 1.05) return false;
+        return true;
+    }
+
     public static boolean fits(VehicleEntity car, VehicleModel model) {
         var bounds = bounds(model, car.position(), car.getYRot());
         if (model.flying()) bounds = bounds.minmax(disc(car.position()));
@@ -74,19 +82,22 @@ public final class VehicleCollision {
         return new AABB(p.x - 4.6, p.y + 2.51, p.z - 4.6, p.x + 4.6, p.y + 2.65, p.z + 4.6);
     }
 
-    private boolean rotorClear(Vec3 p) {
-        for (Box wall : obstacles) {
-            if (wall.top <= p.y + 2.51 || wall.bottom >= p.y + 2.65) continue;
-            double dx = p.x - wall.x, dz = p.z - wall.z;
-            double x = Math.max(0, Math.abs(dx*wall.c + dz*wall.s) - wall.w);
-            double z = Math.max(0, Math.abs(dz*wall.c - dx*wall.s) - wall.l);
-            if (x*x + z*z < 4.6*4.6) return false;
-        }
-        return true;
+    private static double rotorDistance(Vec3 p, Box wall) {
+        if (wall.top <= p.y + 2.51 || wall.bottom >= p.y + 2.65) return Double.POSITIVE_INFINITY;
+        double dx = p.x - wall.x, dz = p.z - wall.z;
+        double x = Math.max(0, Math.abs(dx*wall.c + dz*wall.s) - wall.w);
+        double z = Math.max(0, Math.abs(dz*wall.c - dx*wall.s) - wall.l);
+        return x*x + z*z;
     }
 
-    private boolean free(VehicleModel model, Pose pose) {
-        if (model.flying() && !rotorClear(pose.at)) return false;
+    private boolean free(VehicleModel model, Pose pose) { return free(model, pose, null); }
+
+    // 区块补载或存档恢复后桨盘可能已搭在墙边。只允许维持或减少原有接触，不得进入新的障碍。
+    private boolean free(VehicleModel model, Pose pose, Pose from) {
+        if (model.flying()) for (Box wall : obstacles) {
+            double d = rotorDistance(pose.at, wall);
+            if (d < 4.6*4.6 && (from == null || d + EPS < rotorDistance(from.at, wall))) return false;
+        }
         var border = car.level().getWorldBorder();
         for (var part : model.hull()) {
             Box oriented = pose.box(part);
@@ -95,17 +106,63 @@ public final class VehicleCollision {
                 if (limit.minX < border.getMinX() || limit.minZ < border.getMinZ()
                         || limit.maxX > border.getMaxX() || limit.maxZ > border.getMaxZ()) return false;
             }
-            for (Box wall : obstacles) if (oriented.overlaps(wall)) return false;
+            for (Box wall : obstacles) if (oriented.overlaps(wall)) {
+                if (!model.flying() || from == null) return false;
+                Box prior = from.box(part);
+                if (!prior.overlaps(wall) || penetration(oriented, wall) > penetration(prior, wall) + EPS) return false;
+            }
         }
         return true;
     }
 
+    private static double penetration(Box a, Box b) {
+        double dx = a.x-b.x, dz = a.z-b.z;
+        double c = Math.abs(a.c*b.c + a.s*b.s), s = Math.abs(a.s*b.c - a.c*b.s);
+        double depth = Math.min(a.top-b.bottom, b.top-a.bottom);
+        depth = Math.min(depth, a.w + b.w*c + b.l*s - Math.abs(a.c*dx + a.s*dz));
+        depth = Math.min(depth, a.l + b.l*c + b.w*s - Math.abs(a.c*dz - a.s*dx));
+        depth = Math.min(depth, b.w + a.w*c + a.l*s - Math.abs(b.c*dx + b.s*dz));
+        return Math.min(depth, b.l + a.l*c + a.w*s - Math.abs(b.c*dz - b.s*dx));
+    }
+
+    private boolean supported(VehicleModel model, Pose pose) {
+        Pose below = pose.move(new Vec3(0, -.004, 0));
+        for (var part : model.hull()) {
+            if (model.flying() && part.minY > EPS) continue;
+            Box foot = below.box(part);
+            for (Box wall : obstacles) if (wall.top <= foot.bottom + .005 && foot.overlaps(wall)) return true;
+        }
+        return false;
+    }
+
+    private Pose stepUp(VehicleModel model, Pose pose, Vec3 flat, double maximum) {
+        // 按道路顶面而不是保险杠下沿计高，先试最低台阶，整个上升过程检查车顶。
+        var heights = new java.util.TreeSet<Double>();
+        for (Box wall : obstacles) {
+            double h = wall.top - pose.at.y;
+            if (h > EPS && h <= maximum + EPS) heights.add(h);
+        }
+        for (double h : heights) {
+            Pose up = pose.move(new Vec3(0, h, 0));
+            if (!free(model, up, pose) || !free(model, up.move(flat), up)) continue;
+            boolean clear = true;
+            for (double y = .1; y < h; y += .1) {
+                if (!free(model, pose.move(new Vec3(0, y, 0)), pose)) { clear = false; break; }
+            }
+            if (!clear) continue;
+            Pose across = up.move(flat);
+            Vec3 down = new Vec3(0, -h, 0);
+            return across.move(down.scale(fraction(across, down)));
+        }
+        return null;
+    }
+
     private double fraction(Pose pose, Vec3 delta) {
-        if (free(car.model(), pose.move(delta))) return 1;
+        if (free(car.model(), pose.move(delta), pose)) return 1;
         double a = 0, b = 1;
         for (int i = 0; i < 10; i++) {
             double t = (a+b)*.5;
-            if (free(car.model(), pose.move(delta.scale(t)))) a = t;
+            if (free(car.model(), pose.move(delta.scale(t)), pose)) a = t;
             else b = t;
         }
         return a;
@@ -114,7 +171,7 @@ public final class VehicleCollision {
     /** 每段最多 0.18 格，避免高速跨过薄墙。触地后可尝试台阶；上空和天花板仍须留出车身空间。 */
     public static Result move(VehicleEntity car, Vec3 motion, float turn) {
         var model = car.model();
-        double step = model.stepHeight();
+        double step = car.maxUpStep();
         double margin = .15 + Math.abs(Math.toRadians(turn)) * 6;
         var base = model.flying() ? car.getBoundingBox().minmax(disc(car.position())) : car.getBoundingBox();
         var region = base.expandTowards(motion).inflate(margin, step + .03, margin);
@@ -127,26 +184,21 @@ public final class VehicleCollision {
         for (int i = 0; i < steps; i++) {
             if (turn != 0) {
                 Pose rotated = new Pose(pose.at, yaw + turn / steps);
-                if (scene.free(model, rotated)) { pose = rotated; yaw += turn / steps; }
+                if (scene.free(model, rotated, pose)) { pose = rotated; yaw += turn / steps; }
             }
             if (!yHit && delta.y != 0) {
                 Vec3 vertical = new Vec3(0, delta.y, 0);
                 double t = scene.fraction(pose, vertical);
                 pose = pose.move(vertical.scale(t));
                 yHit = t < 1;
-                grounded = yHit && delta.y < 0;
+                grounded = yHit && delta.y < 0 && scene.supported(model, pose);
             }
             Vec3 flat = new Vec3(xHit ? 0 : delta.x, 0, zHit ? 0 : delta.z);
             if (flat.lengthSqr() == 0) continue;
-            if (scene.free(model, pose.move(flat))) { pose = pose.move(flat); continue; }
-            if (grounded && !model.flying()) {
-                Pose up = pose.move(new Vec3(0, step, 0));
-                if (scene.free(model, up) && scene.free(model, up.move(flat))) {
-                    pose = up.move(flat);
-                    Vec3 down = new Vec3(0, -step, 0);
-                    pose = pose.move(down.scale(scene.fraction(pose, down)));
-                    continue;
-                }
+            if (scene.free(model, pose.move(flat), pose)) { pose = pose.move(flat); continue; }
+            if (grounded && step > 0) {
+                Pose stepped = scene.stepUp(model, pose, flat, step);
+                if (stepped != null) { pose = stepped; continue; }
             }
             if (flat.x != 0) {
                 Vec3 x = new Vec3(flat.x, 0, 0);
@@ -159,7 +211,7 @@ public final class VehicleCollision {
                 pose = pose.move(z.scale(t)); zHit = t < 1;
             }
         }
-        grounded = motion.y <= 0 && !scene.free(model, pose.move(new Vec3(0, -.003, 0)));
+        grounded = motion.y <= 0 && scene.supported(model, pose);
         car.setYRot(Mth.wrapDegrees(yaw));
         car.setPos(pose.at);
         car.setBoundingBox(bounds(model, pose.at, yaw));

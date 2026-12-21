@@ -18,6 +18,7 @@ public final class DriveTrain {
         boolean hand = (keys & HANDBRAKE) != 0;
         boolean opposite = speed * pedal < 0;
         VehicleModel model = spec.model();
+        if (model == VehicleModel.TANK) return tracks(spec, pedal, wheel, hand, powered, grip, broken, boost);
         int tyres = 0, bias = 0;
         for (int i = 0; i < model.wheels(); i++) {
             if ((broken & VehiclePart.wheel(model, i).bit()) == 0) continue;
@@ -58,6 +59,32 @@ public final class DriveTrain {
         if (Math.abs(speed) < .01f) yawRate = 0;
         slip = Mth.clamp((slip - yawRate) * (hand ? .87f : 1 - .8f * traction), -42, 42);
         skid = abs > .22 && (hand || Math.abs(slip) > 6 || braking && abs > .58 || traction < .42f);
+        return yawRate;
+    }
+
+    /** 两侧独立差速，停在原地也能反向驱动两条履带掉头。 */
+    private float tracks(VehicleSpec spec, int pedal, int turn, boolean hand, boolean powered, float grip, int broken, boolean boost) {
+        boolean left = (broken & VehiclePart.TRACK_L.bit()) == 0;
+        boolean right = (broken & VehiclePart.TRACK_R.bit()) == 0;
+        float engine = (broken & VehiclePart.ENGINE.bit()) == 0 ? 1 : .34f;
+        float steeringLimit = (broken & VehiclePart.STEERING.bit()) == 0 ? 1 : .35f;
+        boolean reversing = pedal * speed < 0;
+        braking = hand || reversing || reverseDelay > 0;
+        if (reverseDelay > 0) reverseDelay--;
+        float thrust = powered && !braking ? pedal * engine : 0;
+        float yaw = powered && !braking ? turn * steeringLimit * (pedal == 0 ? .9f : .58f) : 0;
+        float l = left ? Mth.clamp(thrust + yaw, -1, 1) : 0;
+        float r = right ? Mth.clamp(thrust - yaw, -1, 1) : 0;
+        float max = spec.get(pedal < 0 ? REVERSE : SPEED) / 72f * (boost && pedal > 0 ? 1.38f : 1);
+        float wanted = (l + r) * .5f * max;
+        float brake = spec.get(BRAKE) * ((broken & VehiclePart.BRAKES.bit()) == 0 ? 1 : .38f);
+        float rate = braking ? brake : wanted == 0 ? brake * .48f : spec.get(ACCEL);
+        speed = Mth.approach(speed, wanted, rate * grip / 400f);
+        if (reversing && speed == 0) reverseDelay = 4;
+        steering = Mth.approach(steering, (l - r) * .5f, .16f);
+        yawRate = steering * spec.get(TURN) * .12f * grip;
+        slip *= .76f;
+        skid = Math.abs(speed) > .2 && (hand || grip < .5);
         return yawRate;
     }
 

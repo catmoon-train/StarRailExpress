@@ -82,7 +82,18 @@ final class CarModel {
                 translucent = true;
             }
             pose.pushPose();
+            boolean tank = spec.model() == VehicleModel.TANK;
+            if (tank && (name.equals("turret") || name.equals("gun") || name.equals("seat1"))) {
+                var ring = TankControl.RING;
+                pose.translate(ring.x, ring.y, ring.z);
+                pose.mulPose(Axis.YP.rotationDegrees(car == null ? 18 : -car.turretYaw()));
+                pose.translate(-ring.x, -ring.y, -ring.z);
+            }
             pose.translate(group.x, group.y, group.z);
+            if (tank && name.equals("gun")) {
+                pose.mulPose(Axis.XP.rotationDegrees(car == null ? -6 : -car.gunPitch()));
+                if (car != null) pose.translate(0, 0, -TankControl.recoil(car, delta));
+            }
             if (name.startsWith("door")) {
                 float angle = car == null ? ((flags & 1 << i) != 0 ? (i % 2 == 0 ? -65 : 65) : 0) : car.doorRotation(i);
                 pose.mulPose(Axis.YP.rotationDegrees(angle));
@@ -91,12 +102,16 @@ final class CarModel {
                 float angle = car == null ? (ticks + delta) * .09f : car.rotorAngle(tail) + car.rotorSpeed() * delta * (tail ? 3.84f : 1.28f);
                 pose.mulPose((tail ? Axis.XP : Axis.YP).rotation(angle));
             } else if (name.startsWith("wheel")) {
-                if (i < 2) pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
-                if ((broken & VehiclePart.wheel(spec.model(), i).bit()) != 0) {
+                if (!tank && i < 2) pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
+                if (!tank && (broken & VehiclePart.wheel(spec.model(), i).bit()) != 0) {
                     pose.translate(0, -.095, 0);
                     pose.scale(1, .73f, .89f);
                 }
-                if (car != null) pose.mulPose(Axis.XP.rotation(Mth.lerp(delta, car.lastWheelAngle, car.wheelAngle)));
+                if (car != null && !(tank && car.broken(VehiclePart.wheel(spec.model(), i)))) {
+                    float spin = Mth.lerp(delta, car.lastWheelAngle, car.wheelAngle);
+                    if (tank) spin += (i % 2 == 0 ? 1 : -1) * car.trackTurn;
+                    pose.mulPose(Axis.XP.rotation(spin));
+                }
             } else if (name.equals("steering")) pose.mulPose(Axis.ZP.rotationDegrees(steer * 145));
             else if (name.startsWith("needle")) {
                 float fraction = i == 0 ? Math.abs(speed) * 72 / spec.get(SPEED)
@@ -118,6 +133,12 @@ final class CarModel {
             var matrix = pose.last();
             for (Quad face : group.faces) {
                 int color = face.color;
+                if (tank && car != null && (name.equals("trackL") || name.equals("trackR"))) {
+                    boolean left = name.equals("trackL");
+                    float phase = car.wheelAngle + (left ? car.trackTurn : -car.trackTurn);
+                    if (car.broken(left ? VehiclePart.TRACK_L : VehiclePart.TRACK_R)) color = 0xff3e2922;
+                    else if (Mth.sin(face.points[0].z * 14 + phase * 4) < -.55f) color = 0xff000000 | (color & 0xfefefe) >>> 1;
+                }
                 if (on == -1) color = 0xff1d232b;
                 if (on == 0) color = 0xff000000 | (color & 0xfefefe) >>> 1;
                 if (on == BRAKING || on == (LIGHTS | BRAKING)) color = 0xffff3946;

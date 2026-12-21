@@ -323,6 +323,8 @@
     "client.ChairAimMixin",
     "client.VehicleCabinMixin",
     "client.VehicleCameraMixin",
+    "client.TankScopeMixin",
+    "client.VehicleDeckPoseMixin",
     "client.spear.MinecraftSpearAttackMixin",
     "client.spear.HumanoidModelSpearMixin",
     "client.roles.nature_spirit.HumanoidModelBambooSpearMixin",

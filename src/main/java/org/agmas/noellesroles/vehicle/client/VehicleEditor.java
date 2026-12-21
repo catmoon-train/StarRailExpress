@@ -22,17 +22,19 @@ import java.util.function.IntConsumer;
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 
 final class VehicleEditor extends Screen {
-    private static final String[] TABS = {"base", "handling", "supply", "protection", "blast", "wheels", "doors", "mechanics", "lamps", "axles"};
+    private static final String[] TABS = {"base", "handling", "supply", "protection", "blast", "shell_settings", "wheels", "doors", "mechanics", "lamps", "axles", "armor"};
     private static final Setting[][] PAGES = {{POLICE, SEATS, AUTO_START, AUTO_CLOSE}, {SPEED, REVERSE, ACCEL, BRAKE, TURN},
-            {FUEL, TANK, INITIAL, CONSUMPTION}, {HEALTH, PARTS, CRASH, IMPACT}, {CRITICAL, DELAY, RADIUS, DAMAGE}};
+            {FUEL, TANK, INITIAL, CONSUMPTION}, {HEALTH, PARTS, CRASH, IMPACT}, {CRITICAL, DELAY, RADIUS, DAMAGE},
+            {INFINITE_AMMO, SHELL_CENTER, SHELL_EDGE}};
     private static final VehiclePart[][] PARTS_PAGES = {VehiclePart.WHEELS, VehiclePart.DOORS,
             {VehiclePart.ENGINE, VehiclePart.RESERVOIR, VehiclePart.BRAKES, VehiclePart.STEERING, VehiclePart.GLASS},
             {VehiclePart.LAMP_L, VehiclePart.LAMP_R, VehiclePart.TAIL, VehiclePart.BAR},
-            {VehiclePart.TYRE_ML, VehiclePart.TYRE_MR, VehiclePart.ROTOR, VehiclePart.TAIL_ROTOR}};
+            {VehiclePart.TYRE_ML, VehiclePart.TYRE_MR, VehiclePart.ROTOR, VehiclePart.TAIL_ROTOR},
+            {VehiclePart.TRACK_L, VehiclePart.TRACK_R, VehiclePart.TURRET, VehiclePart.CANNON}};
     private record Field(Component name, int min, int max, EditBox input) {
         boolean valid() {
             if (input.getValue().isEmpty()) return false;
-            int n = Integer.parseInt(input.getValue());
+            double n = Double.parseDouble(input.getValue());
             return n >= min && n <= max;
         }
     }
@@ -56,7 +58,8 @@ final class VehicleEditor extends Screen {
     private void page(int page) {
         int direction = page < tab ? -1 : 1;
         tab = Math.floorMod(page, TABS.length);
-        while (tab >= PAGES.length && java.util.Arrays.stream(PARTS_PAGES[tab - PAGES.length]).noneMatch(spec.model()::supports)) {
+        while (tab == 5 && spec.model() != org.agmas.noellesroles.vehicle.VehicleModel.TANK
+                || tab >= PAGES.length && java.util.Arrays.stream(PARTS_PAGES[tab - PAGES.length]).noneMatch(spec.model()::supports)) {
             tab = Math.floorMod(tab + direction, TABS.length);
         }
         rebuildWidgets();
@@ -86,8 +89,21 @@ final class VehicleEditor extends Screen {
                         } else spec.set(setting, 1 - spec.get(setting));
                         page(tab);
                     });
-                } else number(setting.key, setting.min, spec.max(setting), spec.get(setting), y, v -> spec.set(setting, v));
+                } else number(setting == TANK ? "capacity" : setting.key, spec.min(setting), spec.max(setting), spec.get(setting), y, v -> spec.set(setting, v));
                 y += 25;
+            }
+            if (tab == 0) {
+                EditBox step = new EditBox(font, end - 55, y, 47, 18, text("step_height"));
+                step.setMaxLength(4);
+                step.setFilter(s -> s.isEmpty() || s.matches("[0-9](?:[.][0-9]{0,2})?"));
+                step.setValue(Double.toString(spec.stepHeight()));
+                Field input = new Field(text("step_height"), 0, 3, step);
+                fields.add(input);
+                step.setResponder(s -> {
+                    if (input.valid()) spec.stepHeight(Double.parseDouble(s));
+                    validate();
+                });
+                addRenderableWidget(step);
             }
         } else {
             int y = top + 50;
@@ -137,7 +153,7 @@ final class VehicleEditor extends Screen {
         boolean valid = fields.stream().allMatch(Field::valid);
         for (var field : fields) field.input.setTextColor(field.valid() ? 0xe5f7ff : 0xff7070);
         previous.active = next.active = valid;
-        give.active = copy.active = valid && spec.get(INITIAL) <= spec.get(TANK);
+        give.active = copy.active = valid && spec.get(INITIAL) <= spec.get(TANK) && spec.get(SHELL_EDGE) <= spec.get(SHELL_CENTER);
         apply.active = target < 0 || give.active;
     }
 
@@ -180,17 +196,17 @@ final class VehicleEditor extends Screen {
             g.drawString(font, f.name, split + 8, y, 0xe2eaf3);
             g.drawString(font, f.min + " – " + f.max, split + 8, y + 10, 0x7c9caf, false);
         }
-        String hint = !previous.active ? "invalid" : !give.active ? "tank_error" : tab >= PAGES.length ? "zero" : "drag";
+        String hint = !previous.active ? "invalid" : spec.get(SHELL_EDGE) > spec.get(SHELL_CENTER) ? "shell_error"
+                : !give.active ? "tank_error" : tab >= PAGES.length ? "zero" : tab == 0 ? "preset_hint" : "drag";
         g.drawCenteredString(font, text(hint), (split + end) / 2, top + 181, give.active ? 0x94b2c9 : 0xff8181);
         int mid = (left + split) / 2;
         g.drawCenteredString(font, text(spec.model().id), mid, top + 32, 0xc3f7ff);
-        if (tab == 0) g.drawCenteredString(font, text("preset_hint"), (split + end) / 2, top + 156, 0xf3c775);
         g.enableScissor(left + 2, top + 44, split - 2, top + 155);
         g.flush();
         var pose = g.pose();
         pose.pushPose();
         pose.translate(mid, top + 100, 170);
-        float size = spec.model().flying() ? 10.7f : (float) Math.hypot(spec.model().length, spec.model().width + 1);
+        float size = spec.model().flying() ? 10.7f : spec.model() == org.agmas.noellesroles.vehicle.VehicleModel.TANK ? 10.4f : (float) Math.hypot(spec.model().length, spec.model().width + 1);
         float scale = Math.min((split - left - 6) / size, 103f / ((float) spec.model().height + .21f * size)) * zoom;
         pose.scale(scale, -scale, scale);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));

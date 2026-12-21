@@ -13,17 +13,18 @@ final class Dashboard {
     static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.screen != null || !(mc.player.getVehicle() instanceof VehicleEntity car)) return;
-        int x = g.guiWidth() - 118, y = g.guiHeight() - (g.guiWidth() < 430 ? 128 : 86);
+        int x = g.guiWidth() - 120, y = g.guiHeight() - (g.guiWidth() < 430 ? 139 : 100);
         var font = mc.font;
         boolean flight = car.model().flying();
-        var aimed = CabinInteraction.hint(mc, car);
+        if (car.gunner(mc.player)) TankSight.draw(g, car);
+        var aimed = car.gunner(mc.player) || car.onDeck(mc.player) ? null : CabinInteraction.hint(mc, car);
         if (aimed != null) g.drawCenteredString(font, aimed, g.guiWidth()/2, g.guiHeight()/2 + 14, 0x90ffe5);
         int max = car.spec().get(SPEED);
         int gear = DriveTrain.gear(car.speed(), max);
         int rpm = car.active(IGNITION) ? DriveTrain.rpm(car.speed(), max) : 0;
-        g.fillGradient(x - 3, y - 42, x + 113, y + 73, 0xe2192b39, 0xd7081019);
+        g.fillGradient(x - 3, y - 42, x + 115, y + 86, 0xe2192b39, 0xd7081019);
         g.drawString(font, Component.translatable("vehicle." + car.model().id), x, y - 38, 0xa3f4ef, false);
-        String seats = car.getPassengers().size() + "/" + car.spec().get(SEATS);
+        String seats = car.seatedCount() + "/" + car.spec().get(SEATS);
         g.drawString(font, seats, x + 109 - font.width(seats), y - 38, 0xcfe1ef, false);
         int heading = Math.floorMod(Math.round(car.getYRot()) + 180, 360);
         String compass = new String[]{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}[(heading + 22) / 45 % 8];
@@ -67,6 +68,18 @@ final class Dashboard {
         g.drawString(font, status, x + 1, y + 51, car.broken() == 0 ? 0x8ddcf2 : 0xff955c, false);
         Component hint = car.fuse() > 0 ? Component.translatable("vehicle.evacuate", (car.fuse() + 19) / 20)
                 : Component.translatable("vehicle.hint", VehicleClient.PANEL.getTranslatedKeyMessage());
-        g.drawString(font, hint, x + 1, y + 62, car.fuse() > 0 ? 0xff7268 : 0xabbbcb, false);
+        hint(g, hint, x + 1, y + 62, car.fuse() > 0 ? 0xff7268 : 0xabbbcb);
+        Component change = Component.translatable("vehicle.change_hint", VehicleClient.SEATS.getTranslatedKeyMessage());
+        hint(g, change, x + 1, y + 74, 0x78e4cf);
+    }
+
+    static void hint(GuiGraphics g, Component text, int x, int y, int color) {
+        var font = Minecraft.getInstance().font;
+        float scale = Math.min(1, 108f / Math.max(1, font.width(text)));
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1 - scale) * 4, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
     }
 }

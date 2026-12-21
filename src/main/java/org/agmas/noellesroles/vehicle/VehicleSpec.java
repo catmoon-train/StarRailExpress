@@ -14,7 +14,8 @@ public final class VehicleSpec {
         SPEED(10, 150, 85), REVERSE(4, 45, 22), ACCEL(1, 18, 6), BRAKE(2, 26, 12), TURN(12, 48, 34),
         FUEL(0, 1, 1), TANK(1, 500, 60), INITIAL(0, 500, 40), CONSUMPTION(0, 500, 8),
         HEALTH(10, 5000, 120), PARTS(0, 1, 1), CRASH(5, 155, 28), IMPACT(0, 300, 100),
-        CRITICAL(0, 90, 10), DELAY(1, 30, 5), RADIUS(4, 24, 10), DAMAGE(1, 200, 20);
+        CRITICAL(0, 90, 10), DELAY(1, 30, 5), RADIUS(4, 24, 10), DAMAGE(1, 200, 20),
+        INFINITE_AMMO(0, 1, 1), SHELL_CENTER(0, 1000, 100), SHELL_EDGE(0, 1000, 10);
 
         public final int min, max, initial;
         public final String key;
@@ -30,14 +31,23 @@ public final class VehicleSpec {
     private final VehicleModel model;
     private final EnumMap<Setting, Integer> settings = new EnumMap<>(Setting.class);
     private final EnumMap<VehiclePart, Integer> parts = new EnumMap<>(VehiclePart.class);
+    private int stepHundredths;
 
     public VehicleSpec() { this(VehicleModel.SEDAN); }
-    public VehicleSpec(VehicleModel model) { this.model = model; }
+    public VehicleSpec(VehicleModel model) {
+        this.model = model;
+        stepHundredths = (int) Math.round(model.stepHeight() * 100);
+    }
+    public double stepHeight() { return stepHundredths / 100d; }
+    public void stepHeight(double blocks) {
+        if (Double.isFinite(blocks)) stepHundredths = (int) Math.round(Mth.clamp(blocks, 0, 3) * 100);
+    }
+    public int min(Setting key) { return key == Setting.SEATS && model == VehicleModel.TANK ? 2 : key.min; }
     public VehicleModel model() { return model; }
     public int max(Setting key) { return key == Setting.SEATS ? model.seats : key.max; }
     public int get(Setting key) { return settings.getOrDefault(key, model.initial(key)); }
     public void set(Setting key, int value) {
-        if (key != Setting.POLICE) settings.put(key, Mth.clamp(value, key.min, max(key)));
+        if (key != Setting.POLICE) settings.put(key, Mth.clamp(value, min(key), max(key)));
     }
     public boolean enabled(Setting key) { return get(key) != 0; }
     public int limit(VehiclePart part) { return parts.getOrDefault(part, model.durability(part)); }
@@ -47,26 +57,31 @@ public final class VehicleSpec {
     public CompoundTag save() {
         CompoundTag data = new CompoundTag();
         data.putString("model", model.id);
+        if (stepHeight() != model.stepHeight()) data.putDouble("step_height", stepHeight());
         for (Setting key : Setting.values()) if (get(key) != model.initial(key)) data.putInt(key.key, get(key));
         for (VehiclePart part : VehiclePart.values()) if (limit(part) != model.durability(part)) data.putInt(part.key, limit(part));
         return data;
     }
 
     public static VehicleSpec read(CompoundTag data) {
-        int[] values = data.getIntArray("v1");
+        boolean v2 = data.contains("v2", Tag.TAG_INT_ARRAY);
+        int[] values = data.getIntArray(v2 ? "v2" : "v1");
         boolean legacy = !data.contains("model", Tag.TAG_STRING);
         boolean police = values.length > 0 ? values[0] == 1 : data.getBoolean("police");
         VehicleSpec spec = new VehicleSpec(legacy ? (police ? VehicleModel.PATROL : VehicleModel.SEDAN)
                 : VehicleModel.byId(data.getString("model")));
+        if (data.contains("step_height", Tag.TAG_ANY_NUMERIC)) spec.stepHeight(data.getDouble("step_height"));
         int i = 0;
         for (Setting key : Setting.values()) {
-            if (i < values.length) spec.set(key, values[i]);
+            if (i < values.length && (v2 || i < 21)) spec.set(key, values[i]);
             else if (data.contains(key.key, Tag.TAG_ANY_NUMERIC)) spec.set(key, data.getInt(key.key));
             else if (legacy) spec.set(key, key.initial);
             i++;
         }
+        // v1 的第 22 个整数已是左前轮，不能把它当作无限备弹。
+        if (!v2) i = 21;
         for (VehiclePart part : VehiclePart.values()) {
-            if (i < values.length) spec.limit(part, values[i]);
+            if (i < values.length && (!v2 || values[i] >= 0)) spec.limit(part, values[i]);
             else if (data.contains(part.key, Tag.TAG_ANY_NUMERIC)) spec.limit(part, data.getInt(part.key));
             else if (legacy) spec.limit(part, part.standard);
             i++;
@@ -81,10 +96,11 @@ public final class VehicleSpec {
         int[] values = new int[Setting.values().length + VehiclePart.values().length];
         int i = 0;
         for (Setting key : Setting.values()) values[i++] = get(key);
-        for (VehiclePart part : VehiclePart.values()) values[i++] = limit(part);
+        for (VehiclePart part : VehiclePart.values()) values[i++] = model.supports(part) ? limit(part) : -1;
         CompoundTag compact = new CompoundTag();
         compact.putString("model", model.id);
-        compact.putIntArray("v1", values);
+        if (stepHeight() != model.stepHeight()) compact.putDouble("step_height", stepHeight());
+        compact.putIntArray("v2", values);
         return prefix + compact;
     }
 }

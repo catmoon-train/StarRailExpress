@@ -11,6 +11,15 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.Noellesroles;
 
 public final class VehicleNetwork {
+    /** 非负数为目标座位；负数为不依赖驾驶输入的乘员操作。 */
+    public record Crew(int vehicle, int request) implements CustomPacketPayload {
+        public static final int LEAVE = -1, FIRE = -2;
+        public static final Type<Crew> ID = new Type<>(Noellesroles.id("vehicle_crew"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Crew> CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.vehicle).writeByte(p.request), b -> new Crew(b.readVarInt(), b.readByte()));
+        @Override public Type<Crew> type() { return ID; }
+    }
+
     public record Drive(int keys, int action) implements CustomPacketPayload {
         public static final Type<Drive> ID = new Type<>(Noellesroles.id("drive_vehicle"));
         static final StreamCodec<RegistryFriendlyByteBuf, Drive> CODEC = StreamCodec.of(
@@ -38,6 +47,20 @@ public final class VehicleNetwork {
 
     static void register() {
         PayloadTypeRegistry.playC2S().register(Drive.ID, Drive.CODEC);
+        PayloadTypeRegistry.playC2S().register(Crew.ID, Crew.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Crew.ID, (packet, ctx) -> {
+            ServerPlayer player = ctx.player();
+            if (!(player.getVehicle() instanceof VehicleEntity car) || car.getId() != packet.vehicle) return;
+            if (packet.request == Crew.LEAVE) {
+                player.stopRiding();
+                player.setShiftKeyDown(false);
+            } else if (car.isAlive() && car.mayRide(player) && car.fuse() == 0) {
+                if (packet.request == Crew.FIRE) car.fire(player);
+                else if (!car.changeSeat(player, packet.request)) {
+                    player.displayClientMessage(Component.translatable("vehicle.seat_taken"), true);
+                }
+            }
+        });
         PayloadTypeRegistry.playC2S().register(Edit.ID, Edit.CODEC);
         PayloadTypeRegistry.playS2C().register(Open.ID, Open.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Drive.ID, (p, ctx) -> {

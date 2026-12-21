@@ -23,7 +23,9 @@ public enum VehicleModel {
     BUS(2.54, 9.6, 3.18, .5, 1.06, 3.09, 14, .62, 1.23, 3.68, 1.20,
             new Tune(14, 68, 14, 3, 10, 39, 360, 180, 140, 26, 32)),
     HELICOPTER(2.08, 5.10, 2.70, 0, 0, 0, 4, .46, .77, 1.03, 1.23,
-            new Tune(4, 138, 38, 8, 10, 42, 230, 150, 110, 24, 25));
+            new Tune(4, 138, 38, 8, 10, 42, 230, 150, 110, 24, 25)),
+    TANK(3, 5.8, 2.63, .404, 1.205, 2.1, 2, .50, .57, 1.56, 1.88,
+            new Tune(2, 54, 18, 4, 11, 36, 680, 320, 260, 45, 42));
 
     public record Tune(int seats, int speed, int reverse, int accel, int brake, int turn, int hp,
                        int tank, int initial, int consumption, int crash) {}
@@ -50,17 +52,19 @@ public enum VehicleModel {
     }
 
     public boolean flying() { return this == HELICOPTER; }
-    public int wheels() { return flying() ? 0 : this == DAYUN ? 6 : 4; }
-    public int doors() { return this == KART ? 0 : this == DAYUN ? 2 : 4; }
+    public int wheels() { return flying() ? 0 : this == TANK ? 10 : this == DAYUN ? 6 : 4; }
+    public int doors() { return this == KART || this == TANK ? 0 : this == DAYUN ? 2 : 4; }
     public double wheelRadius() { return radius; }
     public double wheelbase() { return this == DAYUN ? 4.56 : 2 * axle; }
-    public double stepHeight() { return this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }
-    public String engine() { return flying() ? "rotor" : this == KART ? "kart" : this == DAYUN || this == BUS ? "diesel" : "engine"; }
+    public double stepHeight() { return this == TANK ? 1.25 : this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }
+    public String engine() { return flying() ? "rotor" : this == KART ? "kart" : this == DAYUN || this == BUS || this == TANK ? "diesel" : "engine"; }
     public Vec3 wheel(int i) {
+        if (this == TANK) return new Vec3(i % 2 == 0 ? track : -track, .47, axle - i / 2 * 1.05);
         double z = i < 2 ? axle : this == DAYUN ? (i < 4 ? -1.4 : -2.62) : -axle;
         return new Vec3(i % 2 == 0 ? track : -track, radius, z);
     }
     public Vec3 seat(int index) {
+        if (this == TANK && index == 1) return new Vec3(-.42, .67, -.32);
         boolean middle = seats == 5 && index == 4;
         double x = middle ? 0 : (index % 2 == 0 ? seatX : -seatX);
         return new Vec3(x, cushion - .89, frontSeat - rowSpacing * (middle ? 1 : index / 2));
@@ -93,7 +97,8 @@ public enum VehicleModel {
         return switch (part) {
             case BAR -> this == PATROL;
             case TYRE_ML, TYRE_MR -> this == DAYUN;
-            case TYRE_FL, TYRE_FR, TYRE_RL, TYRE_RR -> !flying();
+            case TYRE_FL, TYRE_FR, TYRE_RL, TYRE_RR -> !flying() && this != TANK;
+            case TRACK_L, TRACK_R, TURRET, CANNON -> this == TANK;
             case ROTOR, TAIL_ROTOR -> flying();
             case DOOR_FL, DOOR_FR -> doors() > 0;
             case DOOR_RL, DOOR_RR -> doors() > 2;
@@ -104,6 +109,7 @@ public enum VehicleModel {
     public int durability(VehiclePart part) {
         return Math.round(part.standard * switch (this) {
             case DAYUN -> 2.4f;
+            case TANK -> 2.8f;
             case BUS -> 2f;
             case KART -> .65f;
             case JEEP -> 1.5f;
@@ -120,6 +126,8 @@ public enum VehicleModel {
     private AABB[] buildHull() {
         double w = width / 2, l = length / 2;
         return switch (id) {
+            case "tank" -> new AABB[]{box(w, 0, -2.59, .97, 2.59), box(1.41, .48, -l, 1.52, l),
+                    box(1.16, 1.51, -1.75, 2.30, .97), box(.84, 2.29, -1.21, height, .48)};
             case "sedan", "patrol" -> new AABB[]{box(.94, 0, -1.87, 1, 1.87), box(.85, .22, -l, .95, -1.87),
                     box(.85, .22, 1.87, .86, id.equals("patrol") ? 2.41 : l), box(.79, 1, -1.33, 1.55, .74),
                     box(.73, 1.55, -.94, 1.64, .23), box(.64, 1.62, -.32, height, -.08)};

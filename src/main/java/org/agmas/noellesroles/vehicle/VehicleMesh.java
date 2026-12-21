@@ -77,7 +77,11 @@ final class VehicleMesh {
             if (g.name.equals("windscreen") && car.broken(VehiclePart.GLASS)) continue;
             if (g.name.startsWith("seat") && Integer.parseInt(g.name.substring(4)) >= car.spec().get(VehicleSpec.Setting.SEATS)) continue;
             Vec3 a = from, b = to;
-            if (g.name.startsWith("door")) {
+            if (model == VehicleModel.TANK && (g.name.equals("turret") || g.name.equals("gun") || g.name.equals("seat1"))) {
+                boolean barrel = g.name.equals("gun");
+                a = TankControl.inverse(from, car, barrel);
+                b = TankControl.inverse(to, car, barrel);
+            } else if (g.name.startsWith("door")) {
                 int i = g.name.charAt(4) - '0';
                 float angle = -car.doorRotation(i) * Mth.DEG_TO_RAD;
                 a = from.subtract(g.pivot).yRot(angle).add(g.pivot);
@@ -102,6 +106,10 @@ final class VehicleMesh {
             case "rotor" -> VehiclePart.ROTOR;
             case "tailRotor" -> VehiclePart.TAIL_ROTOR;
             case "steering" -> VehiclePart.STEERING;
+            case "turret" -> VehiclePart.TURRET;
+            case "gun" -> VehiclePart.CANNON;
+            case "trackL" -> VehiclePart.TRACK_L;
+            case "trackR" -> VehiclePart.TRACK_R;
             case "left" -> VehiclePart.LAMP_L;
             case "right" -> VehiclePart.LAMP_R;
             case "tail", "reverse" -> VehiclePart.TAIL;

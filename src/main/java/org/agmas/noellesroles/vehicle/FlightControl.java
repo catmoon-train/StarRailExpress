@@ -36,7 +36,9 @@ final class FlightControl {
         if (car.grounded() && lift <= 0) vy = -.05;
         double cap = (pedal < 0 ? spec.get(REVERSE) : spec.get(SPEED)) / 72d * power;
         Vec3 wanted = new Vec3(side * .48 * power, 0, pedal * cap).yRot(-car.getYRot() * Mth.DEG_TO_RAD);
-        if (hover || car.grounded() || !engine) wanted = Vec3.ZERO;
+        // 滑橇贴地时仍可低速挪开、原地转向，避免底盘被卡在墙角无法起飞。
+        if (hover || !engine || power < .58) wanted = Vec3.ZERO;
+        else if (car.grounded() && wanted.lengthSqr() > 0) wanted = wanted.normalize().scale(.095);
         var horizontal = velocity.multiply(1, 0, 1);
         double amount = (wanted.lengthSqr() < .001 ? spec.get(BRAKE) : spec.get(ACCEL)) / 400d;
         if (hover || car.grounded()) amount *= 2;
@@ -44,7 +46,7 @@ final class FlightControl {
         Vec3 correction = wanted.subtract(horizontal);
         if (correction.length() > amount) correction = correction.normalize().scale(amount);
         velocity = horizontal.add(correction).add(0, vy, 0);
-        return car.grounded() ? 0 : yawRate;
+        return car.grounded() ? yawRate * .5f : yawRate;
     }
 
     private static int direction(int keys, int positive, int negative) {

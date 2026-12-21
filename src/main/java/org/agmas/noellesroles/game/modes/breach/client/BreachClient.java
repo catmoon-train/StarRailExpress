@@ -465,6 +465,7 @@ public final class BreachClient {
         if (ads != aiming || (ads && mc.player.tickCount % 4 == 0)) send(Action.AIM, ads ? 1 : 0);
         using = hold;
         aiming = ads;
-        trigger(mc, live && !reload && !gear && !drop && mc.screen == null);
+        trigger(mc, live && !reload && !gear && !drop && mc.screen == null
+                && org.agmas.noellesroles.vehicle.client.TankSight.gunner() == null);
     }
 }

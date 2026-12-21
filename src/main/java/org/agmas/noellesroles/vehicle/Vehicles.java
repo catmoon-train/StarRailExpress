@@ -37,12 +37,17 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 public final class Vehicles {
     public static final EntityType<VehicleEntity> CAR = EntityType.Builder.of(VehicleEntity::new, MobCategory.MISC)
             .sized(1.92f, 1.81f).clientTrackingRange(12).updateInterval(1).build("road_vehicle");
+    public static final EntityType<TankShell> SHELL = EntityType.Builder.<TankShell>of(TankShell::new, MobCategory.MISC)
+            .sized(.25f, .25f).clientTrackingRange(10).updateInterval(1).noSave().build("tank_shell");
+    public static final Item AMMO = new Item(new Item.Properties().stacksTo(16));
     public static final Item EDITOR = new Editor();
     public static final Item CARD = new Card();
     public static final Map<String, SoundEvent> SOUNDS = new HashMap<>();
 
     public static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("road_vehicle"), CAR);
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("tank_shell"), SHELL);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("tank_shell"), AMMO);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
         for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
@@ -53,6 +58,7 @@ public final class Vehicles {
         ItemGroupEvents.modifyEntriesEvent(ModSceneBlocks.SCENE_CREATIVE_GROUP).register(entries -> {
             entries.accept(EDITOR);
             entries.accept(FuelPump.ITEM);
+            entries.accept(AMMO);
             for (VehicleModel model : VehicleModel.values()) entries.accept(card(new VehicleSpec(model)));
         });
         FuelPump.register();

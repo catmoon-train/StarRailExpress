@@ -33,6 +33,8 @@ import java.util.UUID;
 /** 服务端对局联动：只有谋杀模式参与撞人归因，所有模式都要清场。 */
 public final class VehicleRounds {
     private static final int PUSH_TICKS = 60;
+    private static final net.minecraft.server.level.TicketType<UUID> OCCUPIED = net.minecraft.server.level.TicketType.create(
+            "sre_occupied_vehicle", java.util.Comparator.<UUID>naturalOrder(), 24);
     private static final Map<ServerLevel, State> STATES = new IdentityHashMap<>();
     private static final AttachmentType<Long> GENERATION = AttachmentRegistry.createPersistent(
             Noellesroles.id("vehicle_generation"), Codec.LONG);
@@ -130,6 +132,7 @@ public final class VehicleRounds {
         state.pushes.clear();
         long next = level.getAttachedOrElse(GENERATION, 0L) + 1;
         level.setAttached(GENERATION, next);
+        for (TankShell shell : level.getEntities(Vehicles.SHELL, entity -> true)) shell.discard();
         var areas = AreasWorldComponent.KEY.get(level);
         AABB play = areas.getPlayArea();
         AABB paste = areas.getResetPasteArea();
@@ -170,6 +173,14 @@ public final class VehicleRounds {
     }
 
     private static void tick(ServerLevel level) {
+        // 由世界而非载具续期。飞入区块边界时即使本车已停止 tick，仍能恢复；离车后票自动过期。
+        if (level.getGameTime() % 8 == 0) {
+            for (ServerPlayer player : level.players()) {
+                if (player.getVehicle() instanceof VehicleEntity car && car.isAlive() && car.getFirstPassenger() == player) {
+                    level.getChunkSource().addRegionTicket(OCCUPIED, car.chunkPosition(), 3, car.getUUID());
+                }
+            }
+        }
         State state = STATES.get(level);
         if (state == null) return;
         discardPending(level);
