@@ -4302,6 +4302,7 @@ public class ModRoles {
         INVESTOR.addTwoWayOpposingRole(LENDER);
         org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole.register();
         org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilanteRole.register();
+        io.wifi.starrailexpress.api.ExtendedPlayerSight.register(SWAST_ID);
         StrikerRole.register();
         org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole.register();
         // 「对立双刃锦标赛」模式注册（SREGameModes 自身标注禁止修改，故在此处登记）

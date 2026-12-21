@@ -27,6 +27,16 @@ public record InstinctPositions(double radius, List<Entry> entries) implements C
     @Override
     public Type<InstinctPositions> type() { return ID; }
 
+    /** 普通视距使用独立通道，不能将直觉快照中的遮挡目标当成可见玩家。 */
+    public record Visible(InstinctPositions positions) implements CustomPacketPayload {
+        public static final Type<Visible> ID = new Type<>(Noellesroles.id("visible_player_positions"));
+        public static final StreamCodec<FriendlyByteBuf, Visible> CODEC =
+                InstinctPositions.CODEC.map(Visible::new, Visible::positions);
+
+        @Override
+        public Type<Visible> type() { return ID; }
+    }
+
     /** 仅表达需求，开关不授予任何权限。 */
     public record Toggle(boolean enabled) implements CustomPacketPayload {
         public static final Type<Toggle> ID = new Type<>(Noellesroles.id("instinct_tracking"));

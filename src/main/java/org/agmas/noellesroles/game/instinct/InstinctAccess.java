@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.instinct;
 
+import io.wifi.starrailexpress.api.ExtendedPlayerSight;
 import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -9,6 +10,11 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.content.block.scene.FogZoneBlock;
@@ -18,6 +24,7 @@ import org.agmas.noellesroles.game.modes.breach.BreachMode;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.game.roles.neutral.monokuma.MonokumaEventHandler;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
+import org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
@@ -25,18 +32,20 @@ import org.agmas.noellesroles.role.vigilante.DictatorRole;
 import org.agmas.noellesroles.role_data.innocence.TomatoHeadRoleData;
 import org.agmas.noellesroles.role_data.killer.MaChenXuRoleData;
 import org.agmas.noellesroles.role_data.killer.ManipulatorRoleData;
+import org.agmas.noellesroles.role_data.killer.WraithAssassinRoleData;
 import org.agmas.noellesroles.role_data.neutral.Agent47RoleData;
 import org.agmas.noellesroles.role_data.neutral.AmonRoleData;
 import org.agmas.noellesroles.role_data.neutral.PelicanRoleData;
 import org.agmas.noellesroles.role_data.neutral.PhantomSpiritRoleData;
 import org.agmas.noellesroles.role_data.special.BetterVigilanteRoleData;
 import pro.fazeclan.river.stupid_express.constants.SERoles;
+import java.util.function.Function;
 
 /** 发包前用真实玩家校验权限和隐匿状态。远端只有坐标，不能依赖客户端还原目标身上的效果。 */
 final class InstinctAccess {
     private InstinctAccess() {}
 
-    static boolean canReceive(SREGameWorldComponent game, ServerPlayer viewer) {
+    private static boolean unrestricted(SREGameWorldComponent game, ServerPlayer viewer) {
         var level = viewer.serverLevel();
         if (!viewer.isAlive() || viewer.hasEffect(ModEffects.NO_INSTINCT) || viewer.hasEffect(ModEffects.EERIE_DOMAIN)
                 || PelicanManager.isStashed(viewer) || !level.hasChunkAt(viewer.blockPosition())
@@ -47,6 +56,11 @@ final class InstinctAccess {
             var data = RoleData.getNullable(ManipulatorRoleData.class, player);
             if (data != null && data.isControlling && viewer.getUUID().equals(data.target)) return false;
         }
+        return true;
+    }
+
+    static boolean canReceive(SREGameWorldComponent game, ServerPlayer viewer) {
+        if (!unrestricted(game, viewer)) return false;
         if (GameUtils.isPlayerSpectatingOrCreative(viewer)) {
             return !(game.getGameMode() instanceof BreachMode) && !DeathPenaltyComponent.hasPenalty(viewer);
         }
@@ -60,6 +74,45 @@ final class InstinctAccess {
         return role.canUseInstinct(viewer)
                 && (!role.getToggledOnInstinctType().isNone() || role == ModRoles.AMON || role == ModRoles.AGENT47)
                 && !game.isRole(viewer, ModRoles.CUCKOO) && !game.isRole(viewer, ModRoles.BARBARIAN);
+    }
+
+    static boolean hasSight(SREGameWorldComponent game, Player viewer) {
+        var role = game.getRole(viewer);
+        return role != null && ExtendedPlayerSight.isRegistered(role.identifier())
+                && viewer.isAlive() && !viewer.isSpectator() && !viewer.isCreative()
+                && GameUtils.isPlayerAliveAndSurvival(viewer) && !viewer.hasEffect(MobEffects.BLINDNESS)
+                && !viewer.hasEffect(MobEffects.DARKNESS);
+    }
+
+    static boolean canReceiveSight(SREGameWorldComponent game, ServerPlayer viewer) {
+        return hasSight(game, viewer) && unrestricted(game, viewer) && viewer.getCamera() == viewer;
+    }
+
+    /** 未跟踪玩家所在的区块客户端可能完全没有，遮挡必须由服务端判断。 */
+    static boolean visible(ServerPlayer viewer, ServerPlayer target) {
+        if (target.isInvisibleTo(viewer) || target.hasEffect(MobEffects.INVISIBILITY)
+                || (RouletteDevilRole.isDevil(target) && !RouletteDevilRole.canSee(viewer, target))
+                || (target.hasEffect(ModEffects.WRAITH_DIMENSION) && !target.hasEffect(ModEffects.WRAITH_MANIFEST)
+                        && !WraithAssassinRoleData.canPerceiveWraith(viewer))) return false;
+        var from = viewer.getEyePosition();
+        var to = target.getBoundingBox().getCenter();
+        var ray = new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, viewer);
+        var level = viewer.serverLevel();
+        // 仅遍历射线穿过的区块。路径上没有区块数据就视为遮挡，绝不因远视加载区块。
+        return clearSight(from, to, pos -> {
+            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null) return null;
+            var state = chunk.getBlockState(pos);
+            return ray.getBlockShape(state, level, pos);
+        });
+    }
+
+    static boolean clearSight(Vec3 from, Vec3 to, Function<BlockPos, VoxelShape> visualShape) {
+        return BlockGetter.traverseBlocks(from, to, visualShape, (shapes, pos) -> {
+            var shape = shapes.apply(pos);
+            if (shape == null) return Boolean.FALSE;
+            return shape.isEmpty() || shape.clip(from, to, pos) == null ? null : Boolean.FALSE;
+        }, shapes -> Boolean.TRUE);
     }
 
     static boolean isTarget(SREGameWorldComponent game, ServerPlayer target) {

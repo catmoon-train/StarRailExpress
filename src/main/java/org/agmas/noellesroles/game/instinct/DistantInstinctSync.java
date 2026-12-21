@@ -16,12 +16,15 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** 按连接记录开关；重生不沿用旧玩家对象，重连不继承订阅。只在服务端线程使用。 */
 public final class DistantInstinctSync {
     private static final Map<ServerGamePacketListenerImpl, Boolean> subscriptions = new HashMap<>();
+    private static final Set<ServerGamePacketListenerImpl> sightViewers = new HashSet<>();
     private static final InstinctPositions CLEAR = new InstinctPositions(0, List.of());
 
     private DistantInstinctSync() {}
@@ -29,6 +32,7 @@ public final class DistantInstinctSync {
     public static void register() {
         PayloadTypeRegistry.playC2S().register(InstinctPositions.Toggle.ID, InstinctPositions.Toggle.CODEC);
         PayloadTypeRegistry.playS2C().register(InstinctPositions.ID, InstinctPositions.CODEC);
+        PayloadTypeRegistry.playS2C().register(InstinctPositions.Visible.ID, InstinctPositions.Visible.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(InstinctPositions.Toggle.ID, (packet, context) -> {
             ServerPlayer viewer = context.player();
             if (packet.enabled() && ServerPlayNetworking.canSend(viewer, InstinctPositions.ID)) {
@@ -37,13 +41,19 @@ public final class DistantInstinctSync {
                 subscriptions.remove(viewer.connection);
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> subscriptions.remove(handler));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> subscriptions.clear());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            subscriptions.remove(handler);
+            sightViewers.remove(handler);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            subscriptions.clear();
+            sightViewers.clear();
+        });
         ServerTickEvents.END_WORLD_TICK.register(DistantInstinctSync::tick);
     }
 
     private static void tick(ServerLevel level) {
-        if (subscriptions.isEmpty() || level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS != 0) return;
+        if (level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS != 0) return;
         var game = SREGameWorldComponent.KEY.get(level);
         var config = SREConfig.instance();
         boolean enabled = config.widerEntityRange && !SRE.isLobby
@@ -51,7 +61,16 @@ public final class DistantInstinctSync {
         double radius = InstinctRange.radius(level.getServer().getPlayerList().getViewDistance(),
                 config.widerEntityRangeMultiplier);
         Map<ServerPlayer, List<InstinctPositions.Entry>> snapshots = new HashMap<>();
+        Map<ServerPlayer, List<InstinctPositions.Entry>> visible = new HashMap<>();
         for (ServerPlayer viewer : level.players()) {
+            // 常驻视距由服务器主动授权，与客户端直觉开关无关。
+            if (enabled && InstinctAccess.canReceiveSight(game, viewer)
+                    && ServerPlayNetworking.canSend(viewer, InstinctPositions.Visible.ID)) {
+                visible.put(viewer, new ArrayList<>());
+                sightViewers.add(viewer.connection);
+            } else if (sightViewers.remove(viewer.connection)) {
+                PacketTracker.sendToClient(viewer, new InstinctPositions.Visible(CLEAR));
+            }
             Boolean wasActive = subscriptions.get(viewer.connection);
             if (wasActive == null) continue;
             boolean active = enabled && InstinctAccess.canReceive(game, viewer);
@@ -59,7 +78,7 @@ public final class DistantInstinctSync {
             else if (wasActive) PacketTracker.sendToClient(viewer, CLEAR);
             subscriptions.put(viewer.connection, active);
         }
-        if (snapshots.isEmpty()) return;
+        if (snapshots.isEmpty() && visible.isEmpty()) return;
 
         // 每个目标只查询一次跟踪集合。低客户端视距也可能在服务端视距以内失去原版跟踪。
         for (ServerPlayer target : level.players()) {
@@ -72,8 +91,16 @@ public final class DistantInstinctSync {
                         || !InstinctRange.contains(radius, viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
                 if (InstinctAccess.canSee(game, viewer, target)) snapshot.getValue().add(entry);
             }
+            for (var snapshot : visible.entrySet()) {
+                ServerPlayer viewer = snapshot.getKey();
+                if (viewer == target || tracking.contains(viewer)
+                        || !InstinctRange.contains(radius, viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
+                if (InstinctAccess.visible(viewer, target)) snapshot.getValue().add(entry);
+            }
         }
         // 空快照也用于清除离开范围的目标，并授权本地补画已跟踪但被客户端裁剪的玩家。
         snapshots.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer, new InstinctPositions(radius, entries)));
+        visible.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer,
+                new InstinctPositions.Visible(new InstinctPositions(radius, entries))));
     }
 }
