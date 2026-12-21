@@ -129,6 +129,12 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
     public boolean isPendingRestore = false;
     private Player pendingWho = null;
 
+    /**
+     * 触发（最近一次复活成）亡命徒时刻的那名亡命徒 UUID：收尾看门狗只判定他一个人，
+     * 不遍历全场玩家（见 {@link #ensureDesperadoMomentEnds()}）。
+     */
+    private UUID lastLooseEndId = null;
+
     public RefugeeComponent(Level level) {
         this.level = level;
     }
@@ -139,6 +145,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
             isPendingRestore = false;
             afterLooseEndTryRestore(pendingWho);
         }
+        // 亡命徒时刻收尾看门狗：亡命徒职业被转职 / 替换后仍能按时结束时刻。
+        ensureDesperadoMomentEnds();
 
         if (level instanceof ServerLevel serverLevel) {
             LooseEndSpectatorRules.tick(serverLevel, isAnyRevivals);
@@ -297,6 +305,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
 
         // Change role to LOOSE_END and remove REFUGEE modifier
         RoleUtils.changeRole(player, TMMRoles.LOOSE_END, false, false);
+        // 记录这名亡命徒，供亡命徒时刻的收尾看门狗定位（见 ensureDesperadoMomentEnds）。
+        lastLooseEndId = player.getUUID();
         SREDarkRoleGameMode.clearFollowVictory(player);
         org.agmas.noellesroles.game.modifier.refugee.RefugeeDesperadoFx.replaceStarterWeapons(player);
         org.agmas.noellesroles.game.modifier.refugee.RefugeeDesperadoFx.playSpawn(serverLevel, player);
@@ -616,13 +626,29 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         sp.setGameMode(GameType.SPECTATOR);
     }
 
+    /**
+     * 亡命徒时刻收尾：撤时刻、恢复技能并完成整局回溯。
+     *
+     * <p>
+     * {@code who} 为触发本时刻的那名亡命徒，<b>允许为 {@code null}</b>——他已下线时由
+     * {@link #ensureDesperadoMomentEnds()} 传入 {@code null}：此时没有可操作的玩家实体，
+     * 只做「撤时刻 + 恢复技能 + 整局回溯」，玩家自身残留状态在他重连时由整局重置统一清理。
+     * </p>
+     */
     public void afterLooseEndTryRestore(Player who) {
-        if (!(who instanceof ServerPlayer sp)) {
+        ServerPlayer sp = who instanceof ServerPlayer serverPlayer ? serverPlayer : null;
+        if (who != null && sp == null) {
             return;
         }
-        var gameWorldComponent = SREGameWorldComponent.KEY.get(sp.level());
-        var a = sp.getServer().getPlayerList().getPlayers().stream().anyMatch((p) -> {
-            if (!GameUtils.isPlayerAliveAndSurvival(p) || p.getUUID().equals(who.getUUID())) {
+        ServerLevel restoreLevel = sp != null ? sp.serverLevel()
+                : (level instanceof ServerLevel serverLevel ? serverLevel : null);
+        if (restoreLevel == null) {
+            return;
+        }
+        final UUID whoId = sp != null ? sp.getUUID() : null;
+        var gameWorldComponent = SREGameWorldComponent.KEY.get(restoreLevel);
+        var a = restoreLevel.getServer().getPlayerList().getPlayers().stream().anyMatch((p) -> {
+            if (!GameUtils.isPlayerAliveAndSurvival(p) || (whoId != null && p.getUUID().equals(whoId))) {
                 return false;
             }
             var r = gameWorldComponent.getRole(p);
@@ -636,17 +662,21 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         if (a) {
             return;
         }
-        sp.setGameMode(GameType.SPECTATOR);
+        if (sp != null) {
+            sp.setGameMode(GameType.SPECTATOR);
+        }
         isAnyRevivals = false;
         StupidExpress.LOGGER.info("Try to restore player's stat");
-        for (var rev : this.pendingRevivals) {
-            if (rev.uuid.equals(who.getUUID())) {
-                rev.isDead = true;
+        if (whoId != null) {
+            for (var rev : this.pendingRevivals) {
+                if (rev.uuid.equals(whoId)) {
+                    rev.isDead = true;
+                }
             }
         }
         isAnyRevivals = false;
         gameWorldComponent.enableSkillsAndSync();
-        for (final ServerPlayer p : sp.getServer().getPlayerList().getPlayers()) {
+        for (final ServerPlayer p : restoreLevel.getServer().getPlayerList().getPlayers()) {
             SRENetworkMessageUtils.sendTitle(p,
                     Component.translatable("title.stupid_express.refugee.died").withStyle(ChatFormatting.GOLD));
             SRENetworkMessageUtils.sendSubtitle(p,
@@ -654,7 +684,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                             .withStyle(ChatFormatting.AQUA));
         }
 
-        sp.getServer().getPlayerList().getPlayers().forEach((p) -> {
+        restoreLevel.getServer().getPlayerList().getPlayers().forEach((p) -> {
             ServerPlayNetworking.send(p, new RemoveStatusBarPayload("loose_end"));
             p.playNotifySound(SoundEvents.ENDER_DRAGON_DEATH, SoundSource.PLAYERS, 1.0f, 1.0f);
             p.addEffect(new MobEffectInstance(ModEffects.BLACK_MONITOR, 40, 0, false, false));
@@ -667,7 +697,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
 
         LoadPlayersStats();
         // 亡命徒时刻结束（时间回溯已完成）：恢复被暂停的旧时刻与音乐
-        MomentManager.resumeFromDesperado(sp.serverLevel());
+        MomentManager.resumeFromDesperado(restoreLevel);
         players_stats.clear(); // 清空玩家位置信息，避免浪费资源
         playerTimeRewindSnapshots.clear();
         areaTimeRewindSnapshot = null;
@@ -675,6 +705,56 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         GameUtils.pendingReJudgeSpectatorsPenalty();
         // reached their rewind nodes.
         this.sync();
+    }
+
+    /**
+     * 亡命徒时刻收尾看门狗。
+     *
+     * <p>
+     * 正常收尾依赖「亡命徒本人死亡」这条链路：{@code OnPlayerDeath} 按<b>当前职业</b>判定是不是
+     * 亡命徒，命中后才调用 {@link #onLooseEndDeath} 置位 {@link #isPendingRestore}，下一次
+     * {@link #serverTick()} 再走 {@link #afterLooseEndTryRestore} 把时刻和整局回溯收干净。若那名
+     * 亡命徒在时刻中被转职 / 被替换成别的职业，或者直接在时刻中断线，这条链路都不会再命中，
+     * {@link #isAnyRevivals} 永远归不了 false——亡命徒时刻卡在活动栈里，其它时刻被永久暂停、
+     * 技能也一直处于禁用状态。
+     * </p>
+     *
+     * <p>
+     * 这里每 2 秒（{@code 40} tick）只复查「触发本时刻的那名亡命徒」一个人
+     * （{@link #lastLooseEndId}），<b>不遍历全场玩家</b>：
+     * </p>
+     * <ul>
+     * <li>他仍在线上且当前职业仍是亡命徒 → 不管，由正常死亡 / 到点强杀的链路收尾；</li>
+     * <li>他已下线 → 立刻收尾，不等重连（重连后残留状态由整局重置统一清理）；</li>
+     * <li>他被转职 / 被替换成别的职业 → 先切回亡命徒，再走与正常死亡完全相同的收尾路径，
+     * 令回溯时像正常流程一样跳过这名已出局的玩家。</li>
+     * </ul>
+     */
+    private void ensureDesperadoMomentEnds() {
+        if (level == null || !isAnyRevivals || isPendingRestore) {
+            return;
+        }
+        // 每 2 秒（40 tick）复查一次，且只看持有者本人：开销与在场人数无关。
+        if (level.getGameTime() % 40 != 0) {
+            return;
+        }
+        if (!(level instanceof ServerLevel serverLevel) || lastLooseEndId == null) {
+            return;
+        }
+        ServerPlayer who = serverLevel.getServer().getPlayerList().getPlayer(lastLooseEndId);
+        if (who == null) {
+            // 持有者已下线：立刻收尾，不等重连。
+            afterLooseEndTryRestore(null);
+            return;
+        }
+        var role = SREGameWorldComponent.KEY.get(serverLevel).getRole(who);
+        if (role != null && role.identifier().getPath().equals(TMMRoles.LOOSE_END.identifier().getPath())) {
+            // 仍是亡命徒：由正常死亡 / 到点强杀的链路自行收尾。
+            return;
+        }
+        // 职业已被换掉：切回亡命徒后走与正常死亡完全相同的收尾路径。
+        RoleUtils.changeRole(who, TMMRoles.LOOSE_END, false, false);
+        afterLooseEndTryRestore(who);
     }
 
     public static void StopSound(ServerPlayer serverPlayer, ResourceLocation resourceLocation,
@@ -802,6 +882,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
     public void reset() {
         this.clear();
         this.isAnyRevivals = false;
+        this.lastLooseEndId = null;
         this.sync();
     }
 
