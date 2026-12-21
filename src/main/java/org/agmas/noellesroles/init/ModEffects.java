@@ -1101,6 +1101,14 @@ public class ModEffects {
     public static final Holder<MobEffect> DRAGON_BLEED = register("dragon_bleed",
             new MobEffect(MobEffectCategory.HARMFUL, 0xAD132C) {});
 
+    /**
+     * 无法下车：骑乘任何载具（含警车与原版坐骑）期间无法用潜行键下车。
+     * 实际拦截见 {@code org.agmas.noellesroles.mixin.effects.NoDismountPlayerMixin}。
+     */
+    public static final Holder<MobEffect> NO_DISMOUNT = register("no_dismount",
+            new MobEffect(MobEffectCategory.HARMFUL, 0x2F4E9E) {
+            });
+
     public static float getMoodDrainMultiplier(LivingEntity entity) {
         if (hasFullMoodLock(entity) || entity.hasEffect(MOOD_DRAIN_IMMUNITY)) {
             return 0f;
