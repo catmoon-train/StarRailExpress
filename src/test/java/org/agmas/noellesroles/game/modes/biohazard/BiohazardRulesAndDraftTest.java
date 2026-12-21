@@ -210,14 +210,35 @@ public class BiohazardRulesAndDraftTest {
 
     @Test
     void allFirearmSpecsSanityChecks() {
-        assertEquals(29, BiohazardGunSpec.values().length);
+        assertEquals(31, BiohazardGunSpec.values().length);
         for (var spec : BiohazardGunSpec.values()) {
+            // 空军制式枪械是「沿用模板外形 / 手感、只换面板数值」的例外，单独断言。
+            if (spec == BiohazardGunSpec.AIRFORCE_SMG || spec == BiohazardGunSpec.AIRFORCE_AMR) {
+                continue;
+            }
             assertEquals(spec.profile.bodyDamage, spec.bodyDamage, spec.itemId);
             assertEquals(spec.profile.headDamage, spec.headDamage, spec.itemId);
             assertEquals(spec.profile.magSize, spec.magSize, spec.itemId);
             assertEquals(spec.profile.fireIntervalTicks, spec.fireIntervalTicks, spec.itemId);
             assertEquals(spec.profile.shopPrice, spec.shopPrice, spec.itemId);
         }
+        // 空军·战术冲锋枪：5 / 7、贯穿 1、弹匣 15，换弹与射速沿用 MP-X
+        assertEquals(5, BiohazardGunSpec.AIRFORCE_SMG.bodyDamage);
+        assertEquals(7, BiohazardGunSpec.AIRFORCE_SMG.headDamage);
+        assertEquals(15, BiohazardGunSpec.AIRFORCE_SMG.magSize);
+        assertEquals(1, BiohazardGunSpec.AIRFORCE_SMG.maxPenetration);
+        assertEquals(2, BiohazardGunSpec.AIRFORCE_SMG.fireIntervalTicks);
+        assertEquals(130, BiohazardGunSpec.AIRFORCE_SMG.reloadTicks);
+        assertTrue(BiohazardGunSpec.AIRFORCE_SMG.isSuppressed());
+        assertEquals(BiohazardGunSpec.SMG.profile, BiohazardGunSpec.AIRFORCE_SMG.profile);
+        // 空军·反器材重狙：20 / 40、贯穿 2、弹匣 2，换弹不变，射速比 AMR-50 慢 2.5 秒
+        assertEquals(20, BiohazardGunSpec.AIRFORCE_AMR.bodyDamage);
+        assertEquals(40, BiohazardGunSpec.AIRFORCE_AMR.headDamage);
+        assertEquals(2, BiohazardGunSpec.AIRFORCE_AMR.magSize);
+        assertEquals(2, BiohazardGunSpec.AIRFORCE_AMR.maxPenetration);
+        assertEquals(BiohazardGunSpec.HEAVY_RIFLE.fireIntervalTicks + 50, BiohazardGunSpec.AIRFORCE_AMR.fireIntervalTicks);
+        assertEquals(95, BiohazardGunSpec.AIRFORCE_AMR.reloadTicks);
+        assertTrue(BiohazardGunSpec.AIRFORCE_AMR.hasScopeOverlay());
         assertTrue(BiohazardGunSpec.PISTOL.hasInfiniteClip());
         assertTrue(BiohazardGunSpec.MAGNUM.hasRevolvingCylinder());
         assertEquals(2, BiohazardGunSpec.MAGNUM.maxPenetration);
@@ -311,6 +332,10 @@ public class BiohazardRulesAndDraftTest {
     @Test
     void gunStatsRpmAndMobilityInvariantsHold() {
         for (BiohazardGunSpec spec : BiohazardGunSpec.values()) {
+            // 空军制式枪械（普通模式用）面板单独给出，见 allFirearmSpecsSanityChecks 里的专门断言。
+            if (spec == BiohazardGunSpec.AIRFORCE_SMG || spec == BiohazardGunSpec.AIRFORCE_AMR) {
+                continue;
+            }
             assertTrue(spec.fireIntervalTicks >= 1, spec.itemId);
             assertTrue(spec.bodyDamage > 0 && spec.headDamage >= spec.bodyDamage, spec.itemId);
             assertTrue(spec.maxPenetration >= 1, spec.itemId);

@@ -261,6 +261,11 @@ public final class BiohazardCombatService {
         if (car != null) wallEnd = car.point();
         double maxDist = eye.distanceTo(wallEnd);
         if (session == null) {
+            // 空军制式枪械在普通模式下要打玩家：生化模式的玩家命中结算全部依赖会话，
+            // 无会话时走这条与之同规则的结算。
+            if (spec == BiohazardGunSpec.AIRFORCE_SMG || spec == BiohazardGunSpec.AIRFORCE_AMR) {
+                return traceAirForcePlayers(level, shooter, spec, eye, wallEnd, dir, blockHit, car, vehicleHits);
+            }
             AABB sweepSandbox = new AABB(eye, wallEnd).inflate(0.5D);
             LivingEntity bestMob = null;
             double bestDist = maxDist;
@@ -425,6 +430,82 @@ public final class BiohazardCombatService {
             }
         }
 
+        if (car != null && maxHits < pen) return vehicleImpact(vehicleHits, car);
+        return new BiohazardPayloads.TraceSegment((float) finalPos.x, (float) finalPos.y, (float) finalPos.z, lastKind);
+    }
+
+    /**
+     * 空军制式枪械在普通模式（没有生化会话）下对玩家的命中结算。
+     *
+     * <p>
+     * 与生化模式里的玩家命中规则保持一致：按距离排序后取前 {@code maxPenetration} 个目标，
+     * 命中点高于身高 72% 记为爆头；伤害、后坐力与压制缓慢都走同一套规则，
+     * 只是没有卡牌与共鸣加成。死因统一为子弹（{@code gun_shot}），因此同样受小脑误杀惩罚。
+     * 反器材重狙爆头额外无视护盾并直接致死。
+     */
+    private static BiohazardPayloads.TraceSegment traceAirForcePlayers(ServerLevel level, ServerPlayer shooter,
+            BiohazardGunSpec spec, Vec3 eye, Vec3 wallEnd, Vec3 dir, BlockHitResult blockHit,
+            VehicleGunfire.Hit car, List<VehicleGunfire.Hit> vehicleHits) {
+        record HitCandidate(ServerPlayer player, double dist, Vec3 pos) {}
+        List<HitCandidate> candidates = new ArrayList<>();
+        AABB sweepBox = new AABB(eye, wallEnd).inflate(0.5D);
+        for (ServerPlayer target : level.players()) {
+            if (target == shooter || !GameUtils.isPlayerAliveAndSurvival(target)) continue;
+            AABB box = target.getBoundingBox().inflate(0.14D);
+            if (!sweepBox.intersects(box)) continue;
+            Optional<Vec3> hitOpt = box.clip(eye, wallEnd);
+            if (hitOpt.isPresent() && eye.distanceTo(hitOpt.get()) <= eye.distanceTo(wallEnd)) {
+                candidates.add(new HitCandidate(target, eye.distanceTo(hitOpt.get()), hitOpt.get()));
+            }
+        }
+        candidates.sort(Comparator.comparingDouble(HitCandidate::dist));
+        if (candidates.isEmpty()) {
+            if (car != null) return vehicleImpact(vehicleHits, car);
+            byte kind = blockHit.getType() != HitResult.Type.MISS
+                    ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_WALL
+                    : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_AIR;
+            return new BiohazardPayloads.TraceSegment((float) wallEnd.x, (float) wallEnd.y, (float) wallEnd.z, kind);
+        }
+
+        int pen = spec.maxPenetration;
+        int maxHits = Math.min(pen, candidates.size());
+        byte lastKind = BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH;
+        Vec3 finalPos = wallEnd;
+        for (int i = 0; i < maxHits; i++) {
+            HitCandidate c = candidates.get(i);
+            ServerPlayer target = c.player();
+            finalPos = c.pos();
+            boolean headshot = c.pos().y >= target.getY() + target.getBbHeight() * 0.72D;
+            int dmg = headshot ? spec.headDamage : spec.bodyDamage;
+            lastKind = headshot
+                    ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_HEADSHOT
+                    : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH;
+
+            SpecialWeaponHitFeedback.hit(shooter, target);
+            SpecialWeaponHitFeedback.knockback(target, spec.knockback, -dir.x, -dir.z);
+
+            MobEffectInstance speed = target.getEffect(MobEffects.MOVEMENT_SPEED);
+            MobEffectInstance slow = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            BiohazardRules.SlownessResult sr = BiohazardRules.computeNextSlowness(
+                    speed != null, slow != null ? slow.getAmplifier() : -1, false);
+            if (sr.removeSpeed()) {
+                target.removeEffect(MobEffects.MOVEMENT_SPEED);
+            }
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                    BiohazardRules.pressureTicks(
+                            spec.profile == BiohazardGunSpec.SMG ? 9 : sr.durationTicks(), false),
+                    sr.amplifier(), false, true, true));
+
+            boolean pierce = headshot && spec == BiohazardGunSpec.AIRFORCE_AMR;
+            DreamHealthComponent health = DreamHealthComponent.KEY.get(target);
+            health.hurt(shooter, dmg, GameConstants.DeathReasons.GUN_SHOT, pierce);
+            // 爆头必杀：即使对方有额外虚拟血量上限，也直接判死（护盾已由 hurt 的无视护盾分支清空）。
+            if (pierce && GameUtils.isPlayerAliveAndSurvival(target)) {
+                health.setHealth(0);
+                health.sync();
+                GameUtils.forceKillPlayer(target, true, shooter, GameConstants.DeathReasons.GUN_SHOT);
+            }
+        }
         if (car != null && maxHits < pen) return vehicleImpact(vehicleHits, car);
         return new BiohazardPayloads.TraceSegment((float) finalPos.x, (float) finalPos.y, (float) finalPos.z, lastKind);
     }

@@ -192,7 +192,12 @@ public enum BiohazardGunSpec {
     TWIN(HEAVY_RIFLE),
     ECLIPSE(HEAVY_RIFLE),
     TIDE(LMG),
-    TITAN(LMG);
+    TITAN(LMG),
+    // 空军制式枪械（普通模式）：数值单独给出，模型 / 开镜 / ADS / 音效沿用 MP-X 与 AMR-50。
+    // 战术冲锋枪：弹匣 15、伤害 5 / 爆头 7、贯穿 1，换弹与射速保持 MP-X 原值。
+    AIRFORCE_SMG("airforce_smg", SMG, 15, true, 2, 130, 5, 7, 1),
+    // 反器材重狙：弹匣 2、伤害 20 / 爆头 40、贯穿 2，换弹不变，射速比 AMR-50 慢 2.5 秒（28 -> 78 刻）。
+    AIRFORCE_AMR("airforce_amr", HEAVY_RIFLE, 2, false, 78, 95, 20, 40, 2);
 
     public final BiohazardGunSpec profile;
     public final String itemId;
@@ -279,12 +284,43 @@ public enum BiohazardGunSpec {
         this.crosshairKick = crosshairKick;
     }
 
+    /**
+     * 以某把现成枪为模板、只替换面板数值的变体（空军制式枪械用）。
+     *
+     * <p>
+     * 模型外形、开镜倍率、ADS 速度、后坐力、散布、音效全部沿用模板枪
+     * （{@code profile} 指向模板枪，{@code hasScopeOverlay()} 等判定自动一致），
+     * 只有弹匣、射速、换弹、伤害与贯穿按传入值生效；不再套用 10% / 20% 增伤。
+     */
+    BiohazardGunSpec(String itemId, BiohazardGunSpec template, int magSize, boolean fullAuto,
+            int fireIntervalTicks, int reloadTicks, int bodyDamage, int headDamage, int maxPenetration) {
+        this.profile = template.profile;
+        this.itemId = itemId;
+        this.magSize = magSize;
+        this.fullAuto = fullAuto;
+        this.fireIntervalTicks = fireIntervalTicks;
+        this.reloadTicks = reloadTicks;
+        this.shopPrice = 0;
+        this.bodyDamage = bodyDamage;
+        this.headDamage = headDamage;
+        this.pellets = template.pellets;
+        this.range = template.range;
+        this.spread = template.spread;
+        this.maxPenetration = maxPenetration;
+        this.knockback = template.knockback;
+        this.moveSpeedBonus = template.moveSpeedBonus;
+        this.recoilPitch = template.recoilPitch;
+        this.recoilYaw = template.recoilYaw;
+        this.crosshairKick = template.crosshairKick;
+    }
+
     public boolean hasInfiniteClip() {
         return magSize <= 0;
     }
 
     public boolean isSuppressed() {
-        return this == PISTOL || this == SMG || this == M4A1 || this == VEIL || this == WHISPER || this == MIST;
+        return this == PISTOL || this == SMG || this == M4A1 || this == VEIL || this == WHISPER || this == MIST
+                || this == AIRFORCE_SMG;
     }
 
     public boolean hasChainArc() {
@@ -337,7 +373,7 @@ public enum BiohazardGunSpec {
         return switch (this) {
             case PISTOL, SPARK, VEIL -> 0.138F;
             case MAGNUM, DUET, FLUX, ROOK, CROWN -> 0.158F;
-            case HEAVY_RIFLE, KITE, TWIN, ECLIPSE -> 0.207F;
+            case HEAVY_RIFLE, KITE, TWIN, ECLIPSE, AIRFORCE_AMR -> 0.207F;
             case LMG, TITAN, FORGE, TIDE, BEACON, CREST -> 0.188F;
             default -> 0.168F;
         };

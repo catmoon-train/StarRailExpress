@@ -1,3 +1,6 @@
 {
-  "parent": "starrailexpress:item/sniper_rifle"
+  "parent": "noellesroles:item/bio_gun_base",
+  "textures": {
+    "particle": "noellesroles:item/airforce_amr"
+  }
 }

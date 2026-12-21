@@ -42,9 +42,9 @@ final class BioGunModel {
         Layout shape = switch (spec) {
             case PISTOL -> new Layout(367, 90, 0, -26);
             case AK47 -> new Layout(672, 374, 322, 137);
-            case SMG -> new Layout(429, 279, 208, 112);
+            case SMG, AIRFORCE_SMG -> new Layout(429, 279, 208, 112);
             case SHOTGUN -> new Layout(704, 339, 364, 113);
-            case HEAVY_RIFLE -> new Layout(898, 402, 366, 145);
+            case HEAVY_RIFLE, AIRFORCE_AMR -> new Layout(898, 402, 366, 145);
             case MAGNUM -> new Layout(438, 97, 0, 84);
             case M4A1 -> new Layout(699, 346, 317, 138);
             case LMG -> new Layout(748, 360, 344, 142);
@@ -133,12 +133,12 @@ final class BioGunModel {
         block(GRIP, 23, back, back + 31, 91, 153);
         block(TRIM, 25, back + 30, back + 41, 83, 134);
         switch (spec) {
-            case SMG, ZIP, KITE, RIFT, M4A1 -> {
+            case SMG, ZIP, KITE, RIFT, M4A1, AIRFORCE_SMG -> {
                 block(METAL, 67, back + 32, -80, 46, 23);
                 slope(SHELL, back + 32, -29, -85, 47, 39, 23);
                 block(GRIP, 87, back + 52, -112, 65, 28);
             }
-            case AK47, SHOTGUN, HOUND, BEACON, HEAVY_RIFLE -> {
+            case AK47, SHOTGUN, HOUND, BEACON, HEAVY_RIFLE, AIRFORCE_AMR -> {
                 slope(SHELL, back + 42, 15, -63, 65, 76, 82);
                 block(CARBON, 75, back + 46, -85, 68, 38);
                 slope(TRIM, back + 42, -35, -98, 20, 55, 18);
@@ -177,10 +177,11 @@ final class BioGunModel {
                 part(CARBON, 0, -depth / 2F, -28, 56, depth, 66, -14, 0);
                 part(TRIM, 0, -depth, -52, 78, 23, 94, -14, 0);
             } else {
-                int h = spec.hasScopeOverlay() || spec.isSidearm() ? 103 : spec == BiohazardGunSpec.SMG ? 221 : 163;
+                int h = spec.hasScopeOverlay() || spec.isSidearm() ? 103
+                        : spec == BiohazardGunSpec.SMG || spec == BiohazardGunSpec.AIRFORCE_SMG ? 221 : 163;
                 int tilt = switch (spec) {
                     case AK47, HOUND -> 19;
-                    case SMG, RIFT, MIST -> -12;
+                    case SMG, RIFT, MIST, AIRFORCE_SMG -> -12;
                     default -> 0;
                 };
                 part(CARBON, 0, -h / 2F, cell, 68, h + 38, 89, tilt, 0);
@@ -287,6 +288,11 @@ final class BioGunModel {
                 shroud(297, 89, 86, 3);
                 slope(TRIM, 172, -92, 237, 36, 52, 32);
             }
+            case AIRFORCE_SMG -> {
+                tip(122, 52);
+                shroud(297, 89, 86, 3);
+                slope(TRIM, 172, -92, 237, 36, 52, 32);
+            }
             case ZIP -> {
                 tip(59, 53);
                 shroud(305, 87, 89, 4);
@@ -362,6 +368,13 @@ final class BioGunModel {
                 slope(SHELL, 142, -67, 452, 18, 65, 31);
             }
             case HEAVY_RIFLE -> {
+                tip(113, 74);
+                shroud(483, 102, 111, 6);
+                block(TRIM, 100, 469, 624, 58, 47);
+                pair(SHELL, 48, 79, 840, 33, 81, 114, 0);
+                pair(DARK, 66, 79, 845, 6, 42, 60, 0);
+            }
+            case AIRFORCE_AMR -> {
                 tip(113, 74);
                 shroud(483, 102, 111, 6);
                 block(TRIM, 100, 469, 624, 58, 47);

@@ -160,16 +160,6 @@ public class ModItems {
     public static final Item FUEL_CAN = register(
             new org.agmas.noellesroles.content.item.FuelCanItem((new Item.Properties()).stacksTo(1)),
             "fuel_can", TOOLS_GROUP);
-    /** 空军·战术冲锋枪（数值见 AirForceGunItem#SMG_SPEC）。 */
-    public static final Item AIRFORCE_SMG = register(
-            new org.agmas.noellesroles.content.item.AirForceGunItem((new Item.Properties()).stacksTo(1),
-                    org.agmas.noellesroles.content.item.AirForceGunItem.SMG_SPEC),
-            "airforce_smg", WEAPONS_GROUP);
-    /** 空军·反器材重狙（数值见 AirForceGunItem#AMR_SPEC）。 */
-    public static final Item AIRFORCE_AMR = register(
-            new org.agmas.noellesroles.content.item.AirForceGunItem((new Item.Properties()).stacksTo(1),
-                    org.agmas.noellesroles.content.item.AirForceGunItem.AMR_SPEC),
-            "airforce_amr", WEAPONS_GROUP);
     public static final Item INTEL = register(
             new IntelItem((new Item.Properties()).stacksTo(16)), "intel",
             TOOLS_GROUP);
@@ -1892,8 +1882,7 @@ public class ModItems {
                 || item == INTEL
                 || item == BANDIT_REVOLVER || item == EXECUTIONER_GUN || item == ZERO_ONE_FIVE_GUN
                 || item == NINJA_KNIFE || item == BARBARIAN_KNIFE || item == DESPERADO_KNIFE
-                || item == DESPERADO_GUN || item == STALKER_KNIFE || item == NIAOSHOU_SHOU_KNIFE
-                || item == AIRFORCE_SMG || item == AIRFORCE_AMR;
+                || item == DESPERADO_GUN || item == STALKER_KNIFE || item == NIAOSHOU_SHOU_KNIFE;
     }
 
     public static void init() {

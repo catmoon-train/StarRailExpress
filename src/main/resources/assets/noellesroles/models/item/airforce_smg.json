@@ -1,18 +1,6 @@
 {
-  "parent": "item/handheld",
+  "parent": "noellesroles:item/bio_gun_base",
   "textures": {
-    "layer0": "noellesroles:item/short_shotgun"
-  },
-  "display": {
-    "thirdperson_righthand": {
-      "rotation": [0, -90, 0],
-      "translation": [0, -1, 0],
-      "scale": [1, 1, 1]
-    },
-    "thirdperson_lefthand": {
-      "rotation": [0, 90, 0],
-      "translation": [0, -1, 0],
-      "scale": [1, 1, 1]
-    }
+    "particle": "noellesroles:item/airforce_smg"
   }
 }

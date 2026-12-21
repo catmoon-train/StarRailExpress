@@ -1100,6 +1100,19 @@ public class NRDeathEvents {
                 silencedCount--;
             }
         }
+        // 空军：身上的战术冲锋枪与反器材重狙掉落为左轮手枪（参考游侠弓弩）
+        if (gameWorldComponent.isRole(player, ModRoles.AIR_FORCE)) {
+            int gunCount = SREItemUtils.clearItem(player,
+                    org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems
+                            .itemForGun(org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec.AIRFORCE_SMG))
+                    + SREItemUtils.clearItem(player,
+                            org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems
+                                    .itemForGun(org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardGunSpec.AIRFORCE_AMR));
+            while (gunCount > 0) {
+                player.drop(TMMItems.REVOLVER.getDefaultInstance(), false);
+                gunCount--;
+            }
+        }
         if (gameWorldComponent.isRole(player, ModRoles.BETTER_VIGILANTE)) {
             // init 由 RoleData 在职业赋予时自动调用
         }

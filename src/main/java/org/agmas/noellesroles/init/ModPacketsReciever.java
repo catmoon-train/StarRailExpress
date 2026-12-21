@@ -1561,10 +1561,6 @@ public class ModPacketsReciever {
     // 零一五枪射击包处理
     ServerPlayNetworking.registerGlobalReceiver(ZeroOneFiveShootPayload.ID, new ZeroOneFiveShootPayload.Receiver());
 
-    // 空军枪械射击包处理
-    ServerPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.AirForceShootPayload.ID,
-        new org.agmas.noellesroles.packet.AirForceShootPayload.Receiver());
-
     // 建筑师技能包处理
     ServerPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.RicesRoleRhapsody.BUILDER_ABILITY_PACKET,
         (payload, context) -> {
