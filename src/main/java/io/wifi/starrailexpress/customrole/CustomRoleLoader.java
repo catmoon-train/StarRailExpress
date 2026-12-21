@@ -1428,7 +1428,7 @@ public class CustomRoleLoader {
      *                    （{@code ContentChannel#LOAD_ORDER}），那时自定义修饰符还没注册，
      *                    因此职业侧应用时静默跳过，交给修饰符注册完成后的重放来报警告。
      */
-    private static void applyOpposingModifiers(CustomRoleData data, SRERole role, boolean warnUnknown) {
+    static void applyOpposingModifiers(CustomRoleData data, SRERole role, boolean warnUnknown) {
         if (data == null || role == null) {
             return;
         }
