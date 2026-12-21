@@ -24,6 +24,11 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
+import io.wifi.starrailexpress.client.render.ShaderPackFog;
+import io.wifi.starrailexpress.content.item.SniperRifleItem;
+import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.skybox.SkyboxRenderer;
 import io.wifi.starrailexpress.jiangnan.client.JiangnanRenderArea;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -35,6 +40,7 @@ import org.agmas.noellesroles.game.modes.echo.client.EchoHunterFogClient;
 import net.minecraft.world.effect.MobEffects;
 import org.agmas.noellesroles.client.VerticalLoopingMirrorClient;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role.ModRoles;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -126,6 +132,7 @@ public abstract class WorldRendererMixin {
         if (SREClient.shouldRenderVanillaHud()) {
             if (outsideJiangnan || SREClient.isGameRunning()) {
                 original.call(camera, fogType, viewDistance, thickFog, tickDelta);
+                sre$applySwastFog(camera);
             }
             return;
         }
@@ -141,6 +148,7 @@ public abstract class WorldRendererMixin {
         }
         if (outsideJiangnan) {
             original.call(camera, fogType, viewDistance, thickFog, tickDelta);
+            sre$applySwastFog(camera);
             return;
         }
         {
@@ -171,8 +179,32 @@ public abstract class WorldRendererMixin {
                 } else {
                     original.call(camera, fogType, viewDistance, thickFog, tickDelta);
                 }
+                sre$applySwastFog(camera);
             }
 
+        }
+    }
+
+    /** 仅调整本帧刚设置的普通地图雾或原版距离雾；特殊视野限制和夜间封顶仍优先。 */
+    @Unique
+    private static void sre$applySwastFog(Camera camera) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || camera.getEntity() != player || camera.getFluidInCamera() != FogType.NONE
+                || !SREClient.isGameRunning() || !SREClient.isPlayerAliveAndInSurvival()
+                || !SREClient.isRole(ModRoles.SWAST) || SkyboxRenderer.isSkyBlockedByEffects(camera)
+                || org.agmas.noellesroles.game.night.NightEvent.isActive(player.level())
+                || player.hasEffect(ModEffects.VISION_FOG) || player.hasEffect(ModEffects.OTHERWORLD_AURA)) return;
+
+        var held = player.getMainHandItem();
+        if (ScopeOverlayRenderer.isWantScoped() && held.is(TMMItems.SNIPER_RIFLE)
+                && SniperRifleItem.hasScopeAttached(held)) {
+            RenderSystem.setShaderFogStart(1_000_000F);
+            RenderSystem.setShaderFogEnd(1_000_001F);
+            // 丢弃地图雾已捕获的参数，防止 Iris 合成后再次覆盖镜内画面。
+            ShaderPackFog.beginFrame();
+        } else {
+            RenderSystem.setShaderFogStart(RenderSystem.getShaderFogStart() * 1.5F);
+            RenderSystem.setShaderFogEnd(RenderSystem.getShaderFogEnd() * 1.5F);
         }
     }
 
