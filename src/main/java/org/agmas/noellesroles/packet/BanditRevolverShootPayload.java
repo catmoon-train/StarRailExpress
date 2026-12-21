@@ -41,6 +41,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.NotNull;
 
 public record BanditRevolverShootPayload(int target) implements CustomPacketPayload {
@@ -78,6 +79,9 @@ public record BanditRevolverShootPayload(int target) implements CustomPacketPayl
                         1.0F + player.getRandom().nextFloat() * 0.1F - 0.05F);
 
                 boolean killedUndead = false;
+                var shot = VehicleGunfire.handgun(player, var6);
+                if (mainHandStack.is(ModItems.BANDIT_REVOLVER)) shot.damage(player, VehicleGunfire.HANDGUN);
+                var6 = shot.target();
                 if (var6 instanceof Player) {
                     Player target = (Player) var6;
                     if ((double) target.distanceTo(player) < (double) 30) {

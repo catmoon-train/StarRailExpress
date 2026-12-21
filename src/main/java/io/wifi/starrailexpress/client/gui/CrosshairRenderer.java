@@ -58,7 +58,7 @@ public class CrosshairRenderer {
         if (client == null || player == null || context == null || client.options.hideGui) {
             return;
         }
-        if (!client.options.getCameraType().isFirstPerson()) {
+        if (!client.options.getCameraType().isFirstPerson() || ScopeOverlayRenderer.shouldHideCrosshair()) {
             return;
         }
         if (player.isSpectator() && !canRenderCrosshairForSpectator(client)) {
@@ -76,10 +76,12 @@ public class CrosshairRenderer {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        boolean cinematicOn = SREClientConfig.instance().cinematicFeel;
-        if (!cinematicOn && cfg.mode == CrosshairMode.DYNAMIC_DEFAULT) {
-            // 默认模式使用紧凑准心，不绘制攻击指示条，避免中心下方出现额外像素。
+        // 关闭电影感时默认准心保持静态，攻击恢复条仍独立遵循工作台和原版开关。
+        if (cfg.mode == CrosshairMode.DYNAMIC_DEFAULT && !SREClientConfig.instance().cinematicFeel) {
             renderDynamicDefault(context, cx, cy, cfg, TargetKind.NONE, 1.0f, 0.0f, 0.0f);
+            if (cfg.showAttackIndicator) {
+                renderAttackIndicator(client, player, context, cx, cy, 1.0f);
+            }
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             return;
         }
@@ -178,21 +180,11 @@ public class CrosshairRenderer {
             float expand,
             float targetWeight) {
         int activeArgb = resolveActiveColor(cfg, targetKind, targetWeight);
-        int baseAlpha = (activeArgb >>> 24) & 0xFF;
-        float clampedSprint = Mth.clamp(sprintAlpha, 0.0f, 1.0f);
-        int dotAlpha = Math.round(baseAlpha * clampedSprint);
-        int dotColor = (dotAlpha << 24) | (activeArgb & 0x00FFFFFF);
-        // 极简 1×1 纯色微点，不叠加暗边光晕
-        context.fill(cx, cy, cx + 1, cy + 1, dotColor);
-
+        int alpha = Math.round((activeArgb >>> 24) * Mth.clamp(sprintAlpha, 0.0f, 1.0f));
+        int color = withAlpha(activeArgb, alpha);
+        CrosshairGeometry.solidCross(context::fill, cx, cy, color);
         if (cfg.dynamicExpand) {
-            float ringVis = Math.max(targetWeight, Math.min(1.0f, expand * 0.7f));
-            if (ringVis > 0.03f) {
-                int gap = 1 + Math.round(expand * 0.75f);
-                int arm = 1;
-                int tickAlpha = Math.round(baseAlpha * 0.85f * ringVis * clampedSprint);
-                drawOuterMicroTicks(context, cx, cy, gap, arm, activeArgb & 0x00FFFFFF, tickAlpha, false);
-            }
+            CrosshairGeometry.focus(context::fill, cx, cy, color, expand, targetWeight);
         }
     }
 
@@ -446,12 +438,13 @@ public class CrosshairRenderer {
 
         var pose = context.pose();
         pose.pushPose();
-        pose.translate(cx, cy, 0.0F);
+        pose.translate(cx + 0.5F, cy + 0.5F, 0.0F);
         pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
+        pose.translate(-0.5F, -0.5F, 0.0F);
         drawTickH(context, -gap - len, 0, len, shadow, color);
-        drawTickH(context, gap, 0, len, shadow, color);
+        drawTickH(context, gap + 1, 0, len, shadow, color);
         drawTickV(context, 0, -gap - len, len, shadow, color);
-        drawTickV(context, 0, gap, len, shadow, color);
+        drawTickV(context, 0, gap + 1, len, shadow, color);
         pose.popPose();
     }
 
@@ -460,22 +453,7 @@ public class CrosshairRenderer {
         if (client.options.attackIndicator().get() != AttackIndicatorStatus.CROSSHAIR) {
             return;
         }
-        float charge = player.getAttackStrengthScale(0.0F);
-        if (charge < 1.0F) {
-            int barW = 14;
-            int left = cx - barW / 2;
-            int top = cy + 8;
-            int fillW = Math.round(charge * barW);
-            context.fill(left - 1, top - 1, left + barW + 1, top + 2, withAlpha(HALO_SHADOW_RGB, Math.round(0x78 * alphaFactor)));
-            context.fill(left, top, left + barW, top + 1, withAlpha(0x3A342C, Math.round(0x88 * alphaFactor)));
-            if (fillW > 0) {
-                context.fill(left, top, left + fillW, top + 1, withAlpha(PURE_WHITE_RGB, Math.round(0xE8 * alphaFactor)));
-            }
-        } else if (client.crosshairPickEntity instanceof LivingEntity living && living.isAlive()
-                && !(living instanceof PlayerBodyEntity)) {
-            int top = cy + 8;
-            context.fill(cx - 2, top, cx + 2, top + 1, withAlpha(PURE_WHITE_RGB, Math.round(0xD8 * alphaFactor)));
-        }
+        CrosshairGeometry.cooldown(context::fill, cx, cy, player.getAttackStrengthScale(0.0F), alphaFactor);
     }
 
     private static TargetKind resolveTargetKind(Minecraft client) {
@@ -546,12 +524,12 @@ public class CrosshairRenderer {
     }
 
     private static void drawTickH(GuiGraphics g, int x, int cy, int len, int shadow, int color) {
-        g.fill(x - 1, cy - 1, x + len + 1, cy + 1, shadow);
+        g.fill(x - 1, cy - 1, x + len + 1, cy + 2, shadow);
         g.fill(x, cy, x + len, cy + 1, color);
     }
 
     private static void drawTickV(GuiGraphics g, int cx, int y, int len, int shadow, int color) {
-        g.fill(cx - 1, y - 1, cx + 1, y + len + 1, shadow);
+        g.fill(cx - 1, y - 1, cx + 2, y + len + 1, shadow);
         g.fill(cx, y, cx + 1, y + len, color);
     }
 

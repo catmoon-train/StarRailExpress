@@ -303,6 +303,8 @@ public final class NpcDialogueSessionManager {
         ChatDialogueData view = new ChatDialogueData();
         view.id = raw.id;
         view.title = applyTextVars(raw.title, player, session.npcName, session.witnessClue);
+        // 仅覆盖当前玩家视图，不修改多个 NPC 共享的对话文件。
+        view.style = npc != null && npc.getConfig().dialogueStyle != null ? npc.getConfig().dialogueStyle : raw.style;
 
         String scopeKey = "dlg:" + raw.id + ":" + (session.npcUuid != null ? session.npcUuid : "global");
 

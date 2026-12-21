@@ -132,6 +132,7 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.data.MapStatusBarType;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -1231,13 +1232,12 @@ public class ModRoles {
     public static void dropUnearnedRevolverOnDeath(Player victim, SRERole role) {
         if (!(victim instanceof ServerPlayer sp))
             return;
-        if (role.hasReceivedTaskReward(sp.getUUID()))
+        // 首次死亡已补枪或由通用掉落移除了原枪。回光返照结束时背包为空，不能再次补发。
+        if (TraitorAndModifiers.LAST_GASP_TRIGGERED.contains(sp.getUUID()) || role.hasReceivedTaskReward(sp.getUUID()))
             return;
-        for (ItemStack stack : sp.getInventory().items) {
-            if (stack.is(io.wifi.starrailexpress.index.TMMItems.REVOLVER))
-                return;
-        }
-        sp.drop(io.wifi.starrailexpress.index.TMMItems.REVOLVER.getDefaultInstance().copy(), false);
+        if (SREItemUtils.countItem(sp, TMMItems.REVOLVER) > 0)
+            return;
+        sp.drop(TMMItems.REVOLVER.getDefaultInstance(), false);
     }
 
     public static SRERole WIND_YAOSE = TMMRoles.registerRole(
@@ -1369,12 +1369,12 @@ public class ModRoles {
      * - 主题色：棕褐 #7F421D；假心情；体力无限；开局金币 0，不能靠被动收入赚钱
      * - 三个技能：扑倒吸金（吸取金币长体型）、怯懦（体型 0.10 解锁）、产卵（死亡时孵化重生）
      * - 特殊中立（setSpecialNeutral）：只参与个人结算，不主动结束对局，文案写「依附任意一方获胜」
-     * - 投票池 10% 概率刷新，最多 1 人，不能被其它职业随机转换
+     * - 投票池 11.5% 概率刷新，最多 1 人，不能被其它职业随机转换
      */
     public static final SRERole SOUTHERN_COCKROACH = TMMRoles.registerRole(
             new org.agmas.noellesroles.game.roles.neutral.cockroach.CockroachRole())
             .setCanBeRandomedByOtherRoles(false).setDefaultMax(1)
-            .setDefaultEnableChance(1000).setAddedVersion("4.5");
+            .setDefaultEnableChance(1150).setAddedVersion("4.5");
     /**
      * 雪傀儡 —— 好人方中立，只在「有保暖值状态栏」的地图刷新。
      *

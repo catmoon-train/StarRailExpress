@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.event.CanCollideWith;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.event.ShopEvents;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.packet.CustomParticleS2CPayload;
 import io.wifi.starrailexpress.util.ParticleFx;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -16,6 +17,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,13 +31,16 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.dragon.weapon.DragonWeapons;
+import org.agmas.noellesroles.game.economy.MoneyFlow;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.MoneyUtils;
 
+import java.util.List;
+
 public final class DragonBond {
     static final ResourceLocation SUMMON = Noellesroles.id("dragon_summon");
-    static final int REVIVE_COST = 100;
+    public static final int REVIVE_COST = DragonRules.REVIVE_COST;
     public static final ResourceLocation FX = Noellesroles.id("dragon_bond");
     public record Revive() implements CustomPacketPayload {
         static final Type<Revive> TYPE = new Type<>(Noellesroles.id("dragon_revive"));
@@ -45,7 +52,10 @@ public final class DragonBond {
         org.agmas.noellesroles.game.dragon.link.DragonLink.register();
         PayloadTypeRegistry.playC2S().register(Revive.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Revive>unit(new Revive()));
         ServerPlayNetworking.registerGlobalReceiver(Revive.TYPE, (packet, ctx) -> revive(ctx.player()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DragonFlight.end(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            DragonFlight.cancelSummon(handler.player);
+            DragonFlight.end(handler.player);
+        });
         // 在玩家防叠人判定施加水平推力前拦截，仅对直接骑乘的羁绊双方生效。
         CanCollideWith.ENTITY.register((self, other) -> {
             if (self instanceof Player a && other instanceof Player b
@@ -69,16 +79,20 @@ public final class DragonBond {
                 b.sync();
                 tell(sp, "bond", other.getDisplayName());
                 tell(other, "bond", sp.getDisplayName());
-                fx(sp, 0);
-                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, .65f);
+                var fx = new CustomParticleS2CPayload(List.of(CustomParticleS2CPayload.Entry.at(
+                        FX, sp.getX(), sp.getY(), sp.getZ(), 12, 0, sp.getYRot())));
+                ServerPlayNetworking.send(sp, fx);
+                ServerPlayNetworking.send(other, fx);
+                sp.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, .65f);
+                other.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, .65f);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         });
         io.wifi.starrailexpress.event.ShouldGiveKillerBalance.EVENT.register((victim, killer, reason) ->
-                killer instanceof ServerPlayer sp && DragonData.isDragon(sp) && DragonData.partner(sp) != null
-                        ? io.wifi.starrailexpress.util.TrueFalseResult.TRUE : io.wifi.starrailexpress.util.TrueFalseResult.PASS);
-        GameplayExtensionEvents.QUEST_REWARD.register((p, quest, streak, parallel, reward) -> DragonData.isDragon(p) ? 20 : reward);
+                killer instanceof ServerPlayer sp && DragonData.isDragon(sp) && DragonData.unlocked(sp)
+                        ? TrueFalseResult.TRUE : TrueFalseResult.PASS);
+        GameplayExtensionEvents.QUEST_REWARD.register((p, quest, streak, parallel, reward) -> DragonData.isDragon(p) ? 30 : reward);
         // 在税收等金额转换前认领原始流水，转入后只走一次收款人的收入修正。
         var phase = Noellesroles.id("dragon_income");
         ShopEvents.MODIFY_INCOME.addPhaseOrdering(phase, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -87,8 +101,8 @@ public final class DragonBond {
         RoleSkill.register(ModRoles.DRAGON_BOY, RoleSkill.skill(SUMMON, "skill.noellesroles.dragon_summon",
                 ctx -> summon(ctx.player())).cooldownSeconds(75).showOnHud(true).recordReplay().build());
         RoleSkill.register(ModRoles.EVIL_DRAGON,
-                RoleSkill.skill(Noellesroles.id("dragon_claw"), "skill.noellesroles.dragon_claw", ctx -> claw(ctx.player()))
-                        .visibleWhen(p -> !DragonData.isFlying(p)).cooldownSeconds(30).showOnHud(true).recordReplay().build(),
+                RoleSkill.skill(Noellesroles.id("dragon_claw"), "skill.noellesroles.dragon_claw", DragonBond::claw)
+                        .visibleWhen(p -> !DragonData.isFlying(p)).showOnHud(true).recordReplay().build(),
                 RoleSkill.skill(Noellesroles.id("dragon_flame"), "skill.noellesroles.dragon_flame", ctx -> flame(ctx.player()))
                         .visibleWhen(DragonData::isFlying).cooldownTicks(150).showOnHud(true).recordReplay().build(),
                 RoleSkill.skill(Noellesroles.id("dragon_vault"), "skill.noellesroles.dragon_vault", ctx -> vault(ctx.player()))
@@ -102,7 +116,8 @@ public final class DragonBond {
         ParticleFx.sendCustom(p.serverLevel(), FX, p.position(), 12, kind, p.getYRot());
     }
     static boolean available(ServerPlayer p, ServerPlayer other) {
-        return other != null && other.level() == p.level() && GameUtils.isPlayerAliveAndSurvival(p)
+        return other != null && other.level() == p.level() && !p.hasDisconnected() && !other.hasDisconnected()
+                && GameUtils.isPlayerAliveAndSurvival(p)
                 && GameUtils.isPlayerAliveAndSurvival(other);
     }
 
@@ -110,13 +125,13 @@ public final class DragonBond {
         if (amount <= 0 || !(player instanceof ServerPlayer sp)) return amount;
         DragonData d = DragonData.of(sp);
         if (d == null || d.sharing) return amount;
-        ServerPlayer other = DragonData.partner(sp);
-        if (other == null) return amount;
-        var type = org.agmas.noellesroles.game.economy.MoneyFlow.takeIncomeForTransfer(sp, amount);
-        int payout = DragonRules.riderIncome(amount, type == org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.KILL);
+        ServerPlayer rider = DragonData.isBoy(sp) ? sp : DragonData.partner(sp);
+        // 转账前确认少年仍活着，避免把恶龙单飞所得打折或转给旁观者。
+        if (rider == null || !GameUtils.isPlayerAliveAndSurvival(rider)) return amount;
+        var type = MoneyFlow.takeIncomeForTransfer(sp, amount);
+        int payout = DragonRules.riderIncome(amount, type == MoneyFlow.IncomeType.KILL);
         if (payout == 0) return 0;
-        ServerPlayer rider = DragonData.isBoy(sp) ? sp : other;
-        org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(rider, type, payout);
+        MoneyFlow.recordIncome(rider, type, payout);
         if (rider == sp) return payout;
         DragonData recipient = DragonData.of(rider);
         recipient.sharing = true;
@@ -128,7 +143,7 @@ public final class DragonBond {
     private static boolean summon(ServerPlayer boy) {
         DragonData d = DragonData.of(boy);
         ServerPlayer dragon = DragonData.partner(boy);
-        if (d == null || d.flying || !available(boy, dragon)) {
+        if (d == null || d.flying || d.preparing() || !available(boy, dragon) || DragonData.isFlying(dragon)) {
             tell(boy, DragonData.isBonded(boy) ? "unavailable" : "seek");
             return false;
         }
@@ -137,6 +152,14 @@ public final class DragonBond {
             DragonDamage.resolve(boy, boy, d);
             if (!available(boy, dragon)) return false;
         }
+        descend(boy, dragon, false);
+        if (d.pending != null) DragonDamage.resolve(boy, dragon, d);
+        else d.summonedAt = now;
+        return true;
+    }
+
+    /** 疯魔只复用召降和通知，不触发技能的代挡窗口，也不改动技能冷却。 */
+    static void descend(ServerPlayer boy, ServerPlayer dragon, boolean psycho) {
         // 逐层向上试探，避免把龙送到车顶或塞入天花板。
         Vec3 pos = boy.position();
         for (int i = 1; i <= 10; i++) {
@@ -150,17 +173,23 @@ public final class DragonBond {
         dragon.hurtMarked = true;
         dragon.fallDistance = 0;
         fx(boy, 1);
-        boy.serverLevel().playSound(null, boy.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1f, .8f);
-        if (d.pending != null) DragonDamage.resolve(boy, dragon, d);
-        else d.summonedAt = now;
-        return true;
+        notifySummon(dragon, psycho ? "called_psycho" : "called_skill");
+    }
+
+    static void notifySummon(ServerPlayer dragon, String key) {
+        dragon.playNotifySound(SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1f, .8f);
+        dragon.connection.send(new ClientboundSetTitlesAnimationPacket(2, 30, 6));
+        dragon.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(
+                "message.noellesroles.dragon." + key)));
+        dragon.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
     }
 
     private static boolean ready(ServerPlayer p) {
-        if (!DragonData.isBonded(p)) { tell(p, "seek"); return false; }
-        return GameUtils.isPlayerAliveAndSurvival(p) && !DragonData.isSmoke(p);
+        if (!DragonData.unlocked(p)) { tell(p, "seek"); return false; }
+        return DragonData.isDragon(p) && GameUtils.isPlayerAliveAndSurvival(p) && !DragonData.isSmoke(p);
     }
-    private static boolean claw(ServerPlayer p) {
+    private static boolean claw(RoleSkill.RoleSkillContext ctx) {
+        ServerPlayer p = ctx.player();
         if (!ready(p) || DragonData.isFlying(p)) return false;
         Vec3 from = p.getEyePosition();
         Vec3 end = p.level().clip(new ClipContext(from, from.add(p.getLookAngle().scale(3.5)),
@@ -180,7 +209,10 @@ public final class DragonBond {
         p.swing(InteractionHand.MAIN_HAND, true);
         ParticleFx.sendCustom(p.serverLevel(), FX, target.position(), 8, 2, p.getYRot());
         p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1f, .7f);
-        DreamHealthComponent.KEY.get(target).hurt(p, 10, Noellesroles.id("dragon_claw"));
+        boolean solo = DragonData.hasFallenMate(p);
+        if (solo) DragonWeapons.bleed(p, target);
+        else DreamHealthComponent.KEY.get(target).hurt(p, 10, Noellesroles.id("dragon_claw"));
+        ctx.setSkillCooldown(DragonRules.clawCooldown(solo));
         return true;
     }
     private static boolean flame(ServerPlayer p) {
@@ -194,9 +226,11 @@ public final class DragonBond {
     private static boolean vault(ServerPlayer p) {
         if (!ready(p)) return false;
         if (DragonData.isFlying(p)) {
-            ServerPlayer boy = DragonData.partner(p);
-            if (!available(p, boy)) return false;
-            smoke(boy);
+            if (!DragonData.isPsycho(p)) {
+                ServerPlayer boy = DragonData.partner(p);
+                if (!available(p, boy)) return false;
+                smoke(boy);
+            }
         } else {
             Vec3 v = p.getLookAngle().scale(1.55);
             p.setDeltaMovement(v.x, Math.clamp(v.y + .45, .3, 1.05), v.z);
@@ -215,25 +249,41 @@ public final class DragonBond {
     private static void revive(ServerPlayer boy) {
         if (!DragonData.isBoy(boy) || !GameUtils.isPlayerAliveAndSurvival(boy)
                 || !SREGameWorldComponent.KEY.get(boy.level()).isRunning()) return;
-        ServerPlayer dragon = DragonData.partner(boy);
         DragonData d = DragonData.of(boy);
-        if (dragon == null || !dragon.isSpectator() || dragon.level() != boy.level() || d.reviveAt != 0) {
+        ServerPlayer dragon = d == null ? null : d.fallenMate(boy);
+        if (dragon == null || d.reviveAt != 0) {
             tell(boy, "dead_only");
             return;
         }
         if (!MoneyUtils.cost(boy, REVIVE_COST)) { MoneyUtils.sendNotEnoughtMoneyMessage(boy, REVIVE_COST); return; }
         d.reviveAt = boy.level().getGameTime() + 600;
+        d.nextAid = 0;
         d.syncTo(boy);
         tell(boy, "waiting");
         tell(dragon, "waiting");
     }
+    static void tickAid(ServerPlayer boy, DragonData d, long now) {
+        if (!GameUtils.isPlayerAliveAndSurvival(boy)
+                || !DragonRules.needsAid(MoneyUtils.getBalance(boy), DragonData.hasFallenMate(boy), d.reviveAt != 0)) {
+            d.nextAid = 0;
+            return;
+        }
+        if (d.nextAid == 0) d.nextAid = now + DragonRules.AID_INTERVAL;
+        if (now < d.nextAid) return;
+        d.nextAid = now + DragonRules.AID_INTERVAL;
+        MoneyFlow.recordIncome(boy, MoneyFlow.IncomeType.SKILL, DragonRules.AID_AMOUNT);
+        MoneyUtils.addToBalance(boy, DragonRules.AID_AMOUNT);
+    }
+    static void refund(ServerPlayer boy, DragonData d) {
+        d.reviveAt = 0;
+        MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + REVIVE_COST);
+        d.syncTo(boy);
+        tell(boy, "refund");
+    }
     static void tickRevive(ServerPlayer boy, DragonData d) {
-        ServerPlayer dragon = DragonData.partner(boy);
-        if (dragon == null || !dragon.isSpectator() || dragon.level() != boy.level()) {
-            d.reviveAt = 0;
-            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + REVIVE_COST);
-            d.syncTo(boy);
-            tell(boy, "refund");
+        ServerPlayer dragon = d.fallenMate(boy);
+        if (dragon == null || !DragonData.isBoy(boy) || !GameUtils.isPlayerAliveAndSurvival(boy)) {
+            refund(boy, d);
             return;
         }
         if (boy.level().getGameTime() < d.reviveAt) return;
@@ -243,8 +293,7 @@ public final class DragonBond {
         if (spawn == null) spawn = boy.position();
         GameUtils.revivePlayer(dragon, spawn.x, spawn.y, spawn.z);
         if (dragon.isSpectator()) {
-            MoneyUtils.setBalance(boy, MoneyUtils.getBalance(boy) + REVIVE_COST);
-            tell(boy, "refund");
+            refund(boy, d);
             return;
         }
         var body = org.agmas.noellesroles.component.DefibrillatorComponent.findPlayerBodyEntity(dragon);

@@ -156,7 +156,8 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
     }
 
     private void renderFloatingLabels(SreNpcEntity entity, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        if (this.entityRenderDispatcher.distanceToSqr(entity) > 64.0 * 64.0) {
+        if (entity.level().getEntity(entity.getId()) != entity
+                || this.entityRenderDispatcher.distanceToSqr(entity) > 64.0 * 64.0) {
             return;
         }
 
@@ -176,26 +177,27 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
             if (name != null && !name.isBlank()) {
                 lines.add(new LabelLine(Component.literal(name), 0xFF000000 | entity.getNameColorRgb()));
             }
-            String sub = entity.getSubtitle();
-            if (sub != null && !sub.isBlank()) {
-                lines.add(new LabelLine(Component.literal(sub), 0xFFB0B0B0));
-            }
+        }
+        String sub = entity.getSubtitle();
+        if (!sub.isBlank()) {
+            lines.add(new LabelLine(Component.literal(sub), 0xFFCED8E6));
         }
 
         if (lines.isEmpty()) return;
 
-        float scale = entity.getNpcScale();
+        // 与原版名牌保持同向；碰撞箱高度已包含实体缩放。
         poseStack.pushPose();
-        poseStack.translate(0.0D, entity.getBbHeight() * scale + 0.45D, 0.0D);
+        poseStack.translate(0.0D, entity.getBbHeight() + 0.24D, 0.0D);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(-0.025F, -0.025F, 0.025F);
+        poseStack.scale(0.025F, -0.025F, 0.025F);
 
         Font font = this.getFont();
         int y = -lines.size() * 11;
         for (LabelLine line : lines) {
             float x = -font.width(line.text()) / 2.0F;
-            font.drawInBatch(line.text(), x, y, line.color(), false,
-                    poseStack.last().pose(), buffer, Font.DisplayMode.NORMAL, 0x55000000, packedLight);
+            font.drawInBatch(line.text(), x, y, line.color(), true,
+                    poseStack.last().pose(), buffer, Font.DisplayMode.NORMAL, 0x66000000,
+                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
             y += 11;
         }
         poseStack.popPose();
@@ -229,12 +231,6 @@ public class SreNpcRenderer extends EntityRenderer<SreNpcEntity> {
         @Override
         protected boolean shouldShowName(SreNpcEntity entity) {
             return false;
-        }
-
-        @Override
-        protected void scale(SreNpcEntity entity, PoseStack poseStack, float partialTick) {
-            float s = entity.getNpcScale();
-            poseStack.scale(s, s, s);
         }
     }
 }

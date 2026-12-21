@@ -9,6 +9,8 @@ import net.exmo.sre.npc.data.NpcTradeOffer;
 import net.exmo.sre.npc.data.NpcWaypoint;
 import net.exmo.sre.npc.entity.SreNpcEntity;
 import net.exmo.sre.npc.network.NpcPayloads;
+import net.exmo.sre.npc.patch.ChatterPatch;
+import net.exmo.sre.npc.patch.NpcModuleRegistry;
 import net.exmo.sre.npc.runtime.NpcItemStackHelper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -115,7 +117,7 @@ public class NpcConfigScreen extends Screen {
         this.anchorYaw = ayaw;
         this.config = config.copy();
         this.config.normalize();
-        this.dialogueIds = dialogueIds != null ? dialogueIds : List.of();
+        this.dialogueIds = dialogueIds != null ? new ArrayList<>(dialogueIds) : new ArrayList<>();
         this.presets = presets != null ? presets : new LinkedHashMap<>();
         this.presetIds = new ArrayList<>(this.presets.keySet());
         Collections.sort(this.presetIds);
@@ -139,6 +141,7 @@ public class NpcConfigScreen extends Screen {
 
     @Override
     protected void init() {
+        if (!commitHooks.isEmpty()) commitCurrentTab();
         this.panelW = Math.min(640, this.width - 20);
         this.panelH = Math.min(360, this.height - 20);
         this.panelX = (this.width - this.panelW) / 2;
@@ -191,8 +194,8 @@ public class NpcConfigScreen extends Screen {
 
     private void buildBasicTab(int x, int y) {
         int colW = 195;
-        EditBox nameBox = addBox(x, y, colW, SreI18n.tr("sre.auto.fdf6f7f64975"), config.name, 64);
-        EditBox subBox = addBox(x, y + 34, colW, SreI18n.tr("sre.auto.72cf373be86a"), config.subtitle, 64);
+        EditBox nameBox = addBox(x, y, colW, SreI18n.tr("screen.sre.npc.label.name"), config.name, 64);
+        EditBox subBox = addBox(x, y + 34, colW, SreI18n.tr("screen.sre.npc.label.subtitle"), config.subtitle, 64);
         EditBox colorBox = addBox(x, y + 68, 92, SreI18n.tr("sre.auto.4d2f44481015"), config.nameColor, 10);
         EditBox scaleBox = addBox(x + 103, y + 68, 92, SreI18n.tr("sre.auto.3a5b04aa5ec0"), String.valueOf(config.scale), 8);
 
@@ -206,11 +209,18 @@ public class NpcConfigScreen extends Screen {
         EditBox skinBox = addBox(x, y + 136, colW, SreI18n.tr("sre.auto.b5de6d6a34f8"), config.skinSource, 256);
 
         int cx = x + colW + 16;
-        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.a8f7a085b66b") + (config.showName ? SreI18n.tr("sre.auto.849320560237") : SreI18n.tr("sre.auto.d58a55bceec7"))), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.sre.npc.label.show_name",
+                Component.translatable(config.showName ? "options.on" : "options.off")), b -> {
             commitCurrentTab();
             config.showName = !config.showName;
             rebuildTab();
-        }).bounds(cx, y + 10, 180, 20).build());
+        }).bounds(cx, y + 10, 88, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.sre.npc.label.show_subtitle",
+                Component.translatable(config.showSubtitle ? "options.on" : "options.off")), b -> {
+            commitCurrentTab();
+            config.showSubtitle = !config.showSubtitle;
+            rebuildTab();
+        }).bounds(cx + 92, y + 10, 88, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.3ba9c0720ebc") + config.armStyle), b -> {
             commitCurrentTab();
@@ -425,25 +435,36 @@ public class NpcConfigScreen extends Screen {
         });
     }
 
+    String refreshDialogueIds(List<String> ids) {
+        dialogueIds.clear();
+        dialogueIds.addAll(ids);
+        return config.dialogueId;
+    }
+
     private void buildInteractTradeTab(int x, int y) {
+        this.addRenderableWidget(NpcClientSpecFormat.dialogueStyleButton(panelX + panelW - 152, panelY + 4, 140,
+                true, () -> config.dialogueStyle, style -> config.dialogueStyle = style));
+        int modeWidth = Math.min(195, (panelW - 106) / 2);
+        int idWidth = Math.min(165, panelW - modeWidth - 106);
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.c87daa10c457") + config.interactMode), b -> {
             commitCurrentTab();
-            config.interactMode = NpcClientSpecFormat.cycleValue(config.interactMode, INTERACT_MODES);
+            NpcModuleRegistry.setInteractionMode(config, NpcClientSpecFormat.cycleValue(config.interactMode, INTERACT_MODES));
             rebuildTab();
-        }).bounds(x, y + 8, 195, 20).build());
+        }).bounds(x, y + 8, modeWidth, 20).build());
 
-        EditBox dlgBox = addBox(x + 205, y, 165, SreI18n.tr("sre.auto.fa00f4593788"), config.dialogueId, 96);
+        EditBox dlgBox = addBox(x + modeWidth + 10, y, idWidth, SreI18n.tr("sre.auto.fa00f4593788"), config.dialogueId, 96);
         this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.d08e393bc7bf")), b -> {
             commitCurrentTab();
             if (!dialogueIds.isEmpty()) {
                 config.dialogueId = NpcClientSpecFormat.cycleValue(config.dialogueId, dialogueIds);
             }
             rebuildTab();
-        }).bounds(x + 376, y + 10, 62, 18).build());
+        }).bounds(x + modeWidth + idWidth + 16, y + 10, 62, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(SreI18n.tr("sre.auto.fa10d9b11008")), b ->
-                ClientPlayNetworking.send(new NpcPayloads.RequestDialogueEditorC2SPayload()))
-                .bounds(x + 444, y + 10, 90, 18).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("sre.auto.fa10d9b11008"), b -> {
+            commitCurrentTab();
+            ClientPlayNetworking.send(new NpcPayloads.RequestDialogueEditorC2SPayload());
+        }).bounds(panelX + panelW - 246, panelY + 4, 90, 18).build());
 
         EditBox tradeTitleBox = addBox(x, y + 36, 195, SreI18n.tr("sre.auto.2450f3387f41"), config.tradeTitle, 64);
 
@@ -603,9 +624,13 @@ public class NpcConfigScreen extends Screen {
         });
     }
 
+    private int visibleModuleCount() {
+        return Math.clamp((panelH - 136) / 20, 1, 8);
+    }
+
     private void buildPatchTab(int x, int y) {
         int navW = 122;
-        int visibleCount = 8;
+        int visibleCount = visibleModuleCount();
         int maxScroll = Math.max(0, MODULE_TITLES.length - visibleCount);
         moduleListScroll = Math.max(0, Math.min(maxScroll, moduleListScroll));
 
@@ -632,12 +657,12 @@ public class NpcConfigScreen extends Screen {
             }).bounds(x, y + 20 + i * 20, navW, 18).build());
         }
 
-        boolean hubMode = "MODULE_SERVICE".equals(config.interactMode);
+        boolean hubMode = NpcModuleRegistry.usesServiceHub(config);
         this.addRenderableWidget(Button.builder(Component.literal(hubMode ? SreI18n.tr("sre.auto.84a7f2a5e6f3") : SreI18n.tr("sre.auto.eb5a4e706d9b")), b -> {
             commitCurrentTab();
-            config.interactMode = "MODULE_SERVICE";
+            NpcModuleRegistry.toggleServiceHub(config);
             rebuildTab();
-        }).bounds(x, y + 186, navW, 20).build());
+        }).bounds(x, y + 26 + visibleCount * 20, navW, 20).build());
 
         int dx = x + navW + 14;
         int dw = panelW - 28 - navW - 14;
@@ -647,7 +672,7 @@ public class NpcConfigScreen extends Screen {
             case 0 -> buildWitnessModuleDetail(dx, cy, dw);
             case 1 -> buildFleeModuleDetail(dx, cy, dw);
             case 2 -> buildGuardModuleDetail(dx, cy, dw);
-            case 3 -> buildChatterModuleDetail(dx, cy, dw);
+            case 3 -> buildChatterModuleDetail(dx, y + 20, dw - 6);
             case 4 -> buildMedicModuleDetail(dx, cy, dw);
             case 5 -> buildInformantModuleDetail(dx, cy, dw);
             case 6 -> buildEscortModuleDetail(dx, cy, dw);
@@ -795,18 +820,23 @@ public class NpcConfigScreen extends Screen {
             commitCurrentTab();
             config.chatter.enabled = !config.chatter.enabled;
             rebuildTab();
-        }).bounds(dx, y, 150, 18).build());
+        }).bounds(dx, y, Math.min(150, dw), 18).build());
 
-        EditBox cInt = addBox(dx, y + 28, 130, SreI18n.tr("sre.auto.0fd06113c2e8"), String.valueOf(config.chatter.intervalTicks), 8);
-        EditBox cDur = addBox(dx + 140, y + 28, 130, SreI18n.tr("sre.auto.2423caef2154"), String.valueOf(config.chatter.bubbleDurationTicks), 8);
-        EditBox cLines = addBox(dx, y + 66, Math.min(450, dw), SreI18n.tr("sre.auto.dabcbf33819b"), String.join(";", config.chatter.lines), 512);
-        EditBox cPanic = addBox(dx, y + 104, Math.min(450, dw), SreI18n.tr("sre.auto.9376e01b4fba"), String.join(";", config.chatter.witnessPanicLines), 512);
+        int half = Math.min(130, (dw - 6) / 2);
+        EditBox cInt = addBox(dx, y + 22, half, SreI18n.tr("sre.auto.0fd06113c2e8"), String.valueOf(config.chatter.intervalTicks), 10);
+        EditBox cDur = addBox(dx + half + 6, y + 22, half, SreI18n.tr("sre.auto.2423caef2154"), String.valueOf(config.chatter.bubbleDurationTicks), 8);
+        String daily = String.join(";", config.chatter.lines);
+        String panic = String.join(";", config.chatter.witnessPanicLines);
+        EditBox cLines = addBox(dx, y + 53, dw, SreI18n.tr("sre.auto.dabcbf33819b"), daily, Math.max(512, daily.length()));
+        EditBox cPanic = addBox(dx, y + 84, dw, SreI18n.tr("sre.auto.9376e01b4fba"), panic, Math.max(512, panic.length()));
+        cPanic.setResponder(text -> cLines.setHint(text.isBlank() ? Component.translatable(ChatterPatch.DEFAULT_GREETING) : null));
+        if (panic.isBlank()) cLines.setHint(Component.translatable(ChatterPatch.DEFAULT_GREETING));
 
         commitHooks.add(() -> {
             config.chatter.intervalTicks = NpcClientSpecFormat.parseIntSafe(cInt.getValue(), config.chatter.intervalTicks);
             config.chatter.bubbleDurationTicks = NpcClientSpecFormat.parseIntSafe(cDur.getValue(), config.chatter.bubbleDurationTicks);
-            config.chatter.lines = splitSemicolon(cLines.getValue());
-            config.chatter.witnessPanicLines = splitSemicolon(cPanic.getValue());
+            if (!daily.equals(cLines.getValue())) config.chatter.lines = NpcConfigData.ChatterPatchConfig.parseEditorLines(cLines.getValue());
+            if (!panic.equals(cPanic.getValue())) config.chatter.witnessPanicLines = NpcConfigData.ChatterPatchConfig.parseEditorLines(cPanic.getValue());
         });
     }
 
@@ -1244,6 +1274,7 @@ public class NpcConfigScreen extends Screen {
         config.subtitle = applied.subtitle;
         config.nameColor = applied.nameColor;
         config.showName = applied.showName;
+        config.showSubtitle = applied.showSubtitle;
         config.modelType = applied.modelType;
         config.armStyle = applied.armStyle;
         config.skinSource = applied.skinSource;
@@ -1258,6 +1289,8 @@ public class NpcConfigScreen extends Screen {
         config.rewardCoinsOnKill = applied.rewardCoinsOnKill;
         config.drops = applied.drops;
         config.interactMode = applied.interactMode;
+        config.modeBeforeService = applied.modeBeforeService;
+        config.dialogueStyle = applied.dialogueStyle;
         config.dialogueId = applied.dialogueId;
         config.tradeTitle = applied.tradeTitle;
         config.trades = applied.trades;
@@ -1317,6 +1350,7 @@ public class NpcConfigScreen extends Screen {
         String header = isBlockMode
                 ? SreI18n.tr("sre.auto.2e7f293adc4c") + blockPos.getX() + ", " + blockPos.getY() + ", " + blockPos.getZ() + ")"
                 : SreI18n.tr("sre.auto.9446e9f0b418") + (persistentId.isEmpty() ? "" : " [" + persistentId + "]");
+        if (activeTab == 2) header = this.font.plainSubstrByWidth(header, panelW - 266);
         g.drawString(this.font, header, panelX + 14, panelY + 10, SRETheme.TITLE, false);
 
         if (activeTab == 4) {
@@ -1329,12 +1363,13 @@ public class NpcConfigScreen extends Screen {
             int cardX1 = dx - 6;
             int cardY1 = bodyY;
             int cardX2 = panelX + panelW - 14;
-            int cardY2 = bodyY + 256;
+            int cardY2 = Math.min(bodyY + 256, panelY + panelH - 31);
             g.fill(cardX1, cardY1, cardX2, cardY2, SRETheme.CARD_BG);
             NpcClientSpecFormat.drawBorder(g, cardX1, cardY1, cardX2 - cardX1, cardY2 - cardY1, SRETheme.CARD_BORDER);
             if (selectedModuleIdx >= 0 && selectedModuleIdx < MODULE_TITLES.length) {
                 g.drawString(this.font, MODULE_TITLES[selectedModuleIdx] + SreI18n.tr("sre.auto.59fec04d64d3"), dx, bodyY + 7, SRETheme.TITLE, false);
-                g.drawString(this.font, MODULE_DESCS[selectedModuleIdx], dx + 108, bodyY + 7, SRETheme.MUTED, false);
+                g.drawString(this.font, this.font.plainSubstrByWidth(MODULE_DESCS[selectedModuleIdx], Math.max(0, cardX2 - dx - 114)),
+                        dx + 108, bodyY + 7, SRETheme.MUTED, false);
             }
         }
 
@@ -1360,8 +1395,21 @@ public class NpcConfigScreen extends Screen {
                     previewEntity.applyClientPreviewConfig(config);
                     previewDirty = false;
                 }
+                // 预览实体不在世界追踪列表中，单独画二维名牌，避免受相机距离和预览裁剪影响。
+                int labelY = py1 + 8;
+                if (previewEntity.shouldShowNpcName()) {
+                    g.drawCenteredString(font, font.plainSubstrByWidth(previewEntity.getNpcName(), px2 - px1 - 10),
+                            (px1 + px2) / 2, labelY, 0xFF000000 | previewEntity.getNameColorRgb());
+                    labelY += 12;
+                }
+                if (!previewEntity.getSubtitle().isBlank()) {
+                    g.drawCenteredString(font, font.plainSubstrByWidth(previewEntity.getSubtitle(), px2 - px1 - 10),
+                            (px1 + px2) / 2, labelY, 0xFFCED8E6);
+                    labelY += 12;
+                }
+                int zoom = Math.clamp((int) ((py2 - labelY - 6) / (2.2F * config.scale)), 8, 46);
                 InventoryScreen.renderEntityInInventoryFollowsMouse(
-                        g, px1, py1, px2, py2, 46, 0.0625F, mouseX, mouseY, previewEntity);
+                        g, px1, labelY, px2, py2, zoom, 0.0625F, mouseX, mouseY, previewEntity);
             }
         }
 
@@ -1380,15 +1428,6 @@ public class NpcConfigScreen extends Screen {
         return new String[]{raw.substring(0, sep).trim(), raw.substring(sep + 1).trim()};
     }
 
-    private static List<String> splitSemicolon(String raw) {
-        List<String> out = new ArrayList<>();
-        if (raw == null || raw.isBlank()) return out;
-        for (String s : raw.split(";")) {
-            if (!s.isBlank()) out.add(s.trim());
-        }
-        return out;
-    }
-
     private static String fmt(double v) {
         return String.format(java.util.Locale.ROOT, "%.2f", v);
     }
@@ -1396,7 +1435,7 @@ public class NpcConfigScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (activeTab == 4 && mouseX < panelX + 150) {
-            int maxScroll = Math.max(0, MODULE_TITLES.length - 8);
+            int maxScroll = Math.max(0, MODULE_TITLES.length - visibleModuleCount());
             moduleListScroll = Math.max(0, Math.min(maxScroll, moduleListScroll - (int) Math.signum(scrollY)));
             commitCurrentTab();
             rebuildTab();

@@ -45,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.content.block.scene.TrainTargetBlock;
 import org.agmas.noellesroles.content.entity.UndeadEntity;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -123,7 +124,9 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                         return;
 
                     // 先取目标，才能判断这一枪是不是只打掉了亡灵。
-                    Entity hitEntity = player.serverLevel().getEntity(payload.targetOrShooterId());
+                    var shot = VehicleGunfire.resolve(player, player.serverLevel().getEntity(payload.targetOrShooterId()),
+                            200.0D, true);
+                    Entity hitEntity = shot.target();
                     boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player, 200.0D);
 
                     if (killedUndead) {
@@ -146,7 +149,7 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                         PacketTracker.sendToClient(tracking, new ShootMuzzleS2CPayload(player.getId()));
 
                     // 处理方块命中（列车标靶）
-                    if (payload.hitBlockPos() != null && player.serverLevel() != null
+                    if (shot.point() == null && payload.hitBlockPos() != null && player.serverLevel() != null
                             && player.serverLevel().getBlockState(payload.hitBlockPos())
                                     .getBlock() instanceof TrainTargetBlock) {
                         TrainTargetBlock.onHit(player.serverLevel(), payload.hitBlockPos());
@@ -229,6 +232,7 @@ public record SniperShootPayload(Action action, int targetOrShooterId, @Nullable
                         }
                         GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.SNIPER_RIFLE);
                     } else {
+                        shot.damage(player, VehicleGunfire.SNIPER);
                         // 通用马匹伤害处理
                         HorseDamageUtil.tryDamageHorse(hitEntity, player, 20.0F, 200.0);
                     }

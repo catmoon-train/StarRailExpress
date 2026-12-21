@@ -47,6 +47,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.joml.Vector3f;
 
 import java.util.*;
@@ -154,10 +155,15 @@ public final class BiohazardCombatService {
         if (sniperFocus) spread *= 0.55F;
 
         List<BiohazardPayloads.TraceSegment> segments = new ArrayList<>(spec.pellets);
+        List<VehicleGunfire.Hit> vehicleHits = new ArrayList<>();
         for (int p = 0; p < spec.pellets; p++) {
             Vec3 dir = applySpread(forward, spread, shooter.getRandom());
             segments.add(tracePellet(level, session, shooter, spec, eye, dir,
-                    silverShot, cryoShot, railShot, sniperFocus, ballisticSyn, moralePct));
+                    silverShot, cryoShot, railShot, sniperFocus, ballisticSyn, moralePct, vehicleHits));
+        }
+        // 每颗弹丸沿自身散布方向求交，整枪判完再逐点结算，不让同一发霰弹打穿刚被摧毁的车。
+        for (var hit : vehicleHits) {
+            hit.damage(shooter, spec.bodyDamage * VehicleGunfire.HANDGUN / BiohazardGunSpec.PISTOL.bodyDamage);
         }
 
         BiohazardPayloads.BioGunShotFxS2CPayload fxPkt = new BiohazardPayloads.BioGunShotFxS2CPayload(
@@ -245,11 +251,14 @@ public final class BiohazardCombatService {
             boolean railShot,
             boolean sniperFocus,
             boolean ballisticSyn,
-            int moralePct) {
+            int moralePct,
+            List<VehicleGunfire.Hit> vehicleHits) {
         Vec3 maxEnd = eye.add(dir.scale(spec.range));
         BlockHitResult blockHit = level.clip(new ClipContext(
                 eye, maxEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         Vec3 wallEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : maxEnd;
+        var car = VehicleGunfire.clip(shooter, eye, wallEnd);
+        if (car != null) wallEnd = car.point();
         double maxDist = eye.distanceTo(wallEnd);
         if (session == null) {
             AABB sweepSandbox = new AABB(eye, wallEnd).inflate(0.5D);
@@ -274,6 +283,7 @@ public final class BiohazardCombatService {
                 return new BiohazardPayloads.TraceSegment((float) bestHit.x, (float) bestHit.y, (float) bestHit.z,
                         hs ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_HEADSHOT : BiohazardPayloads.BioGunShotFxS2CPayload.HIT_FLESH);
             }
+            if (car != null) return vehicleImpact(vehicleHits, car);
             byte kind = spec.hasChainArc() ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_PLASMA
                     : (blockHit.getType() != HitResult.Type.MISS
                     ? BiohazardPayloads.BioGunShotFxS2CPayload.HIT_WALL
@@ -301,6 +311,7 @@ public final class BiohazardCombatService {
         candidates.sort(Comparator.comparingDouble(HitCandidate::dist));
 
         if (candidates.isEmpty()) {
+            if (car != null) return vehicleImpact(vehicleHits, car);
             byte kind;
             if (railShot) kind = BiohazardPayloads.BioGunShotFxS2CPayload.HIT_RAIL;
             else if (spec.hasChainArc()) kind = BiohazardPayloads.BioGunShotFxS2CPayload.HIT_PLASMA;
@@ -414,7 +425,15 @@ public final class BiohazardCombatService {
             }
         }
 
+        if (car != null && maxHits < pen) return vehicleImpact(vehicleHits, car);
         return new BiohazardPayloads.TraceSegment((float) finalPos.x, (float) finalPos.y, (float) finalPos.z, lastKind);
+    }
+
+    private static BiohazardPayloads.TraceSegment vehicleImpact(List<VehicleGunfire.Hit> hits, VehicleGunfire.Hit car) {
+        hits.add(car);
+        Vec3 point = car.point();
+        return new BiohazardPayloads.TraceSegment((float) point.x, (float) point.y, (float) point.z,
+                BiohazardPayloads.BioGunShotFxS2CPayload.HIT_WALL);
     }
 
     public static void swingClaw(ServerPlayer attacker) {

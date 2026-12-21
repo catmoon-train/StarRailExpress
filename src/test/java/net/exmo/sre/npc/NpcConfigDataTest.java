@@ -1,15 +1,59 @@
 package net.exmo.sre.npc;
 
 import io.wifi.starrailexpress.mapsystem.MapPackageManifest;
+import net.exmo.sre.client.chat.ChatDialogueData;
 import net.exmo.sre.npc.data.NpcConfigData;
 import net.exmo.sre.npc.data.NpcItemSpec;
 import net.exmo.sre.npc.data.NpcTradeOffer;
 import net.exmo.sre.npc.data.NpcWaypoint;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class NpcConfigDataTest {
+    @Test
+    void overheadNamesDefaultOnAndRoundTripIndependently() {
+        NpcConfigData cfg = NpcConfigData.fromJson("{}");
+        assertTrue(cfg.showName);
+        assertTrue(cfg.showSubtitle);
+        assertFalse(NpcConfigData.fromJson("{\"showName\":false}").showSubtitle);
+        cfg.name = "列车长";
+        cfg.subtitle = "一号车厢";
+        for (int flags = 0; flags < 4; flags++) {
+            cfg.showName = (flags & 1) != 0;
+            cfg.showSubtitle = (flags & 2) != 0;
+            NpcConfigData copy = cfg.copy();
+            assertEquals(cfg.showName, copy.showName);
+            assertEquals(cfg.showSubtitle, copy.showSubtitle);
+            assertEquals(cfg.name, copy.name);
+            assertEquals(cfg.subtitle, copy.subtitle);
+        }
+    }
+
+
+    @Test
+    void chatterEditorAndDialogueStyleRoundTrip() {
+        NpcConfigData cfg = NpcConfigData.fromJson("{}");
+        assertNull(cfg.dialogueStyle);
+        assertFalse(cfg.chatter.enabled);
+        cfg.dialogueStyle = ChatDialogueData.DialogueStyle.SUBTITLE;
+        cfg.chatter.enabled = true;
+        cfg.chatter.intervalTicks = 1;
+        cfg.chatter.bubbleDurationTicks = 999;
+        cfg.chatter.lines = NpcConfigData.ChatterPatchConfig.parseEditorLines(" 欢迎； ; 下一站 ; 终点\n再见");
+        cfg.chatter.witnessPanicLines = NpcConfigData.ChatterPatchConfig.parseEditorLines("救命！；");
+        NpcConfigData restored = cfg.copy();
+        assertEquals(cfg.dialogueStyle, restored.dialogueStyle);
+        assertTrue(restored.chatter.enabled);
+        assertEquals(20, restored.chatter.intervalTicks);
+        assertEquals(200, restored.chatter.bubbleDurationTicks);
+        assertEquals(List.of("欢迎", "下一站", "终点", "再见"), restored.chatter.lines);
+        assertEquals(List.of("救命！"), restored.chatter.witnessPanicLines);
+        restored.chatter.enabled = false;
+        assertFalse(restored.copy().chatter.enabled);
+    }
 
     @Test
     void roundTripSerializationAndNormalization() {

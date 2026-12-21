@@ -67,7 +67,7 @@ public final class NpcClientNetwork {
         ClientPlayNetworking.registerGlobalReceiver(NpcPayloads.OpenDialogueEditorS2CPayload.ID, (payload, ctx) ->
                 ctx.client().execute(() -> {
                     Map<String, ChatDialogueData> all = GSON.fromJson(payload.allDialoguesJson(), DIALOGUE_MAP_TYPE);
-                    ctx.client().setScreen(new DialogueEditorScreen(all != null ? all : new LinkedHashMap<>()));
+                    ctx.client().setScreen(new DialogueEditorScreen(all, ctx.client().screen));
                 }));
     }
 

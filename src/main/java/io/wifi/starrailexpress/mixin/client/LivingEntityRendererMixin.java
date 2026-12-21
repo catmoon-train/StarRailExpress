@@ -15,15 +15,19 @@
 
 package io.wifi.starrailexpress.mixin.client;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.render.InvertedPlayerAnchor;
 import io.wifi.starrailexpress.content.item.SleepingBagManager;
 import net.exmo.sre.planecrash.client.PlaneCrashClientEffects;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -38,6 +42,7 @@ import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -50,60 +55,65 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         super(ctx);
     }
 
-    @WrapWithCondition(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
-    private boolean tmm$allowFeatureLayer(RenderLayer<T, M> layer, PoseStack poses, MultiBufferSource buffers,
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
+    private void tmm$renderFeatureLayer(RenderLayer<T, M> layer, PoseStack poses, MultiBufferSource buffers,
             int light, X renderedEntity, float limbAngle, float limbDistance, float tickDelta,
-            float animationProgress, float headYaw, float headPitch, T livingEntity) {
-        if (!(livingEntity instanceof Player player)) return true;
-        // 隐身 HIM 连手持层也隐藏；必须先于手持层快速放行。
-        if (player.isInvisible() && player.level() != null
-                && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
-                        .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM)) return false;
-        return layer instanceof ItemInHandLayer<?, ?>
-                || layer instanceof io.wifi.starrailexpress.client.render.PsychoVisibleRenderLayer
-                || "io.sre.skins.client.cosmetics.CosmeticLayer".equals(layer.getClass().getName())
-                || !SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false);
+            float animationProgress, float headYaw, float headPitch, Operation<Void> original) {
+        if (renderedEntity instanceof Player player) {
+            // 隐身 HIM 连手持层也隐藏；必须先于手持层快速放行。
+            if (player.isInvisible() && player.level() != null
+                    && io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(player.level())
+                            .isRole(player, org.agmas.noellesroles.role.ModRoles.HIM)) return;
+            boolean hand = layer instanceof ItemInHandLayer<?, ?>;
+            boolean cosmetics = "io.sre.skins.client.cosmetics.CosmeticLayer".equals(layer.getClass().getName());
+            if (!hand && !cosmetics && !(layer instanceof io.wifi.starrailexpress.client.render.PsychoVisibleRenderLayer)
+                    && SREClient.PLAYER_PSYCHO_CACHE.getOrDefault(player.getUUID(), false)) return;
+            // 饰品、披风和装备仍正常绘制，但不写入描边。装扮层自行区分奶蛙本体和挂件。
+            if (buffers instanceof OutlineBufferSource && !cosmetics && (!hand || (player != Minecraft.getInstance().player
+                    && RoleTeam.NEUTRAL_INDEPENDENT_WIN.matches(SREClient.getCachedPlayerRole())))) {
+                buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            }
+        }
+        original.call(layer, poses, buffers, light, renderedEntity, limbAngle, limbDistance, tickDelta,
+                animationProgress, headYaw, headPitch);
     }
 
     @Inject(method = "isEntityUpsideDown", at = @At("HEAD"), cancellable = true)
     private static void sre$isEntityUpsideDown(LivingEntity livingEntity, CallbackInfoReturnable<Boolean> cir) {
-        if (livingEntity instanceof Player player) {
-            // 重力颠倒：玩家自身倒过来渲染
-            if (org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player)) {
-                cir.setReturnValue(true);
-                return;
-            }
-            if (SREClient.cached_player != null && SREClient.cached_player.hasEffect(ModEffects.UPSIDE_DOWN)) {
-                cir.setReturnValue(true);
-                return;
-            }
-            if (sre$isDinnerboneFlipped(livingEntity)) {
-                cir.setReturnValue(true);
-                return;
-            }
-        }
+        if (livingEntity instanceof Player player && (org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player)
+                || sre$visualFlip(player))) cir.setReturnValue(true);
     }
 
-    private static boolean sre$isDinnerboneFlipped(LivingEntity livingEntity) {
-        return livingEntity instanceof Player player
-                && !org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player)
-                && RoleUtils.isPlayerTheModifier(player, SEModifiers.DINNERBONE);
+    private static boolean sre$visualFlip(Player player) {
+        return (SREClient.cached_player != null && SREClient.cached_player.hasEffect(ModEffects.UPSIDE_DOWN))
+                || RoleUtils.isPlayerTheModifier(player, SEModifiers.DINNERBONE);
     }
 
-    /**
-     * 原版倒立渲染用当前姿态的碰撞箱高度作为翻转支点：蹲下（1.8 → 1.5）会让整个模型下移，
-     * 从他人视角看就像遁入地底。反重力玩法依赖按姿态收缩的高度（碰撞箱顶端锚定），所以只修正
-     * dinnerbone 这类纯视觉倒立，统一用站立高度做支点。
-     */
+    /** 纯视觉倒置才固定站立支点；反重力仍以碰撞箱顶部为锚。 */
     @WrapOperation(
             method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getBbHeight()F"))
     private float sre$dinnerboneUpsideDownHeight(LivingEntity livingEntity, Operation<Float> original) {
         float currentHeight = original.call(livingEntity);
-        if (!sre$isDinnerboneFlipped(livingEntity) || livingEntity.getPose() == Pose.STANDING) {
+        if (!(livingEntity instanceof Player player) || player.getPose() == Pose.STANDING
+                || org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player) || !sre$visualFlip(player)) {
             return currentHeight;
         }
         return Math.max(currentHeight, livingEntity.getDimensions(Pose.STANDING).height());
+    }
+
+    @Shadow public abstract M getModel();
+
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
+    private void sre$anchorInvertedPlayer(LivingEntity entity, float yaw, float partialTick, PoseStack poses,
+            MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (!(entity instanceof Player player) || (player.getPose() != Pose.STANDING && player.getPose() != Pose.CROUCHING)
+                || player.deathTime > 0 || player.isAutoSpinAttack() || !sre$visualFlip(player)
+                || org.agmas.noellesroles.content.effects.GravityFlipEffect.isFlipped(player)
+                || !(getModel() instanceof PlayerModel<?> model)) return;
+        float lift = InvertedPlayerAnchor.lift(model.head, player.isCrouching(), player.getScale());
+        if (lift > 0) poses.translate(0, lift, 0);
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",

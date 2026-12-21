@@ -4,6 +4,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import java.util.*;
 import java.util.function.ObjIntConsumer;
 
@@ -39,6 +40,7 @@ final class Combat {
         double rotation = random.nextDouble() * 2 * Math.PI;
         Vec3 marker = null;
         Vec3[] endpoints = new Vec3[gun.pellets];
+        List<VehicleGunfire.Hit> vehicleHits = new ArrayList<>();
         for (int i = 0; i < gun.pellets; i++) {
             // 正交圆锥，不再让三维噪声改变远近方向。霰弹分层铺开，只有稳枪时保留中心弹。
             double radius = gun.pellets == 1 ? Math.sqrt(random.nextDouble())
@@ -58,12 +60,24 @@ final class Combat {
             if (Double.isFinite(wall)) end = origin.add(dir.scale(wall));
             for (HitRig rig : rigs) first = rig.nearer(origin, end, first);
             endpoints[i] = first == null ? end : first.point();
+            var car = VehicleGunfire.clip(player, origin, endpoints[i]);
+            if (car != null) {
+                vehicleHits.add(car);
+                endpoints[i] = car.point();
+                if (marker == null) marker = car.point();
+                continue;
+            }
             if (first == null) {
                 if (marker == null) marker = end;
                 continue;
             }
             int damage = gun.at(first.distance()).damage(first.bone());
             impacts.merge(first.target().getUUID(), new Impact(first, damage), Impact::add);
+        }
+        // 同一枪的弹丸全部判完再扣车损，避免先命中的弹丸毁车后余弹穿到车后。
+        for (var hit : vehicleHits) {
+            float damage = gun.at(origin.distanceTo(hit.point())).body() * VehicleGunfire.HANDGUN / Arsenal.SPARK.at(0).body();
+            hit.damage(player, damage);
         }
         if (marker != null && impacts.isEmpty()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                 marker.x, marker.y, marker.z, 3, .03, .03, .03, .02);

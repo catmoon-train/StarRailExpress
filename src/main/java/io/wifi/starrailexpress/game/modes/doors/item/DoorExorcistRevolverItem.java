@@ -27,6 +27,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 
 import java.util.List;
 
@@ -70,6 +72,8 @@ public class DoorExorcistRevolverItem extends Item implements SREItemProperties.
         var blockHit = serverLevel.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         double maxDistSq = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation().distanceToSqr(eye) : RANGE * RANGE;
         Vec3 tracedEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : end;
+        var car = VehicleGunfire.clip(shooter, eye, tracedEnd);
+        if (car != null) tracedEnd = car.point();
 
         AABB box = shooter.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(0.8);
         EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
@@ -78,7 +82,7 @@ public class DoorExorcistRevolverItem extends Item implements SREItemProperties.
                 eye,
                 tracedEnd,
                 box,
-                e -> e.isPickable() && e != shooter && !e.isSpectator(),
+                e -> !(e instanceof VehicleEntity) && e.isPickable() && e != shooter && !e.isSpectator(),
                 0.35F
         );
 
@@ -91,6 +95,8 @@ public class DoorExorcistRevolverItem extends Item implements SREItemProperties.
             } else if (doorMode.isDupeDecoy(target.getUUID())) {
                 doorMode.popDupeDecoy(serverLevel, shooter, target);
             }
+        } else if (car != null) {
+            car.damage(shooter, VehicleGunfire.HANDGUN);
         }
 
         spawnBeamParticles(serverLevel, eye.add(0, -0.1, 0), beamEnd);

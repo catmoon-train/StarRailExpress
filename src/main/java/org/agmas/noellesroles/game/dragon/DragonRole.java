@@ -3,10 +3,14 @@ package org.agmas.noellesroles.game.dragon;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ShopContent;
 import io.wifi.starrailexpress.index.TMMItems;
+import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,8 +54,30 @@ public final class DragonRole extends NormalRole {
     }
 
     @Override public List<ShopEntry> getShopEntries() {
-        if (!boy) return List.of();
-        return List.of(new ShopEntry(ModItems.DRAGON_SPEAR.getDefaultInstance(), 60, ShopEntry.Type.WEAPON),
+        if (!boy) return List.of(new ShopEntry(TMMItems.PSYCHO_MODE.getDefaultInstance(),
+                DragonRules.SOLO_PSYCHO_COST, ShopEntry.Type.WEAPON) {
+            @Override public boolean canDisplay(Player player) {
+                return DragonData.isDragon(player) && DragonData.hasFallenMate(player);
+            }
+            private boolean ready(Player player) {
+                return canDisplay(player) && GameUtils.isPlayerAliveAndSurvival(player)
+                        && SREGameWorldComponent.KEY.get(player.level()).isRunning()
+                        && !player.getCooldowns().isOnCooldown(TMMItems.PSYCHO_MODE)
+                        && !DragonData.isPsycho(player) && !DragonData.isFlying(player)
+                        && !player.isPassenger() && !player.isVehicle();
+            }
+            @Override public boolean canBuy(Player player) {
+                return ready(player) && super.canBuy(player);
+            }
+            @Override public boolean onBuy(Player player) {
+                return player instanceof ServerPlayer && ready(player) && SREPlayerShopComponent.usePsychoMode(player);
+            }
+        });
+        return List.of(new ShopEntry(ModItems.DRAGON_SPEAR.getDefaultInstance(), 60, ShopEntry.Type.WEAPON) {
+                    @Override public boolean canBuy(Player player) {
+                        return SREItemUtils.countItem(player, ModItems.DRAGON_SPEAR) == 0 && super.canBuy(player);
+                    }
+                },
                 new ShopEntry(ModItems.AREA_BLACKOUT.getDefaultInstance(), 200, ShopEntry.Type.TOOL) {
                     @Override public boolean onBuy(Player player) {
                         var blackout = SREWorldBlackoutComponent.KEY.get(player.level());
@@ -67,18 +93,22 @@ public final class DragonRole extends NormalRole {
     }
 
     @Override public Item getPsychoItem() {
-        return boy ? ModItems.DRAGON_SPEAR : super.getPsychoItem();
+        return boy ? ModItems.DRAGON_SPEAR : null;
+    }
+
+    @Override public boolean onPsychoGiveItem(Player player, SREPlayerPsychoComponent psycho) {
+        // 单飞由恶龙自身技能攻击，不发放通用疯魔球棒。
+        return boy ? super.onPsychoGiveItem(player, psycho) : DragonData.hasFallenMate(player);
     }
 
     @Override public void onPsychoStart(Player player, SREPlayerPsychoComponent psycho) {
-        if (boy && player instanceof ServerPlayer sp) {
-            sp.getCooldowns().removeCooldown(ModItems.DRAGON_SPEAR);
-            DragonFlight.start(sp, psycho);
-        }
+        if (!(player instanceof ServerPlayer sp)) return;
+        if (boy) sp.getCooldowns().removeCooldown(ModItems.DRAGON_SPEAR);
+        DragonFlight.start(sp, psycho);
     }
 
     @Override public void onPsychoOver(Player player, SREPlayerPsychoComponent psycho) {
-        if (boy && player instanceof ServerPlayer sp) DragonFlight.end(sp);
+        if (player instanceof ServerPlayer sp) DragonFlight.end(sp);
     }
 
     @Override public void onDeath(Player victim, boolean spawnBody, Player killer, ResourceLocation reason, boolean forced) {

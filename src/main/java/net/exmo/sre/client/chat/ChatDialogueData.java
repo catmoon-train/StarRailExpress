@@ -17,6 +17,7 @@ package net.exmo.sre.client.chat;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.annotations.SerializedName;
 import net.exmo.sre.npc.data.NpcItemSpec;
 
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ import java.util.Locale;
  * {
  *   "id": "welcome_npc",
  *   "title": "旅行者的问候",
+ *   "style": "BRASS",
  *   "lines": [
  *     { "speaker": "帕姆", "text": "欢迎乘坐星穹列车！", "color": "#FFD700", "command": "" },
  *     {
@@ -51,6 +53,15 @@ public class ChatDialogueData {
 
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    /** 对话布局；旧文件、未知样式与空值均使用黄铜面板。 */
+    public enum DialogueStyle {
+        @SerializedName(value = "BRASS", alternate = "brass") BRASS,
+        @SerializedName(value = "SUBTITLE", alternate = "subtitle") SUBTITLE,
+        @SerializedName(value = "CINEMA", alternate = "cinema") CINEMA,
+        @SerializedName(value = "RADIO", alternate = "radio") RADIO
+    }
+
+    public DialogueStyle style = DialogueStyle.BRASS;
     /** 对话配置唯一标识符 */
     public String id = "";
     /** 对话标题（显示在 UI 顶部） */
@@ -61,6 +72,7 @@ public class ChatDialogueData {
     public Integer clientStartLine = null;
 
     public void normalize() {
+        if (style == null) style = DialogueStyle.BRASS;
         if (id == null) id = "";
         if (title == null) title = "";
         if (lines == null) {

@@ -55,7 +55,8 @@ public final class SceneServerEvents {
                     ClipContext.Fluid.NONE, shooter));
             if (hit.getType() == HitResult.Type.BLOCK) {
                 BlockPos pos = hit.getBlockPos();
-                if (level.getBlockState(pos).getBlock() instanceof TrainTargetBlock) {
+                if (level.getBlockState(pos).getBlock() instanceof TrainTargetBlock
+                        && org.agmas.noellesroles.vehicle.VehicleGunfire.clip(shooter, eye, hit.getLocation()) == null) {
                     TrainTargetBlock.onHit(level, pos);
                 }
             }

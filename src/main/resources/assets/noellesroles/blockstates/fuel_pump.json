@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "noellesroles:block/fuel_pump_lower",
+      "y": 0
+    },
+    "facing=east,half=lower": {
+      "model": "noellesroles:block/fuel_pump_lower",
+      "y": 90
+    },
+    "facing=south,half=lower": {
+      "model": "noellesroles:block/fuel_pump_lower",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "noellesroles:block/fuel_pump_lower",
+      "y": 270
+    },
+    "facing=north,half=upper": {
+      "model": "noellesroles:block/fuel_pump_upper",
+      "y": 0
+    },
+    "facing=east,half=upper": {
+      "model": "noellesroles:block/fuel_pump_upper",
+      "y": 90
+    },
+    "facing=south,half=upper": {
+      "model": "noellesroles:block/fuel_pump_upper",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "noellesroles:block/fuel_pump_upper",
+      "y": 270
+    }
+  }
+}

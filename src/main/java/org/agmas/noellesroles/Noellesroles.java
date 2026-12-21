@@ -241,6 +241,7 @@ public class Noellesroles implements ModInitializer {
         ModBlocks.initialize();
         SREFumoBlocks.initialize();
         org.agmas.noellesroles.init.ModSceneBlocks.initialize();
+        org.agmas.noellesroles.vehicle.Vehicles.register();
         SceneServerEvents.register();
 
         // 注册血液粒子工厂

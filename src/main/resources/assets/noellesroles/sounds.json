@@ -1,0 +1,12 @@
+{
+  "vehicle.start": {"sounds":["noellesroles:vehicle/start"]},
+  "vehicle.stop": {"sounds":["noellesroles:vehicle/stop"]},
+  "vehicle.engine": {"sounds":["noellesroles:vehicle/engine"]},
+  "vehicle.door_open": {"sounds":["noellesroles:vehicle/door_open"]},
+  "vehicle.door_close": {"sounds":["noellesroles:vehicle/door_close"]},
+  "vehicle.brake": {"sounds":["noellesroles:vehicle/brake"]},
+  "vehicle.horn": {"sounds":["noellesroles:vehicle/horn"]},
+  "vehicle.siren": {"sounds":["noellesroles:vehicle/siren"]},
+  "vehicle.crash": {"sounds":["noellesroles:vehicle/crash"]},
+  "vehicle.pump": {"sounds":["noellesroles:vehicle/pump"]}
+}

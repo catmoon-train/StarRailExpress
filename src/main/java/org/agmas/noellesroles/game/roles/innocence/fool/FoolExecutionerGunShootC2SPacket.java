@@ -35,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.content.entity.UndeadEntity;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 import org.jetbrains.annotations.NotNull;
 
 public record FoolExecutionerGunShootC2SPacket(int targetId) implements CustomPacketPayload {
@@ -69,7 +70,9 @@ public record FoolExecutionerGunShootC2SPacket(int targetId) implements CustomPa
                     TMMSounds.ITEM_REVOLVER_CLICK, SoundSource.PLAYERS, 0.5f,
                     1f + shooter.getRandom().nextFloat() * .1f - .05f);
 
-            var aimed = shooter.serverLevel().getEntity(payload.targetId());
+            var shot = VehicleGunfire.handgun(shooter, shooter.serverLevel().getEntity(payload.targetId()));
+            shot.damage(shooter, VehicleGunfire.HANDGUN);
+            var aimed = shot.target();
             ServerPlayer target = null;
             if (aimed instanceof ServerPlayer foundTarget && foundTarget.distanceTo(shooter) < 70.0) {
                 target = foundTarget;

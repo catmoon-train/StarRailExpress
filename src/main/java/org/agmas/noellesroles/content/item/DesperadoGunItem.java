@@ -26,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modifier.refugee.RefugeeDesperadoFx;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 
 /**
  * 难民词条转化亡命徒专属德林加：射击逻辑与德林加一致，弹道绘制红光并让附近玩家缓慢。
@@ -52,19 +53,23 @@ public final class DesperadoGunItem extends DerringerItem {
         }
         Vec3 eye = shooter.getEyePosition();
         Vec3 look = shooter.getViewVector(1.0F).normalize();
+        var car = VehicleGunfire.clip(shooter, eye, eye.add(look.scale(BEAM_LENGTH)));
+        double length = car == null ? BEAM_LENGTH : eye.distanceTo(car.point());
         RefugeeDesperadoFx.sendCustomNearby(level, RefugeeDesperadoFx.BEAM_ID, eye, 10,
-                shooter.getYRot(), shooter.getXRot(), (float) BEAM_LENGTH);
+                shooter.getYRot(), shooter.getXRot(), (float) length);
 
-        Vec3 end = eye.add(look.scale(BEAM_LENGTH));
+        Vec3 end = eye.add(look.scale(length));
         AABB beamBox = new AABB(eye, end).inflate(SLOW_RADIUS);
         for (Player nearby : level.getEntitiesOfClass(Player.class, beamBox,
                 player -> RefugeeDesperadoFx.isLivingTarget(shooter, player)
+                        && (car == null || player.getEyePosition().subtract(eye).dot(look) < length)
                         && distanceToSegmentSqr(player.getEyePosition(), eye, end) <= SLOW_RADIUS * SLOW_RADIUS)) {
             nearby.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 4, false, true, true));
         }
         for (io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy : level.getEntitiesOfClass(
                 io.wifi.starrailexpress.traindummy.TrainDummyEntity.class, beamBox,
                 io.wifi.starrailexpress.traindummy.TrainDummyEntity::canReceiveHits)) {
+            if (car != null && dummy.getEyePosition().subtract(eye).dot(look) >= length) continue;
             if (distanceToSegmentSqr(dummy.getEyePosition(), eye, end) <= SLOW_RADIUS * SLOW_RADIUS) {
                 io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyEffect(dummy,
                         new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 4, false, true, true));

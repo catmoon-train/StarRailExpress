@@ -52,6 +52,7 @@ public class MorphlingDummyGunPayloadMixin {
         if (player.serverLevel().getEntity(payload.target()) instanceof MorphlingKnifeDummyEntity dummy) {
             if (dummy.distanceTo(player) > 65.0)
                 return;
+            if (org.agmas.noellesroles.vehicle.VehicleGunfire.handgun(player, dummy).target() != dummy) return;
 
             // 命中假人：交由其 hurt() 处理（炸成闪光弹）
             dummy.hurt(player.damageSources().playerAttack(player), 20.0F);

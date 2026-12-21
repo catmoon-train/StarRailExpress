@@ -269,12 +269,13 @@ public class SEModifiers {
         excludeReturnVigilante(LOVERS);
         excludeReturnVigilante(TWIN_CHILDREN);
         excludeReturnVigilante(SPLIT_PERSONALITY);
-        // 不屈原本只硬编码排除傀儡师，这里统一排除所有延续职业数据的特殊职业。
+        // 依附杀手或好人的中立职业也可获得不屈；其余延续职业数据的特殊职业仍排除。
         if (UNYIELDING.cannotBeAppliedTo == null) {
             UNYIELDING.cannotBeAppliedTo = new HashSet<>();
         }
         for (SRERole role : TMMRoles.ROLES.values()) {
-            if (role != null && !role.isAutoReset()) {
+            if (role != null && !role.isAutoReset()
+                    && !RoleTeam.NEUTRAL_KILLER.matches(role) && !RoleTeam.NEUTRAL_INNOCENT.matches(role)) {
                 UNYIELDING.cannotBeAppliedTo.add(role);
             }
         }

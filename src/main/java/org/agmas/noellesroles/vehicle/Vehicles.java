@@ -1,0 +1,124 @@
+package org.agmas.noellesroles.vehicle;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.CompoundTagArgument;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.init.ModSceneBlocks;
+import org.agmas.noellesroles.vehicle.pump.FuelPump;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
+
+public final class Vehicles {
+    public static final EntityType<VehicleEntity> CAR = EntityType.Builder.of(VehicleEntity::new, MobCategory.MISC)
+            .sized(1.92f, 1.81f).clientTrackingRange(12).updateInterval(1).build("road_vehicle");
+    public static final Item EDITOR = new Editor();
+    public static final Item CARD = new Card();
+    public static final Map<String, SoundEvent> SOUNDS = new HashMap<>();
+
+    public static void register() {
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("road_vehicle"), CAR);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
+        for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash")) {
+            var id = Noellesroles.id("vehicle." + name);
+            SOUNDS.put(name, Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id)));
+        }
+        ItemGroupEvents.modifyEntriesEvent(ModSceneBlocks.SCENE_CREATIVE_GROUP).register(entries -> {
+            entries.accept(EDITOR);
+            entries.accept(FuelPump.ITEM);
+            VehicleSpec spec = new VehicleSpec();
+            entries.accept(card(spec));
+            spec.set(POLICE, 1);
+            entries.accept(card(spec));
+        });
+        FuelPump.register();
+        VehicleNetwork.register();
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
+                Commands.literal("sre:vehicle").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("editor").executes(c -> {
+                            VehicleNetwork.open(c.getSource().getPlayerOrException(), null);
+                            return 1;
+                        }))
+                        .then(Commands.literal("spawn").then(Commands.argument("spec", CompoundTagArgument.compoundTag()).executes(c -> {
+                            var source = c.getSource();
+                            float yaw = source.getRotation().y;
+                            Vec3 pos = source.getPosition();
+                            if (source.getEntity() instanceof Player) pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(3.5));
+                            if (spawn(source.getLevel(), pos, yaw, VehicleSpec.read(CompoundTagArgument.getCompoundTag(c, "spec")))) return 1;
+                            source.sendFailure(Component.translatable("vehicle.space"));
+                            return 0;
+                        })))));
+    }
+
+    private static boolean spawn(ServerLevel level, Vec3 pos, float yaw, VehicleSpec spec) {
+        VehicleEntity car = new VehicleEntity(CAR, level);
+        car.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        car.configure(spec);
+        return level.getWorldBorder().isWithinBounds(car.getBoundingBox()) && level.noCollision(car, car.getBoundingBox())
+                && level.addFreshEntity(car);
+    }
+
+    public static ItemStack card(VehicleSpec spec) {
+        ItemStack stack = new ItemStack(CARD);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(spec.save()));
+        stack.set(DataComponents.CUSTOM_NAME, Component.translatable(spec.enabled(POLICE) ? "vehicle.patrol" : "vehicle.sedan"));
+        return stack;
+    }
+
+    private static class Editor extends Item {
+        Editor() { super(new Properties().stacksTo(1)); }
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            if (player instanceof ServerPlayer sp && player.isCreative()) VehicleNetwork.open(sp, null);
+            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        }
+    }
+
+    private static class Card extends Item implements io.wifi.starrailexpress.util.AdventureUsable {
+        Card() { super(new Properties().stacksTo(1)); }
+        private VehicleSpec spec(ItemStack stack) {
+            return VehicleSpec.read(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
+        }
+        @Override public InteractionResult useOn(UseOnContext context) {
+            Player player = context.getPlayer();
+            if (player == null || player.isSpectator()) return InteractionResult.PASS;
+            if (context.getLevel() instanceof ServerLevel level) {
+                if (!spawn(level, context.getClickLocation().add(0, .01, 0), player.getYRot(), spec(context.getItemInHand()))) {
+                    player.displayClientMessage(Component.translatable("vehicle.space"), true);
+                    return InteractionResult.FAIL;
+                }
+                context.getItemInHand().consume(1, player);
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        }
+        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            VehicleSpec s = spec(stack);
+            lines.add(Component.translatable("vehicle.card", s.get(SEATS), s.get(SPEED), s.get(HEALTH)));
+        }
+    }
+}

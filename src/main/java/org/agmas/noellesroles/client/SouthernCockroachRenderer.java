@@ -5,19 +5,16 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.api.visual.SouthernCockroachVisualState;
 
-/** 世界与附着目标的镜头共用同一个趴伏模型。 */
+/** 世界与突脸镜头共用施术玩家的皮肤和职业套装，不调用玩家的额外装扮层。 */
 public final class SouthernCockroachRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("noellesroles",
-            "textures/entity/southern_cockroach.png");
-    private static final SouthernCockroachModel MODEL = new SouthernCockroachModel();
+    private static final SouthernCockroachModel WIDE = new SouthernCockroachModel(false);
+    private static final SouthernCockroachModel SLIM = new SouthernCockroachModel(true);
 
     private SouthernCockroachRenderer() {}
 
@@ -60,13 +57,21 @@ public final class SouthernCockroachRenderer {
     public static boolean replace(AbstractClientPlayer player, float yaw, float partial, PoseStack poses,
             MultiBufferSource buffers, int light) {
         if (!SouthernCockroachVisualState.wearsCostume(player) || player.isInvisible() || player.isSpectator()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        // 宿主第一人称仅使用镜头内的模型，避免真实乘客穿过相机或绕过关闭突脸选项。
+        if (player.isPassenger() && player.getVehicle() == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()
+                && player.getVehicle() instanceof AbstractClientPlayer host
+                && SouthernCockroachVisualState.seesAttachedCostume(host)) return true;
         poses.pushPose();
         poses.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot)));
         poses.scale(-1, -1, 1);
         float size = player.getScale();
         poses.scale(size, size, size);
         float flight = player.isFallFlying() ? Mth.clamp((player.getFallFlyingTicks() + partial) / 3F, 0F, 1F) : 0F;
-        draw(player, poses, buffers, partial, light, flight);
+        poses.translate(0, -1, 0);
+        if (flight > 0) poses.mulPose(Axis.XP.rotationDegrees(flight * (80 + player.getViewXRot(partial))));
+        poses.translate(0, -0.5, 0);
+        draw(player, poses, buffers, partial, light, flight, false);
         poses.popPose();
         return true;
     }
@@ -78,19 +83,24 @@ public final class SouthernCockroachRenderer {
                 || !SouthernCockroachVisualState.seesAttachedCostume(player)) return;
         // 客户端配置「关闭蟑螂突脸」：开启后被突脸时不再绘制蟑螂模型。
         if (io.wifi.starrailexpress.SREClientConfig.instance().disableCockroachPounceFace) return;
-        poses.pushPose();
-        poses.translate(0.20, -0.20, -0.90);
-        poses.mulPose(Axis.ZP.rotationDegrees(-18));
-        poses.mulPose(Axis.XP.rotationDegrees(60));
-        poses.scale(-0.45F, -0.45F, 0.45F);
-        draw(player, poses, buffers, partial, light, 0F);
-        poses.popPose();
+        for (Entity passenger : player.getPassengers()) {
+            if (!(passenger instanceof AbstractClientPlayer attacker) || attacker.isSpectator()
+                    || attacker.isInvisible() || !SouthernCockroachVisualState.wearsCostume(attacker)) continue;
+            poses.pushPose();
+            poses.translate(0.09, 0.07 + 0.015 * Mth.sin((attacker.tickCount + partial) * 0.22F), -0.94);
+            poses.mulPose(Axis.ZP.rotationDegrees(-12));
+            poses.mulPose(Axis.YP.rotationDegrees(180));
+            poses.scale(-0.40F, -0.40F, 0.40F);
+            draw(attacker, poses, buffers, partial, light, 0, true);
+            poses.popPose();
+            break;
+        }
     }
 
     private static void draw(AbstractClientPlayer player, PoseStack poses, MultiBufferSource buffers,
-            float partial, int light, float flight) {
-        MODEL.setupAnim(player, 0, flight, player.tickCount + partial, 0, 0);
-        MODEL.renderToBuffer(poses, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
-                light, OverlayTexture.NO_OVERLAY, -1);
+            float partial, int light, float flight, boolean closeUp) {
+        PlayerSkin skin = player.getSkin();
+        SouthernCockroachModel model = skin.model() == PlayerSkin.Model.SLIM ? SLIM : WIDE;
+        model.draw(player, skin, poses, buffers, partial, light, flight, closeUp);
     }
 }

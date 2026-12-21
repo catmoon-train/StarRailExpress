@@ -14,6 +14,7 @@ import net.exmo.sre.npc.entity.SreNpcEntity;
 import net.exmo.sre.npc.runtime.NpcCommandExecutor;
 import net.exmo.sre.npc.runtime.NpcDialogueSessionManager;
 import net.exmo.sre.npc.runtime.NpcPresetManager;
+import net.exmo.sre.npc.runtime.NpcRuntimeManager;
 import net.exmo.sre.npc.runtime.NpcTransactionEngine;
 import net.exmo.sre.npc.runtime.PersistentNpcManager;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -470,6 +471,7 @@ public final class NpcPayloads {
                         NpcConfigData cfg = NpcConfigData.fromJson(payload.configJson());
                         cfg.persistentLobby = false;
                         be.setConfig(cfg);
+                        NpcRuntimeManager.syncSpawnPresentation(level, payload.pos(), cfg);
                         sp.displayClientMessage(Component.translatable("message.sre.npc.saved").withStyle(ChatFormatting.GREEN), true);
                     }
                 }));

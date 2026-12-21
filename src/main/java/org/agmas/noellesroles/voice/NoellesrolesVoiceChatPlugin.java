@@ -295,7 +295,8 @@ public class NoellesrolesVoiceChatPlugin implements VoicechatPlugin {
         if (vctplayer != null) {
           var player = (ServerPlayer) vctplayer;
           // 沉默语音只依赖玩家本身，必须排在一切转发之前，否则会出现"先转发再静音"的绕过。
-          if (player.hasEffect(ModEffects.VOICE_SILENCE)) {
+          if (io.wifi.starrailexpress.game.modes.funny.SREVolunteerOpenSelectGameMode.isDraftMuted(player)
+              || player.hasEffect(ModEffects.VOICE_SILENCE)) {
             event.cancel();
             return;
           }

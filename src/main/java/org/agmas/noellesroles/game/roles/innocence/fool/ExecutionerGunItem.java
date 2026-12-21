@@ -136,12 +136,13 @@ public class ExecutionerGunItem extends Item {
     }
 
     public static HitResult getGunTarget(Player user) {
-        return ProjectileUtil.getHitResultOnViewVector(user, entity -> {
+        HitResult hit = ProjectileUtil.getHitResultOnViewVector(user, entity -> {
             if (entity instanceof Player player) {
                 return GameUtils.isPlayerAliveAndSurvival(player);
             }
             return UndeadEntity.isGunTarget(entity);
         }, 15.0);
+        return org.agmas.noellesroles.vehicle.VehicleGunfire.prefer(user, hit, 15.0D, false);
     }
 
     public static boolean hasExecutionerGun(Player player) {

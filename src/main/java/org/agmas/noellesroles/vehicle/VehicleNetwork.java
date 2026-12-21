@@ -1,0 +1,61 @@
+package org.agmas.noellesroles.vehicle;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.Noellesroles;
+
+public final class VehicleNetwork {
+    public record Drive(int keys, int action) implements CustomPacketPayload {
+        public static final Type<Drive> ID = new Type<>(Noellesroles.id("drive_vehicle"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Drive> CODEC = StreamCodec.of(
+                (b, p) -> b.writeByte(p.keys).writeShort(p.action), b -> new Drive(b.readByte(), b.readShort()));
+        @Override public Type<Drive> type() { return ID; }
+    }
+
+    public record Open(int target, CompoundTag spec) implements CustomPacketPayload {
+        public static final Type<Open> ID = new Type<>(Noellesroles.id("open_vehicle"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeInt(p.target); b.writeNbt(p.spec); }, b -> new Open(b.readInt(), b.readNbt()));
+        @Override public Type<Open> type() { return ID; }
+    }
+
+    public record Edit(int target, CompoundTag spec) implements CustomPacketPayload {
+        public static final Type<Edit> ID = new Type<>(Noellesroles.id("edit_vehicle"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Edit> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeInt(p.target); b.writeNbt(p.spec); }, b -> new Edit(b.readInt(), b.readNbt()));
+        @Override public Type<Edit> type() { return ID; }
+    }
+
+    static void open(ServerPlayer player, VehicleEntity car) {
+        ServerPlayNetworking.send(player, new Open(car == null ? -1 : car.getId(), car == null ? new CompoundTag() : car.spec().save()));
+    }
+
+    static void register() {
+        PayloadTypeRegistry.playC2S().register(Drive.ID, Drive.CODEC);
+        PayloadTypeRegistry.playC2S().register(Edit.ID, Edit.CODEC);
+        PayloadTypeRegistry.playS2C().register(Open.ID, Open.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Drive.ID, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof VehicleEntity car) car.input(ctx.player(), p.keys, p.action);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(Edit.ID, (p, ctx) -> {
+            ServerPlayer player = ctx.player();
+            if (p.spec == null || !player.isCreative() && !player.hasPermissions(2)) return;
+            VehicleSpec spec = VehicleSpec.read(p.spec);
+            if (p.target == -1) {
+                var stack = Vehicles.card(spec);
+                if (!player.getInventory().add(stack)) player.drop(stack, false);
+            } else if (player.isCreative() && player.getMainHandItem().is(Vehicles.EDITOR)
+                    && player.level().getEntity(p.target) instanceof VehicleEntity car && player.distanceToSqr(car) <= 64
+                    && !car.isVehicle() && Math.abs(car.speed()) < .02 && car.fuse() == 0) {
+                car.configure(spec);
+                player.displayClientMessage(Component.translatable("vehicle.saved"), true);
+            } else player.displayClientMessage(Component.translatable("vehicle.busy"), true);
+        });
+    }
+}

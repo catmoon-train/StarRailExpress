@@ -89,6 +89,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.client.gunfx.GunTracers;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.vehicle.VehicleGunfire;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1040,6 +1041,7 @@ public final class CustomItemRuntime {
             HitResult hit = data.tracerThroughBarrier
                     ? io.wifi.starrailexpress.util.SniperProjectileUtil.getSniperHitResult(shooter, gunTargets, data.gunRange)
                     : ProjectileUtil.getHitResultOnViewVector(shooter, gunTargets, data.gunRange);
+            if (VehicleGunfire.interceptCustom(shooter, hit, data, gunTargets, autoMode, pierce == 0)) break;
 
             if (pierce == 0 && data.showTracer) {
                 Entity hitEntity = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;

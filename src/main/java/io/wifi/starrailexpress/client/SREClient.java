@@ -32,6 +32,7 @@ import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.client.ClientSkincrawlerState;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.hud.MapStatusBarClientState;
+import io.wifi.starrailexpress.event.client.InstinctVisibility;
 import org.agmas.noellesroles.client.utils.InstinctManager;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
@@ -342,6 +343,7 @@ public class SREClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        WorldRenderEvents.BEFORE_ENTITIES.register(InstinctVisibility::beginFrame);
         net.minecraft.client.gui.screens.MenuScreens.register(DarkPickMenu.TYPE, DarkPickScreen::new);
         DarkPickScreen.registerReceiver();
         ((io.wifi.starrailexpress.client.sound.AsyncNarrator) narrator).initialize();
@@ -1590,7 +1592,7 @@ public class SREClient implements ClientModInitializer {
                 toRemove.add(entry.getKey());
                 continue;
             }
-            cachedHighLightMap.put(entity.getUUID(), getInstinctHighlight(entity));
+            cachedHighLightMap.put(entity.getUUID(), computeInstinctHighlight(entity));
         }
         for (var it : toRemove) {
             cachedHighLightMap.remove(it);
@@ -1716,10 +1718,10 @@ public class SREClient implements ClientModInitializer {
         } else if (!isInstinctHighlightCandidate(target)) {
             return OptionalInt.empty();
         } else {
-            result = getInstinctHighlight(target);
+            result = computeInstinctHighlight(target);
             cachedHighLightMap.put(target.getUUID(), result);
         }
-        return result;
+        return InstinctVisibility.filter(target, result);
     }
 
     private static boolean isInstinctHighlightCandidate(Entity target) {
@@ -1758,6 +1760,10 @@ public class SREClient implements ClientModInitializer {
      * @return
      */
     public static OptionalInt getInstinctHighlight(Entity target) {
+        return InstinctVisibility.filter(target, computeInstinctHighlight(target));
+    }
+
+    private static OptionalInt computeInstinctHighlight(Entity target) {
         return org.agmas.noellesroles.client.CloneDoctorClient.applyOutlineColor(target,
                 InstinctManager.getInstinctHighlight(target));
     }

@@ -42,11 +42,13 @@ public class ServerChatPacketFilterMixin {
             return;
         }
         ServerPlayer receiver = gameListener.player;
-        if (receiver == null || !PelicanManager.isStashed(receiver)) {
+        if (receiver == null) {
             return;
         }
+        // 私聊、队伍消息可能直接发给接收者，不经过普通聊天的广播事件。
         ServerPlayer sender = receiver.server.getPlayerList().getPlayer(chatPacket.sender());
-        if (sender != null && GameUtils.isPlayerSpectator(sender)) {
+        if (io.wifi.starrailexpress.game.modes.funny.SREVolunteerOpenSelectGameMode.isDraftMuted(sender)
+                || (sender != null && PelicanManager.isStashed(receiver) && GameUtils.isPlayerSpectator(sender))) {
             ci.cancel();
         }
     }

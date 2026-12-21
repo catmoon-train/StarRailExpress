@@ -126,6 +126,10 @@ public final class HatEquipmentApi {
         if (io.wifi.starrailexpress.SRE.isLobby || io.wifi.starrailexpress.client.SREClient.isInLobby) {
             return false;
         }
+        // 蟑螂保留本人皮肤，但职业服代替穿戴装扮（包括第一人称挂件）。
+        if (player != null && org.agmas.noellesroles.api.visual.SouthernCockroachVisualState.wearsCostume(player)) {
+            return true;
+        }
         if (ClientMorphCache.get(player.getUUID()).isTexture()) {
             return true;
         }

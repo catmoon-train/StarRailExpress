@@ -38,9 +38,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
+import org.agmas.noellesroles.content.effects.StatusAilmentItems;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.init.NRSounds;
 import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
@@ -255,7 +258,13 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
         if (FabricLoader.getInstance().isDevelopmentEnvironment() && currency == ShopEntry.Currency.MONEY
                 && this.balance < payable)
             this.balance = payable * 10;
-        boolean isOnCooldown = this.player.getCooldowns().isOnCooldown(entry.stack().getItem());
+        // 武器使用冷却不限制补购，也不在购买时重置。疯魔、面具和切换目标虽用武器栏图标，
+        // 但购买即生效，物品计时器就是这些条目的商店冷却。独立限购仍由上方检查和 canBuy 负责。
+        ItemStack goods = entry.stack();
+        boolean weapon = entry.type() == ShopEntry.Type.WEAPON
+                ? !goods.is(TMMItems.PSYCHO_MODE) && !goods.is(ModItems.DREAM_MASK) && !goods.is(Items.PAPER)
+                : StatusAilmentItems.isWeapon(goods);
+        boolean isOnCooldown = !weapon && this.player.getCooldowns().isOnCooldown(goods.getItem());
         boolean haveEnoughBalance = currency.getBalance(this.player) >= payable;
         // 重置错误信息
         entry.setFailedMessage(null);
