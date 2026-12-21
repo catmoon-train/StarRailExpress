@@ -1,0 +1,137 @@
+package org.agmas.noellesroles.vehicle;
+
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Locale;
+
+
+/** 车身和车轴使用模型本地坐标（+Z 车头，+X 左）；轮距、坐垫位置供双端共用。 */
+public enum VehicleModel {
+    SEDAN(1.90, 4.62, 1.64, .35, .84, 1.45, 5, .435, .60, .16, .95,
+            new Tune(4, 85, 22, 6, 12, 34, 120, 60, 40, 8, 28)),
+    PATROL(1.90, 4.62, 1.84, .35, .84, 1.45, 5, .435, .60, .16, .95,
+            new Tune(4, 112, 28, 8, 15, 36, 165, 70, 55, 10, 34)),
+    DAYUN(2.48, 7.8, 3.15, .54, 1.03, 2.55, 2, .55, 1.33, 2.23, 0,
+            new Tune(2, 72, 15, 4, 9, 32, 440, 220, 160, 32, 30)),
+    KART(1.36, 2.16, .98, .24, .56, .73, 1, 0, .32, -.23, 0,
+            new Tune(1, 96, 18, 12, 17, 31, 65, 12, 12, 4, 21)),
+    JEEP(2.02, 4.48, 1.96, .43, .88, 1.38, 4, .45, .82, .35, 1,
+            new Tune(4, 91, 25, 7, 13, 40, 210, 90, 70, 14, 38)),
+    VAN(1.94, 5.18, 2.21, .36, .83, 1.64, 6, .44, .78, 1.28, 1.16,
+            new Tune(6, 78, 18, 5, 11, 35, 175, 75, 55, 12, 27)),
+    BUS(2.54, 9.6, 3.18, .5, 1.06, 3.09, 14, .62, 1.23, 3.68, 1.20,
+            new Tune(14, 68, 14, 3, 10, 39, 360, 180, 140, 26, 32)),
+    HELICOPTER(2.08, 5.10, 2.70, 0, 0, 0, 4, .46, .77, 1.03, 1.23,
+            new Tune(4, 138, 38, 8, 10, 42, 230, 150, 110, 24, 25));
+
+    public record Tune(int seats, int speed, int reverse, int accel, int brake, int turn, int hp,
+                       int tank, int initial, int consumption, int crash) {}
+    private final Tune tune;
+    public final String id;
+    public final double width, length, height, seatX, cushion, frontSeat, rowSpacing, axle;
+    private final double radius, track;
+    public final int seats;
+    private final AABB[] hull;
+
+    VehicleModel(double width, double length, double height, double radius, double track, double axle,
+                 int seats, double seatX, double cushion, double frontSeat, double rowSpacing, Tune tune) {
+        this.width = width; this.length = length; this.height = height; this.radius = radius;
+        this.track = track; this.axle = axle; this.seats = seats; this.seatX = seatX;
+        this.cushion = cushion; this.frontSeat = frontSeat; this.rowSpacing = rowSpacing;
+        this.tune = tune;
+        id = name().toLowerCase(Locale.ROOT);
+        hull = buildHull();
+    }
+
+    public static VehicleModel byId(String id) {
+        for (var model : values()) if (model.id.equals(id)) return model;
+        return SEDAN;
+    }
+
+    public boolean flying() { return this == HELICOPTER; }
+    public int wheels() { return flying() ? 0 : this == DAYUN ? 6 : 4; }
+    public int doors() { return this == KART ? 0 : this == DAYUN ? 2 : 4; }
+    public double wheelRadius() { return radius; }
+    public double wheelbase() { return this == DAYUN ? 4.56 : 2 * axle; }
+    public double stepHeight() { return this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }
+    public String engine() { return flying() ? "rotor" : this == KART ? "kart" : this == DAYUN || this == BUS ? "diesel" : "engine"; }
+    public Vec3 wheel(int i) {
+        double z = i < 2 ? axle : this == DAYUN ? (i < 4 ? -1.4 : -2.62) : -axle;
+        return new Vec3(i % 2 == 0 ? track : -track, radius, z);
+    }
+    public Vec3 seat(int index) {
+        boolean middle = seats == 5 && index == 4;
+        double x = middle ? 0 : (index % 2 == 0 ? seatX : -seatX);
+        return new Vec3(x, cushion - .89, frontSeat - rowSpacing * (middle ? 1 : index / 2));
+    }
+    public int doorForSeat(int i) { return i < 2 ? i : 2 + i % 2; }
+    public int corner(Vec3 point) {
+        return (point.x < 0 ? 1 : 0) + (doors() > 2 && point.z < (seats == 5 ? -.19 : frontSeat - .5 * rowSpacing) ? 2 : 0);
+    }
+
+    public int initial(VehicleSpec.Setting setting) {
+        return switch (setting) {
+            case POLICE -> this == PATROL ? 1 : 0;
+            case SEATS -> tune.seats;
+            case SPEED -> tune.speed;
+            case REVERSE -> tune.reverse;
+            case ACCEL -> tune.accel;
+            case BRAKE -> tune.brake;
+            case TURN -> tune.turn;
+            case HEALTH -> tune.hp;
+            case TANK -> tune.tank;
+            case INITIAL -> tune.initial;
+            case CONSUMPTION -> tune.consumption;
+            case CRASH -> tune.crash;
+            case FUEL -> this == KART ? 0 : 1;
+            default -> setting.initial;
+        };
+    }
+
+    public boolean supports(VehiclePart part) {
+        return switch (part) {
+            case BAR -> this == PATROL;
+            case TYRE_ML, TYRE_MR -> this == DAYUN;
+            case TYRE_FL, TYRE_FR, TYRE_RL, TYRE_RR -> !flying();
+            case ROTOR, TAIL_ROTOR -> flying();
+            case DOOR_FL, DOOR_FR -> doors() > 0;
+            case DOOR_RL, DOOR_RR -> doors() > 2;
+            default -> true;
+        };
+    }
+
+    public int durability(VehiclePart part) {
+        return Math.round(part.standard * switch (this) {
+            case DAYUN -> 2.4f;
+            case BUS -> 2f;
+            case KART -> .65f;
+            case JEEP -> 1.5f;
+            case PATROL, VAN, HELICOPTER -> 1.2f;
+            default -> 1f;
+        });
+    }
+
+    AABB[] hull() { return hull; }
+    private static AABB box(double half, double y, double z, double maxY, double end) {
+        return new AABB(-half, y, z, half, maxY, end);
+    }
+    // 车头、乘员舱、尾部和桨毂分层，镜片、雨刷、开启的门不参与道路碰撞。
+    private AABB[] buildHull() {
+        double w = width / 2, l = length / 2;
+        return switch (id) {
+            case "sedan", "patrol" -> new AABB[]{box(.94, 0, -1.87, 1, 1.87), box(.85, .22, -l, .95, -1.87),
+                    box(.85, .22, 1.87, .86, id.equals("patrol") ? 2.41 : l), box(.79, 1, -1.33, 1.55, .74),
+                    box(.73, 1.55, -.94, 1.64, .23), box(.64, 1.62, -.32, height, -.08)};
+            case "dayun" -> new AABB[]{box(w, 0, -3.23, 1.4, 3.12), box(w, .42, 1.22, height, l),
+                    box(w, .8, -l, 1.4, 1.22), new AABB(-w, 1.4, -l, -1.08, 2.4, 1.22),
+                    new AABB(1.08, 1.4, -l, w, 2.4, 1.22), box(w, 1.4, -l, 2.4, -3.65), box(w, 1.4, 1.12, 2.4, 1.23)};
+            case "kart" -> new AABB[]{box(w, 0, -.98, .53, .98), box(.47, .11, -l, .50, l), box(.39, .53, -.61, height, .37)};
+            case "jeep" -> new AABB[]{box(w, 0, -1.84, 1.12, 1.84), box(.93, .32, -l, 1.14, l), box(.92, 1.12, -1.97, height, .79)};
+            case "helicopter" -> new AABB[]{box(.94, 0, -1.52, .42, 1.72), box(w, .35, -1.6, 2.15, 1.92),
+                    box(.81, .55, 1.92, 1.76, l), box(.30, 1.1, -4.83, 1.82, -1.6), box(.42, .95, -5.25, height, -4.52),
+                    box(.49, 2.15, -.65, 2.6, .54)};
+            default -> new AABB[]{box(w, 0, -axle - radius, 1, axle + radius), box(w, .3, -l, height - .18, l), box(w - .09, height - .18, -l + .16, height, l - .24)};
+        };
+    }
+}

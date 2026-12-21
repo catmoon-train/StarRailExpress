@@ -30,6 +30,10 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.SPEED;
 
 public final class VehicleClient {
     static final KeyMapping PANEL = key("panel", GLFW.GLFW_KEY_KP_0);
+    static int currentKeys() { return lastKeys; }
+    static final KeyMapping DOWN = key("descend", GLFW.GLFW_KEY_KP_DECIMAL),
+            SIDE_L = key("strafe_left", GLFW.GLFW_KEY_KP_7), SIDE_R = key("strafe_right", GLFW.GLFW_KEY_KP_9),
+            HOLD = key("hover", GLFW.GLFW_KEY_KP_ADD);
     private static final KeyMapping LIGHT = key("lights", GLFW.GLFW_KEY_KP_1), POLICE = key("beacon", GLFW.GLFW_KEY_KP_2),
             ALARM = key("siren", GLFW.GLFW_KEY_KP_3), HONK = key("horn", GLFW.GLFW_KEY_KP_4),
             START = key("ignition", GLFW.GLFW_KEY_KP_5), DOOR = key("door", GLFW.GLFW_KEY_KP_6);
@@ -40,16 +44,17 @@ public final class VehicleClient {
 
     public static void register() {
         PumpClient.register();
+        org.agmas.noellesroles.vehicle.track.client.TyreMarks.register();
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return Noellesroles.id("road_models"); }
             @Override public void onResourceManagerReload(ResourceManager manager) { CarModel.reload(manager); }
         });
-        for (var key : new KeyMapping[]{PANEL, LIGHT, POLICE, ALARM, HONK, START, DOOR}) KeyBindingHelper.registerKeyBinding(key);
+        for (var key : new KeyMapping[]{PANEL, LIGHT, POLICE, ALARM, HONK, START, DOOR, DOWN, SIDE_L, SIDE_R, HOLD}) KeyBindingHelper.registerKeyBinding(key);
         ClientPlayNetworking.registerGlobalReceiver(VehicleNetwork.Open.ID, (packet, context) ->
                 context.client().setScreen(new VehicleEditor(packet.target(), VehicleSpec.read(packet.spec()))));
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof VehicleEntity car) sounds.put(car, new Loop[2]);
+            if (entity instanceof VehicleEntity car) sounds.put(car, new Loop[3]);
         });
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof VehicleEntity car) sounds.remove(car);
@@ -64,8 +69,8 @@ public final class VehicleClient {
         for (var e : sounds.entrySet()) {
             VehicleEntity car = e.getKey();
             if (car.distanceToSqr(mc.player) > 48 * 48) continue;
-            for (int i = 0; i < 2; i++) {
-                int bit = i == 0 ? IGNITION : SIREN;
+            for (int i = 0; i < 3; i++) {
+                int bit = i == 0 ? IGNITION : i == 1 ? SIREN : GRAVEL;
                 Loop loop = e.getValue()[i];
                 if (car.active(bit) && (loop == null || loop.isStopped() || car.tickCount % 40 == 0 && !mc.getSoundManager().isActive(loop))) {
                     loop = new Loop(car, bit);
@@ -77,6 +82,8 @@ public final class VehicleClient {
         boolean panel = PANEL.consumeClick();
         int action = LIGHT.consumeClick() ? LIGHTS : POLICE.consumeClick() ? BEACON : ALARM.consumeClick() ? SIREN :
                 HONK.consumeClick() ? HORN : START.consumeClick() ? IGNITION : DOOR.consumeClick() ? 1 : 0;
+        boolean hold = HOLD.consumeClick();
+        if (!mc.options.keyUse.isDown()) CabinInteraction.release();
         if (!(mc.player.getVehicle() instanceof VehicleEntity car)) { lastKeys = -1; return; }
         int seat = car.seat(mc.player);
         if (seat < 0) return;
@@ -89,8 +96,14 @@ public final class VehicleClient {
         boolean focus = mc.screen == null && mc.isWindowActive();
         int keys = !focus ? 0 : (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0) | (o.keyJump.isDown() ? 16 : 0);
+        if (focus && car.model().flying()) {
+            if (DOWN.isDown()) keys |= 32;
+            if (SIDE_L.isDown()) keys |= 64;
+            if (SIDE_R.isDown()) keys |= 128;
+            if (hold) action = PARK;
+        }
         if (!focus) action = 0;
-        if (action == 1) action = 1 << (seat == 4 ? 2 : seat);
+        if (action == 1) action = 1 << car.model().doorForSeat(seat);
         if (action != 0 || seat == 0 && (keys != lastKeys || mc.player.tickCount % 4 == 0)) {
             ClientPlayNetworking.send(new VehicleNetwork.Drive(keys, action));
         }
@@ -101,7 +114,7 @@ public final class VehicleClient {
         private final VehicleEntity car;
         private final int bit;
         Loop(VehicleEntity car, int bit) {
-            super(Vehicles.SOUNDS.get(bit == SIREN ? "siren" : "engine"), SoundSource.NEUTRAL, RandomSource.create());
+            super(Vehicles.SOUNDS.get(bit == SIREN ? "siren" : bit == GRAVEL ? "gravel" : car.model().engine()), SoundSource.NEUTRAL, RandomSource.create());
             this.car = car;
             this.bit = bit;
             looping = true;
@@ -115,8 +128,24 @@ public final class VehicleClient {
             }
             x = car.getX(); y = car.getY() + .8; z = car.getZ();
             if (bit == SIREN) { volume = .54f; return; }
+            if (bit == GRAVEL) {
+                float speed = Math.min(1, Math.abs(car.speed()));
+                pitch = .7f + .7f * speed;
+                volume = .12f + .3f * speed;
+                return;
+            }
+            if (car.model().flying()) {
+                pitch = .68f + .42f * car.rotorSpeed();
+                volume = .02f + .67f * car.rotorSpeed() * car.rotorSpeed();
+                return;
+            }
             float rpm = DriveTrain.rpm(car.speed(), car.spec().get(SPEED));
-            pitch = Mth.lerp(.21f, pitch, Mth.clamp(rpm / 1500, .55f, 1.95f));
+            float target = switch (car.model()) {
+                case DAYUN, BUS -> .82f + rpm / 5900;
+                case KART -> .68f + rpm / 6200;
+                default -> Mth.clamp(rpm / 1500, .55f, 1.95f);
+            };
+            pitch = Mth.lerp(.21f, pitch, target);
             volume = Mth.approach(volume, .31f + .21f * Math.min(1, Math.abs(car.speed())), .025f);
         }
     }

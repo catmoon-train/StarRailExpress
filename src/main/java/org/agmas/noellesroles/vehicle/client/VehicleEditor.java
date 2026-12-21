@@ -22,12 +22,13 @@ import java.util.function.IntConsumer;
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 
 final class VehicleEditor extends Screen {
-    private static final String[] TABS = {"base", "handling", "supply", "protection", "blast", "wheels", "doors", "mechanics", "lamps"};
+    private static final String[] TABS = {"base", "handling", "supply", "protection", "blast", "wheels", "doors", "mechanics", "lamps", "axles"};
     private static final Setting[][] PAGES = {{POLICE, SEATS, AUTO_START, AUTO_CLOSE}, {SPEED, REVERSE, ACCEL, BRAKE, TURN},
             {FUEL, TANK, INITIAL, CONSUMPTION}, {HEALTH, PARTS, CRASH, IMPACT}, {CRITICAL, DELAY, RADIUS, DAMAGE}};
     private static final VehiclePart[][] PARTS_PAGES = {VehiclePart.WHEELS, VehiclePart.DOORS,
             {VehiclePart.ENGINE, VehiclePart.RESERVOIR, VehiclePart.BRAKES, VehiclePart.STEERING, VehiclePart.GLASS},
-            {VehiclePart.LAMP_L, VehiclePart.LAMP_R, VehiclePart.TAIL, VehiclePart.BAR}};
+            {VehiclePart.LAMP_L, VehiclePart.LAMP_R, VehiclePart.TAIL, VehiclePart.BAR},
+            {VehiclePart.TYRE_ML, VehiclePart.TYRE_MR, VehiclePart.ROTOR, VehiclePart.TAIL_ROTOR}};
     private record Field(Component name, int min, int max, EditBox input) {
         boolean valid() {
             if (input.getValue().isEmpty()) return false;
@@ -53,7 +54,11 @@ final class VehicleEditor extends Screen {
         return addRenderableWidget(Button.builder(text(key), click).bounds(x, y, width, 18).build());
     }
     private void page(int page) {
+        int direction = page < tab ? -1 : 1;
         tab = Math.floorMod(page, TABS.length);
+        while (tab >= PAGES.length && java.util.Arrays.stream(PARTS_PAGES[tab - PAGES.length]).noneMatch(spec.model()::supports)) {
+            tab = Math.floorMod(tab + direction, TABS.length);
+        }
         rebuildWidgets();
     }
 
@@ -70,27 +75,33 @@ final class VehicleEditor extends Screen {
             int y = top + 50;
             for (Setting setting : PAGES[tab]) {
                 if (setting.max == 1) {
-                    String label = setting == POLICE ? (spec.enabled(POLICE) ? "patrol" : "sedan")
-                            : spec.enabled(setting) ? "on" : "off";
+                    String label = setting == POLICE ? spec.model().id : spec.enabled(setting) ? "on" : "off";
                     button(label, end - 68, y, 61, b -> {
-                        spec.set(setting, 1 - spec.get(setting));
+                        if (setting == POLICE) {
+                            var models = org.agmas.noellesroles.vehicle.VehicleModel.values();
+                            int index = Math.floorMod(spec.model().ordinal() + (hasShiftDown() ? -1 : 1), models.length);
+                            spec = new VehicleSpec(models[index]);
+                            flags = 0;
+                            zoom = 1;
+                        } else spec.set(setting, 1 - spec.get(setting));
                         page(tab);
                     });
-                } else number(setting.key, setting.min, setting.max, spec.get(setting), y, v -> spec.set(setting, v));
+                } else number(setting.key, setting.min, spec.max(setting), spec.get(setting), y, v -> spec.set(setting, v));
                 y += 25;
             }
         } else {
             int y = top + 50;
             for (VehiclePart part : PARTS_PAGES[tab - PAGES.length]) {
+                if (!spec.model().supports(part)) continue;
                 number(part.key, 0, 5000, spec.limit(part), y, v -> spec.limit(part, v));
                 y += 25;
             }
         }
         int half = (split - left - 16) / 2;
-        button("doors", left + 5, top + 174, half, b -> flags ^= 15);
+        button("doors", left + 5, top + 174, half, b -> flags ^= 15).active = spec.model().doors() > 0;
         button("lights", left + 10 + half, top + 174, half, b -> flags ^= VehicleEntity.LIGHTS | VehicleEntity.BEACON);
         int column = (w - 22) / 4;
-        button("reset", left + 5, top + 204, column, b -> { spec = new VehicleSpec(); page(0); });
+        button("reset", left + 5, top + 204, column, b -> { spec = new VehicleSpec(spec.model()); page(0); });
         give = button("give", left + 9 + column, top + 204, column, b -> submit(-1));
         copy = button("copy", left + 13 + column * 2, top + 204, column, b -> {
             minecraft.keyboardHandler.setClipboard(spec.command());
@@ -172,17 +183,19 @@ final class VehicleEditor extends Screen {
         String hint = !previous.active ? "invalid" : !give.active ? "tank_error" : tab >= PAGES.length ? "zero" : "drag";
         g.drawCenteredString(font, text(hint), (split + end) / 2, top + 181, give.active ? 0x94b2c9 : 0xff8181);
         int mid = (left + split) / 2;
-        g.drawCenteredString(font, text(spec.enabled(POLICE) ? "patrol" : "sedan"), mid, top + 32, 0xc3f7ff);
+        g.drawCenteredString(font, text(spec.model().id), mid, top + 32, 0xc3f7ff);
+        if (tab == 0) g.drawCenteredString(font, text("preset_hint"), (split + end) / 2, top + 156, 0xf3c775);
         g.enableScissor(left + 2, top + 44, split - 2, top + 155);
         g.flush();
         var pose = g.pose();
         pose.pushPose();
         pose.translate(mid, top + 100, 170);
-        float scale = Math.min((split - left - 6) / 5.55f, 40) * zoom;
+        float size = spec.model().flying() ? 10.7f : (float) Math.hypot(spec.model().length, spec.model().width + 1);
+        float scale = Math.min((split - left - 6) / size, 103f / ((float) spec.model().height + .21f * size)) * zoom;
         pose.scale(scale, -scale, scale);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.translate(0, -.85, 0);
+        pose.translate(0, -spec.model().height * .49, 0);
         CarModel.render(spec, null, flags, minecraft.player.tickCount, delta, pose, g.bufferSource(), LightTexture.FULL_BRIGHT);
         g.flush();
         pose.popPose();

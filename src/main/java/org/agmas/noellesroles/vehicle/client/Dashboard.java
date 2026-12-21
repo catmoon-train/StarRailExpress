@@ -15,10 +15,30 @@ final class Dashboard {
         if (mc.player == null || mc.options.hideGui || mc.screen != null || !(mc.player.getVehicle() instanceof VehicleEntity car)) return;
         int x = g.guiWidth() - 118, y = g.guiHeight() - (g.guiWidth() < 430 ? 128 : 86);
         var font = mc.font;
+        boolean flight = car.model().flying();
+        var aimed = CabinInteraction.hint(mc, car);
+        if (aimed != null) g.drawCenteredString(font, aimed, g.guiWidth()/2, g.guiHeight()/2 + 14, 0x90ffe5);
         int max = car.spec().get(SPEED);
         int gear = DriveTrain.gear(car.speed(), max);
         int rpm = car.active(IGNITION) ? DriveTrain.rpm(car.speed(), max) : 0;
-        g.fillGradient(x - 3, y - 4, x + 113, y + 73, 0xe2192b39, 0xd7081019);
+        g.fillGradient(x - 3, y - 42, x + 113, y + 73, 0xe2192b39, 0xd7081019);
+        g.drawString(font, Component.translatable("vehicle." + car.model().id), x, y - 38, 0xa3f4ef, false);
+        String seats = car.getPassengers().size() + "/" + car.spec().get(SEATS);
+        g.drawString(font, seats, x + 109 - font.width(seats), y - 38, 0xcfe1ef, false);
+        int heading = Math.floorMod(Math.round(car.getYRot()) + 180, 360);
+        String compass = new String[]{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}[(heading + 22) / 45 % 8];
+        g.drawString(font, compass + " " + heading + "°", x, y - 26, 0xb4d9ff, false);
+        String odo = Math.round(car.trip()) + " m";
+        g.drawString(font, odo, x + 109 - font.width(odo), y - 26, 0xcfe1ef, false);
+        if (flight) {
+            g.drawString(font, "Y " + car.getBlockY() + "  V " + Math.round(car.climb() * 200) / 10f + " m/s", x, y-14, 0x9de6ff, false);
+        } else {
+            String warning = car.active(BOOST) ? "boost" : car.active(SLIPPERY) ? "oil" : car.skidding() ? "skid" : !car.grounded() ? "air" : null;
+            if (warning != null) g.drawString(font, Component.translatable("vehicle." + warning), x, y-14, 0xffcc77, false);
+            else if (car.usesFuel() && car.spec().get(CONSUMPTION) > 0) g.drawString(font,
+                    Component.translatable("vehicle.range", (int)(1000 * car.fuel() / car.spec().get(CONSUMPTION))), x, y-14, 0x78e4aa, false);
+            else g.drawString(font, Component.translatable("vehicle.free"), x, y-14, 0x78e4aa, false);
+        }
         g.fill(x - 3, y - 4, x + 113, y - 3, car.fuse() > 0 ? 0xffff544f : 0xff65d8c7);
         g.pose().pushPose();
         g.pose().translate(x + 5, y + 6, 0);
@@ -26,10 +46,12 @@ final class Dashboard {
         g.drawString(font, Integer.toString(Math.round(Math.abs(car.speed()) * 72)), 0, 0, 0xffffff);
         g.pose().popPose();
         String drive = car.active(PARK) ? "P" : gear < 0 ? "R" : gear == 0 ? "N" : "D" + gear;
+        if (flight) drive = car.grounded() ? "GND" : car.active(PARK) ? "HOV" : "AIR";
         g.drawString(font, "km/h  " + drive, x + 47, y + 5, 0x8fe9eb);
-        g.drawString(font, rpm + " RPM", x + 47, y + 15, 0xa6b9cc);
+        g.drawString(font, flight ? "RPM " + Math.round(car.rotorSpeed() * 100) + "%" : rpm + " RPM", x + 47, y + 15, 0xa6b9cc);
         for (int i = 0; i < 22; i++) {
-            int color = rpm <= i * 250 ? 0xff2d4656 : i < 17 ? 0xff67e8c7 : 0xfffc795c;
+            boolean empty = flight ? car.rotorSpeed() <= i / 22f : rpm <= i * 250;
+            int color = empty ? 0xff2d4656 : i < 17 || flight ? 0xff67e8c7 : 0xfffc795c;
             g.fill(x + i * 5, y + 27, x + i * 5 + 4, y + 30, color);
         }
         g.drawString(font, "HP " + (int) Math.ceil(car.health()) + "/" + car.spec().get(HEALTH), x + 1, y + 34, 0xe9f4fe, false);

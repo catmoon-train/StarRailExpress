@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "noellesroles:block/race_brake"
+    },
+    "facing=east": {
+      "model": "noellesroles:block/race_brake",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "noellesroles:block/race_brake",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "noellesroles:block/race_brake",
+      "y": 270
+    }
+  }
+}

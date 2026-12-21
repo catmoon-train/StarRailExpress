@@ -29,11 +29,10 @@ final class CarModel {
     static final ResourceLocation TEXTURE = Noellesroles.id("textures/entity/road_vehicle.png");
     private record Quad(int color, int row, Vector3f[] points, Vector3f normal) {}
     private record Group(String name, float x, float y, float z, List<Quad> faces, boolean glass) {}
-    private static List<Group> sedan = List.of(), patrol = List.of();
+    private static final java.util.EnumMap<VehicleModel, List<Group>> models = new java.util.EnumMap<>(VehicleModel.class);
 
     static void reload(ResourceManager manager) {
-        sedan = read(manager, "sedan");
-        patrol = read(manager, "patrol");
+        for (VehicleModel model : VehicleModel.values()) models.put(model, read(manager, model.id));
     }
 
     private static List<Group> read(ResourceManager manager, String name) {
@@ -73,10 +72,10 @@ final class CarModel {
         float steer = car == null ? 0 : Mth.lerp(delta, car.previousSteer, car.steering());
         boolean translucent = false;
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        for (Group group : spec.enabled(POLICE) ? patrol : sedan) {
+        for (Group group : models.getOrDefault(spec.model(), List.of())) {
             String name = group.name;
             int i = name.charAt(name.length() - 1) - '0';
-            if (name.startsWith("seat") && i >= spec.get(SEATS)) continue;
+            if (name.startsWith("seat") && Integer.parseInt(name.substring(4)) >= spec.get(SEATS)) continue;
             if (name.equals("windscreen") && (broken & VehiclePart.GLASS.bit()) != 0) continue;
             if (group.glass && !translucent) {
                 out = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
@@ -85,11 +84,15 @@ final class CarModel {
             pose.pushPose();
             pose.translate(group.x, group.y, group.z);
             if (name.startsWith("door")) {
-                float amount = car == null ? ((flags & 1 << i) != 0 ? 1 : 0) : car.doorAngles[i];
-                pose.mulPose(Axis.YP.rotationDegrees((i % 2 == 0 ? -65 : 65) * amount * amount * (3 - 2 * amount)));
+                float angle = car == null ? ((flags & 1 << i) != 0 ? (i % 2 == 0 ? -65 : 65) : 0) : car.doorRotation(i);
+                pose.mulPose(Axis.YP.rotationDegrees(angle));
+            } else if (name.equals("rotor") || name.equals("tailRotor")) {
+                boolean tail = name.equals("tailRotor");
+                float angle = car == null ? (ticks + delta) * .09f : car.rotorAngle(tail) + car.rotorSpeed() * delta * (tail ? 3.84f : 1.28f);
+                pose.mulPose((tail ? Axis.XP : Axis.YP).rotation(angle));
             } else if (name.startsWith("wheel")) {
                 if (i < 2) pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
-                if ((broken & VehiclePart.WHEELS[i].bit()) != 0) {
+                if ((broken & VehiclePart.wheel(spec.model(), i).bit()) != 0) {
                     pose.translate(0, -.095, 0);
                     pose.scale(1, .73f, .89f);
                 }

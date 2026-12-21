@@ -32,10 +32,12 @@ final class Cockpit extends Screen {
         controls.clear();
         for (int i = 0; i < ACTIONS.length; i++) {
             int action = ACTIONS[i];
-            var button = Button.builder(Component.translatable("vehicle." + NAMES[i]),
+            String label = action == PARK && car.model().flying() ? "hover" : NAMES[i];
+            var button = Button.builder(Component.translatable("vehicle." + label),
                     b -> ClientPlayNetworking.send(new VehicleNetwork.Drive(0, action)))
                     .bounds(width / 2 - 143 + i % 3 * 96, height / 2 - 77 + i / 3 * 21, 92, 18).build();
-            button.active = (seat == 0 || action == 1 << (seat == 4 ? 2 : seat))
+            button.active = (seat == 0 || action == 1 << car.model().doorForSeat(seat))
+                    && (action >= 16 || Integer.numberOfTrailingZeros(action) < car.model().doors())
                     && (i < 10 || car.spec().enabled(VehicleSpec.Setting.POLICE) && !car.broken(VehiclePart.BAR));
             controls.put(action, addRenderableWidget(button));
         }
@@ -54,7 +56,8 @@ final class Cockpit extends Screen {
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
         int x = width / 2, y = height / 2;
         g.fillGradient(x - 151, y - 103, x + 151, y + 103, 0xf4203444, 0xf40b141f);
-        g.drawCenteredString(font, title, x, y - 94, 0x82f6e3);
+        g.drawCenteredString(font, Component.translatable("vehicle." + car.model().id).append("   /   ").append(title)
+                .append("   " + car.getPassengers().size() + "/" + car.spec().get(VehicleSpec.Setting.SEATS)), x, y - 94, 0x82f6e3);
         controls.forEach((bit, b) -> {
             if (car.active(bit)) g.fill(b.getX(), b.getY() + 18, b.getX() + b.getWidth(), b.getY() + 20, 0xff63ffcc);
         });

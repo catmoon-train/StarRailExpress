@@ -43,7 +43,8 @@ public final class VehicleGunfire {
     private VehicleGunfire() {}
 
     /** point 为空表示车未干预，沿用原目标；只有实际截获的车辆可以结算损伤。 */
-    public record Hit(@Nullable Entity target, @Nullable Vec3 point) {
+    public record Hit(@Nullable Entity target, @Nullable Vec3 point, @Nullable VehiclePart part) {
+        public Hit(Entity target, Vec3 point) { this(target, point, null); }
         public void damageHandgun(ServerPlayer shooter, ItemStack gun) {
             if (!gun.is(ModItems.FAKE_REVOLVER)) {
                 damage(shooter, gun.is(ModItems.ZERO_ONE_FIVE_GUN) ? HANDGUN / 2.0F : HANDGUN);
@@ -53,7 +54,7 @@ public final class VehicleGunfire {
         public void damage(ServerPlayer shooter, float damage) {
             if (point != null && target instanceof VehicleEntity vehicle && vehicle.isAlive()
                     && shooter.isAlive() && !shooter.isSpectator() && TrainingRules.canInteract(shooter, vehicle)) {
-                vehicle.hitByGun(shooter, point, damage);
+                vehicle.hitByGun(shooter, part, damage);
             }
         }
 
@@ -79,7 +80,7 @@ public final class VehicleGunfire {
     }
 
     private static List<VehicleEntity> vehicles(Player shooter, AABB box) {
-        return shooter.level().getEntitiesOfClass(VehicleEntity.class, box.inflate(1.0D),
+        return shooter.level().getEntitiesOfClass(VehicleEntity.class, box.inflate(5.3D),
                 vehicle -> vehicle.isAlive() && !shooter.isPassengerOfSameVehicle(vehicle)
                         && !MirrorCopies.isCopy(vehicle)
                         && TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, vehicle));
@@ -89,10 +90,12 @@ public final class VehicleGunfire {
         Hit nearest = null;
         double distance = start.distanceToSqr(end);
         for (VehicleEntity vehicle : cars) {
-            Vec3 point = vehicle.clipShot(start, end);
+            VehicleMesh.Hit surface = vehicle.clipShot(start, end);
+            if (surface == null) continue;
+            Vec3 point = vehicle.world(surface.point());
             if (point != null && start.distanceToSqr(point) < distance) {
                 distance = start.distanceToSqr(point);
-                nearest = new Hit(vehicle, point);
+                nearest = new Hit(vehicle, point, surface.part());
             }
         }
         return nearest;

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "particle": "noellesroles:block/race_brake",
+    "top": "noellesroles:block/race_brake",
+    "side": "noellesroles:block/race_brake_side",
+    "bottom": "noellesroles:block/race_underplate"
+  }
+}

@@ -18,6 +18,11 @@ final class CarRenderer extends EntityRenderer<VehicleEntity> {
     @Override public void render(VehicleEntity car, float yaw, float delta, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(delta, car.yRotO, car.getYRot())));
+        shadowRadius = (float) car.model().width * .66f;
+        pose.translate(0, car.model().cushion + car.bounce, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(car.pitch));
+        pose.mulPose(Axis.ZP.rotationDegrees(car.roll));
+        pose.translate(0, -car.model().cushion, 0);
         CarModel.render(car.spec(), car, car.flags(), car.tickCount, delta, pose, buffers, light);
         pose.popPose();
         super.render(car, yaw, delta, pose, buffers, light);

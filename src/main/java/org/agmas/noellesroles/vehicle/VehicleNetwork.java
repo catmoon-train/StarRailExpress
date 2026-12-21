@@ -52,7 +52,11 @@ public final class VehicleNetwork {
                 if (!player.getInventory().add(stack)) player.drop(stack, false);
             } else if (player.isCreative() && player.getMainHandItem().is(Vehicles.EDITOR)
                     && player.level().getEntity(p.target) instanceof VehicleEntity car && player.distanceToSqr(car) <= 64
-                    && !car.isVehicle() && Math.abs(car.speed()) < .02 && car.fuse() == 0) {
+                    && !car.isVehicle() && car.grounded() && Math.abs(car.speed()) < .02 && car.fuse() == 0) {
+                if (!VehicleCollision.fits(car, spec.model())) {
+                    player.displayClientMessage(Component.translatable("vehicle.space"), true);
+                    return;
+                }
                 car.configure(spec);
                 player.displayClientMessage(Component.translatable("vehicle.saved"), true);
             } else player.displayClientMessage(Component.translatable("vehicle.busy"), true);

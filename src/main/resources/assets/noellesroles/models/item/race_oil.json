@@ -1,0 +1,17 @@
+{
+  "parent": "noellesroles:block/race_oil",
+  "display": {
+    "gui": {
+      "rotation": [
+        55,
+        225,
+        0
+      ],
+      "scale": [
+        0.63,
+        0.63,
+        0.63
+      ]
+    }
+  }
+}

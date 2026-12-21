@@ -294,7 +294,11 @@
 | --- | --- |
 | `/sre:vehicle editor` | 打开载具编辑器，预览模型、生成卡片或复制指令 |
 | `/sre:vehicle spawn {}` | 生成默认白色轿车，配置复合标签不可省略 |
-| `/sre:vehicle spawn {police:1,seats:5,fuel:0}` | 生成五座免加油警车 |
+| `/sre:vehicle spawn {model:"patrol",seats:5,fuel:0}` | 生成五座免加油警车 |
+| `/sre:vehicle spawn {model:"dayun"}` | 生成三轴大运重卡，空手右键后斗可站人 |
+| `/sre:vehicle spawn {model:"helicopter"}` | 在开阔地生成救援直升机，空格上升，小键盘小数点下降 |
+| `/sre:vehicle spawn {model:"kart"}` | 生成默认免加油的单人卡丁车；其他车型有 `jeep`、`van` 和 `bus` |
+| `/give @s noellesroles:race_boost` | 获取冲刺履带；另有 `race_jump`、`race_brake` 和 `race_oil` |
 | `/give @s noellesroles:vehicle_editor` | 获取创造模式编辑工具 |
 | `/give @s noellesroles:fuel_pump` | 获取加油柱，创造模式潜行右键设置 |
 

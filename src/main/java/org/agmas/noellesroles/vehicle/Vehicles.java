@@ -45,19 +45,19 @@ public final class Vehicles {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("road_vehicle"), CAR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
-        for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash")) {
+        for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
+                "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land", "puncture", "indicator")) {
             var id = Noellesroles.id("vehicle." + name);
             SOUNDS.put(name, Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id)));
         }
         ItemGroupEvents.modifyEntriesEvent(ModSceneBlocks.SCENE_CREATIVE_GROUP).register(entries -> {
             entries.accept(EDITOR);
             entries.accept(FuelPump.ITEM);
-            VehicleSpec spec = new VehicleSpec();
-            entries.accept(card(spec));
-            spec.set(POLICE, 1);
-            entries.accept(card(spec));
+            for (VehicleModel model : VehicleModel.values()) entries.accept(card(new VehicleSpec(model)));
         });
         FuelPump.register();
+        VehicleRounds.register();
+        org.agmas.noellesroles.vehicle.track.RaceTrack.register();
         VehicleNetwork.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
                 Commands.literal("sre:vehicle").requires(s -> s.hasPermission(2))
@@ -69,8 +69,17 @@ public final class Vehicles {
                             var source = c.getSource();
                             float yaw = source.getRotation().y;
                             Vec3 pos = source.getPosition();
-                            if (source.getEntity() instanceof Player) pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(3.5));
-                            if (spawn(source.getLevel(), pos, yaw, VehicleSpec.read(CompoundTagArgument.getCompoundTag(c, "spec")))) return 1;
+                            var data = CompoundTagArgument.getCompoundTag(c, "spec");
+                            VehicleSpec spec = VehicleSpec.read(data);
+                            if (data.contains("model") && !spec.model().id.equals(data.getString("model"))) {
+                                source.sendFailure(Component.translatable("vehicle.unknown_model"));
+                                return 0;
+                            }
+                            if (source.getEntity() instanceof Player) {
+                                double distance = spec.model().flying() ? 6.5 : Math.max(3.5, spec.model().length / 2 + 1);
+                                pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(distance));
+                            }
+                            if (spawn(source.getLevel(), pos, yaw, spec)) return 1;
                             source.sendFailure(Component.translatable("vehicle.space"));
                             return 0;
                         })))));
@@ -80,14 +89,15 @@ public final class Vehicles {
         VehicleEntity car = new VehicleEntity(CAR, level);
         car.moveTo(pos.x, pos.y, pos.z, yaw, 0);
         car.configure(spec);
-        return level.getWorldBorder().isWithinBounds(car.getBoundingBox()) && level.noCollision(car, car.getBoundingBox())
+        VehicleRounds.stampNew(level, car);
+        return VehicleCollision.fits(car, spec.model())
                 && level.addFreshEntity(car);
     }
 
     public static ItemStack card(VehicleSpec spec) {
         ItemStack stack = new ItemStack(CARD);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(spec.save()));
-        stack.set(DataComponents.CUSTOM_NAME, Component.translatable(spec.enabled(POLICE) ? "vehicle.patrol" : "vehicle.sedan"));
+        stack.set(DataComponents.CUSTOM_NAME, Component.translatable("vehicle." + spec.model().id));
         return stack;
     }
 
