@@ -3677,6 +3677,8 @@
   "sre.custom_role.label.mood_max": "Mood (San) Max",
   "sre.custom_role.label.occupied_role_count": "Faction Pool Slots",
   "sre.custom_role.label.opposing": "Unidirectional Exclusive Roles",
+  "sre.custom_role.label.opposing_modifiers": "Mutually exclusive modifiers",
+  "sre.custom_role.hint.opposing_modifiers_intro": "Mutually exclusive modifiers: list modifier ids (comma separated, multiple allowed; built-in and custom modifiers both work). Players with this role will never be given those modifiers.",
   "sre.custom_role.label.shop_custom_cmd": "Purchase Command",
   "sre.custom_role.label.shop_custom_icon": "Item Icon ID",
   "sre.custom_role.label.shop_custom_name": "Display Name",

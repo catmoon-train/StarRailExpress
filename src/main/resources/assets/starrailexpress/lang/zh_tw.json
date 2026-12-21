@@ -3674,6 +3674,8 @@
   "sre.custom_role.label.mood_max": "心情值(心情值)上限",
   "sre.custom_role.label.occupied_role_count": "佔用陣營池數量",
   "sre.custom_role.label.opposing": "單向互斥職業",
+  "sre.custom_role.label.opposing_modifiers": "與修飾符互斥",
+  "sre.custom_role.hint.opposing_modifiers_intro": "與修飾符互斥：填寫修飾符 id（逗號分隔，可填多個，內置與自定義修飾符皆可）；填寫的修飾符不會分配給擁有本職業的玩家。",
   "sre.custom_role.label.shop_custom_cmd": "購買執行指令",
   "sre.custom_role.label.shop_custom_icon": "商品圖示ID",
   "sre.custom_role.label.shop_custom_name": "商品顯示名稱",

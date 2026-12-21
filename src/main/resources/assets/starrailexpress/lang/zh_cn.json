@@ -3674,6 +3674,8 @@
   "sre.custom_role.label.mood_max": "心情值(心情值)上限",
   "sre.custom_role.label.occupied_role_count": "占用阵营池数量",
   "sre.custom_role.label.opposing": "单向互斥职业",
+  "sre.custom_role.label.opposing_modifiers": "与修饰符互斥",
+  "sre.custom_role.hint.opposing_modifiers_intro": "与修饰符互斥：填修饰符 id（逗号分隔，可填多个，内置与自定义修饰符都行）；填了的修饰符不会分配给拥有本职业的玩家。",
   "sre.custom_role.label.shop_custom_cmd": "购买执行指令",
   "sre.custom_role.label.shop_custom_icon": "商品图标ID",
   "sre.custom_role.label.shop_custom_name": "商品显示名称",

@@ -239,6 +239,13 @@ public final class CustomModifierLoader {
                 SRE.LOGGER.error("[CustomModifier] Failed to apply relations: {}", data.englishId, e);
             }
         }
+        // 自定义职业侧的「与修饰符互斥」重放：修饰符每次重载都会重建实例，
+        // 旧实例里的排除名单跟着实例一起丢弃，必须重新把职业写回新实例的 cannotBeAppliedTo
+        try {
+            CustomRoleLoader.reapplyOpposingModifiers();
+        } catch (Exception e) {
+            SRE.LOGGER.error("[CustomModifier] Failed to reapply role opposing modifiers", e);
+        }
         HMLModifiers.refreshVersionTags();
     }
 

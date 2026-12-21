@@ -635,6 +635,21 @@ public class CustomRoleData {
     @SerializedName("opposingJobs")
     public List<String> opposingJobs = new ArrayList<>();
 
+    /**
+     * 互斥修饰符（修饰符 id，可填多个）：拥有本职业的玩家不会获得这些修饰符。
+     *
+     * <p>
+     * 与修饰符侧的职业排除（{@code SREModifier#cannotBeAppliedTo}）是同一套机制：
+     * 加载时把本职业写进每个列出的修饰符的 {@code cannotBeAppliedTo}，因此开局随机分配、
+     * 强制修饰符（{@code ForcedModifierPlanner}）、换职业清理（{@code RoleUtils#isModifierApplicable}）
+     * 全都自动生效，与内置写法（如鬼祟与魔术师互斥）口径一致。
+     *
+     * <p>
+     * 内置修饰符与自定义修饰符都可以填（完整 id 优先，也接受只写路径）。
+     */
+    @SerializedName("opposingModifiers")
+    public List<String> opposingModifiers = new ArrayList<>();
+
     @SerializedName("bindWithRoles")
     public List<String> bindWithRoles = new ArrayList<>();
 
@@ -1364,6 +1379,7 @@ public class CustomRoleData {
         tags = tags == null ? new ArrayList<>() : tags;
         initialEffects = initialEffects == null ? new ArrayList<>() : initialEffects;
         initialItems = initialItems == null ? new ArrayList<>() : initialItems;
+        opposingModifiers = opposingModifiers == null ? new ArrayList<>() : opposingModifiers;
         instinctModes = instinctModes == null ? new ArrayList<>() : instinctModes;
         abilitySkillCommands = abilitySkillCommands == null ? new ArrayList<>() : abilitySkillCommands;
         abilityDelayedCommands = abilityDelayedCommands == null ? new ArrayList<>() : abilityDelayedCommands;

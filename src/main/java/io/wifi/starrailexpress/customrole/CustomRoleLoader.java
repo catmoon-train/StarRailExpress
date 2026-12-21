@@ -424,6 +424,11 @@ public class CustomRoleLoader {
         }
         for (SREModifier modifier : HMLModifiers.MODIFIERS) {
             modifier.relatedRoles.remove(oldRole);
+            // 「与修饰符互斥」写进修饰符 cannotBeAppliedTo 的引用也要清，
+            // 否则旧职业实例会一直留在排除名单里（新实例按新配置重新写入）
+            if (modifier.cannotBeAppliedTo != null) {
+                modifier.cannotBeAppliedTo.remove(oldRole);
+            }
             // 绑定职业的双向索引也要清：否则旧职业实例会一直留在修饰符的 boundRoles 里
             // （与 CustomModifierLoader#removeAll 清理 role.boundModifiers 互为镜像）
             modifier.boundRoles.remove(oldRole);
@@ -1230,6 +1235,11 @@ public class CustomRoleLoader {
 
             // 相关职业 / 相关修饰符（介绍页展示，需要所有职业都已注册好再解析）
             applyRelations(data, role);
+
+            // 「与修饰符互斥」：把本职业写进这些修饰符的 cannotBeAppliedTo。
+            // 自定义修饰符在本通道之后注册（见 ContentChannel#LOAD_ORDER），此刻解析不到的 id
+            // 先静默跳过，由 CustomModifierLoader 注册完成后统一重放（那时会报未知 id 警告）
+            applyOpposingModifiers(data, role, false);
         }
 
         // 注册技能初始冷却事件处理（仅首次）
@@ -1402,6 +1412,60 @@ public class CustomRoleLoader {
             if (other != null) {
                 role.removeRelatedModifier(other);
             }
+        }
+    }
+
+    /**
+     * 把「与修饰符互斥」（{@link CustomRoleData#opposingModifiers}）落到修饰符侧：
+     * 本职业被写进每个列出的修饰符的 {@code cannotBeAppliedTo}，于是拥有本职业的玩家
+     * 在开局随机分配、强制修饰符与换职业清理时都不会拿到这些修饰符。
+     *
+     * <p>
+     * 幂等（集合去重），重复调用无副作用。修饰符重载会重建实例，所以修饰符注册完成后
+     * 还要再调一次 {@link #reapplyOpposingModifiers()}。
+     *
+     * @param warnUnknown 解析不到修饰符 id 时是否记警告。职业通道先于修饰符通道加载
+     *                    （{@code ContentChannel#LOAD_ORDER}），那时自定义修饰符还没注册，
+     *                    因此职业侧应用时静默跳过，交给修饰符注册完成后的重放来报警告。
+     */
+    private static void applyOpposingModifiers(CustomRoleData data, SRERole role, boolean warnUnknown) {
+        if (data == null || role == null) {
+            return;
+        }
+        for (String id : safeList(data.opposingModifiers)) {
+            if (id == null || id.isBlank()) {
+                continue;
+            }
+            SREModifier modifier = findModifier(id);
+            if (modifier == null) {
+                if (warnUnknown) {
+                    SRE.LOGGER.warn("[CustomRole] opposingModifiers of '{}' references unknown modifier '{}' (ignored)",
+                            data.englishId, id);
+                }
+                continue;
+            }
+            if (modifier.cannotBeAppliedTo == null) {
+                modifier.cannotBeAppliedTo = new HashSet<>();
+            }
+            modifier.cannotBeAppliedTo.add(role);
+        }
+    }
+
+    /**
+     * 重放所有已加载自定义职业的「与修饰符互斥」声明。
+     *
+     * <p>
+     * 修饰符每次重载都会重建实例（旧实例连同里面的排除名单一起丢弃），所以
+     * {@code CustomModifierLoader#registerAll} 注册完修饰符后必须调一次本方法，
+     * 否则「与修饰符互斥」会在重载后静默失效。
+     */
+    public static void reapplyOpposingModifiers() {
+        for (Map.Entry<String, CustomRoleData> entry : new ArrayList<>(loadedRoles.entrySet())) {
+            SRERole role = registeredRoles.get(entry.getKey());
+            if (role == null) {
+                continue;
+            }
+            applyOpposingModifiers(entry.getValue(), role, true);
         }
     }
 
