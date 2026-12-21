@@ -63,6 +63,7 @@ public final class TyreMarks {
         int cars = 0;
         for (VehicleEntity car : world.getEntitiesOfClass(VehicleEntity.class, AABB.ofSize(eye, 128, 128, 128))) {
             if (!car.isAlive() || car.fuse() > 0 || car.model().flying() || !car.grounded()
+                    || car.mech() != null && !car.mechVehicle()
                     || Math.abs(car.speed()) < .08f || car.distanceToSqr(eye) > 64 * 64) continue;
             if (cars++ == MAX_CARS) break;
             VehicleModel model = car.model();

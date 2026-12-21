@@ -134,6 +134,7 @@ public final class VehicleRounds {
         long next = level.getAttachedOrElse(GENERATION, 0L) + 1;
         level.setAttached(GENERATION, next);
         for (TankShell shell : level.getEntities(Vehicles.SHELL, entity -> true)) shell.discard();
+        for (MechRocket rocket : level.getEntities(Vehicles.ROCKET, entity -> true)) rocket.discard();
         var areas = AreasWorldComponent.KEY.get(level);
         AABB play = areas.getPlayArea();
         AABB paste = areas.getResetPasteArea();

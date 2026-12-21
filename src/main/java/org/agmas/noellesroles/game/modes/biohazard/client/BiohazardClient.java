@@ -136,7 +136,7 @@ public final class BiohazardClient {
             ItemStack held = client.player.getMainHandItem();
             if (held.getItem() instanceof BioGunItem gunItem && client.screen == null && client.isWindowActive()
                     && client.player.isAlive() && !client.player.isSpectator()
-                    && org.agmas.noellesroles.vehicle.client.TankSight.gunner() == null) {
+                    && !org.agmas.noellesroles.vehicle.client.MechClient.usingWeapons()) {
                 BioGunClientAnimState.tickAds(gunItem.spec(), client.player.getInventory().selected, client.options.keyUse.isDown());
                 if (BioGunClientAnimState.isLocalAdsHeld() && client.player.isSprinting()) {
                     client.player.setSprinting(false);

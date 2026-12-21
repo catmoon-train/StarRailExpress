@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import org.agmas.noellesroles.vehicle.VehicleEntity;
 import org.agmas.noellesroles.vehicle.VehicleNetwork;
 import org.agmas.noellesroles.vehicle.VehiclePart;
+import org.agmas.noellesroles.vehicle.MechWeapon;
 import org.agmas.noellesroles.vehicle.VehicleSpec;
 import org.agmas.noellesroles.vehicle.VehicleSpec.Setting;
 
@@ -43,6 +44,7 @@ final class VehicleEditor extends Screen {
     private VehicleSpec spec;
     private int left, top, w, split, tab, flags, copied;
     private float yaw = -50, pitch = 15, zoom = 1;
+    private float fold, lastFold;
     private Button previous, next, give, copy, apply;
 
     VehicleEditor(int target, VehicleSpec spec) {
@@ -58,7 +60,7 @@ final class VehicleEditor extends Screen {
     private void page(int page) {
         int direction = page < tab ? -1 : 1;
         tab = Math.floorMod(page, TABS.length);
-        while (tab == 5 && spec.model() != org.agmas.noellesroles.vehicle.VehicleModel.TANK
+        while (tab == 5 && !spec.model().mech() && spec.model() != org.agmas.noellesroles.vehicle.VehicleModel.TANK
                 || tab >= PAGES.length && java.util.Arrays.stream(PARTS_PAGES[tab - PAGES.length]).noneMatch(spec.model()::supports)) {
             tab = Math.floorMod(tab + direction, TABS.length);
         }
@@ -74,7 +76,10 @@ final class VehicleEditor extends Screen {
         int end = left + w;
         previous = button("previous", split + 6, top + 26, 20, b -> page(tab - 1));
         next = button("next", end - 26, top + 26, 20, b -> page(tab + 1));
-        if (tab < PAGES.length) {
+        if (tab == 5 && spec.model().mech()) {
+            mount(0, top + 52);
+            mount(1, top + 114);
+        } else if (tab < PAGES.length) {
             int y = top + 50;
             for (Setting setting : PAGES[tab]) {
                 if (setting.max == 1) {
@@ -85,6 +90,7 @@ final class VehicleEditor extends Screen {
                             int index = Math.floorMod(spec.model().ordinal() + (hasShiftDown() ? -1 : 1), models.length);
                             spec = new VehicleSpec(models[index]);
                             flags = 0;
+                            fold = lastFold = 0;
                             zoom = 1;
                         } else spec.set(setting, 1 - spec.get(setting));
                         page(tab);
@@ -114,7 +120,8 @@ final class VehicleEditor extends Screen {
             }
         }
         int half = (split - left - 16) / 2;
-        button("doors", left + 5, top + 174, half, b -> flags ^= 15).active = spec.model().doors() > 0;
+        if (spec.model().mech()) button("mech.transform", left + 5, top + 174, half, b -> flags ^= 1);
+        else button("doors", left + 5, top + 174, half, b -> flags ^= 15).active = spec.model().doors() > 0;
         button("lights", left + 10 + half, top + 174, half, b -> flags ^= VehicleEntity.LIGHTS | VehicleEntity.BEACON);
         int column = (w - 22) / 4;
         button("reset", left + 5, top + 204, column, b -> { spec = new VehicleSpec(spec.model()); page(0); });
@@ -128,6 +135,17 @@ final class VehicleEditor extends Screen {
             else onClose();
         });
         validate();
+    }
+
+    private void mount(int slot, int y) {
+        MechWeapon weapon = spec.weapon(slot);
+        var select = button("mech." + weapon.id, split + 44, y, left + w - split - 52, b -> {
+            var choices = MechWeapon.values();
+            spec.weapon(slot, choices[Math.floorMod(weapon.ordinal() + (hasShiftDown() ? -1 : 1), choices.length)]);
+            page(tab);
+        });
+        select.setTooltip(net.minecraft.client.gui.components.Tooltip.create(text("mech.tip." + weapon.id)));
+        number("mech.damage", 1, 1000, spec.weaponDamage(slot), y + 25, n -> spec.weaponDamage(slot, n));
     }
 
     private void submit(int id) {
@@ -157,7 +175,11 @@ final class VehicleEditor extends Screen {
         apply.active = target < 0 || give.active;
     }
 
-    @Override public void tick() { if (copied > 0) copied--; }
+    @Override public void tick() {
+        if (copied > 0) copied--;
+        lastFold = fold;
+        fold = Mth.approach(fold, (flags & 1) == 0 ? 0 : 1, 1f / 32);
+    }
     @Override public boolean isPauseScreen() { return false; }
     private boolean preview(double x, double y) { return x > left && x < split && y > top + 23 && y < top + 172; }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -183,8 +205,12 @@ final class VehicleEditor extends Screen {
         g.fill(left, top, left + 3, top + 21, 0xff55e4ce);
         g.drawString(font, title, left + 9, top + 7, 0xffffff);
         g.drawString(font, "SRE   /   " + (tab + 1) + "  :  " + TABS.length, end - 81, top + 7, 0x85c7dc);
-        g.drawCenteredString(font, text(TABS[tab]), (split + end) / 2, top + 32, 0x75e5d5);
-        if (tab < PAGES.length) {
+        boolean weapons = tab == 5 && spec.model().mech();
+        g.drawCenteredString(font, text(weapons ? "mech.loadout" : TABS[tab]), (split + end) / 2, top + 32, 0x75e5d5);
+        if (weapons) {
+            g.drawString(font, text("mech.left"), split + 8, top + 57, 0x81e9ff);
+            g.drawString(font, text("mech.right"), split + 8, top + 119, 0xffbc79);
+        } else if (tab < PAGES.length) {
             int y = top + 55;
             for (Setting key : PAGES[tab]) {
                 if (key.max == 1) g.drawString(font, text(key.key), split + 8, y, 0xe2eaf3);
@@ -211,8 +237,9 @@ final class VehicleEditor extends Screen {
         pose.scale(scale, -scale, scale);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.translate(0, -spec.model().height * .49, 0);
-        CarModel.render(spec, null, flags, minecraft.player.tickCount, delta, pose, g.bufferSource(), LightTexture.FULL_BRIGHT);
+        float preview = spec.model().mech() ? Mth.lerp(delta, lastFold, fold) : 0;
+        pose.translate(0, -spec.model().height * .49 + preview * 1.8, 0);
+        CarModel.render(spec, null, flags, minecraft.player.tickCount, delta, pose, g.bufferSource(), LightTexture.FULL_BRIGHT, preview);
         g.flush();
         pose.popPose();
         g.disableScissor();

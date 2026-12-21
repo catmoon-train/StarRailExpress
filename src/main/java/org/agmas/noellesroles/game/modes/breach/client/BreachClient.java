@@ -466,6 +466,6 @@ public final class BreachClient {
         using = hold;
         aiming = ads;
         trigger(mc, live && !reload && !gear && !drop && mc.screen == null
-                && org.agmas.noellesroles.vehicle.client.TankSight.gunner() == null);
+                && !org.agmas.noellesroles.vehicle.client.MechClient.usingWeapons());
     }
 }

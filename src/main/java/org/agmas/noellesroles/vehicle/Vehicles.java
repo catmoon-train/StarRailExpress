@@ -40,6 +40,9 @@ public final class Vehicles {
     public static final EntityType<TankShell> SHELL = EntityType.Builder.<TankShell>of(TankShell::new, MobCategory.MISC)
             .sized(.25f, .25f).clientTrackingRange(10).updateInterval(1).noSave().build("tank_shell");
     public static final Item AMMO = new Item(new Item.Properties().stacksTo(16));
+    public static final EntityType<MechRocket> ROCKET = EntityType.Builder.<MechRocket>of(MechRocket::new, MobCategory.MISC)
+            .sized(.24f, .24f).clientTrackingRange(10).updateInterval(1).noSave().build("mech_rocket");
+    public static final Item ROCKET_ITEM = new Item(new Item.Properties().stacksTo(16));
     public static final Item EDITOR = new Editor();
     public static final Item CARD = new Card();
     public static final Map<String, SoundEvent> SOUNDS = new HashMap<>();
@@ -48,6 +51,8 @@ public final class Vehicles {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("road_vehicle"), CAR);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("tank_shell"), SHELL);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("tank_shell"), AMMO);
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("mech_rocket"), ROCKET);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("mech_rocket"), ROCKET_ITEM);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
         for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
@@ -136,6 +141,11 @@ public final class Vehicles {
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             VehicleSpec s = spec(stack);
             lines.add(Component.translatable("vehicle.card", s.get(SEATS), s.get(SPEED), s.get(HEALTH)));
+            if (s.model().mech()) for (int slot = 0; slot < 2; slot++) {
+                lines.add(Component.translatable(slot == 0 ? "vehicle.mech.left" : "vehicle.mech.right")
+                        .append(" · ").append(Component.translatable("vehicle.mech." + s.weapon(slot).id))
+                        .append("  " + s.weaponDamage(slot) + " HP"));
+            }
         }
     }
 }

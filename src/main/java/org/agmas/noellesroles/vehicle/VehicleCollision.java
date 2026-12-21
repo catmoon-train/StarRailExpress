@@ -39,19 +39,28 @@ public final class VehicleCollision {
 
     public static AABB bounds(VehicleModel model, Vec3 pos, float yaw) {
         Pose pose = new Pose(pos, yaw);
-        return bounds(model, pose);
+        return bounds(model.hull(), pose);
     }
 
-    private static AABB bounds(VehicleModel model, Pose pose) {
-        AABB result = pose.box(model.hull()[0]).bounds();
-        for (int i = 1; i < model.hull().length; i++) result = result.minmax(pose.box(model.hull()[i]).bounds());
+    static AABB bounds(VehicleEntity car) {
+        return bounds(car.hull(), new Pose(car.position(), car.getYRot()));
+    }
+
+    private static AABB bounds(AABB[] hull, Pose pose) {
+        AABB result = pose.box(hull[0]).bounds();
+        for (int i = 1; i < hull.length; i++) result = result.minmax(pose.box(hull[i]).bounds());
         return result;
     }
 
     private final VehicleEntity car;
+    private final AABB[] hull;
     private final List<Box> obstacles = new ArrayList<>();
     private static final Pose WORLD = new Pose(Vec3.ZERO, 0);
     private VehicleCollision(VehicleEntity car, AABB region) {
+        this(car, region, car.hull());
+    }
+    private VehicleCollision(VehicleEntity car, AABB region, AABB[] hull) {
+        this.hull = hull;
         this.car = car;
         var level = car.level();
         for (var shape : level.getBlockCollisions(car, region)) {
@@ -60,7 +69,7 @@ public final class VehicleCollision {
         for (VehicleEntity other : level.getEntitiesOfClass(VehicleEntity.class, region.inflate(5), e -> e != car && e.isAlive())) {
             if (!region.intersects(other.getBoundingBox())) continue;
             Pose pose = new Pose(other.position(), other.getYRot());
-            for (AABB part : other.model().hull()) obstacles.add(pose.box(part));
+            for (AABB part : other.hull()) obstacles.add(pose.box(part));
         }
     }
 
@@ -75,7 +84,17 @@ public final class VehicleCollision {
     public static boolean fits(VehicleEntity car, VehicleModel model) {
         var bounds = bounds(model, car.position(), car.getYRot());
         if (model.flying()) bounds = bounds.minmax(disc(car.position()));
-        return new VehicleCollision(car, bounds).free(model, new Pose(car.position(), car.getYRot()));
+        return new VehicleCollision(car, bounds, model.hull()).free(model, new Pose(car.position(), car.getYRot()));
+    }
+
+    static boolean canTransform(VehicleEntity car) {
+        Pose pose = new Pose(car.position(), car.getYRot());
+        AABB[] sweep = MechControl.sweep(car.model());
+        AABB region = bounds(sweep, pose);
+        if (!new VehicleCollision(car, region, sweep).free(car.model(), pose)) return false;
+        Box envelope = pose.box(sweep[0]);
+        return car.level().getEntities(car, region, e -> e instanceof net.minecraft.world.entity.LivingEntity
+                && e.isAlive() && !e.isSpectator() && !car.hasPassenger(e) && envelope.overlaps(WORLD.box(e.getBoundingBox()))).isEmpty();
     }
 
     private static AABB disc(Vec3 p) {
@@ -99,7 +118,7 @@ public final class VehicleCollision {
             if (d < 4.6*4.6 && (from == null || d + EPS < rotorDistance(from.at, wall))) return false;
         }
         var border = car.level().getWorldBorder();
-        for (var part : model.hull()) {
+        for (var part : hull) {
             Box oriented = pose.box(part);
             if (border.getDistanceToBorder(oriented.x, oriented.z) < oriented.w + oriented.l) {
                 AABB limit = oriented.bounds();
@@ -127,7 +146,7 @@ public final class VehicleCollision {
 
     private boolean supported(VehicleModel model, Pose pose) {
         Pose below = pose.move(new Vec3(0, -.004, 0));
-        for (var part : model.hull()) {
+        for (var part : hull) {
             if (model.flying() && part.minY > EPS) continue;
             Box foot = below.box(part);
             for (Box wall : obstacles) if (wall.top <= foot.bottom + .005 && foot.overlaps(wall)) return true;
@@ -214,7 +233,7 @@ public final class VehicleCollision {
         grounded = motion.y <= 0 && scene.supported(model, pose);
         car.setYRot(Mth.wrapDegrees(yaw));
         car.setPos(pose.at);
-        car.setBoundingBox(bounds(model, pose.at, yaw));
+        car.setBoundingBox(bounds(scene.hull, pose));
         car.setOnGround(grounded);
         car.horizontalCollision = xHit || zHit;
         car.verticalCollision = yHit;
@@ -227,7 +246,7 @@ public final class VehicleCollision {
     public static void playerShape(VehicleEntity car, AABB query, java.util.function.Consumer<VoxelShape> shapes) {
         Pose pose = new Pose(car.position(), car.getYRot());
         Box target = WORLD.box(query);
-        for (AABB part : car.model().hull()) {
+        for (AABB part : car.hull()) {
             Box box = pose.box(part);
             if (!box.overlaps(target)) continue;
             if (Math.abs(box.c * box.s) < .0001) {
