@@ -71,13 +71,19 @@ final class VehicleMesh {
     record Hit(Vec3 point, VehiclePart part) {}
     Hit clip(VehicleEntity car, Vec3 from, Vec3 to) {
         Vec3 ray = to.subtract(from);
+        MechRig.Pose pose = model.mech() ? car.mech().pose(1) : null;
         double nearest = 1;
         String name = null;
         for (Group g : groups) {
+            if (pose != null && !MechRig.visible(g.name, pose)) continue;
             if (g.name.equals("windscreen") && car.broken(VehiclePart.GLASS)) continue;
             if (g.name.startsWith("seat") && Integer.parseInt(g.name.substring(4)) >= car.spec().get(VehicleSpec.Setting.SEATS)) continue;
             Vec3 a = from, b = to;
-            if (model == VehicleModel.TANK && (g.name.equals("turret") || g.name.equals("gun") || g.name.equals("seat1"))) {
+            if (pose != null) {
+                var inverse = MechRig.transform(g.name, pose).invert();
+                a = new Vec3(inverse.transformPosition(from.toVector3f()));
+                b = new Vec3(inverse.transformPosition(to.toVector3f()));
+            } else if (model == VehicleModel.TANK && (g.name.equals("turret") || g.name.equals("gun") || g.name.equals("seat1"))) {
                 boolean barrel = g.name.equals("gun");
                 a = TankControl.inverse(from, car, barrel);
                 b = TankControl.inverse(to, car, barrel);

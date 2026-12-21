@@ -1847,6 +1847,16 @@ AllowPlayerControlled.EVENT.register((controller, target) -> {
 });
 ```
 
+#### `ExtendedPlayerSight` — 职业常驻远视（不穿墙）
+
+在双端共同初始化时注册职业 ID，重复注册不会叠加。示例：
+
+```java
+io.wifi.starrailexpress.api.ExtendedPlayerSight.register(ModRoles.SWAST_ID);
+```
+
+正式对局内按当前职业生效，无需持枪、开镜或开启直觉。与直觉共用 `widerEntityRange` 和 `widerEntityRangeMultiplier`，不授予夜视、轮廓或穿墙权限。服务端仅为未跟踪且视线可达的玩家补发位置；原版已跟踪的玩家由客户端按普通视野补画。切换职业后无需手动撤销。
+
 #### `CommonInstinctEvents` — 本能高亮（**不存在 `OnGetInstinctHighlight`**）
 
 **包 / Package:** `io.wifi.starrailexpress.event.client.CommonInstinctEvents`

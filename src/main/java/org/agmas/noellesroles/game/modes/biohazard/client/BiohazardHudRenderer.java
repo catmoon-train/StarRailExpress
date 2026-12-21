@@ -153,7 +153,7 @@ public final class BiohazardHudRenderer {
     }
 
     private static void renderCrosshairAndHitmarker(GuiGraphics g, Font font, Player player, int w, int h) {
-        if (org.agmas.noellesroles.vehicle.client.TankSight.gunner() != null) return;
+        if (org.agmas.noellesroles.vehicle.client.MechClient.usingWeapons()) return;
         int cx = w / 2;
         int cy = h / 2;
         long now = System.currentTimeMillis();

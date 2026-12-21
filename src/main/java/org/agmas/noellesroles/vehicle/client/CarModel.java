@@ -81,14 +81,23 @@ final class CarModel {
     }
 
     static void render(VehicleSpec spec, VehicleEntity car, int flags, int ticks, float delta,
-                       PoseStack pose, MultiBufferSource buffers, int light) {
+                       PoseStack pose, MultiBufferSource buffers, int light, float previewFold) {
         int broken = car == null ? 0 : car.broken();
         float speed = car == null ? 0 : car.speed();
         float steer = car == null ? 0 : Mth.lerp(delta, car.previousSteer, car.steering());
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        boolean cockpit = car != null && car.mech() != null && mc.options.getCameraType().isFirstPerson()
+                && mc.getCameraEntity() != null && mc.getCameraEntity().getVehicle() == car;
         boolean translucent = false;
+        MechRig.Pose rig = !spec.model().mech() ? null : car != null ? car.mech().pose(delta)
+                : MechControl.preview(spec, ticks + delta, previewFold);
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        // 座舱内保留双臂与武器，折叠过程中收起穿过观察口的机构。
         for (Group group : models.getOrDefault(spec.model(), List.of())) {
             String name = group.name;
+            if (cockpit && (car.mechTransforming() || !(name.startsWith("w0_") || name.startsWith("w1_")
+                    || !car.mechVehicle() && (name.startsWith("lower") || name.startsWith("hand"))))) continue;
+            if (rig != null && !MechRig.visible(name, rig)) continue;
             int i = name.charAt(name.length() - 1) - '0';
             if (name.startsWith("seat") && Integer.parseInt(name.substring(4)) >= spec.get(SEATS)) continue;
             if (name.equals("windscreen") && (broken & VehiclePart.GLASS.bit()) != 0) continue;
@@ -98,13 +107,14 @@ final class CarModel {
             }
             pose.pushPose();
             boolean tank = spec.model() == VehicleModel.TANK;
+            if (rig != null) pose.mulPose(MechRig.transform(name, rig));
             if (tank && (name.equals("turret") || name.equals("gun") || name.equals("seat1"))) {
                 var ring = TankControl.RING;
                 pose.translate(ring.x, ring.y, ring.z);
                 pose.mulPose(Axis.YP.rotationDegrees(car == null ? 18 : -car.turretYaw()));
                 pose.translate(-ring.x, -ring.y, -ring.z);
             }
-            pose.translate(group.x, group.y, group.z);
+            if (rig == null) pose.translate(group.x, group.y, group.z);
             if (tank && name.equals("gun")) {
                 pose.mulPose(Axis.XP.rotationDegrees(car == null ? -6 : -car.gunPitch()));
                 if (car != null) pose.translate(0, 0, -TankControl.recoil(car, delta));
@@ -116,7 +126,7 @@ final class CarModel {
                 boolean tail = name.equals("tailRotor");
                 float angle = car == null ? (ticks + delta) * .09f : car.rotorAngle(tail) + car.rotorSpeed() * delta * (tail ? 3.84f : 1.28f);
                 pose.mulPose((tail ? Axis.XP : Axis.YP).rotation(angle));
-            } else if (name.startsWith("wheel")) {
+            } else if (rig == null && name.startsWith("wheel")) {
                 if (!tank && i < 2) pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
                 if (!tank && (broken & VehiclePart.wheel(spec.model(), i).bit()) != 0) {
                     pose.translate(0, -.095, 0);
@@ -133,7 +143,7 @@ final class CarModel {
                         : (flags & IGNITION) != 0 ? DriveTrain.rpm(speed, spec.get(SPEED)) / 5500f : 0;
                 pose.mulPose(Axis.ZP.rotationDegrees(Math.min(fraction, 1) * 263));
             }
-            pose.translate(-group.x, -group.y, -group.z);
+            if (rig == null) pose.translate(-group.x, -group.y, -group.z);
             int on = switch (name) {
                 case "left" -> (broken & VehiclePart.LAMP_L.bit()) != 0 ? -1 : flags & LIGHTS;
                 case "right" -> (broken & VehiclePart.LAMP_R.bit()) != 0 ? -1 : flags & LIGHTS;

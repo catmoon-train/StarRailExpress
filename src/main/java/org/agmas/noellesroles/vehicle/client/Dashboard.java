@@ -16,6 +16,10 @@ final class Dashboard {
         int x = g.guiWidth() - 120, y = g.guiHeight() - (g.guiWidth() < 430 ? 139 : 100);
         var font = mc.font;
         boolean flight = car.model().flying();
+        if (car.mech() != null && car.seat(mc.player) >= 0) {
+            MechHud.draw(g, car);
+            return;
+        }
         if (TankSight.gunner() == car) {
             TankSight.draw(g, car);
             if (TankSight.zoomed()) return;

@@ -55,7 +55,8 @@ public final class VehicleNetwork {
                 player.stopRiding();
                 player.setShiftKeyDown(false);
             } else if (car.isAlive() && car.mayRide(player) && car.fuse() == 0) {
-                if (packet.request == Crew.FIRE) car.fire(player);
+                if (packet.request < Crew.FIRE && car.model().mech()) car.mech().action(player, packet.request);
+                else if (packet.request == Crew.FIRE) car.fire(player);
                 else if (!car.changeSeat(player, packet.request)) {
                     player.displayClientMessage(Component.translatable("vehicle.seat_taken"), true);
                 }

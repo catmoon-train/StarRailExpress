@@ -719,6 +719,8 @@ public class NoellesrolesClient implements ClientModInitializer {
             TaskBlockOverlayRenderer.flushLines();
         });
         RoleInstinctRegister.registerInstinctEvents();
+        DistantInstinctClient.register();
+        org.agmas.noellesroles.game.instinct.ExtendedSightClient.register();
         BeeFamilyClientManager.registerEvents();
         // 怨灵：接收附身状态同步，供屏幕中央下方 HUD 提示使用
         org.agmas.noellesroles.game.modifier.vengeful_spirit.client.VengefulSpiritClientState.register();

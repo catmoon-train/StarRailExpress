@@ -25,7 +25,7 @@ final class CarRenderer extends EntityRenderer<VehicleEntity> {
         pose.mulPose(Axis.XP.rotationDegrees(car.pitch));
         pose.mulPose(Axis.ZP.rotationDegrees(car.roll));
         pose.translate(0, -car.model().cushion, 0);
-        CarModel.render(car.spec(), car, car.flags(), car.tickCount, delta, pose, buffers, light);
+        CarModel.render(car.spec(), car, car.flags(), car.tickCount, delta, pose, buffers, light, 0);
         pose.popPose();
         super.render(car, yaw, delta, pose, buffers, light);
     }

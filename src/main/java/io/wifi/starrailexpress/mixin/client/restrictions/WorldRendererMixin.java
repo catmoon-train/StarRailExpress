@@ -21,16 +21,30 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import org.agmas.noellesroles.game.instinct.ExtendedSightClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin {
+    @Inject(method = "renderEntity", at = @At("HEAD"))
+    private void sre$recordRenderedPlayer(Entity entity, double x, double y, double z, float partialTick,
+            com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            CallbackInfo ci) {
+        if (entity instanceof Player) ExtendedSightClient.markRendered(entity.getUUID());
+    }
+
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getTeamColor()I"))
     public int render(int original, @Local Entity entity) {
         if (SRE.isLobby)
             return original;
         var highlight = SREClient.getCachedInstinctHighlight(entity);
+        if (highlight.isPresent() && entity instanceof Player) {
+            org.agmas.noellesroles.client.DistantInstinctClient.markOutlined(entity.getUUID());
+        }
         return highlight.isEmpty() ? original : highlight.getAsInt();
     }
 }

@@ -448,6 +448,11 @@ public class AmonRoleData extends SimpleRoleData {
         return uuid != null && (clientSeedHosts.contains(uuid) || clientMaturedHosts.contains(uuid));
     }
 
+    /** 服务端只允许向阿蒙同步自己的宿主位置。 */
+    public boolean isServerMarked(UUID uuid) {
+        return seeds.containsKey(uuid) || maturedHosts.contains(uuid);
+    }
+
     /** 寄宿每 tick：阿蒙潜入目标体内跟随，不操控宿主；目标失效则解除寄宿。 */
     private void handlePossessionTick(ServerPlayer amon) {
         if (!(amon.level() instanceof ServerLevel level))

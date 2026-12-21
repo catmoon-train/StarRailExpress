@@ -108,7 +108,7 @@ final class BreachHud {
         int w = g.guiWidth(), h = g.guiHeight(), x = w/2, y = h/2;
         var f = mc.font;
         int gunId = state.getInt("gun");
-        boolean gunner = org.agmas.noellesroles.vehicle.client.TankSight.gunner() != null;
+        boolean gunner = org.agmas.noellesroles.vehicle.client.MechClient.usingWeapons();
         boolean scoped = !gunner && sniperScopeVisible();
         if (scoped) {
             g.pose().pushPose();

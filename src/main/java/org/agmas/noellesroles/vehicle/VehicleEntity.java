@@ -49,6 +49,8 @@ public final class VehicleEntity extends Entity {
     private DriveTrain drive = new DriveTrain();
     private FlightControl flight = new FlightControl();
     private final VehicleContact contact = new VehicleContact();
+    private static final EntityDataAccessor<CompoundTag> MECH = tag();
+    private MechControl mech;
     private final TankControl tank = new TankControl();
     private final int[] deckKeys = new int[8], deckInputTick = new int[8];
     private Vec3 pendingDeck;
@@ -76,12 +78,18 @@ public final class VehicleEntity extends Entity {
         b.define(VELOCITY, 0f).define(STEER, 0f);
         b.define(ROTOR_SPEED, 0f).define(CLIMB, 0f).define(TRIP, 0f);
         b.define(TURRET_YAW, 0f).define(GUN_PITCH, 0f).define(RELOAD, 0);
+        b.define(MECH, new CompoundTag());
     }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (key == CONFIG) {
             spec = VehicleSpec.read(entityData.get(CONFIG));
+            mech = model().mech() ? new MechControl(this) : null;
+            if (mech != null && level().isClientSide) mech.receive(entityData.get(MECH));
+            setBoundingBox(makeBoundingBox());
+        } else if (key == MECH && level().isClientSide && mech != null) {
+            mech.receive(entityData.get(MECH));
             setBoundingBox(makeBoundingBox());
         }
     }
@@ -96,6 +104,10 @@ public final class VehicleEntity extends Entity {
         setReloadTicks(0);
         java.util.Arrays.fill(closeAt, 0);
         entityData.set(CONFIG, next.save());
+        if (next.model().mech()) {
+            mech = new MechControl(this);
+            publishMech(mech.snapshot());
+        } else entityData.set(MECH, new CompoundTag());
         entityData.set(HP, (float) next.get(HEALTH));
         entityData.set(LITRES, (float) Math.min(next.get(INITIAL), next.get(TANK)));
         entityData.set(WEAR, new CompoundTag());
@@ -107,6 +119,29 @@ public final class VehicleEntity extends Entity {
     }
 
     public VehicleSpec spec() { return spec; }
+    public MechControl mech() { return mech; }
+    public boolean mechVehicle() { return mech != null && mech.vehicle(); }
+    public boolean mechTransforming() { return mech != null && mech.transforming(); }
+    AABB[] hull() { return mech == null ? model().hull() : mech.hull(); }
+    int driveKeys() { return keys; }
+    void resetMechMotion() {
+        drive = new DriveTrain();
+        lift = boostTicks = oilTicks = 0;
+        flag(BOOST | SLIPPERY | GRAVEL | SKID | BRAKING, false);
+        setBoundingBox(makeBoundingBox());
+    }
+    void publishMech(CompoundTag state) { entityData.set(MECH, state); }
+    public @Nullable ServerPlayer mechOperator(int slot) { return mech == null ? null : mech.operator(slot); }
+    public Vec3 mechMuzzle(int slot) { return world(new Vec3(MechRig.muzzle(slot, mech.pose(1)))); }
+    public Vec3 mechMount(int slot) { return world(new Vec3(MechRig.mount(slot, mech.pose(1)))); }
+    public Vec3 mechAim(int slot) {
+        var c = mech.channel(slot);
+        return Vec3.directionFromRotation(c.pitch(), getYRot() + c.yaw()).normalize();
+    }
+    void syncMechWeapon(int slot, int ammo, int reload, int cooldown, int charge, int serial) {
+        mech.syncWeapon(slot, ammo, reload, cooldown, charge, serial);
+    }
+    void markMechHit(int slot) { if (mech != null) mech.hit(slot); }
     public float turretYaw() { return entityData.get(TURRET_YAW); }
     public float gunPitch() { return entityData.get(GUN_PITCH); }
     public int reloadTicks() { return entityData.get(RELOAD); }
@@ -354,6 +389,7 @@ public final class VehicleEntity extends Entity {
         if (!hasPassenger(rider)) return;
         int i = Math.max(0, seat(rider));
         Vec3 local = i >= VehicleContact.DECK ? VehicleContact.unpack(entityData.get(RIDERS).getInt("deck" + i)) : model().seat(i);
+        if (mech != null) local = local.lerp(new Vec3(local.x, 0, .08), mech.fold());
         if (model() == VehicleModel.TANK && i == 1) local = TankControl.rotate(local, turretYaw());
         Vec3 pos = world(local);
         move.accept(rider, pos.x, pos.y, pos.z);
@@ -411,7 +447,7 @@ public final class VehicleEntity extends Entity {
             return;
         }
         if (seat == 0) {
-            keys = pressed & (model().flying() ? 255 : 31);
+            keys = pressed & (model().flying() ? 255 : mech != null ? 63 : 31);
             lastInput = tickCount;
         }
         if (action == 0 || tickCount < nextAction) return;
@@ -446,14 +482,14 @@ public final class VehicleEntity extends Entity {
     @Override public float maxUpStep() { return (float) (spec == null ? model().stepHeight() : spec.stepHeight()); }
 
     @Override protected AABB makeBoundingBox() {
-        return VehicleCollision.bounds(model(), position(), getYRot());
+        return VehicleCollision.bounds(this);
     }
 
     public Vec3 world(Vec3 point) { return position().add(point.yRot(-getYRot() * Mth.DEG_TO_RAD)); }
     public Vec3 local(Vec3 point) { return point.subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD); }
     public Vec3 steeringCenter() { return VehicleMesh.of(model()).steering(); }
     @Override public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(model().flying() ? 4.6 : model() == VehicleModel.TANK ? 4 : 1.15);
+        return getBoundingBox().inflate(model().flying() || mech != null ? 4.6 : model() == VehicleModel.TANK ? 4 : 1.15);
     }
 
     @Nullable VehicleMesh.Hit clipShot(Vec3 start, Vec3 end) {
@@ -552,9 +588,15 @@ public final class VehicleEntity extends Entity {
         if (active(SIGNAL_L | SIGNAL_R) && tickCount % 16 == 0 && !unattended) sound("indicator");
         boolean airborne = !grounded();
         boolean flying = model().flying();
+        if (mech != null) mech.beforeMove();
+        boolean walking = mech != null && !mechVehicle();
         Vec3 motion;
         float turn;
-        if (flying) {
+        if (walking) {
+            turn = mech.legs.step(this, level, mech.rider(0), keys);
+            motion = mech.legs.velocity();
+            drive.steering = turn / 8f;
+        } else if (flying) {
             turn = flight.step(this, unattended || fuse() > 0 ? 0 : keys, active(IGNITION) && isVehicle());
             motion = flight.velocity;
             if (!level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(position().add(motion)))) {
@@ -599,18 +641,23 @@ public final class VehicleEntity extends Entity {
             damage(flying && motion.y > .1 ? VehiclePart.ROTOR : drive.speed >= 0 ? VehiclePart.ENGINE : VehiclePart.RESERVOIR, loss, null);
             nextImpact = tickCount + 8;
         }
-        if (flying) {
+        if (walking) {
+            mech.legs.afterMove(hit);
+            drive.speed = (float) actual.horizontalDistance();
+        } else if (flying) {
             flight.velocity = motion.multiply(hit.xHit() ? 0 : 1, hit.yHit() ? 0 : 1, hit.zHit() ? 0 : 1);
             drive.speed = (float) actual.horizontalDistance();
         } else if (horizontalCollision) {
             drive.speed *= (float) (Math.hypot(hit.xHit() ? 0 : motion.x, hit.zHit() ? 0 : motion.z) / Math.max(.001, Math.abs(drive.speed)));
         }
-        contact.sweep(this, before, oldYaw);
-        distance += flying ? actual.length() : actual.horizontalDistance();
+        if (!walking) contact.sweep(this, before, oldYaw);
+        if (mech != null) mech.afterMove(level, actual);
+        distance += flying || walking ? actual.length() : actual.horizontalDistance();
         if (tickCount % 5 == 0) entityData.set(TRIP, (float) distance);
         entityData.set(CLIMB, (float) actual.y);
         if (usesFuel() && fuel() > 0) {
             double travel = flying ? Math.max(.13 * flight.power, actual.length()) : actual.horizontalDistance();
+            if (walking) travel = Math.max(mech.flying() ? .18 : 0, actual.length());
             double drain = active(IGNITION) ? travel * spec.get(CONSUMPTION) / 1000 : 0;
             if (broken(VehiclePart.RESERVOIR)) drain += .0125;
             if (drain > 0) entityData.set(LITRES, (float) Math.max(0, fuel() - drain));
@@ -643,7 +690,8 @@ public final class VehicleEntity extends Entity {
             lerpPositionAndRotationStep(lerp--, targetX, targetY, targetZ, targetYaw, 0);
             setBoundingBox(makeBoundingBox());
             if (model() == VehicleModel.TANK) trackTurn += Mth.wrapDegrees(getYRot() - old) * Mth.DEG_TO_RAD * 1.205f / .404f;
-            for (Entity rider : getPassengers()) if (rider instanceof Player p && p.isLocalPlayer() && !gunner(p)) {
+            for (Entity rider : getPassengers()) if (rider instanceof Player p && p.isLocalPlayer() && !gunner(p)
+                    && (mech == null || mechVehicle() && seat(p) == 0)) {
                 float delta = Mth.wrapDegrees(getYRot() - old);
                 p.setYRot(p.getYRot() + delta);
                 p.yRotO += delta;
@@ -665,6 +713,7 @@ public final class VehicleEntity extends Entity {
     @Override protected void addAdditionalSaveData(CompoundTag data) {
         data.put("Spec", spec.save());
         data.putDouble("Odometer", distance);
+        if (mech != null) mech.save(data);
         if (model() == VehicleModel.TANK) {
             data.putFloat("Turret", turretYaw());
             data.putFloat("Elevation", gunPitch());
@@ -680,6 +729,10 @@ public final class VehicleEntity extends Entity {
 
     @Override protected void readAdditionalSaveData(CompoundTag data) {
         configure(VehicleSpec.read(data.getCompound("Spec")));
+        if (mech != null) {
+            mech.load(data);
+            setBoundingBox(makeBoundingBox());
+        }
         if (model() == VehicleModel.TANK) {
             setTurret(Mth.wrapDegrees(data.getFloat("Turret")), Mth.clamp(data.getFloat("Elevation"), -12, 30));
             setReloadTicks(Mth.clamp(data.getInt("Reload"), 0, TankControl.RELOAD_TICKS));

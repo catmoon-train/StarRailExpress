@@ -60,7 +60,8 @@ public final class VehicleClient {
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
         EntityRendererRegistry.register(Vehicles.SHELL, TankShellRenderer::new);
         TankBlastFx.register();
-        io.wifi.starrailexpress.event.client.ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(player -> TankSight.gunner() == null);
+        MechClient.register();
+        io.wifi.starrailexpress.event.client.ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.register(player -> !MechClient.usingWeapons());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return Noellesroles.id("road_models"); }
             @Override public void onResourceManagerReload(ResourceManager manager) { CarModel.reload(manager); }
@@ -84,6 +85,7 @@ public final class VehicleClient {
         for (var e : sounds.entrySet()) {
             VehicleEntity car = e.getKey();
             if (car.distanceToSqr(mc.player) > 48 * 48) continue;
+            if (car.mech() != null) MechClient.animate(car);
             for (int i = 0; i < 3; i++) {
                 int bit = i == 0 ? IGNITION : i == 1 ? SIREN : GRAVEL;
                 Loop loop = e.getValue()[i];
@@ -101,6 +103,7 @@ public final class VehicleClient {
         boolean hold = HOLD.consumeClick();
         if (!mc.options.keyUse.isDown()) CabinInteraction.release();
         TankSight.tick(mc);
+        MechClient.tick(mc);
         if (!(mc.player.getVehicle() instanceof VehicleEntity car)) {
             lastKeys = previousSeat = -1;
             leaving = false;
@@ -126,14 +129,16 @@ public final class VehicleClient {
         boolean focus = mc.screen == null && mc.isWindowActive();
         int keys = !focus ? 0 : (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0)
                 | (o.keyLeft.isDown() ? 4 : 0) | (o.keyRight.isDown() ? 8 : 0) | (o.keyJump.isDown() ? 16 : 0);
-        if (focus && seat == 0 && car.model().flying()) {
+        if (focus && seat == 0 && (car.model().flying() || car.model() == VehicleModel.AETHER && !car.mechVehicle())) {
             // 读取物理按键，避免与原版疾跑绑定冲突，也不受切换式疾跑状态影响。
             long window = mc.getWindow().getWindow();
             if (DOWN.isDown() || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
                     || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL)) keys |= 32;
-            if (SIDE_L.isDown()) keys |= 64;
-            if (SIDE_R.isDown()) keys |= 128;
-            if (hold) action = PARK;
+            if (car.model().flying()) {
+                if (SIDE_L.isDown()) keys |= 64;
+                if (SIDE_R.isDown()) keys |= 128;
+                if (hold) action = PARK;
+            }
         }
         if (!focus) action = 0;
         if (action == 1) action = 1 << car.model().doorForSeat(seat);

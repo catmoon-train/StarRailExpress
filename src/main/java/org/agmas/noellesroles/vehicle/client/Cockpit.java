@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.vehicle.DriveTrain;
 import org.agmas.noellesroles.vehicle.VehicleEntity;
+import org.agmas.noellesroles.vehicle.MechControl;
 import org.agmas.noellesroles.vehicle.VehicleNetwork;
 import org.agmas.noellesroles.vehicle.VehiclePart;
 
@@ -22,6 +23,7 @@ final class Cockpit extends VehicleScreen {
     private final List<VehiclePart> parts = new ArrayList<>();
     private int side, keysY, keysH, partH;
     private Component detail;
+    private PanelButton morph, swap, reload;
 
     Cockpit(VehicleEntity car, int seat) { super(car, seat, "panel"); }
 
@@ -44,6 +46,11 @@ final class Cockpit extends VehicleScreen {
         }
         for (int i = 0; i < car.model().doors(); i++) {
             control(side, right, car.model().doors() / 2, i, 1 << i, DOORS[i]);
+        }
+        if (car.mech() != null) {
+            morph = mechButton(0, "mech.transform", MechControl.TRANSFORM);
+            swap = mechButton(1, "mech.switch", MechControl.SWITCH);
+            reload = mechButton(2, "mech.reload", MechControl.RELOAD);
         }
         navigation();
         refresh();
@@ -73,11 +80,25 @@ final class Cockpit extends VehicleScreen {
         };
     }
 
+    private PanelButton mechButton(int row, String key, int action) {
+        int step = (keysH + 2) / 3;
+        return addRenderableWidget(new PanelButton(side, keysY + row * step, right - side, step - 2, text(key), b -> {
+            if (aboard()) MechClient.send(car, action);
+            onClose();
+        }));
+    }
+
     private void send(int bit) {
         if (allowed(bit, currentSeat())) ClientPlayNetworking.send(new VehicleNetwork.Drive(0, bit));
     }
 
     @Override void refresh() {
+        if (car.mech() != null) {
+            boolean ready = !car.mechTransforming() && car.fuse() == 0 && seat >= 0;
+            morph.active = ready && seat == 0;
+            swap.active = ready && car.seatedCount() == 1;
+            reload.active = ready && car.spec().weapon(car.mech().slot(minecraft.player)).capacity > 0;
+        }
         for (var control : controls) {
             control.active = allowed(control.bit, seat);
             control.lit = control.active && car.active(control.bit);
@@ -138,7 +159,8 @@ final class Cockpit extends VehicleScreen {
             int open = Integer.bitCount(car.flags() & ((1 << car.model().doors()) - 1));
             heading(g, "doors", side, right, y, text("cabin.open").getString() + " " + open + "/" + car.model().doors());
         } else {
-            instruments(g, y);
+            if (car.mech() != null) heading(g, "mech.loadout", side, right, y, "");
+            else instruments(g, y);
         }
         int section = keysY + keysH + 4, col = (right - left) / 3;
         g.fill(left, section, right, section + 14, WELL);
