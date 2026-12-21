@@ -2,11 +2,14 @@ package org.agmas.noellesroles.vehicle.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +30,18 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 /** 面数据为 RGBA、图集行号、四个毫米坐标。资源重载时一次性转换，编辑器与实体共用。 */
 final class CarModel {
     static final ResourceLocation TEXTURE = Noellesroles.id("textures/entity/road_vehicle.png");
+    // 车辆和其他实体的提交顺序不固定。玻璃需要被车身和墙体遮挡，但不能挡掉后绘制的实体。
+    private static final RenderType GLASS = RenderType.create("sre_vehicle_glass", DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS, 4096, true, true, RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(TEXTURE, false, false))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .createCompositeState(true));
     private record Quad(int color, int row, Vector3f[] points, Vector3f normal) {}
     private record Group(String name, float x, float y, float z, List<Quad> faces, boolean glass) {}
     private static final java.util.EnumMap<VehicleModel, List<Group>> models = new java.util.EnumMap<>(VehicleModel.class);
@@ -78,7 +93,7 @@ final class CarModel {
             if (name.startsWith("seat") && Integer.parseInt(name.substring(4)) >= spec.get(SEATS)) continue;
             if (name.equals("windscreen") && (broken & VehiclePart.GLASS.bit()) != 0) continue;
             if (group.glass && !translucent) {
-                out = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
+                out = buffers.getBuffer(GLASS);
                 translucent = true;
             }
             pose.pushPose();

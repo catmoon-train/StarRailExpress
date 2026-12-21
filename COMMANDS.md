@@ -296,7 +296,7 @@
 | `/sre:vehicle spawn {}` | 生成默认白色轿车，配置复合标签不可省略 |
 | `/sre:vehicle spawn {model:"patrol",seats:5,fuel:0}` | 生成五座免加油警车 |
 | `/sre:vehicle spawn {model:"dayun"}` | 生成三轴大运重卡，空手右键后斗可站人 |
-| `/sre:vehicle spawn {model:"helicopter"}` | 在开阔地生成救援直升机，空格上升，小键盘小数点下降 |
+| `/sre:vehicle spawn {model:"helicopter"}` | 在开阔地生成救援直升机，空格上升，按住 Ctrl 或小键盘小数点下降 |
 | `/sre:vehicle spawn {model:"kart"}` | 生成默认免加油的单人卡丁车；其他车型有 `jeep`、`van` 和 `bus` |
 | `/sre:vehicle spawn {model:"tank"}` | 双人履带坦克，驾驶员负责行驶，炮手开炮；默认无限备弹，每发自动装填 3 秒 |
 | `/sre:vehicle spawn {model:"tank",step_height:1.25d,infinite_ammo:0,shell_center:100,shell_edge:10}` | 有限备弹，2 格内 100 点虚拟伤害，线性衰减至 4 格处 10 点 |
