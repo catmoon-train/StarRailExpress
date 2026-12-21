@@ -96,7 +96,7 @@ final class CarModel {
         for (Group group : models.getOrDefault(spec.model(), List.of())) {
             String name = group.name;
             if (cockpit && (car.mechTransforming() || !(name.startsWith("w0_") || name.startsWith("w1_")
-                    || !car.mechVehicle() && (name.startsWith("lower") || name.startsWith("hand"))))) continue;
+                    || !car.mechVehicle() && (name.startsWith("lower") || name.startsWith("hand") || name.startsWith("index"))))) continue;
             if (rig != null && !MechRig.visible(name, rig)) continue;
             int i = name.charAt(name.length() - 1) - '0';
             if (name.startsWith("seat") && Integer.parseInt(name.substring(4)) >= spec.get(SEATS)) continue;

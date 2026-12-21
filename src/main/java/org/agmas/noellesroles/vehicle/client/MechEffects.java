@@ -20,6 +20,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.agmas.noellesroles.client.gunfx.WeaponTrailGeometry;
 import org.agmas.noellesroles.client.gunfx.WeaponTrailImmediateDraw;
 import org.agmas.noellesroles.vehicle.MechArsenal;
+import org.agmas.noellesroles.vehicle.MechRig;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
 import org.agmas.noellesroles.vehicle.MechRocket;
 import org.agmas.noellesroles.vehicle.MechWeapon;
 import org.agmas.noellesroles.vehicle.Vehicles;
@@ -39,7 +41,7 @@ public final class MechEffects {
     public static void register() {
         EntityRendererRegistry.register(Vehicles.ROCKET, MechRocketRenderer::new);
         CustomParticleHandlers.register(MechArsenal.SHOT_FX, (level, at, ticks, p) -> {
-            if (valid(p, 5)) shot(level, at, WEAPONS[(int) p[0]], new Vec3(p[1], p[2], p[3]), p[4] == 0 ? 1 : -1);
+            if (valid(p, 5)) shot(level, at, WEAPONS[(int) p[0]], new Vec3(p[1], p[2], p[3]));
         });
         CustomParticleHandlers.register(MechArsenal.IMPACT_FX, (level, at, ticks, p) -> {
             if (valid(p, 2)) impact(level, at, WEAPONS[(int) p[0]], (int) p[1]);
@@ -108,12 +110,11 @@ public final class MechEffects {
         }
     }
 
-    private static void shot(ClientLevel level, Vec3 at, MechWeapon weapon, Vec3 delta, int hand) {
+    private static void shot(ClientLevel level, Vec3 at, MechWeapon weapon, Vec3 delta) {
         switch (weapon) {
             case SABER -> {
                 sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.3f, .68f);
                 sound(level, at, SoundEvents.TRIDENT_RETURN, .84f, 1.63f);
-                trail(level, weapon, at, delta, arc(level, at, delta.normalize(), hand), 10);
             }
             case PULSE -> {
                 sound(level, at, SoundEvents.WIND_CHARGE_THROW, .82f, 1.69f);
@@ -178,19 +179,47 @@ public final class MechEffects {
         }
     }
 
-    private static Vec3[] arc(ClientLevel level, Vec3 at, Vec3 aim, int hand) {
-        Vec3 side = WeaponTrailGeometry.sideways(aim);
-        Vec3[] points = new Vec3[27];
-        for (int i = 0; i < points.length; i++) {
-            double t = 2.0 * i / (points.length - 1) - 1;
-            double angle = t * SABER_HALF_ANGLE * hand;
-            Vec3 dir = aim.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).add(0, -.14 * t, 0);
-            Vec3 tip = at.add(dir.normalize().scale(SABER.range));
-            // 只裁剪显示用的弧光，命中完全以服务端事件为准。
-            points[i] = level.clip(new ClipContext(at, tip, ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation().subtract(at);
+    /** 按挥砍动作的主发力段采样，每刻一条短带，不用脱离机体的固定扇形。 */
+    static void sweep(VehicleEntity car, int slot) {
+        int age = car.mech().channel(slot).shotAge(car.tickCount);
+        if (age < 3 || age > 8 || !(car.level() instanceof ClientLevel level)) return;
+        Vec3 origin = car.position();
+        Vec3[] strip = new Vec3[10];
+        PoseStack stack = new PoseStack();
+        for (int i = 0; i < strip.length; i += 2) {
+            float t = i / (float) (strip.length - 2);
+            var rig = car.mech().pose(t);
+            stack.pushPose();
+            CarRenderer.orient(car, t, stack);
+            var matrix = stack.last().pose();
+            Vec3 pos = car.getPosition(t);
+            Vec3 hilt = pos.add(new Vec3(matrix.transformPosition(MechRig.mount(slot, rig))));
+            Vec3 tip = pos.add(new Vec3(matrix.transformPosition(MechRig.muzzle(slot, rig))));
+            tip = level.clip(new ClipContext(hilt, tip, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation();
+            strip[i] = hilt.lerp(tip, .36).subtract(origin);
+            strip[i+1] = tip.subtract(origin);
+            stack.popPose();
         }
-        return points;
+        if (TRAILS.size() == 96) TRAILS.removeFirst();
+        TRAILS.addLast(new Trail(SABER, origin, Vec3.ZERO, strip, level.getGameTime(), 4));
+    }
+
+    private static void drawSweep(VertexConsumer out, PoseStack.Pose pose, Vec3 start, Trail trail,
+                                  double elapsed, boolean glow, int color) {
+        Vec3[] strip = trail.curve;
+        for (int i = 2; i < strip.length; i += 2) {
+            double age = elapsed - i / (double) (strip.length - 2);
+            if (age < 0 || age >= 3) continue;
+            float fade = (float) (1 - age / 3);
+            Vec3 a = start.add(strip[i-1]), b = start.add(strip[i+1]);
+            line(out, pose, a, b, color, .8f * fade, fade);
+            if (glow) {
+                Vec3 root = start.add(strip[i]);
+                line(out, pose, root, b, color, 0, .44f * fade);
+                line(out, pose, a.lerp(start.add(strip[i-2]), .16), b.lerp(root, .16), color, .28f * fade, .46f * fade);
+            }
+        }
     }
 
     private static Vec3[] coil(Vec3 delta) {
@@ -232,6 +261,10 @@ public final class MechEffects {
             float fade = (1 - age) * (glow ? .5f : 1);
             int rgb = color(t.weapon);
             int core = glow ? rgb : rgb | 0xbfbfbf;
+            if (t.weapon == SABER) {
+                drawSweep(out, pose, start, t, now - t.born, glow, core);
+                continue;
+            }
             if (t.weapon == PULSE || t.weapon == CANNON) {
                 double head = 1 - Math.pow(Math.max(0, .91 - age * 2.2), 2);
                 double tail = Math.max(0, head - (t.weapon == PULSE ? .43 : .26) * (1 - age));
@@ -241,15 +274,9 @@ public final class MechEffects {
             if (t.weapon == BEAM) line(out, pose, start, start.add(t.delta), core, fade, fade);
             double scale = t.weapon == ROCKET ? 1 - .92 * Math.pow(1 - age, 3) : 1;
             for (int i = 1; i < t.curve.length; i++) {
-                double step = (double) i / (t.curve.length - 1);
-                if (t.weapon == SABER && (step > age * 1.95 - .32 || step < age * 2.3 - 1.3)) continue;
                 Vec3 a = t.curve[i - 1].scale(scale), b = t.curve[i].scale(scale);
                 float alpha = t.weapon == BEAM ? fade * .63f : fade;
                 line(out, pose, start.add(a), start.add(b), t.weapon == BEAM ? rgb : core, alpha, alpha);
-                if (t.weapon == SABER && glow) {
-                    line(out, pose, start.add(a.scale(.87)), start.add(b.scale(.87)), rgb, fade * .65f, fade * .65f);
-                    line(out, pose, start.add(b.scale(.4)), start.add(b), rgb, 0, fade * .43f);
-                }
             }
         }
     }

@@ -33,7 +33,7 @@ public final class MechControl {
     private float oldPhase, oldWalk, oldFlight, oldFold;
 
     public static final class Channel {
-        private float yaw, pitch, oldYaw, oldPitch;
+        private float yaw, pitch, oldYaw, oldPitch, oldCharge;
         private int ammo, reload, cooldown, charge, serial, hitSerial;
         private int firedAt = -100, hitAt = -100;
         public int ammo() { return ammo; }
@@ -219,6 +219,7 @@ public final class MechControl {
         for (int s = 0; s < 2; s++) {
             int i = 3 + s * 6;
             Channel c = channels[s];
+            c.oldCharge = charge(s);
             c.oldYaw = c.yaw; c.oldPitch = c.pitch;
             c.yaw = (v[i] >> 16) / 100f;
             c.pitch = (short) v[i] / 100f;
@@ -239,11 +240,17 @@ public final class MechControl {
                 Mth.lerp(t, oldWalk, walk), Mth.lerp(t, oldFlight, flight), Math.min(1, legs.dash * .33f),
                 Mth.lerp(partial, car.lastWheelAngle, car.wheelAngle), car.steering(), car.spec().weapon(0), car.spec().weapon(1),
                 Mth.lerp(t, a.oldYaw, a.yaw), Mth.lerp(t, a.oldPitch, a.pitch), Mth.lerp(t, b.oldYaw, b.yaw), Mth.lerp(t, b.oldPitch, b.pitch),
-                fire(0, partial), fire(1, partial), charge(0), charge(1));
+                fire(0, partial), fire(1, partial), Mth.lerp(t, a.oldCharge, charge(0)), Mth.lerp(t, b.oldCharge, charge(1)));
     }
 
     public float fire(int slot, float partial) {
-        int ticks = car.spec().weapon(slot) == MechWeapon.SABER ? 12 : 5;
+        MechWeapon weapon = car.spec().weapon(slot);
+        // 连发武器在下一发前完成回位，重武器留出较长的缓冲时间。
+        int ticks = switch (weapon) {
+            case SABER, PULSE, CANNON -> weapon.cooldownTicks;
+            case ROCKET -> 8;
+            case BEAM -> 7;
+        };
         return Mth.clamp(1 - (channels[slot].shotAge(car.tickCount) + partial - 1) / ticks, 0, 1);
     }
     public float charge(int slot) {

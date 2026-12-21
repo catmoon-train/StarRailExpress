@@ -19,15 +19,20 @@ final class CarRenderer extends EntityRenderer<VehicleEntity> {
         // 炮镜相机在炮管上方，向下瞄准时不能让本车炮管盖住落点标记。
         if (TankSight.zoomed() && TankSight.gunner() == car) return;
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(delta, car.yRotO, car.getYRot())));
         shadowRadius = (float) car.model().width * .66f;
+        orient(car, delta, pose);
+        CarModel.render(car.spec(), car, car.flags(), car.tickCount, delta, pose, buffers, light, 0);
+        pose.popPose();
+        super.render(car, yaw, delta, pose, buffers, light);
+    }
+
+    // 剑刃残影与车模必须使用相同的插值、悬挂和倾角。
+    static void orient(VehicleEntity car, float delta, PoseStack pose) {
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(delta, car.yRotO, car.getYRot())));
         pose.translate(0, car.model().cushion + car.bounce, 0);
         pose.mulPose(Axis.XP.rotationDegrees(car.pitch));
         pose.mulPose(Axis.ZP.rotationDegrees(car.roll));
         pose.translate(0, -car.model().cushion, 0);
-        CarModel.render(car.spec(), car, car.flags(), car.tickCount, delta, pose, buffers, light, 0);
-        pose.popPose();
-        super.render(car, yaw, delta, pose, buffers, light);
     }
 
     @Override public ResourceLocation getTextureLocation(VehicleEntity car) { return CarModel.TEXTURE; }

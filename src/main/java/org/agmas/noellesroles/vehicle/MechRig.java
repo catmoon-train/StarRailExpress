@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.vehicle;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -53,7 +54,7 @@ public final class MechRig {
             float charge = slot == 0 ? p.charge0 : p.charge1;
             if (w == MechWeapon.CANNON && group.endsWith("_rotor")) {
                 // 五管转子：预旋后每个射击周期继续转动，轴线保持不变。
-                gun.rotateZ(side(slot) * DEG * (288 * charge * charge - 180 * fire(slot, p)));
+                gun.rotateZ(side(slot) * DEG * (288 * charge * charge - 144 * fire(slot, p)));
             } else if (w == MechWeapon.BEAM) {
                 int rail = group.endsWith("_top") ? 1 : group.endsWith("_bottom") ? -1 : 0;
                 if (rail != 0) gun.translate(0, rail * .078f * charge, -.15f * charge);
@@ -72,8 +73,9 @@ public final class MechRig {
             case "wheel0", "wheel1", "wheel2", "wheel3", "fender0", "fender1", "fender2", "fender3" ->
                     wheel(index, group.startsWith("wheel"), p);
             case "thigh0", "thigh1", "shin0", "shin1", "foot0", "foot1" -> leg(group, s, p);
-            case "upper0", "upper1", "lower0", "lower1", "hand0", "hand1", "pylon0", "pylon1" ->
-                    arm(group, slot, p);
+            case "mantle0", "mantle1" -> mantle(slot, p);
+            case "upper0", "upper1", "lower0", "lower1", "hand0", "hand1", "index0", "index1",
+                    "pylon0", "pylon1" -> arm(group, slot, p);
             case "wing0", "wing1", "quill0", "quill1" -> wing(group.startsWith("wing"), s, p);
             case "jet0", "jet1", "nozzle0", "nozzle1" -> {
                 boolean end = group.startsWith("nozzle");
@@ -93,8 +95,12 @@ public final class MechRig {
     private static Matrix4f upper(Pose p) {
         float a = 1 - tuck(p), w = walk(p), sway = w * sin(p.phase);
         float lean = 4 * w + (12 + 8 * p.dash) * fly(p) + 10 * p.dash * (1 - fly(p));
+        // 脊柱先蓄势再送肩。双侧同时开火时反扭相消，不把一侧瞄准角传给另一把武器。
+        float left = torque(0, p), right = torque(1, p);
+        float twist = (left - right) * (p.aerial ? 1 : .78f) * (1 - step(0, .24f, p.fold));
         return new Matrix4f().translation(.051f * sway * a, hipHeight(p), 0)
-                .rotateZ(.046f * sway * a).rotateY(.1f * w * cos(p.phase) * a).rotateX(lean * DEG * a)
+                .rotateZ((.046f * sway + .005f * twist) * a)
+                .rotateY((.1f * w * cos(p.phase) + twist * DEG) * a).rotateX(lean * DEG * a)
                 .translate(0, -2.62f, 0);
     }
 
@@ -148,31 +154,32 @@ public final class MechRig {
         float stride = (p.aerial ? .695f : .595f) * cos(p.phase) * w * s;
         float ankle = mix(.42f + .335f * swing + (.78f + .19f * s) * f, .64f, t);
         float reach = mix(stride - (.98f + .16f * s) * f, 2.2f, t);
+        float x = .5f * s;
+        float stance = s * (p.aerial ? .065f : .092f) * (1 - step(0, .31f, p.fold)) * (1 - .65f * w) * (1 - f);
         float drop = hip - ankle;
         float half = .5f * (float) Math.hypot(reach, drop);
         float bend = (float) Math.acos(Math.min(1, half / mix(LEG, 1.10f, t)));
         float angle = (float) Math.atan2(reach, drop);
         float thigh = BEND * (1 - t) - angle - bend;
         float shin = -BEND * (1 - t) - angle + bend;
-        float x = .5f * s;
         if (group.startsWith("thigh")) {
-            return new Matrix4f().translation(x, hip, 0).rotateX(thigh).translate(-x, -2.62f, 0);
+            return new Matrix4f().translation(x + stance, hip, 0).rotateX(thigh).translate(-x, -2.62f, 0);
         }
         if (group.startsWith("foot")) {
             // 后轮压地后才收起脚底。滑动踝座在脚掌上方留出 22 厘米行程。
             float heel = ankle - .22f * t * (1 - step(.74f, .86f, p.fold));
-            return new Matrix4f().translation(x, heel, reach)
+            return new Matrix4f().translation(x + stance, heel, reach).rotateY(stance * 1.47f)
                     .rotateX((.22f * s * cos(p.phase) * swing + .86f * f) * (1 - t))
                     .translate(-x, -.42f, 0);
         }
         float length = mix(LEG, 1.10f, t);
         float y = hip - length * cos(angle + bend), z = length * sin(angle + bend);
         if (group.startsWith("shin")) {
-            return new Matrix4f().translation(x, y, z).rotateX(shin).translate(-x, -1.52f, -.19f);
+            return new Matrix4f().translation(x + stance, y, z).rotateX(shin).translate(-x, -1.52f, -.19f);
         }
         // 小腿外的轮舱沿胫骨滑槽向脚尖方向伸长，展开期间让过踝甲和地面。
         float lift = .23f * arc(t) + .067f * w * (1 - t);
-        return new Matrix4f().translation(s * mix(.976f, 1.17f, t), y + lift, z)
+        return new Matrix4f().translation(s * mix(.976f, 1.17f, t) + stance, y + lift, z)
                 .rotateX(shin).translate(0, mix(-.53f, -.84f, t), mix(-.29f, -.13f, t));
     }
 
@@ -201,32 +208,91 @@ public final class MechRig {
         return m.translate(-s * x, -y, -z);
     }
 
-    // 挥剑从外侧蓄势，斜劈越过准线，再收回。手臂和刃尖共用三个时间窗。
+    private static float charge(int slot, Pose p) { return slot == 0 ? p.charge0 : p.charge1; }
+    private static float aimYaw(int slot, Pose p) { return slot == 0 ? p.yaw0 : p.yaw1; }
+    private static float aimPitch(int slot, Pose p) { return slot == 0 ? p.pitch0 : p.pitch1; }
+
+    // 动作按当次击发归一化。剑从外侧上挑蓄势，快速越过中心，留出停顿再收回。
     private static float cut(float time, float start, float wind, float end) {
-        return start + (wind - start) * step(0, .19f, time) + (end - wind) * step(.19f, .58f, time)
-                + (start - end) * step(.61f, 1, time);
+        return start + (wind - start) * step(0, .21f, time) + (end - wind) * step(.21f, .56f, time)
+                + (start - end) * step(.62f, 1, time);
     }
 
-    /** 从肩关节沿上臂到肘、腕；枪托回转座或剑柄共用这里的手掌位置。 */
+    private static float kick(int slot, Pose p) {
+        float f = fire(slot, p);
+        if (f <= 0 || weapon(slot, p) == MechWeapon.SABER) return 0;
+        float strength = switch (weapon(slot, p)) {
+            case CANNON -> .48f;
+            case ROCKET -> 1.32f;
+            case BEAM -> 1.16f;
+            default -> .69f;
+        };
+        // 快速压缩，带一次小幅回弹。第一帧仍在真正击发的位置。
+        float t = 1 - f;
+        float shock = step(0, .165f, t) - step(.165f, .75f, t);
+        float settle = step(.58f, .79f, t) - step(.79f, 1, t);
+        return strength * (shock - .09f * settle);
+    }
+
+    private static float torque(int slot, Pose p) {
+        return weapon(slot, p) == MechWeapon.SABER ? cut(1 - fire(slot, p), 0, 10, -14) : 3 * kick(slot, p);
+    }
+
+    // 肩盾独立悬挂：抬手时让开肩关节，进入车形后滑落到后轮拱之上。
+    private static Matrix4f mantle(int slot, Pose p) {
+        int s = side(slot);
+        float t = step(.095f, .86f, p.fold);
+        float raise = (Math.max(0, -aimPitch(slot, p)) * .12f + 5 * charge(slot, p)
+                + 5 * kick(slot, p) + Math.abs(torque(slot, p)) * .45f) * (1 - step(0, .25f, p.fold));
+        return slide(upper(p).translate(s * 1.57f, 4.35f, .44f), s * .834f, 1.24f, -1.836f, t)
+                .translate(s * .3f * arc(t), .23f * arc(t) + .009f * raise, .12f * arc(t))
+                .rotateZ(s * DEG * (raise + 8 * arc(t))).rotateX(-90 * DEG * t)
+                .translate(-s * 1.57f, -4.35f, -.44f);
+    }
+
+    /** 从肩到肘、手腕的连续骨链。俯仰分给大臂和前臂，持枪后坐由肘窝吸收。 */
     private static Matrix4f limb(int slot, Pose p, int joint) {
         int s = side(slot);
         boolean saber = weapon(slot, p) == MechWeapon.SABER;
-        float time = 1 - fire(slot, p), recoil = saber ? 0 : fire(slot, p);
+        float time = 1 - fire(slot, p), recoil = kick(slot, p);
+        float brace = charge(slot, p);
+        if (weapon(slot, p) == MechWeapon.BEAM) brace = Math.max(brace, step(.43f, .87f, fire(slot, p)));
         float swing = s * walk(p) * cos(p.phase);
-        float lift = saber ? cut(time, 0, 18, 37) : 0;
-        float flare = saber ? cut(time, 0, 28, -12) : 0;
+        float ready = 1 - step(0, .225f, p.fold);
+        float yaw = aimYaw(slot, p), pitch = aimPitch(slot, p);
+        float inward = Math.max(0, s * yaw) / 78;
         float spread = step(.025f, .36f, p.fold) - step(.54f, .89f, p.fold);
         float t = step(.17f, .855f, p.fold);
-        Matrix4f m = slide(upper(p).translate(s * 1.36f, 4.10f, 0), s * 1.115f, .67f, -1.18f, t)
+        float shoulder = saber ? cut(time, -7, -35, -54) : -18 - 8 * brace + 14 * recoil;
+        float elbow = saber ? cut(time, -13, -40, 8) : -40 - 4 * brace - 19 * recoil;
+        // 靠内侧斩击时手肘给另一只手留出空间，仍由刀尖越过中线。
+        float flare = saber ? cut(time, 6, 32, -9 + 12 * inward) : 5 + 7 * brace + 4 * recoil;
+        float sweep = saber ? s * cut(time, 0, 14, -18 + 15 * inward) : 0;
+        float turn = -yaw * (.61f - .22f * inward);
+        Matrix4f m = slide(upper(p).translate(s * 1.36f, 4.10f, 0), s * 1.06f, .67f, -1.18f, t)
                 .translate(s * .39f * spread, 0, 0)
-                .rotateZ(DEG * s * ((1 - t) * flare + 16 * spread))
-                .rotateX(DEG * mix(12 * swing - lift + 7 * recoil - 13 * fly(p), -90, t));
+                .rotateY(DEG * ready * (turn * .63f + sweep))
+                .rotateZ(DEG * s * (ready * (flare + 9 * inward) + 16 * spread))
+                .rotateX(DEG * mix(ready * (shoulder + (pitch > 0 ? .16f : .39f) * pitch + 7 * swing - 11 * fly(p)), -90, t));
         if (joint == 0) return m;
-        // 前臂单独转到水平（资源中的前臂已向前屈曲 34 度）。
         m.translate(0, -.83f, -.05f)
-                .rotateX(DEG * mix(-.65f * lift - 8 * fly(p) + 4 * recoil, 33.69f, t));
+                .rotateY(DEG * ready * turn * .37f)
+                .rotateX(DEG * mix(ready * (elbow + .36f * pitch - 4 * swing), 33.69f, t));
         if (joint == 1) return m;
         return m.translate(0, -.72f, .48f);
+    }
+
+    /** 手和武器共用世界朝向。腕关节补足肩肘的剩余角度，远程武器不会因为后坐丢失枪线。 */
+    private static Matrix4f gripRotation(int slot, Pose p) {
+        float yaw = -aimYaw(slot, p), pitch = aimPitch(slot, p);
+        float roll = side(slot) * (4 * kick(slot, p) - 3 * charge(slot, p));
+        if (weapon(slot, p) == MechWeapon.SABER) {
+            float time = 1 - fire(slot, p), hold = 1 - step(0, .36f, p.fold);
+            yaw = (yaw * .72f + side(slot) * cut(time, 23, 54, -42)) * hold;
+            pitch = Math.clamp(pitch * .72f + cut(time, -48, -68, 23), -81f, 44f) * hold;
+            roll = side(slot) * cut(time, -8, -42, 36) * hold;
+        }
+        return new Matrix4f().rotationY(DEG * yaw).rotateX(DEG * pitch).rotateZ(DEG * roll);
     }
 
     private static Matrix4f arm(String group, int slot, Pose p) {
@@ -234,9 +300,25 @@ public final class MechRig {
         if (group.startsWith("upper")) return limb(slot, p, 0).translate(-s * 1.36f, -4.1f, 0);
         if (group.startsWith("lower")) return limb(slot, p, 1).translate(-s * 1.36f, -3.27f, .05f);
         if (group.startsWith("pylon")) return cradle(slot, p).translate(-s * 1.57f, -2.99f, -.22f);
-        float t = step(.18f, .86f, p.fold);
-        return limb(slot, p, 2).rotateY(-s * t * DEG * 75).translate(0, 0, .286f * t)
-                .translate(-s * 1.36f, -2.55f, -.43f);
+        Matrix4f wrist = limb(slot, p, 2);
+        Matrix4f hand = gripRotation(slot, p);
+        // 枪柄沿 Y，剑柄沿 Z；食指在两种握法中都扣在柄上。
+        if (weapon(slot, p) == MechWeapon.SABER) hand.rotateX(90 * DEG);
+        float stow = step(.235f, .86f, p.fold);
+        if (stow > 0) {
+            wrist.rotateY(-s * stow * DEG * 75).translate(0, 0, .286f * stow);
+            // 先解除握姿，再绕收纳轴扣入车体。分段经过中性腕姿，避免大偏航时最短弧跳向另一侧。
+            Quaternionf neutral = new Quaternionf();
+            if (p.fold < .52f) hand.rotation(hand.getNormalizedRotation(new Quaternionf())
+                    .slerp(neutral, step(.235f, .52f, p.fold)));
+            else hand.rotation(neutral.slerp(wrist.getNormalizedRotation(new Quaternionf()), step(.52f, .86f, p.fold)));
+        }
+        hand.setTranslation(wrist.m30(), wrist.m31(), wrist.m32());
+        if (group.startsWith("index")) {
+            float pull = Math.max(charge(slot, p), fire(slot, p)) * (1 - stow);
+            hand.translate(s * .132f, .115f, .03f).rotateY(-s * DEG * 13 * pull).translate(-s * .132f, -.115f, -.03f);
+        }
+        return hand.translate(-s * 1.36f, -2.55f, -.43f);
     }
 
     private static Matrix4f cradle(int slot, Pose p) {
@@ -284,31 +366,31 @@ public final class MechRig {
         return jet(slot, p, true).transformPosition(new Vector3f(0, 0, -.58f));
     }
 
-    /** 左右腕部/车顶回转座，后坐只改变炮口到回转座的距离。 */
+    /** 人形先定位掌心，再沿握持坐标系偏移到枪轴；变车时由腕盾承接。 */
+    private static Matrix4f carrier(int slot, Pose p) {
+        Matrix4f axis = gripRotation(slot, p);
+        float transfer = step(.235f, .43f, p.fold);
+        if (transfer < 1) {
+            Matrix4f wrist = limb(slot, p, 2);
+            axis.setTranslation(wrist.m30(), wrist.m31(), wrist.m32());
+            if (weapon(slot, p) != MechWeapon.SABER) axis.translate(0, .275f, .125f);
+        }
+        if (transfer > 0) {
+            Vector3f dock = cradle(slot, p).transformPosition(new Vector3f(0, .365f, 0));
+            slide(axis, dock.x, dock.y, dock.z, transfer);
+        }
+        return axis;
+    }
+
     public static Vector3f mount(int slot, Pose p) {
-        // 腕盾先承接武器，再连同武器一同滑上车顶，避免枪身单独在空中插值。
-        float t = step(.235f, .43f, p.fold);
-        if (t >= 1) return cradle(slot, p).transformPosition(new Vector3f(0, .365f, 0));
-        boolean saber = weapon(slot, p) == MechWeapon.SABER;
-        Vector3f v = limb(slot, p, 2).getTranslation(new Vector3f());
-        if (!saber) v.add(0, .275f, .125f);
-        if (t > 0) v.lerp(cradle(slot, p).transformPosition(new Vector3f(0, .365f, 0)), t);
-        return v;
+        return carrier(slot, p).getTranslation(new Vector3f());
     }
 
     private static Matrix4f barrel(int slot, Pose p) {
-        MechWeapon w = weapon(slot, p);
-        float yaw = -(slot == 0 ? p.yaw0 : p.yaw1), pitch = slot == 0 ? p.pitch0 : p.pitch1;
-        float recoil = fire(slot, p);
-        if (w == MechWeapon.SABER) {
-            float time = 1 - recoil, hold = 1 - step(0, .36f, p.fold);
-            yaw = (yaw + side(slot) * cut(time, 26, 56, -41)) * hold;
-            pitch = (pitch + cut(time, -54, -67, 24)) * hold;
-            recoil = 0;
-        }
-        float kick = w == MechWeapon.CANNON ? .24f : w == MechWeapon.BEAM ? .135f : .105f;
-        return new Matrix4f().translation(mount(slot, p)).rotateY(DEG * yaw).rotateX(DEG * pitch)
-                .translate(0, 0, -kick * recoil * recoil);
+        Matrix4f axis = carrier(slot, p);
+        // 人形的后坐已传给肩肘，不允许再把枪从掌心向后抽走。
+        if (p.fold > .43f) axis.translate(0, 0, -.18f * kick(slot, p) * step(.43f, .86f, p.fold));
+        return axis;
     }
 
     /** 弹口、光束出口或光剑尖。非近战武器的 (弹口 - 回转座) 就是精确的枪线方向。 */

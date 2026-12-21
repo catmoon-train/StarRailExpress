@@ -102,6 +102,11 @@ public final class MechClient {
         if (car.mechVehicle() || car.fuse() > 0) return;
         var mech = car.mech();
         var level = car.level();
+        if (!car.mechTransforming()) {
+            for (int slot = 0; slot < 2; slot++) {
+                if (car.spec().weapon(slot) == MechWeapon.SABER) MechEffects.sweep(car, slot);
+            }
+        }
         if (mech.flying() || mech.dash() > 0) {
             var pose = mech.pose(1);
             for (int slot = 0; slot < 2; slot++) {
