@@ -1101,3 +1101,18 @@ indicate_success [2,0,4] + idle 80 + rotate_camera_y
 - 验证：点击任意职业的「俺寻思」能进入该职业的 Ponder 界面并保留分段切换；
   日志里若出现「改用直接编译打开」说明走了兜底，不应再出现「未能打开职业思索场景」。
 
+
+## 28. 静默禁用 Ponderer 蓝图（原版纸）选角与划定范围
+
+- 现象：Ponderer 的蓝图工具默认载体是原版纸 `minecraft:paper`（`Config.blueprintCarrierItem`），
+  手持纸在世界内右键即可选角、划定范围、Ctrl+滚轮缩放范围、再右键确认保存结构、潜行右键取消。
+- 处理：`io.wifi.starrailexpress.mixin.client.ponder.PondererBlueprintBlockMixin`
+  拦截 `BlueprintHandler#isActive()`（`remap = false`），在 `SREConfig.blockPondererBlueprint`
+  （默认 `true`，分类 `ponderer`）开启时直接返回 `false`。
+  `isActive()` 是唯一总开关：`tick()` 会走 `WorldFeedback.clear("blueprint")`
+  并停止绘制选区框与提示，`onMouseInput()` / `mouseScrolled()` 也直接返回 `false`，
+  所以不会弹出任何聊天或世界内提示（静默阻止）。
+- 配置三语文本在 `assets/config_translations/lang/{zh_cn,zh_tw,en_us}.json`，
+  键 `text.autoconfig.starrailexpress.option.blockPondererBlueprint(.@Tooltip)`。
+- 验证：`javap -p` 确认随包的 `libs/ponderer-1.21.1-fabric-1.12.0.jar` 存在
+  `private boolean isActive()`；`gradlew compileJava --offline` 编译通过。

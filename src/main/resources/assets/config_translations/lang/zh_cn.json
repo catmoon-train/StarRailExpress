@@ -374,6 +374,8 @@
   "text.autoconfig.starrailexpress.option.blockPondererCreateScene.@Tooltip": "默认开启。开启后无法通过 Ponderer 功能页或 /ponderer new 新建场景，操作会在聊天栏提示。",
   "text.autoconfig.starrailexpress.option.blockPondererItemPonder": "阻止 Ponderer 场景的物品思索",
   "text.autoconfig.starrailexpress.option.blockPondererItemPonder.@Tooltip": "默认开启。开启后 Ponderer 新建的场景不占用对应物品，按 W 不会打开这些空白思索。",
+  "text.autoconfig.starrailexpress.option.blockPondererBlueprint": "阻止 Ponderer 蓝图（原版纸）划定范围",
+  "text.autoconfig.starrailexpress.option.blockPondererBlueprint.@Tooltip": "默认开启。开启后手持原版纸右键选角、划定范围、保存结构等蓝图操作全部静默失效，不向玩家提示。",
   "text.autoconfig.starrailexpress.category.sponsor": "残月小巧思",
   "text.autoconfig.starrailexpress.category.sync": "同步",
   "text.autoconfig.starrailexpress.category.gamemodes": "游戏模式",

@@ -779,6 +779,11 @@ public class SREConfig implements ConfigData {
     @Tooltip
     public boolean blockPondererItemPonder = true;
 
+    /** 是否静默禁用 Ponderer 蓝图工具（默认用原版纸右键选角、划定范围、保存结构）。 */
+    @ConfigEntry.Category(value = "ponderer")
+    @Tooltip
+    public boolean blockPondererBlueprint = true;
+
     public static boolean isUltraPerfMode() {
         return SREClientConfig.instance().ultraPerfMode;
     }

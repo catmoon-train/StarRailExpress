@@ -370,6 +370,8 @@
     "text.autoconfig.starrailexpress.option.blockPondererCreateScene.@Tooltip": "Enabled by default. Blocks new scenes from the Ponderer function page and /ponderer new, with a chat message when attempted.",
     "text.autoconfig.starrailexpress.option.blockPondererItemPonder": "Block item ponder for Ponderer scenes",
     "text.autoconfig.starrailexpress.option.blockPondererItemPonder.@Tooltip": "Enabled by default. Keeps scenes created by Ponderer off their items, so pressing W cannot open those empty thoughts.",
+    "text.autoconfig.starrailexpress.option.blockPondererBlueprint": "Block Ponderer blueprint selection",
+    "text.autoconfig.starrailexpress.option.blockPondererBlueprint.@Tooltip": "Enabled by default. Silently disables the blueprint tool (vanilla paper by default): right-click corner picking, range resizing and structure saving do nothing and show no message.",
     "text.autoconfig.starrailexpress.category.sponsor": "Canyue extras",
     "text.autoconfig.starrailexpress.category.sync": "Sync",
     "text.autoconfig.starrailexpress.category.gamemodes": "Game modes",

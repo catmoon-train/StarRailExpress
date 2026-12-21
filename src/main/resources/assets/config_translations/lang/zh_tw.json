@@ -376,6 +376,8 @@
   "text.autoconfig.starrailexpress.option.enableMirrorReunionEndEgg": "破鏡重圓結束特效",
   "text.autoconfig.starrailexpress.option.mirrorReunionEndEggTime": "特效時長(tick)",
   "text.autoconfig.starrailexpress.option.enableMirrorReunionEndEgg.@Tooltip": "服務端開關。開啟後，遊戲結束進入黑幕收尾時全員播放破鏡崩裂/還原特效（會推遲真正的遊戲結束）。可由 /sre:mirror_end_egg on|off 命令修改並保存到本配置。默認關閉。",
+  "text.autoconfig.starrailexpress.option.blockPondererBlueprint": "阻止 Ponderer 藍圖（原版紙）劃定範圍",
+  "text.autoconfig.starrailexpress.option.blockPondererBlueprint.@Tooltip": "預設開啟。開啟後手持原版紙右鍵選角、劃定範圍、儲存結構等藍圖操作全部靜默失效，不向玩家提示。",
   "text.autoconfig.starrailexpress.option.enableSettlementStage": "啟用結算舞台",
   "text.autoconfig.starrailexpress.option.settlementStageX": "結算舞台地板中心 X 座標",
   "text.autoconfig.starrailexpress.option.settlementStageY": "結算舞台地板中心 Y 座標",
