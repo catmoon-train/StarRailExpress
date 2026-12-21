@@ -726,6 +726,16 @@ public class SREConfig implements ConfigData {
     @ConfigEntry.BoundedDiscrete(min = 0, max = 32)
     public int trafficViewDistance = 0;
 
+    /** 仅为开启直觉且有权限的玩家补发未跟踪玩家的位置，不改变区块或实体跟踪距离。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 1)
+    public boolean widerEntityRange = true;
+
+    /** 以服务器运行时视距为基准的直觉同步半径倍率。 */
+    @ConfigEntry.Category(value = "network")
+    @Tooltip(count = 1)
+    public double widerEntityRangeMultiplier = 1.5D;
+
     /** 服务端模拟距离（区块）。0 表示完全不干预。 */
     @ConfigEntry.Category(value = "network")
     @Tooltip(count = 2)

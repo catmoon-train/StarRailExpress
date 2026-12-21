@@ -31,6 +31,9 @@ public class WorldRendererMixin {
         if (SRE.isLobby)
             return original;
         var highlight = SREClient.getCachedInstinctHighlight(entity);
+        if (highlight.isPresent() && entity instanceof net.minecraft.world.entity.player.Player) {
+            org.agmas.noellesroles.client.DistantInstinctClient.markOutlined(entity.getUUID());
+        }
         return highlight.isEmpty() ? original : highlight.getAsInt();
     }
 }

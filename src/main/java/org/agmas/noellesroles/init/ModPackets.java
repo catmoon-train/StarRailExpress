@@ -53,6 +53,7 @@ public class ModPackets {
     public static final CustomPacketPayload.Type<ImitatorSwitchSlotC2SPacket> IMITATOR_SWITCH_SLOT_PACKET = ImitatorSwitchSlotC2SPacket.TYPE;
 
     public static void registerPackets() {
+        org.agmas.noellesroles.game.instinct.DistantInstinctSync.register();
         PayloadTypeRegistry.playC2S().register(RivalWeaponSelectC2SPacket.ID, RivalWeaponSelectC2SPacket.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RivalWeaponSelectC2SPacket.ID,
                 (payload, context) -> context.server().execute(() ->
