@@ -22,6 +22,8 @@ import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.DefibrillatorComponent;
 import org.agmas.noellesroles.component.ModComponents;
 import org.agmas.noellesroles.game.moment.MomentManager;
+import org.agmas.noellesroles.game.roles.innocence.decree.Decree;
+import org.agmas.noellesroles.game.roles.innocence.decree.DecreeService;
 import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
@@ -147,7 +149,9 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     /** 旁观等待复生期间，整局死亡惩罚只由本职业持有且不得被其它逻辑解除。 */
     public boolean shouldHoldStickyPenalty() {
         if (!(player instanceof ServerPlayer sp) || sp.level().isClientSide()) return false;
-        return awaitingRebirth && !reborn && !trulyDead && usesLeft > 0 && sp.isSpectator();
+        // 等待普通复活（心脏起搏器 / 除颤器倒计时等）期间不受旁观限制，因此也不持有整局惩罚。
+        return awaitingRebirth && !reborn && !trulyDead && usesLeft > 0 && sp.isSpectator()
+                && !isPendingNormalRevive(sp);
     }
 
     /**
@@ -156,9 +160,10 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
      */
     public boolean canUseSkill(ServerPlayer sp) {
         if (sp.level().isClientSide()) return false;
-        // 会议期间禁止复活：此时复活者不在参会名单里，会议结束后不会被送回原位，
-        // 还会被 GameDeath 塞一枚除颤器「待复活」标记，白得一次不进冷却的复活。
+        // 会议期间禁止复活：此时复活者不在参会名单里，会议结束后不会被送回原位，等于躲过会议。
         if (MeetingApi.isMeetingActive()) return false;
+        // 等待普通复活（心脏起搏器 / 除颤器倒计时等）期间禁止使用技能。
+        if (isPendingNormalRevive(sp)) return false;
         if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0 || awaitingPick) return false;
         if (!sp.isSpectator()) return false;
         long now = SRE.getTicksFromGameStart();
@@ -169,6 +174,8 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     /** 附魂同样只能在等待复生的旁观状态下使用。 */
     public boolean canUsePossessSkill(ServerPlayer sp) {
         if (sp.level().isClientSide()) return false;
+        // 等待普通复活期间与反生一样禁止使用附魂。
+        if (isPendingNormalRevive(sp)) return false;
         if (trulyDead || !awaitingRebirth || reborn || usesLeft <= 0) return false;
         if (possessUsesLeft <= 0 || awaitingPossessPick || awaitingPick) return false;
         if (!sp.isSpectator()) return false;
@@ -256,10 +263,10 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         awaitingRebirth = !trulyDead;
         awaitingPick = false;
         awaitingPossessPick = false;
-        // 返魂义警只能通过「反生」复活：清掉其它途径（如会议期间复活的兜底）遗留的待复活标记，
-        // 避免义警死亡后又被除颤器免费救起，多出一次不消耗次数、不进冷却的复活。
-        clearForeignRevive(sp);
-        if (!trulyDead && usesLeft > 0 && sp.isSpectator()) {
+        // 正在等待普通复活（心脏起搏器 / 除颤器倒计时、蕾米莉亚血仆等）时，不施加旁观限制、不随机附魂，
+        // 让玩家以普通待复活身份等倒计时结束；复活完成后由 serverTick 统一还原成义警。
+        boolean pendingRevive = isPendingNormalRevive(sp);
+        if (!trulyDead && usesLeft > 0 && sp.isSpectator() && !pendingRevive) {
             applyRestrictions(sp);
             syncSkillState(sp);
             sync();
@@ -269,19 +276,6 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
             clearRestrictions();
             syncSkillState(sp);
             sync();
-        }
-    }
-
-    /**
-     * 清除其它复活途径留下的「待复活」标记（除颤器 / 会议期间复活的兜底）。
-     *
-     * <p>返魂义警（含义警形态）的复活只能由「反生」完成：一旦残留标记，
-     * 玩家在旁观等待期间会被免费救活，既不消耗反生次数也不进入冷却。</p>
-     */
-    private void clearForeignRevive(ServerPlayer sp) {
-        DefibrillatorComponent defibrillator = DefibrillatorComponent.KEY.get(sp);
-        if (defibrillator.isDead || defibrillator.isReviving()) {
-            defibrillator.init();
         }
     }
 
@@ -306,6 +300,20 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     public static boolean isTrulyDead(Player player) {
         if (player == null || player.level().isClientSide()) return false;
         return KEY.maybeGet(player).map(c -> c.trulyDead).orElse(false);
+    }
+
+    /**
+     * 是否正在等待「普通复活」救回：心脏起搏器 / 除颤器的待复活倒计时、蕾米莉亚血仆等
+     * 走 {@link DefibrillatorComponent} 的复活入口。
+     *
+     * <p>律令「禁止复活」生效期间 {@link DefibrillatorComponent} 不会结算复活，
+     * 此时不算待复活，避免玩家卡在「既不能复活、又不受旁观限制」的状态。</p>
+     */
+    public static boolean isPendingNormalRevive(Player player) {
+        if (player == null || player.level().isClientSide()) return false;
+        DefibrillatorComponent defibrillator = DefibrillatorComponent.KEY.get(player);
+        return defibrillator.isDead && defibrillator.isReviving()
+                && !DecreeService.isRestricted(player, Decree.REVIVAL);
     }
 
     /** 开局或义警死亡后，随机以旁观视角跟随一名仍在场上的玩家。 */
@@ -350,6 +358,11 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     }
 
     private void applyRestrictions(ServerPlayer sp) {
+        // 等待普通复活期间不施加旁观限制（并清掉已经施加的），与 serverTick 的处理保持一致。
+        if (isPendingNormalRevive(sp)) {
+            clearRestrictions();
+            return;
+        }
         if (!sp.hasEffect(ModEffects.PLAYER_VOICE_ISOLATION)) {
             sp.addEffect(new MobEffectInstance(ModEffects.PLAYER_VOICE_ISOLATION, -1, 0, false, false, true));
         }
@@ -389,13 +402,34 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
     @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer sp) || sp.level().isClientSide()) return;
-        // 兜底：只要不再处于旁观者模式，就立刻结束附魂，避免复活后镜头仍粘在别人身上。
-        if (possessionTargetUuid != null && !sp.isSpectator()) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
+        if (!game.isRunning()) {
             releasePossession(sp);
             return;
         }
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
-        if (!game.isRunning()) {
+        // ⓪ 被其它效果改写了职业（例如蕾米莉亚把返魂义警变成血仆）：本职业数据不再适用，
+        //    直接清空，避免残留旁观限制 / 标记继续影响玩家在新职业下的正常复活与游戏。
+        if ((awaitingRebirth || reborn) && !game.isRole(sp, ModRoles.RETURN_VIGILANTE)
+                && !game.isRole(sp, TMMRoles.VIGILANTE)) {
+            clear();
+            sync();
+            return;
+        }
+        // ① 待复生期间被任何「普通复活」入口救回（心脏起搏器 / 除颤器倒计时、蕾米莉亚血仆等）：
+        //    只要已经不再是旁观者，就按正常复活处理，把身份还原成义警，反生次数与冷却原样保留。
+        if (!trulyDead && awaitingRebirth && !reborn && !sp.isSpectator() && sp.isAlive()) {
+            ReturnVigilanteRole.completeNormalRevive(sp);
+            return;
+        }
+        // ② 正在等待普通复活（除颤器倒计时等）期间：不施加旁观限制、不随机附魂，
+        //    也不让开局限时把他判成真正死亡，安静等倒计时结束即可（技能在此期间同样禁用）。
+        if (!trulyDead && awaitingRebirth && sp.isSpectator() && isPendingNormalRevive(sp)) {
+            releasePossession(sp);
+            clearRestrictions();
+            return;
+        }
+        // 兜底：只要不再处于旁观者模式，就立刻结束附魂，避免复活后镜头仍粘在别人身上。
+        if (possessionTargetUuid != null && !sp.isSpectator()) {
             releasePossession(sp);
             return;
         }

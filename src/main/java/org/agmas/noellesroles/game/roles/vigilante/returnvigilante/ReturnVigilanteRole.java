@@ -222,6 +222,34 @@ public class ReturnVigilanteRole extends NormalRole {
         RoleUtils.sendWelcomeAnnouncement(sp, ModRoles.RETURN_VIGILANTE);
     }
 
+    /**
+     * 完成「普通复活」：返魂义警在待复生期间被心脏起搏器 / 除颤器倒计时、蕾米莉亚血仆等
+     * 任何普通复活入口救回后，重新变回义警继续游戏。
+     *
+     * <p>普通复活不消耗反生次数，也不改写冷却：这里只把身份还原成义警并进入复生状态，
+     * 与反生的转职共用 {@code rebornTransition} 保护，避免跨职业数据被当成新一局重置；
+     * 同时把旁观阶段施加的 debuff 药水（语音隔离 / 聊天与语音禁用）以及聊天、死亡惩罚限制全部摘掉。
+     * 由 {@link ReturnVigilantePlayerComponent#serverTick} 在发现玩家已不再是旁观者时统一调用，
+     * 因此所有复活入口都会走到同一处收尾。</p>
+     */
+    public static void completeNormalRevive(ServerPlayer sp) {
+        if (sp == null || sp.level().isClientSide()) return;
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
+        if (!game.isRunning() || !game.isRole(sp, ModRoles.RETURN_VIGILANTE)) return;
+        // 已经不是旁观者状态的待复生玩家：再校验一次存活与状态，避免重复转职。
+        if (sp.isSpectator() || !sp.isAlive()) return;
+        ReturnVigilantePlayerComponent component = ReturnVigilantePlayerComponent.KEY.get(sp);
+        if (!component.isWaitingRebirth() || component.isTrulyDead()) return;
+        component.setRebornTransition(true);
+        RoleUtils.changeRole(sp, TMMRoles.VIGILANTE, true, false, false, false, true);
+        component.setRebornTransition(false);
+        component.markReborn(sp);
+        // 普通复活后必须恢复正常状态：清掉旁观阶段给的 debuff 药水与聊天 / 惩罚限制。
+        // markReborn 内已清过一次，这里再显式兜底，防止复活路径里的其它逻辑把限制又加回来。
+        component.clearRestrictions();
+        RoleUtils.sendWelcomeAnnouncement(sp, TMMRoles.VIGILANTE);
+    }
+
     private static void onGameStarted(ServerLevel level) {
         initializeWaitingPlayers(level);
     }
