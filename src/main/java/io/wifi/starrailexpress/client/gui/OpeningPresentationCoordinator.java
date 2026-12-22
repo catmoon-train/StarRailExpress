@@ -49,8 +49,12 @@ public final class OpeningPresentationCoordinator {
     private static long eligibleAfter;
     private static int quietTicks;
     private static final DepartureCurtain departure = new DepartureCurtain();
-    private static final long DEPARTURE_TIMEOUT_MS = 10_000L;
+    private static final long RESULT_SCREEN_MS = 10_000L;
+    private static final long DEPARTURE_STALL_MS = 30_000L;
+    private static long resultScreenDeadline;
     private static long departureDeadline;
+    private static int highestStartingFade;
+    private static int lowestRunningFade;
     private static boolean suppressInterruptedFade;
 
     private OpeningPresentationCoordinator() {
@@ -62,8 +66,12 @@ public final class OpeningPresentationCoordinator {
         eligibleAfter = 0L;
         quietTicks = 0;
         departure.clear();
-        // 结果页可能被暂停菜单或加载界面替换，限时必须跟着本次发车，而不是 Screen.tick。
-        departureDeadline = Util.getMillis() + DEPARTURE_TIMEOUT_MS;
+        // 结果页到点收起，黑幕仍等运镜、选职或世界淡入接管，不能一起掀开。
+        long now = Util.getMillis();
+        resultScreenDeadline = now + RESULT_SCREEN_MS;
+        departureDeadline = now + DEPARTURE_STALL_MS;
+        highestStartingFade = -1;
+        lowestRunningFade = Integer.MAX_VALUE;
         suppressInterruptedFade = false;
         MapRuleIntroHud.clear();
     }
@@ -109,9 +117,27 @@ public final class OpeningPresentationCoordinator {
         }
         if (mapId == null)
             mapId = currentMapId(Minecraft.getInstance());
+        if (state == State.WAITING_FOR_GAME && departureDeadline != 0L) {
+            departureDeadline = Util.getMillis() + DEPARTURE_STALL_MS;
+        }
         state = State.WAITING_FOR_PRESENTATION;
         eligibleAfter = System.currentTimeMillis() + 500L;
         quietTicks = 0;
+    }
+
+    /** STARTING 时渐黑、开局后逐步淡入。只认本轮的新进度，重复同步或来回跳动不能无限续期。 */
+    private static boolean departureStalled(SREGameWorldComponent game, long now) {
+        int fade = game.getFade();
+        if (game.getGameStatus() == SREGameWorldComponent.GameStatus.STARTING
+                && lowestRunningFade == Integer.MAX_VALUE && fade > highestStartingFade) {
+            highestStartingFade = fade;
+            departureDeadline = now + DEPARTURE_STALL_MS;
+        } else if (game.isRunning() && game.getGameStatus() != SREGameWorldComponent.GameStatus.STOPPING
+                && fade < lowestRunningFade) {
+            lowestRunningFade = fade;
+            departureDeadline = now + DEPARTURE_STALL_MS;
+        }
+        return now >= departureDeadline;
     }
 
     public static void tick(Minecraft client) {
@@ -130,12 +156,17 @@ public final class OpeningPresentationCoordinator {
         boolean rotationReady = RoleRotationCache.canReOpen()
                 || io.wifi.starrailexpress.content.vote.client.SpecialDraftClientCache.isActive();
         boolean cameraIntro = AdvancedCameraDirector.isPresentationActive();
-        boolean expired = departureDeadline != 0L && Util.getMillis() >= departureDeadline;
-        if (voteGui && (cameraIntro || (expired && rotationReady))) {
+        long now = Util.getMillis();
+        boolean resultExpired = departureDeadline != 0L && now > resultScreenDeadline;
+        if (voteGui && (cameraIntro || (resultExpired && rotationReady))) {
             leaveVoteGui(client, true, rotationReady);
             voteGui = false;
+        } else if (voteGui && resultExpired) {
+            // 沿用原来结果页的关闭时机；慢地图此时可能尚未进入 STARTING。
+            client.setScreen(null);
+            voteGui = false;
         }
-        tickDeparture(client, voteGui, rotationReady);
+        tickDeparture(client, voteGui, rotationReady, resultExpired);
         voteGui = isVoteResultScreen(client.screen);
         if (departureDeadline != 0L) {
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(client.level);
@@ -144,9 +175,9 @@ public final class OpeningPresentationCoordinator {
                 departureDeadline = 0L;
                 if (!departure.isReleasing()) departure.clear();
                 if (state == State.WAITING_FOR_GAME) state = State.IDLE;
-            } else if (expired) {
-                SRE.LOGGER.warn("[MapVote] 发车过场超时，撤销黑幕: map={}, state={}, game={}, fade={}, screen={}",
-                        mapId, state, game.getGameStatus(), game.getFade(),
+            } else if (departureStalled(game, now)) {
+                SRE.LOGGER.warn("[MapVote] 发车过场超时，撤销黑幕: stallMs={}, map={}, state={}, game={}, fade={}, screen={}",
+                        now - departureDeadline + DEPARTURE_STALL_MS, mapId, state, game.getGameStatus(), game.getFade(),
                         client.screen == null ? "none" : client.screen.getClass().getSimpleName());
                 closeDeparture(client, true);
                 return;
@@ -218,7 +249,7 @@ public final class OpeningPresentationCoordinator {
         }
     }
 
-    private static void tickDeparture(Minecraft client, boolean voteGui, boolean rotationReady) {
+    private static void tickDeparture(Minecraft client, boolean voteGui, boolean rotationReady, boolean resultExpired) {
         if (client.screen instanceof DarkPickScreen) {
             departure.clear();
             return;
@@ -253,11 +284,14 @@ public final class OpeningPresentationCoordinator {
             departure.tick(0, false);
             return;
         }
-        // 暂停菜单不绘制黑幕，但返回尚未过期的结果页时需沿用之前的透明度。
-        if (departureDeadline != 0L && client.screen instanceof WithParentScreenPauseScreen pause
-                && isVoteResultScreen(pause.parent)) return;
-        // 结果页消失后只衔接正在发生的开局淡入；INACTIVE 不是继续铺黑的理由。
-        if (client.screen == null && departureDeadline != 0L && hasOpeningFade(client)) {
+        // 菜单本身不铺黑，但返回结果页或仍在加载的世界时不能提前露出画面。
+        if (client.screen != null && departureDeadline != 0L && (resultExpired
+                || (client.screen instanceof WithParentScreenPauseScreen pause && isVoteResultScreen(pause.parent)))) {
+            return;
+        }
+        // 仅延续已经铺好的黑幕。异步重置时世界仍可为 INACTIVE，由无进展超时兜底。
+        if (client.screen == null && departureDeadline != 0L && (hasOpeningFade(client)
+                || (resultExpired && !SREGameWorldComponent.KEY.get(client.level).isRunning()))) {
             departure.tick(1.0F, true);
             return;
         }
