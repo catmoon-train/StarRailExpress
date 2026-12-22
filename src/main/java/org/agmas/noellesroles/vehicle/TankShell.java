@@ -1,6 +1,10 @@
 package org.agmas.noellesroles.vehicle;
 
+import io.wifi.starrailexpress.api.mirror.MirrorCopies;
+import io.wifi.starrailexpress.content.entity.GrenadeEntity;
+import io.wifi.starrailexpress.event.TargetingEvents;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.training.TrainingRules;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,6 +37,7 @@ public final class TankShell extends ThrowableItemProjectile {
     private UUID source;
     private int center, edge;
     private boolean inRound;
+    private UUID protectedAircraft;
 
     public TankShell(EntityType<? extends TankShell> type, Level level) { super(type, level); }
     @Override protected Item getDefaultItem() { return Vehicles.AMMO; }
@@ -45,10 +50,24 @@ public final class TankShell extends ThrowableItemProjectile {
     }
 
     void launch(ServerPlayer owner, VehicleEntity tank, Vec3 muzzle, Vec3 direction) {
+        launch(owner, tank.getUUID(), muzzle, direction, tank.spec().get(SHELL_CENTER), tank.spec().get(SHELL_EDGE));
+    }
+
+    public void launchGunship(ServerPlayer owner, VehicleEntity helicopter, Vec3 muzzle, Vec3 direction) {
+        launch(owner, helicopter.getUUID(), muzzle, direction, SHELL_CENTER.initial, SHELL_EDGE.initial);
+        protectedAircraft = helicopter.getUUID();
+    }
+
+    public void launchRpg(ServerPlayer owner, Vec3 muzzle, Vec3 direction) {
+        launch(owner, owner.getRootVehicle().getUUID(), muzzle, direction, SHELL_CENTER.initial, SHELL_EDGE.initial);
+    }
+
+    // 发射时固定来源和伤害，射手换座、下车或切换物品不改变飞行中的弹药。
+    private void launch(ServerPlayer owner, UUID source, Vec3 muzzle, Vec3 direction, int center, int edge) {
         setOwner(owner);
-        source = tank.getUUID();
-        center = tank.spec().get(SHELL_CENTER);
-        edge = Math.min(center, tank.spec().get(SHELL_EDGE));
+        this.source = source;
+        this.center = center;
+        this.edge = Math.min(center, edge);
         inRound = GameUtils.isGameRunning(level());
         setPos(muzzle);
         shoot(direction.x, direction.y, direction.z, TankControl.SHELL_SPEED, 0);
@@ -67,6 +86,7 @@ public final class TankShell extends ThrowableItemProjectile {
             return;
         }
         if (tickCount > 100 || !(getOwner() instanceof ServerPlayer shooter) || source == null
+                || shooter.level() != level() || !TrainingRules.canInteract(shooter, this)
                 || GameUtils.isGameRunning(level()) != inRound || !level().hasChunkAt(BlockPos.containing(position().add(getDeltaMovement())))) {
             discard();
             return;
@@ -106,16 +126,19 @@ public final class TankShell extends ThrowableItemProjectile {
         discard();
         ParticleFx.sendCustom(level, BLAST_FX, at);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3, .85f);
-        // 主炮有自己的装填周期，不能缩短炮手手持物的冷却。
+        // 先结算车损，避免近距离自伤淘汰射手后漏算溅射。车体命中不改变发射器的冷却。
         if (direct != null && direct.target() instanceof VehicleEntity target) {
             VehicleCombat.hitVehicle(target, direct.part(), shooter, center, false);
         }
         var area = new AABB(at, at).inflate(TankBlast.RADIUS + .01);
-        TankBlast.apply(level, area, at, getDeltaMovement(), shooter, center, edge);
+        Vec3 outside = at.subtract(getDeltaMovement().normalize().scale(.002));
         for (VehicleEntity car : level.getEntitiesOfClass(VehicleEntity.class, area)) {
-            if (direct != null && direct.target() == car) continue;
+            if (car.getUUID().equals(protectedAircraft) || direct != null && direct.target() == car || MirrorCopies.isCopy(car)
+                    || !TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, car)
+                    || !GrenadeEntity.hasExplosionLineOfSight(level, outside, car)) continue;
             int amount = damageAt(car.position().distanceTo(at), center, edge);
             if (amount > 0) VehicleCombat.hitVehicle(car, VehiclePart.at(car.local(at), car.model()), shooter, amount, false);
         }
+        TankBlast.apply(level, area, at, getDeltaMovement(), shooter, center, edge, protectedAircraft);
     }
 }

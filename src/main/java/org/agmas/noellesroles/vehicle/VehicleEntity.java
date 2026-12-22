@@ -50,6 +50,8 @@ public final class VehicleEntity extends Entity {
     private FlightControl flight = new FlightControl();
     private final VehicleContact contact = new VehicleContact();
     private static final EntityDataAccessor<CompoundTag> MECH = tag();
+    private static final EntityDataAccessor<Integer> GUNSHIP = integer();
+    private GunshipControl gunship;
     private MechControl mech;
     private final TankControl tank = new TankControl();
     private final int[] deckKeys = new int[8], deckInputTick = new int[8];
@@ -79,6 +81,7 @@ public final class VehicleEntity extends Entity {
         b.define(ROTOR_SPEED, 0f).define(CLIMB, 0f).define(TRIP, 0f);
         b.define(TURRET_YAW, 0f).define(GUN_PITCH, 0f).define(RELOAD, 0);
         b.define(MECH, new CompoundTag());
+        b.define(GUNSHIP, 0);
     }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
@@ -102,6 +105,8 @@ public final class VehicleEntity extends Entity {
         entityData.set(TRIP, 0f);
         setTurret(0, 0);
         setReloadTicks(0);
+        gunship = next.model() == VehicleModel.GUNSHIP ? new GunshipControl() : null;
+        setGunshipState(gunship == null ? 0 : GunshipControl.Weapon.GUN.capacity << 2);
         java.util.Arrays.fill(closeAt, 0);
         entityData.set(CONFIG, next.save());
         if (next.model().mech()) {
@@ -120,6 +125,9 @@ public final class VehicleEntity extends Entity {
 
     public VehicleSpec spec() { return spec; }
     public MechControl mech() { return mech; }
+    GunshipControl gunship() { return gunship; }
+    int gunshipState() { return entityData.get(GUNSHIP); }
+    void setGunshipState(int state) { entityData.set(GUNSHIP, state); }
     public boolean mechVehicle() { return mech != null && mech.vehicle(); }
     public boolean mechTransforming() { return mech != null && mech.transforming(); }
     AABB[] hull() { return mech == null ? model().hull() : mech.hull(); }
@@ -195,7 +203,7 @@ public final class VehicleEntity extends Entity {
             for (Entity rider : getPassengers()) if (rider instanceof Player p) p.displayClientMessage(Component.translatable("vehicle.space"), true);
             return;
         }
-        if (on != active(IGNITION)) sound(on ? model().flying() ? "rotor_start" : "start" : "stop");
+        if (on != active(IGNITION) && model() != VehicleModel.BICYCLE) sound(on ? model().flying() ? "rotor_start" : "start" : "stop");
         flag(IGNITION, on);
     }
 
@@ -464,7 +472,12 @@ public final class VehicleEntity extends Entity {
                 }
                 case HORN -> {
                     if (tickCount >= nextHorn) {
-                        sound(model() == VehicleModel.DAYUN || model() == VehicleModel.BUS ? "truck_horn" : "horn");
+                        sound(switch (model()) {
+                            case BICYCLE -> "bike_bell";
+                            case SPEEDBOAT -> "boat_horn";
+                            case DAYUN, BUS -> "truck_horn";
+                            default -> "horn";
+                        });
                         nextHorn = tickCount + 12;
                     }
                 }
@@ -588,11 +601,20 @@ public final class VehicleEntity extends Entity {
         if (active(SIGNAL_L | SIGNAL_R) && tickCount % 16 == 0 && !unattended) sound("indicator");
         boolean airborne = !grounded();
         boolean flying = model().flying();
+        boolean boat = model() == VehicleModel.SPEEDBOAT;
+        double water = boat ? BoatWater.target(this) : Double.NaN;
+        boolean afloat = Double.isFinite(water);
         if (mech != null) mech.beforeMove();
         boolean walking = mech != null && !mechVehicle();
         Vec3 motion;
         float turn;
-        if (walking) {
+        if (boat) {
+            int input = unattended || active(PARK) || fuse() > 0 ? DriveTrain.HANDBRAKE : keys;
+            turn = drive.boat(spec, input, active(IGNITION), afloat, broken());
+            lift = BoatWater.lift(water - getY(), lift);
+            motion = new Vec3(0, lift, drive.speed).yRot(-(getYRot() + turn * .5f + drive.slip) * Mth.DEG_TO_RAD);
+            flag(BRAKING, drive.braking && !unattended);
+        } else if (walking) {
             turn = mech.legs.step(this, level, mech.rider(0), keys);
             motion = mech.legs.velocity();
             drive.steering = turn / 8f;
@@ -620,7 +642,8 @@ public final class VehicleEntity extends Entity {
             flag(SLIPPERY, oilTicks > 0);
             turn = airborne ? 0 : drive.step(spec, input, active(IGNITION), grip, broken(), boostTicks > 0);
             if (drive.skid && !skidding() && tickCount >= nextSkid) { sound("brake"); nextSkid = tickCount + 18; }
-            if (drive.braking && !active(BRAKING) && Math.abs(drive.speed) > .18 && model().engine().equals("diesel")) sound("air_brake");
+            if (drive.braking && !active(BRAKING) && Math.abs(drive.speed) > .18
+                    && (model() == VehicleModel.DAYUN || model() == VehicleModel.BUS || model() == VehicleModel.TANK)) sound("air_brake");
             flag(SKID, drive.skid && !airborne);
             flag(BRAKING, drive.braking && !unattended);
             lift = Math.max(-2, lift - .08);
@@ -629,12 +652,12 @@ public final class VehicleEntity extends Entity {
         Vec3 before = position();
         float oldYaw = getYRot();
         var hit = VehicleCollision.move(this, motion, turn);
-        flag(GROUND, hit.grounded());
+        flag(GROUND, hit.grounded() || afloat);
         Vec3 actual = position().subtract(before);
         if (hit.yHit()) lift = 0;
         if (airborne && hit.grounded() && motion.y < -.32) sound("land");
         double normal = Math.hypot(hit.xHit() ? motion.x : 0, hit.zHit() ? motion.z : 0);
-        if (hit.yHit() && (flying || motion.y < -.68)) normal = Math.max(normal, Math.abs(motion.y));
+        if (mech == null && hit.yHit() && (flying || motion.y < -.68)) normal = Math.max(normal, Math.abs(motion.y));
         float loss = drive.crashDamage(spec, normal);
         if (loss > 0 && tickCount >= nextImpact) {
             sound("crash");
@@ -665,6 +688,8 @@ public final class VehicleEntity extends Entity {
         }
         entityData.set(VELOCITY, drive.speed);
         entityData.set(STEER, drive.steering);
+        if (model().bike() || gunship != null || boat) attitude(actual);
+        if (gunship != null) gunship.tick(this, level);
     }
 
     public float trackTurn;
@@ -684,6 +709,34 @@ public final class VehicleEntity extends Entity {
         lerp = distanceToSqr(x, y, z) > 64 ? 1 : 2;
     }
 
+    private float lastRoll;
+    public float bank(float partial) { return Mth.lerp(partial, lastRoll, roll); }
+
+    // 与 CarRenderer 的绕轴顺序一致；Vec3 的 X/Z 旋转方向和模型矩阵相反。
+    Vec3 tilted(Vec3 p) {
+        double h = model().bike() ? 0 : model().cushion;
+        return p.subtract(0, h, 0).zRot(-roll * Mth.DEG_TO_RAD).xRot(-pitch * Mth.DEG_TO_RAD).add(0, h + bounce, 0);
+    }
+
+    Vec3 untilted(Vec3 p) {
+        double h = model().bike() ? 0 : model().cushion;
+        return p.subtract(0, h + bounce, 0).xRot(pitch * Mth.DEG_TO_RAD).zRot(roll * Mth.DEG_TO_RAD).add(0, h, 0);
+    }
+
+    private void attitude(Vec3 travel) {
+        boolean boat = model() == VehicleModel.SPEEDBOAT;
+        pitch = model().bike() ? 0 : Mth.lerp(.22f, pitch, model().flying() ? (float) travel.yRot(getYRot() * Mth.DEG_TO_RAD).z * 7
+                : boat ? -speed() * 4.5f : active(BRAKING) ? Math.abs(speed()) * 2 : 0);
+        lastRoll = roll;
+        float tilt = steering() * (model().flying() ? -10 : Math.abs(speed()) * 3);
+        if (model().bike()) {
+            float factor = model() == VehicleModel.BICYCLE ? 23 : 34;
+            tilt = grounded() ? factor * Mth.clamp(steering() * Math.abs(speed()) * 3.4f, -1, 1) : 0;
+        } else if (boat) tilt = steering() * Mth.clamp(speed() * 12, -12, 12);
+        roll = Mth.lerp(model().bike() ? .28f : .19f, roll, tilt);
+        bounce = Mth.lerp(.35f, bounce, grounded() ? Mth.clamp(-climb() * .24f, -.12f, .09f) : 0);
+    }
+
     private void animate() {
         if (lerp > 0) {
             float old = getYRot();
@@ -691,17 +744,27 @@ public final class VehicleEntity extends Entity {
             setBoundingBox(makeBoundingBox());
             if (model() == VehicleModel.TANK) trackTurn += Mth.wrapDegrees(getYRot() - old) * Mth.DEG_TO_RAD * 1.205f / .404f;
             for (Entity rider : getPassengers()) if (rider instanceof Player p && p.isLocalPlayer() && !gunner(p)
+                    && !(model() == VehicleModel.GUNSHIP && seat(p) == 1)
                     && (mech == null || mechVehicle() && seat(p) == 0)) {
                 float delta = Mth.wrapDegrees(getYRot() - old);
                 p.setYRot(p.getYRot() + delta);
                 p.yRotO += delta;
             }
         }
-        pitch = Mth.lerp(.22f, pitch, model().flying() ? (float) position().subtract(xo, yo, zo).yRot(getYRot() * Mth.DEG_TO_RAD).z * 7 : active(BRAKING) ? Math.abs(speed()) * 2 : 0);
-        roll = Mth.lerp(.19f, roll, steering() * (model().flying() ? -10 : Math.abs(speed()) * 3));
-        bounce = Mth.lerp(.35f, bounce, grounded() ? Mth.clamp(-climb() * .24f, -.12f, .09f) : 0);
+        boolean boat = model() == VehicleModel.SPEEDBOAT;
+        attitude(model().flying() ? position().subtract(xo, yo, zo) : Vec3.ZERO);
         lastWheelAngle = wheelAngle;
-        if (!model().flying()) wheelAngle += speed() / (float) model().wheelRadius();
+        if (model().wheels() != 0) wheelAngle += speed() / (float) model().wheelRadius();
+        else if (boat) {
+            wheelAngle += speed() * 2.2f;
+            if (grounded() && Math.abs(speed()) > .09 && tickCount % 2 == 0) {
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 pos = world(new Vec3(side * 1.04, BoatWater.DRAFT, -2.45));
+                    var wake = new Vec3(side * .14, .05, -.22).yRot(-getYRot() * Mth.DEG_TO_RAD);
+                    level().addParticle(ParticleTypes.SPLASH, pos.x, pos.y, pos.z, wake.x, wake.y, wake.z);
+                }
+            }
+        }
         previousSteer = Mth.approach(previousSteer, steering(), .13f);
         if (fuse() > 0 || broken(VehiclePart.ENGINE) && tickCount % 4 == 0) {
             Vec3 hood = world(new Vec3(0, model().cushion + .47, model().flying() ? -.7 : model().length * .36));
@@ -714,6 +777,7 @@ public final class VehicleEntity extends Entity {
         data.put("Spec", spec.save());
         data.putDouble("Odometer", distance);
         if (mech != null) mech.save(data);
+        if (gunship != null) gunship.save(data);
         if (model() == VehicleModel.TANK) {
             data.putFloat("Turret", turretYaw());
             data.putFloat("Elevation", gunPitch());
@@ -729,6 +793,7 @@ public final class VehicleEntity extends Entity {
 
     @Override protected void readAdditionalSaveData(CompoundTag data) {
         configure(VehicleSpec.read(data.getCompound("Spec")));
+        if (gunship != null) gunship.load(data);
         if (mech != null) {
             mech.load(data);
             setBoundingBox(makeBoundingBox());

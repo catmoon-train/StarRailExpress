@@ -30,7 +30,8 @@ final class TankBlast {
         });
     }
 
-    static void apply(ServerLevel level, AABB area, Vec3 at, Vec3 incoming, ServerPlayer shooter, int center, int edge) {
+    static void apply(ServerLevel level, AABB area, Vec3 at, Vec3 incoming, ServerPlayer shooter, int center, int edge,
+                      @org.jetbrains.annotations.Nullable java.util.UUID protectedAircraft) {
         // 先处理爆炸前已有的尸体，避免本发刚生成的尸体受到两次冲击。拖拽和伪装中的实体不接管。
         for (PlayerBodyEntity body : level.getEntitiesOfClass(PlayerBodyEntity.class, area)) {
             if (body.getType() != TMMEntities.PLAYER_BODY || body.isNoGravity() || body.isPassenger()
@@ -42,6 +43,7 @@ final class TankBlast {
         }
         var bio = BiohazardSessions.active(level);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
+            if (protectedAircraft != null && protectedAircraft.equals(player.getRootVehicle().getUUID())) continue;
             if (!player.isAlive() || player.isSpectator() || player.isCreative() || !GameUtils.isPlayerAliveAndSurvival(player)
                     || !TrainingRules.canInteract(shooter, player) || bio != null && bio.isTransforming(player.getUUID())) continue;
             Vec3 offset = player.position().subtract(at);

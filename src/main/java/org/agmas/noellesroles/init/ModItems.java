@@ -230,6 +230,7 @@ public class ModItems {
     public static final Item NIAOSHOU_SHOU_MISSILE = register(
             new NiaoshoushouMissileItem(new Item.Properties().stacksTo(1)),
             "niaoshoushou_missile", WEAPONS_GROUP);
+    public static final Item RPG = register(new RpgItem(new Item.Properties().stacksTo(1)), "rpg", WEAPONS_GROUP);
     public static final Item STALKER_KNIFE = register(
             new StalkerKnifeItem(new Item.Properties().stacksTo(1)),
             "stalker_knife", WEAPONS_GROUP);

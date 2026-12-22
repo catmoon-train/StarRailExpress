@@ -56,7 +56,9 @@ public final class Vehicles {
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
         for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
-                "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land", "puncture", "indicator")) {
+                "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land", "puncture", "indicator",
+                "patrol_engine", "jeep_engine", "van_engine", "bus_engine", "tank_engine", "aether_engine", "bastion_engine",
+                "gunship_engine", "boat_engine", "motorcycle_engine", "bicycle_chain", "bike_bell", "boat_horn", "launcher", "gunship_cannon")) {
             var id = Noellesroles.id("vehicle." + name);
             SOUNDS.put(name, Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id)));
         }
@@ -98,6 +100,11 @@ public final class Vehicles {
     }
 
     private static boolean spawn(ServerLevel level, Vec3 pos, float yaw, VehicleSpec spec) {
+        if (spec.model() == VehicleModel.SPEEDBOAT) {
+            double surface = BoatWater.surface(level, pos.add(0, 1, 0), 4);
+            if (!Double.isFinite(surface)) return false;
+            pos = new Vec3(pos.x, surface - BoatWater.DRAFT, pos.z);
+        }
         VehicleEntity car = new VehicleEntity(CAR, level);
         car.moveTo(pos.x, pos.y, pos.z, yaw, 0);
         car.configure(spec);
@@ -126,7 +133,24 @@ public final class Vehicles {
         private VehicleSpec spec(ItemStack stack) {
             return VehicleSpec.read(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
         }
+        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            var config = spec(stack);
+            if (config.model() != VehicleModel.SPEEDBOAT || player.isSpectator()) return InteractionResultHolder.pass(stack);
+            var hit = getPlayerPOVHitResult(level, player, net.minecraft.world.level.ClipContext.Fluid.ANY);
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
+                    || !level.getFluidState(hit.getBlockPos()).is(net.minecraft.tags.FluidTags.WATER)) return InteractionResultHolder.pass(stack);
+            if (level instanceof ServerLevel server) {
+                if (!spawn(server, hit.getLocation(), player.getYRot(), config)) {
+                    player.displayClientMessage(Component.translatable("vehicle.space"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                stack.consume(1, player);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         @Override public InteractionResult useOn(UseOnContext context) {
+            if (spec(context.getItemInHand()).model() == VehicleModel.SPEEDBOAT) return InteractionResult.PASS;
             Player player = context.getPlayer();
             if (player == null || player.isSpectator()) return InteractionResult.PASS;
             if (context.getLevel() instanceof ServerLevel level) {

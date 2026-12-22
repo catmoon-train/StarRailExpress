@@ -62,7 +62,7 @@ public final class TyreMarks {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         int cars = 0;
         for (VehicleEntity car : world.getEntitiesOfClass(VehicleEntity.class, AABB.ofSize(eye, 128, 128, 128))) {
-            if (!car.isAlive() || car.fuse() > 0 || car.model().flying() || !car.grounded()
+            if (!car.isAlive() || car.fuse() > 0 || car.model().wheels() == 0 || !car.grounded()
                     || car.mech() != null && !car.mechVehicle()
                     || Math.abs(car.speed()) < .08f || car.distanceToSqr(eye) > 64 * 64) continue;
             if (cars++ == MAX_CARS) break;
@@ -72,7 +72,7 @@ public final class TyreMarks {
             Vec3 right = car.world(model.wheel(rear + 1)).subtract(0, model.wheelRadius(), 0);
             Axle last = PREVIOUS.put(car, new Axle(model, left, right, tick));
             if (last == null || last.model != model || last.time != tick - 1) continue;
-            trace(car, last.left, left, cursor);
+            if (!model.bike()) trace(car, last.left, left, cursor);
             trace(car, last.right, right, cursor);
         }
         PREVIOUS.values().removeIf(axle -> axle.time != tick);

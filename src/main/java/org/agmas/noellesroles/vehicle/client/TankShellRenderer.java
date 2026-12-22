@@ -9,19 +9,20 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.ItemDisplayContext;
-import org.agmas.noellesroles.vehicle.TankShell;
 
 /** 物品模型的 +Z 端是弹头，直接沿当前速度定向，首帧和下坠段都不朝向相机。 */
-final class TankShellRenderer extends EntityRenderer<TankShell> {
+public final class TankShellRenderer<T extends Entity & ItemSupplier> extends EntityRenderer<T> {
     private final ItemRenderer items;
 
-    TankShellRenderer(EntityRendererProvider.Context context) {
+    public TankShellRenderer(EntityRendererProvider.Context context) {
         super(context);
         items = context.getItemRenderer();
     }
 
-    @Override public void render(TankShell shell, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+    @Override public void render(T shell, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         var velocity = shell.getDeltaMovement();
         pose.pushPose();
         pose.mulPose(Axis.YP.rotation((float) Math.atan2(velocity.x, velocity.z)));
@@ -33,5 +34,5 @@ final class TankShellRenderer extends EntityRenderer<TankShell> {
         super.render(shell, yaw, partial, pose, buffers, light);
     }
 
-    @Override public ResourceLocation getTextureLocation(TankShell shell) { return TextureAtlas.LOCATION_BLOCKS; }
+    @Override public ResourceLocation getTextureLocation(T shell) { return TextureAtlas.LOCATION_BLOCKS; }
 }

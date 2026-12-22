@@ -24,7 +24,9 @@ final class Dashboard {
             TankSight.draw(g, car);
             if (TankSight.zoomed()) return;
         }
-        var aimed = car.gunner(mc.player) || car.onDeck(mc.player) ? null : CabinInteraction.hint(mc, car);
+        boolean armed = org.agmas.noellesroles.vehicle.GunshipControl.operator(car, mc.player);
+        if (armed) GunshipSight.draw(g, car);
+        var aimed = armed || car.gunner(mc.player) || car.onDeck(mc.player) ? null : CabinInteraction.hint(mc, car);
         if (aimed != null) g.drawCenteredString(font, aimed, g.guiWidth()/2, g.guiHeight()/2 + 14, 0x90ffe5);
         int max = car.spec().get(SPEED);
         int gear = DriveTrain.gear(car.speed(), max);

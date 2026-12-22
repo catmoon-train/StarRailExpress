@@ -17,6 +17,7 @@ package org.agmas.noellesroles.content.item;
 
 import io.wifi.starrailexpress.content.item.ChargeableThrowableItem;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.training.TrainingRules;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.entity.NiaoshoushouMissileEntity;
 import org.agmas.noellesroles.init.ModEntities;
 
-/** 鸟兽兽巡飞弹：按住右键拉栓蓄力，松手发射，蓄得越久初速越快；发射后把使用者的相机绑定到弹体。 */
+/** 鸟兽兽巡飞弹：按住右键抵肩蓄力，松手发射，蓄得越久初速越快；发射后把使用者的相机绑定到弹体。 */
 public class NiaoshoushouMissileItem extends ChargeableThrowableItem {
     private static final int COOLDOWN_TICKS = 60 * 20;
 
@@ -45,19 +46,26 @@ public class NiaoshoushouMissileItem extends ChargeableThrowableItem {
         return NiaoshoushouMissileEntity.FLY_SPEED;
     }
 
+    // 基类会无条件播放手雷音效、消耗物品；发射筒改在服务端成功生成弹体后一起处理。
+    @Override protected void playThrowSound(Level level, LivingEntity user) {}
+    @Override protected void consumeAfterThrow(ItemStack stack, LivingEntity user) {}
+
     @Override
     protected void onThrow(Level level, LivingEntity user, ItemStack stack, float velocity) {
-        if (!(user instanceof ServerPlayer owner) || !GameUtils.isPlayerAliveAndSurvival(owner)) {
+        if (!(user instanceof ServerPlayer owner) || !owner.isAlive() || !GameUtils.isPlayerAliveAndSurvival(owner)
+                || owner.getCooldowns().isOnCooldown(this) || !TrainingRules.canInteract(owner, owner)) {
             return;
         }
+        Vec3 launchDirection = owner.getLookAngle().normalize();
+        Vec3 muzzle = owner.getEyePosition().add(launchDirection.scale(.8)).add(0, -.1, 0);
+        if (RpgItem.blocked(owner, muzzle)) return;
         NiaoshoushouMissileEntity missile = new NiaoshoushouMissileEntity(ModEntities.NIAOSHOU_SHOU_MISSILE, level);
         missile.setOwner(owner);
-        Vec3 launchDirection = owner.getLookAngle().normalize();
-        missile.setPos(owner.getX() + launchDirection.x * 0.8D,
-                owner.getEyeY() - 0.1D + launchDirection.y * 0.8D,
-                owner.getZ() + launchDirection.z * 0.8D);
+        missile.setPos(muzzle);
         missile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), 0.0F, velocity, 0.0F);
-        level.addFreshEntity(missile);
+        if (!level.addFreshEntity(missile)) return;
+        RpgItem.fired(owner, muzzle, launchDirection, true);
+        stack.consume(1, owner);
         // 相机绑定由导弹实体在首个服务端 tick 发送，避免生成包与相机包乱序导致绑定失败。
         if (!owner.isCreative()) {
             owner.getCooldowns().addCooldown(this, COOLDOWN_TICKS);

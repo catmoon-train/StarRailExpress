@@ -23,7 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
-import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.Vehicles;
 
 /** 鸟兽兽巡飞弹实体：按发射者视野方向飞行，撞人或地面爆炸。 */
 public class NiaoshoushouMissileEntity extends NoHeavyWaterInfluencedThrowableItemProjectile {
@@ -48,7 +48,7 @@ public class NiaoshoushouMissileEntity extends NoHeavyWaterInfluencedThrowableIt
 
     @Override
     protected Item getDefaultItem() {
-        return ModItems.NIAOSHOU_SHOU_MISSILE;
+        return Vehicles.AMMO;
     }
 
     public boolean controlledBy(Player player) {
@@ -58,7 +58,8 @@ public class NiaoshoushouMissileEntity extends NoHeavyWaterInfluencedThrowableIt
     /** 巡飞弹不会在发射瞬间撞到自己的发射者。 */
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return entity != getOwner() && super.canHitEntity(entity);
+        Entity owner = getOwner();
+        return entity != owner && (owner == null || !owner.isPassengerOfSameVehicle(entity)) && super.canHitEntity(entity);
     }
 
     /**
@@ -136,6 +137,9 @@ public class NiaoshoushouMissileEntity extends NoHeavyWaterInfluencedThrowableIt
             if (direction.lengthSqr() > 0.001D) {
                 setDeltaMovement(direction.normalize().scale(FLY_SPEED));
             }
+        } else {
+            Vec3 tail = position().subtract(getDeltaMovement().normalize().scale(.35));
+            level().addParticle(ParticleTypes.SMOKE, tail.x, tail.y, tail.z, 0, .01, 0);
         }
         super.tick();
     }

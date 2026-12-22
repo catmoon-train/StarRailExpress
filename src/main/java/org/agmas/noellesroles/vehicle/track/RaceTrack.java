@@ -39,7 +39,7 @@ public final class RaceTrack {
 
     public static void touch(VehicleEntity car) {
         if (!(car.level() instanceof ServerLevel level) || !car.isAlive() || car.fuse() > 0
-                || car.model().flying() || !car.onGround() || Math.abs(car.speed()) < .08f) return;
+                || car.model().wheels() == 0 || !car.onGround() || Math.abs(car.speed()) < .08f) return;
         Pass pass = PASSES.get(car);
         if (pass == null || pass.model != car.model() || pass.dimension != level.dimension()) {
             pass = new Pass(car.model(), level.dimension());

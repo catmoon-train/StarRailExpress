@@ -54,7 +54,24 @@ public final class VehicleClient {
 
     private static KeyMapping key(String name, int code) { return new KeyMapping("vehicle." + name, code, "vehicle.controls"); }
 
+    private static boolean aboard;
+
+    // 乘客同步包内部会临时清空所有座位。只看整包应用后的状态，避免其他人上下车时打断视角。
+    public static void updatePerspective(Minecraft mc) {
+        boolean riding = mc.player != null && mc.player.getVehicle() instanceof VehicleEntity;
+        if (aboard && !riding && mc.player != null && mc.gameMode != null
+                && mc.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.ADVENTURE) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        }
+        aboard = riding;
+    }
+
+    private static boolean audible(VehicleEntity car, int bit) {
+        return car.active(bit) && (bit != IGNITION || car.model() != VehicleModel.BICYCLE || Math.abs(car.speed()) > .012f);
+    }
+
     public static void register() {
+        io.wifi.starrailexpress.rules.RoleVisibilityRules.canUseOtherPersonPlayer.add(player -> player.getVehicle() instanceof VehicleEntity);
         PumpClient.register();
         org.agmas.noellesroles.vehicle.track.client.TyreMarks.register();
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
@@ -80,6 +97,7 @@ public final class VehicleClient {
     }
 
     private static void tick(Minecraft mc) {
+        updatePerspective(mc);
         sounds.entrySet().removeIf(e -> e.getKey().isRemoved() || e.getKey().level() != mc.level);
         if (mc.player == null) return;
         for (var e : sounds.entrySet()) {
@@ -89,7 +107,7 @@ public final class VehicleClient {
             for (int i = 0; i < 3; i++) {
                 int bit = i == 0 ? IGNITION : i == 1 ? SIREN : GRAVEL;
                 Loop loop = e.getValue()[i];
-                if (car.active(bit) && (loop == null || loop.isStopped() || car.tickCount % 40 == 0 && !mc.getSoundManager().isActive(loop))) {
+                if (audible(car, bit) && (loop == null || loop.isStopped() || car.tickCount % 40 == 0 && !mc.getSoundManager().isActive(loop))) {
                     loop = new Loop(car, bit);
                     e.getValue()[i] = loop;
                     mc.getSoundManager().play(loop);
@@ -161,7 +179,7 @@ public final class VehicleClient {
         }
         @Override public void tick() {
             var mc = Minecraft.getInstance();
-            if (car.isRemoved() || mc.level != car.level() || !car.active(bit) || mc.player == null || car.distanceToSqr(mc.player) > 2500) {
+            if (car.isRemoved() || mc.level != car.level() || !audible(car, bit) || mc.player == null || car.distanceToSqr(mc.player) > 2500) {
                 stop(); return;
             }
             x = car.getX(); y = car.getY() + .8; z = car.getZ();
@@ -175,6 +193,12 @@ public final class VehicleClient {
             if (car.model().flying()) {
                 pitch = .68f + .42f * car.rotorSpeed();
                 volume = .02f + .67f * car.rotorSpeed() * car.rotorSpeed();
+                return;
+            }
+            if (car.model() == VehicleModel.BICYCLE) {
+                float ratio = Mth.clamp(Math.abs(car.speed()) * 72 / car.spec().get(SPEED), 0, 1);
+                pitch = .65f + ratio * .7f;
+                volume = .09f + ratio * .22f;
                 return;
             }
             float rpm = DriveTrain.rpm(car.speed(), car.spec().get(SPEED));

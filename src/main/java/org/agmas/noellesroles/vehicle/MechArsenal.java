@@ -209,7 +209,13 @@ public final class MechArsenal {
         Vec3 center = car.getBoundingBox().getCenter();
         if (wall(player, center, mount) != null || VehicleGunfire.clip(player, center, mount) != null) return false;
         if (weapon == SABER || trace(car, player, mount, muzzle, weapon) != null) muzzle = mount;
-        int damage = car.spec().weaponDamage(slot);
+        return shoot(car, player, slot, weapon, car.spec().weaponDamage(slot), mount, muzzle, aim);
+    }
+
+    /** 各平台负责校验炮架、射界和发射条件，共用后续弹道、虚拟伤害与命中特效。 */
+    static boolean shoot(VehicleEntity car, ServerPlayer player, int slot, MechWeapon weapon, int damage,
+                         Vec3 mount, Vec3 muzzle, Vec3 aim) {
+        ServerLevel level = player.serverLevel();
         if (weapon == CANNON) {
             var random = level.random;
             aim = aim.add(random.triangle(0, .022), random.triangle(0, .022), random.triangle(0, .022)).normalize();

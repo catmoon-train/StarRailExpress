@@ -25,6 +25,7 @@ public enum VehiclePart {
 
     public int bit() { return 1 << ordinal(); }
     public static VehiclePart wheel(VehicleModel m, int i) {
+        if (m.bike()) return i == 0 ? TYRE_FL : TYRE_RL;
         if (m == VehicleModel.TANK) return i % 2 == 0 ? TRACK_L : TRACK_R;
         if (m == VehicleModel.DAYUN && (i == 2 || i == 3)) return i == 2 ? TYRE_ML : TYRE_MR;
         return WHEELS[i >= 4 ? i - 2 : i];

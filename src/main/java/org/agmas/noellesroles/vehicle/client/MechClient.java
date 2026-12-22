@@ -34,14 +34,21 @@ public final class MechClient {
                 && car.mech() != null && car.seat(p) >= 0 && car.fuse() == 0 ? car : null;
     }
 
-    public static boolean usingWeapons() { return controlled() != null || TankSight.gunner() != null; }
+    private static VehicleEntity weaponPlatform() {
+        var p = Minecraft.getInstance().player;
+        if (p != null && !p.isSpectator() && p.isAlive() && p.getVehicle() instanceof VehicleEntity car
+                && GunshipControl.operator(car, p)) return car;
+        return controlled();
+    }
+
+    public static boolean usingWeapons() { return weaponPlatform() != null || TankSight.gunner() != null; }
 
     static void send(VehicleEntity car, int action) {
         ClientPlayNetworking.send(new VehicleNetwork.Crew(car.getId(), action));
     }
 
     public static boolean attack() {
-        var car = controlled();
+        var car = weaponPlatform();
         if (car == null) return false;
         if (firing == null && !car.mechTransforming()) {
             send(car, MechControl.PRESS);
@@ -51,16 +58,16 @@ public final class MechClient {
     }
 
     public static boolean use() {
-        var car = controlled();
+        var car = weaponPlatform();
         if (car == null) return false;
-        if (!switched && car.seatedCount() == 1) send(car, MechControl.SWITCH);
+        if (!switched && (car.mech() == null || car.seatedCount() == 1)) send(car, MechControl.SWITCH);
         switched = true;
         return true;
     }
 
     static void tick(Minecraft mc) {
         boolean morph = MORPH.consumeClick(), dash = BOOST.consumeClick(), reload = LOAD.consumeClick();
-        VehicleEntity car = controlled();
+        VehicleEntity car = weaponPlatform();
         boolean focus = car != null && mc.screen == null && mc.isWindowActive() && mc.getCameraEntity() == mc.player;
         if (firing != null && (!focus || firing != car || !mc.options.keyAttack.isDown() || car.mechTransforming())) {
             if (firing == car) send(car, MechControl.RELEASE);
@@ -76,7 +83,7 @@ public final class MechClient {
         }
         forward = up;
         if (car.mechTransforming()) return;
-        if (car.seat(mc.player) == 0) {
+        if (car.mech() != null && car.seat(mc.player) == 0) {
             if (morph) send(car, MechControl.TRANSFORM);
             else if (dash && !car.mechVehicle()) send(car, MechControl.DASH);
         }

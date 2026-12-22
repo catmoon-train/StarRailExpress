@@ -19,11 +19,12 @@ public final class DriveTrain {
         boolean opposite = speed * pedal < 0;
         VehicleModel model = spec.model();
         if (model == VehicleModel.TANK) return tracks(spec, pedal, wheel, hand, powered, grip, broken, boost);
+        if (model.wheels() == 0) return 0;
         int tyres = 0, bias = 0;
         for (int i = 0; i < model.wheels(); i++) {
             if ((broken & VehiclePart.wheel(model, i).bit()) == 0) continue;
             tyres++;
-            bias += i % 2 == 0 ? -1 : 1;
+            if (!model.bike()) bias += i % 2 == 0 ? -1 : 1;
         }
         float damage = tyres / (float) model.wheels();
         float traction = grip * (1 - .64f * damage);
@@ -36,11 +37,11 @@ public final class DriveTrain {
         braking = hand || opposite || (keys & 3) == 3 || reverseDelay > 0;
         if (pedal == 0) reverseDelay = 0;
         else if (reverseDelay > 0) reverseDelay--;
-        throttle = Mth.approach(throttle, powered && !braking && pedal != 0 ? 1f : 0f, .2f);
+        throttle = Mth.approach(throttle, powered && !braking && pedal != 0 ? 1f : 0f, braking ? .5f : .29f);
         if (braking) {
             float brake = spec.get(BRAKE) / 400f * traction * (hand ? 1.32f : 1f);
             speed = Mth.approach(speed, 0, brake * (failed ? .33f : 1f) + .001f);
-            if (opposite && speed == 0) reverseDelay = 5;
+            if (opposite && speed == 0) reverseDelay = 2;
         } else if (powered && pedal != 0 && abs < vmax) {
             float thrust = spec.get(ACCEL) / 400f * throttle * traction;
             if ((broken & VehiclePart.ENGINE.bit()) != 0) thrust *= .38f;
@@ -50,15 +51,34 @@ public final class DriveTrain {
         }
         // 低速回头弯给足舵角，高速按轴距限制角速度。手刹解除后逐步恢复附着力。
         float lock = (broken & VehiclePart.STEERING.bit()) != 0 ? .38f : 1;
-        float response = model == VehicleModel.KART ? .23f : model == VehicleModel.BUS || model == VehicleModel.DAYUN ? .095f : .15f;
-        float target = (wheel + bias * .065f) * lock / (1 + 1.85f * abs * abs);
-        steering = Mth.approach(steering, target, wheel == 0 ? response * 1.4f : response);
+        float response = model == VehicleModel.KART || model.bike() ? .24f : model == VehicleModel.BUS || model == VehicleModel.DAYUN ? .13f : .19f;
+        float target = (wheel + bias * .065f) * lock / (1 + (model.bike() ? 2.45f : 1.54f) * abs * abs);
+        // 高速点按方向时也留出渐进区；松手与反打比继续加舵更快。
+        float rate = wheel == 0 || steering * wheel < 0 ? response * 1.65f : response / (1 + abs * abs);
+        steering = Mth.approach(steering, target, rate);
         float turn = (float) Math.toDegrees(speed * Math.tan(Math.toRadians(steering * spec.get(TURN))) / model.wheelbase());
-        float limit = model == VehicleModel.KART ? 9.2f : 6.5f;
-        yawRate = Mth.lerp(response * 3, yawRate, Mth.clamp(turn, -limit, limit) * (.58f + .42f * traction) * (hand ? 1.38f : 1));
-        if (Math.abs(speed) < .01f) yawRate = 0;
-        slip = Mth.clamp((slip - yawRate) * (hand ? .87f : 1 - .8f * traction), -42, 42);
+        float limit = (model == VehicleModel.KART ? 10f : model.bike() ? 8.6f : 7.8f) / (1 + .25f * abs * abs);
+        float wanted = Mth.clamp(turn, -limit, limit) * (.52f + .48f * traction) * (hand ? 1.26f : 1);
+        yawRate = Mth.lerp(wheel == 0 ? .76f : response * 2.6f, yawRate, wanted);
+        if (Math.abs(speed) < .01f || Math.abs(yawRate) < .002f) yawRate = 0;
+        slip = Mth.clamp((slip - yawRate) * (hand && abs > .17f ? .84f : 1 - .84f * traction), -38, 38);
         skid = abs > .22 && (hand || Math.abs(slip) > 6 || braking && abs > .58 || traction < .42f);
+        return yawRate;
+    }
+
+    /** 船体离水后只剩惯性；舵效依赖过水速度，松油时保留短暂滑行。 */
+    float boat(VehicleSpec spec, int keys, boolean powered, boolean afloat, int broken) {
+        int pedal = ((keys & FORWARD) != 0 ? 1 : 0) - ((keys & BACK) != 0 ? 1 : 0);
+        int rudder = ((keys & RIGHT) != 0 ? 1 : 0) - ((keys & LEFT) != 0 ? 1 : 0);
+        braking = (keys & HANDBRAKE) != 0 || speed * pedal < 0 || (keys & 3) == 3;
+        float max = spec.get(pedal < 0 ? REVERSE : SPEED) / 72f * ((broken & VehiclePart.ENGINE.bit()) == 0 ? 1 : .32f);
+        float target = powered && afloat && !braking ? pedal * max : 0;
+        float drag = .005f + .012f * speed * speed;
+        float brake = spec.get(BRAKE) / 400f * ((broken & VehiclePart.BRAKES.bit()) != 0 ? .4f : 1f);
+        speed = Mth.approach(speed, target, !afloat ? .11f : braking ? brake : target == 0 ? drag : spec.get(ACCEL) / 400f);
+        steering = Mth.approach(steering, afloat ? rudder * ((broken & VehiclePart.STEERING.bit()) == 0 ? 1 : .35f) : 0, .14f);
+        yawRate = afloat ? Mth.lerp(.34f, yawRate, steering * spec.get(TURN) * .145f * Mth.clamp(speed * 2, -1, 1)) : 0;
+        slip = (slip - yawRate) * .72f;
         return yawRate;
     }
 
@@ -91,7 +111,8 @@ public final class DriveTrain {
     public float crashDamage(VehicleSpec spec, double lostSpeed) {
         double kmh = lostSpeed * 72;
         if (kmh < spec.get(CRASH)) return 0;
-        return (float) (kmh * kmh * .012 * spec.get(IMPACT) / 100);
+        float loss = (float) (kmh * kmh * .012 * spec.get(IMPACT) / 100);
+        return spec.model().mech() ? Math.min(2, loss * .01f) : loss;
     }
 
     public static int gear(float speed, int maxKmh) {

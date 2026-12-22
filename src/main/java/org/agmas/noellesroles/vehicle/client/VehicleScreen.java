@@ -34,7 +34,7 @@ abstract class VehicleScreen extends Screen {
 
     Component role(int index) {
         if (index == 0) return text(car.model().flying() ? "cabin.pilot" : "cabin.driver");
-        return text((tank() || car.mech() != null) && index == 1 ? "cabin.gunner" : "cabin.passenger");
+        return text((tank() || car.mech() != null || car.model() == VehicleModel.GUNSHIP) && index == 1 ? "cabin.gunner" : "cabin.passenger");
     }
 
     Component name(UUID id) {

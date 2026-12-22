@@ -56,6 +56,7 @@ public final class VehicleNetwork {
                 player.setShiftKeyDown(false);
             } else if (car.isAlive() && car.mayRide(player) && car.fuse() == 0) {
                 if (packet.request < Crew.FIRE && car.model().mech()) car.mech().action(player, packet.request);
+                else if (packet.request < Crew.FIRE && car.gunship() != null) car.gunship().action(car, player, packet.request);
                 else if (packet.request == Crew.FIRE) car.fire(player);
                 else if (!car.changeSeat(player, packet.request)) {
                     player.displayClientMessage(Component.translatable("vehicle.seat_taken"), true);
@@ -77,7 +78,8 @@ public final class VehicleNetwork {
             } else if (player.isCreative() && player.getMainHandItem().is(Vehicles.EDITOR)
                     && player.level().getEntity(p.target) instanceof VehicleEntity car && player.distanceToSqr(car) <= 64
                     && !car.isVehicle() && car.grounded() && Math.abs(car.speed()) < .02 && car.fuse() == 0) {
-                if (!VehicleCollision.fits(car, spec.model())) {
+                if (spec.model() == VehicleModel.SPEEDBOAT && !Double.isFinite(BoatWater.target(car))
+                        || !VehicleCollision.fits(car, spec.model())) {
                     player.displayClientMessage(Component.translatable("vehicle.space"), true);
                     return;
                 }

@@ -645,7 +645,8 @@ public class NoellesrolesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.STAR,
                 org.agmas.noellesroles.client.renderer.StarProjectileRenderer::new);
         EntityRendererRegistry.register(ModEntities.NIAOSHOU_SHOU_MISSILE,
-                net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+                org.agmas.noellesroles.vehicle.client.TankShellRenderer::new);
+        org.agmas.noellesroles.client.renderer.LauncherAnimation.register();
         EntityRendererRegistry.register(ModEntities.PORTABLE_CAMERA,
                 org.agmas.noellesroles.client.renderer.PortableCameraRenderer::new);
 

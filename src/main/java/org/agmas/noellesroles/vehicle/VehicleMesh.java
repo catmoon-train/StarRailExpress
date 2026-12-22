@@ -43,6 +43,7 @@ final class VehicleMesh {
         try (var in = new InputStreamReader(Objects.requireNonNull(VehicleMesh.class.getResourceAsStream(path), path), StandardCharsets.UTF_8)) {
             for (var entry : JsonParser.parseReader(in).getAsJsonObject().entrySet()) {
                 String name = entry.getKey();
+                if (name.startsWith("interior_")) continue;
                 var data = entry.getValue().getAsJsonObject();
                 var pivot = data.getAsJsonArray("pivot");
                 Vec3 center = new Vec3(pivot.get(0).getAsDouble(), pivot.get(1).getAsDouble(), pivot.get(2).getAsDouble());
@@ -69,8 +70,9 @@ final class VehicleMesh {
     }
 
     record Hit(Vec3 point, VehiclePart part) {}
-    Hit clip(VehicleEntity car, Vec3 from, Vec3 to) {
-        Vec3 ray = to.subtract(from);
+    Hit clip(VehicleEntity car, Vec3 start, Vec3 end) {
+        boolean bank = model.bike() || model == VehicleModel.GUNSHIP || model == VehicleModel.SPEEDBOAT;
+        Vec3 from = bank ? car.untilted(start) : start, to = bank ? car.untilted(end) : end;
         MechRig.Pose pose = model.mech() ? car.mech().pose(1) : null;
         double nearest = 1;
         String name = null;
@@ -87,11 +89,24 @@ final class VehicleMesh {
                 boolean barrel = g.name.equals("gun");
                 a = TankControl.inverse(from, car, barrel);
                 b = TankControl.inverse(to, car, barrel);
-            } else if (g.name.startsWith("door")) {
-                int i = g.name.charAt(4) - '0';
-                float angle = -car.doorRotation(i) * Mth.DEG_TO_RAD;
+            } else if (model == VehicleModel.GUNSHIP && GunshipControl.moving(g.name)) {
+                a = GunshipControl.inverse(start, g.pivot, car);
+                b = GunshipControl.inverse(end, g.pivot, car);
+            } else if (model.bike() && (g.name.equals("fork") || g.name.equals("wheel0"))) {
+                float angle = car.steering() * car.spec().get(VehicleSpec.Setting.TURN) * Mth.DEG_TO_RAD;
                 a = from.subtract(g.pivot).yRot(angle).add(g.pivot);
                 b = to.subtract(g.pivot).yRot(angle).add(g.pivot);
+            } else if (g.name.startsWith("door")) {
+                int i = g.name.charAt(4) - '0';
+                if (model == VehicleModel.GUNSHIP) {
+                    double offset = GunshipControl.slide(i, car.doorRotation(i));
+                    a = from.subtract(0, 0, offset);
+                    b = to.subtract(0, 0, offset);
+                } else {
+                    float angle = -car.doorRotation(i) * Mth.DEG_TO_RAD;
+                    a = from.subtract(g.pivot).yRot(angle).add(g.pivot);
+                    b = to.subtract(g.pivot).yRot(angle).add(g.pivot);
+                }
             } else if (g.name.equals("rotor") || g.name.equals("tailRotor")) {
                 float angle = -car.rotorAngle(g.name.equals("tailRotor"));
                 a = from.subtract(g.pivot); b = to.subtract(g.pivot);
@@ -105,13 +120,14 @@ final class VehicleMesh {
             if (before > nearest) name = g.name;
         }
         if (name == null) return null;
-        Vec3 point = from.add(ray.scale(nearest));
+        Vec3 point = from.lerp(to, nearest);
         VehiclePart part = switch (name) {
             case "windscreen" -> VehiclePart.GLASS;
             case "red", "blue" -> VehiclePart.BAR;
             case "rotor" -> VehiclePart.ROTOR;
             case "tailRotor" -> VehiclePart.TAIL_ROTOR;
-            case "steering" -> VehiclePart.STEERING;
+            case "steering", "fork" -> VehiclePart.STEERING;
+            case "propeller" -> VehiclePart.ENGINE;
             case "turret" -> VehiclePart.TURRET;
             case "gun" -> VehiclePart.CANNON;
             case "trackL" -> VehiclePart.TRACK_L;
@@ -122,6 +138,6 @@ final class VehicleMesh {
             default -> name.startsWith("door") ? VehiclePart.DOORS[name.charAt(4)-'0']
                     : name.startsWith("wheel") ? VehiclePart.wheel(model, name.charAt(5)-'0') : VehiclePart.at(point, model);
         };
-        return new Hit(point, part);
+        return new Hit(bank ? start.lerp(end, nearest) : point, part);
     }
 }

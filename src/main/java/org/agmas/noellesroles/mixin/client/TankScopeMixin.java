@@ -13,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public abstract class TankScopeMixin {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void sre$updatePerspective(CallbackInfo ci) {
+        org.agmas.noellesroles.vehicle.client.VehicleClient.updatePerspective(Minecraft.getInstance());
+    }
+
     @WrapMethod(method = "getFov")
     private double sre$tankOptics(Camera camera, float partial, boolean world, Operation<Double> original) {
         double fov = original.call(camera, partial, world);

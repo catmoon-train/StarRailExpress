@@ -29,9 +29,14 @@ final class CarRenderer extends EntityRenderer<VehicleEntity> {
     // 剑刃残影与车模必须使用相同的插值、悬挂和倾角。
     static void orient(VehicleEntity car, float delta, PoseStack pose) {
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(delta, car.yRotO, car.getYRot())));
+        if (car.model().bike()) {
+            pose.translate(0, car.bounce, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(car.bank(delta)));
+            return;
+        }
         pose.translate(0, car.model().cushion + car.bounce, 0);
         pose.mulPose(Axis.XP.rotationDegrees(car.pitch));
-        pose.mulPose(Axis.ZP.rotationDegrees(car.roll));
+        pose.mulPose(Axis.ZP.rotationDegrees(car.bank(delta)));
         pose.translate(0, -car.model().cushion, 0);
     }
 

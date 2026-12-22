@@ -820,10 +820,42 @@ def beam(m,c):
         pair(m,'w{}_beam_'+('top' if s>0 else 'bottom'),GUN,p,ZERO,rz=0 if s>0 else 180)
 
 
+def road_cabin(m, c):
+    # 车形乘员双眼位于 (±.42, 1.62, .08)，内壁在锁车坐标中直接制作，外层桥舱仍然封闭。
+    from road_vehicle_models import cockpit
+    cabin = Model()
+    cockpit(cabin, .42, .89, .08, .97, .49, c.lamp)
+    p = cabin.body
+    front, top, width = (1.462, .34, .704) if c.air else (1.358, .696, .841)
+    p.box(NIGHT, 0, .45, .03, 1.97, .09, 2.56)
+    p.box(INK, 0, 1.82, (top-.73)/2, width*2, .064, top+.81)
+    p.box(c.dark, 0, .98, -1.19, 2, 1.32, .11)
+    p.box(c.dark, 0, 1.19, (front+.89)/2, 1.98, .23, front-.86)
+    p.box(c.hull, 0, 1.14, (front+2.46)/2, 1.86, .107, 2.47-front)
+    p.face('6dd8ff1e', (-1,1.21,front), (1,1.21,front), (width,1.79,top), (-width,1.79,top))
+    for s in SIDES:
+        p.beam(INK,(s,1.21,front),(s*width,1.79,top),.078)
+        p.beam(c.edge,(s*.964,1.28,front),(s*(width-.021),1.786,top),.018)
+        p.beam(INK,(s*width,1.79,top),(s*width,1.79,-.74),.086)
+        p.beam(c.dark,(s*width,1.79,-.74),(s,1.19,-1.21),.105)
+        p.box(INK,s*.977,.91,.06,.08,.659,2.468)
+        p.box(c.lamp,s*.925,1.204,.105,.033,.016,1.37)
+        p.box(c.mid,s*.42,1.036,-.392,.644,.914,.2,-8)
+        p.box(INK,s*.42,.86,.057,.66,.12,.688)
+        p.box(IRON,s*.42,1.539,-.459,.383,.189,.166)
+        p.box(c.lamp,s*.42,1.331,.833,.34,.01,.022)
+        p.box(c.edge,s*.8,1.209,1.913,.172,.045,.794)
+    p.box(INK,-.426,1.252,.696,.473,.196,.108)
+    for i in range(6):
+        p.box(c.lamp if i < 4 else c.accent,-.577+i*.061,1.239,.638,.041,.056+.013*i,.007)
+    for name,part in cabin.parts.items():
+        m.parts['interior_'+name] = part
+
+
 def build(aerial):
     m = Model()
     c = Finish(aerial)
-    for fn in (helmet,torso,legs,arms,pauldrons,wheels,canopy,wings,thrusters,saber,pulse,cannon,rocket,beam):
+    for fn in (helmet,torso,legs,arms,pauldrons,wheels,canopy,wings,thrusters,saber,pulse,cannon,rocket,beam,road_cabin):
         fn(m,c)
     for p in m.parts.values():
         for face in p.faces:

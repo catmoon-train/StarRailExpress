@@ -15,6 +15,7 @@ final class VehicleExit {
         Vec3 here = car.local(passenger.position());
         double side = here.x < 0 ? -1 : 1;
         double edge = (car.mechTransforming() || car.mechVehicle() ? car.hull()[0].maxX : car.model().width / 2) + .48;
+        if (car.model() == VehicleModel.GUNSHIP) edge = 1.63 + .48;
         double nose = car.model().length / 2 + .55;
         double rear = car.model().flying() ? -5.82 : -nose;
         Vec3 air = null;
