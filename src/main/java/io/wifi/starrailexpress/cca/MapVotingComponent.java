@@ -60,6 +60,7 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
     private boolean shouldSync = false;
     private long pendingGameStartTick = -1L;
     private String pendingGameMode;
+    private boolean departureCancelSent;
 
     public MapVotingComponent(Level world) {
         this.world = world;
@@ -318,8 +319,8 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
             // 人数不足以启动该模式：不发车、不换图，通知客户端关闭地图投票的铺黑显示。
             if (server != null) {
                 int need = resolveGameModeObject().minPlayerCount;
+                notifyDepartureCancelled();
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                    ServerPlayNetworking.send(p, new MapDepartCancelPayload());
                     p.displayClientMessage(
                             Component.translatable("game.start_error.sre.not_enough_players", need), true);
                 }
@@ -399,6 +400,21 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         return SREGameModes.MURDER;
     }
 
+    /** 取消范围与地图结果广播一致。同步启动时人数复检也可能在命令返回前就已发过取消。 */
+    public void notifyDepartureCancelled() {
+        if (!(world instanceof ServerLevel level)) return;
+        departureCancelSent = true;
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(player, new MapDepartCancelPayload());
+        }
+    }
+
+    private boolean isStartIdle() {
+        // isRunning() 不包含 STARTING；异步地图重置期间世界也可能仍是 INACTIVE。
+        return !GameUtils.isStartingGame && !GameUtils.isGameStarted
+                && SREGameWorldComponent.KEY.get(world).getGameStatus() == SREGameWorldComponent.GameStatus.INACTIVE;
+    }
+
     private void startPendingGame() {
         String mode = pendingGameMode;
         pendingGameStartTick = -1L;
@@ -407,10 +423,19 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         if (server == null || mode == null || SREGameWorldComponent.KEY.get(world).isRunning()) {
             return;
         }
+        boolean wasIdle = false;
+        departureCancelSent = false;
         try {
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "tmm:start " + mode);
+            var source = server.createCommandSourceStack();
+            wasIdle = source.getLevel() == world && isStartIdle();
+            server.getCommands().performPrefixedCommand(source, "tmm:start " + mode);
         } catch (Exception e) {
             SRE.LOGGER.error("投票结果展示后自动开始游戏失败", e);
+        }
+        // 命令校验失败或开局准入被拒绝并不一定抛异常。只在本次启动未被接管时补发。
+        if (wasIdle && !departureCancelSent && !votingActive && pendingGameStartTick < 0L && isStartIdle()) {
+            SRE.LOGGER.warn("[MapVote] 投票后未进入启动流程，取消发车: mode={}", mode);
+            notifyDepartureCancelled();
         }
     }
 }

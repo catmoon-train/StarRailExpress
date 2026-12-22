@@ -1132,6 +1132,7 @@ public class SREClient implements ClientModInitializer {
             io.wifi.starrailexpress.client.gui.screen.mapui.MapIntroClientCache
                     .setCandidateIds(payload.candidateIds());
             context.client().execute(() -> {
+                io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.cancelDeparture(context.client());
                 io.wifi.starrailexpress.content.vote.client.VoteFlowTransition.beginIfArmed();
                 context.client().setScreen(MapVoteScreen.create());
             });
@@ -1147,12 +1148,10 @@ public class SREClient implements ClientModInitializer {
                 }
             });
         });
-        // 服务端无法"发车"（如玩家人数不足）时，关闭地图投票结果页的铺黑显示，避免卡黑屏
+        // 即使结果页已被替换，取消发车也必须撤掉独立绘制的黑幕。
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.MapDepartCancelPayload.TYPE,
                 (payload, context) -> context.client().execute(() -> {
-                    if (context.client().screen instanceof MapVoteScreen) {
-                        context.client().setScreen(null);
-                    }
+                    io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.cancelDeparture(context.client());
                 }));
         ClientPlayNetworking.registerGlobalReceiver(OpenSkinScreenPaylod.ID, (payload, context) -> {
 
@@ -1416,12 +1415,15 @@ public class SREClient implements ClientModInitializer {
         });
         // Register client tick event for stats keybind
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (gameComponent != null && client.level != null) {
+                FourthRoomCameraDirector.tick(client);
+                net.exmo.sre.camera.client.AdvancedCameraDirector.tick(client);
+                net.exmo.sre.planecrash.client.PlaneCrashClientEffects.tick();
+            }
+            // 切换世界时缓存可能暂时为空，发车黑幕仍需正常清理。
+            io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.tick(client);
             if (gameComponent == null || client.level == null)
                 return;
-            FourthRoomCameraDirector.tick(client);
-            net.exmo.sre.camera.client.AdvancedCameraDirector.tick(client);
-            net.exmo.sre.planecrash.client.PlaneCrashClientEffects.tick();
-            io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator.tick(client);
             if (client.screen == null && client.player != null
                     && client.player.containerMenu instanceof DarkPickMenu menu) {
                 client.setScreen(new DarkPickScreen(menu, client.player.getInventory(),

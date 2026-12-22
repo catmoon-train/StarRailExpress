@@ -48,8 +48,6 @@ public class MapVoteScreen extends Screen {
     private static final long RESULT_COUNTDOWN_MS = 2_500L;
     private static final float COVER_FADE_MS = 480.0F;
     private static final long DOUBLE_CLICK_MS = 400L;
-    /** 客户端自卫：结果页铺黑后超过该时长仍未开局则自动关闭，防止卡黑屏。 */
-    private static final long RESULT_SAFETY_CLOSE_MS = 10_000L;
 
     /** PageUp/PageDown 一次翻几行详情 */
     private static final int DETAIL_PAGE_LINES = 8;
@@ -136,7 +134,7 @@ public class MapVoteScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (OpeningPresentationCoordinator.shouldCoverVoteGui()) {
+        if (isShowingResult() && OpeningPresentationCoordinator.shouldCoverVoteGui()) {
             g.fill(0, 0, width, height, 0xFF000000);
             return;
         }
@@ -151,7 +149,7 @@ public class MapVoteScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (OpeningPresentationCoordinator.shouldCoverVoteGui()) {
+        if (isShowingResult() && OpeningPresentationCoordinator.shouldCoverVoteGui()) {
             g.fill(0, 0, width, height, 0xFF000000);
             return;
         }
@@ -479,16 +477,6 @@ public class MapVoteScreen extends Screen {
                 return true;
             }
             default -> { return super.keyPressed(keyCode, scanCode, modifiers); }
-        }
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        // 客户端自卫：结果页铺黑后若长时间未真正开局（服务端没有推送关闭/开局），自动关闭黑屏
-        if (isShowingResult() && System.currentTimeMillis() - resultStartedAt > RESULT_SAFETY_CLOSE_MS
-                && minecraft != null) {
-            minecraft.setScreen(null);
         }
     }
 

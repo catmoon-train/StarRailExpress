@@ -44,6 +44,7 @@ import io.wifi.starrailexpress.api.RoleMethodDispatcher;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.event.AllowGameInitialize;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.cca.MapVotingComponent;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -244,9 +245,8 @@ final class GameLifecycle {
                 player.displayClientMessage(
                         Component.translatable("game.start_error.sre.not_enough_players", gameMode.minPlayerCount),
                         true);
-                // 无法发车：让客户端关闭地图投票结果页的铺黑，避免卡黑屏
-                ServerPlayNetworking.send(player, new MapDepartCancelPayload());
             }
+            MapVotingComponent.KEY.get(world).notifyDepartureCancelled();
             isStartingGame = false;
         }
     }
