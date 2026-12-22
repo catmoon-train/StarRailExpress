@@ -231,6 +231,8 @@ public class XiaoNaoHandler {
                 || deathReason.getPath().equals("katana")
                 || deathReason.getPath().equals("firework_crossbow")
                 || deathReason.getPath().equals("spear")
+                // 前锋（足球运动员）：比赛用球击毙玩家（误杀平民同样要吃小脑惩罚）
+                || deathReason.getPath().equals(GameConstants.DeathReasons.MATCH_BALL.getPath())
                 // 对立双刃：白板长刀（抉择平民阵营后击杀平民同样要吃小脑惩罚）
                 || deathReason.getPath().equals(GameConstants.DeathReasons.RIVAL_LONGBLADE.getPath());
 
