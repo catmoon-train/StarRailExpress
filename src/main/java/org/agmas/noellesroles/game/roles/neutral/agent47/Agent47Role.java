@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
@@ -56,6 +57,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -178,17 +180,22 @@ public final class Agent47Role extends CustomWinnerRole {
         if (agent47.tickCount % 10 == 0) {
             boolean changed = false;
             boolean invincibleReplaced = false;
+            boolean invisibleReplaced = false;
 
             for (int i = data.explicitTargets.size() - 1; i >= 0; i--) {
                 UUID targetId = data.explicitTargets.get(i);
                 ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetId);
-                boolean invincible = target != null && target.hasEffect(ModEffects.INVINCIBLE);
                 if (!isEligibleTarget(agent47, target)) {
+                    boolean invincible = isInvincibleTarget(target);
+                    boolean invisible = !invincible && isInvisibleTarget(target);
                     data.explicitTargets.remove(i);
                     addReplacementTarget(agent47, data, true);
                     changed = true;
                     if (invincible) {
                         invincibleReplaced = true;
+                    }
+                    if (invisible) {
+                        invisibleReplaced = true;
                     }
                 }
             }
@@ -196,13 +203,17 @@ public final class Agent47Role extends CustomWinnerRole {
             for (int i = data.hiddenTargets.size() - 1; i >= 0; i--) {
                 UUID targetId = data.hiddenTargets.get(i);
                 ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetId);
-                boolean invincible = target != null && target.hasEffect(ModEffects.INVINCIBLE);
                 if (!isEligibleTarget(agent47, target)) {
+                    boolean invincible = isInvincibleTarget(target);
+                    boolean invisible = !invincible && isInvisibleTarget(target);
                     data.hiddenTargets.remove(i);
                     addReplacementTarget(agent47, data, false);
                     changed = true;
                     if (invincible) {
                         invincibleReplaced = true;
+                    }
+                    if (invisible) {
+                        invisibleReplaced = true;
                     }
                 }
             }
@@ -212,6 +223,12 @@ public final class Agent47Role extends CustomWinnerRole {
                 if (invincibleReplaced) {
                     agent47.displayClientMessage(
                             Component.translatable("message.noellesroles.agent47.target_invincible_replaced")
+                                    .withStyle(ChatFormatting.YELLOW),
+                            true);
+                }
+                if (invisibleReplaced) {
+                    agent47.displayClientMessage(
+                            Component.translatable("message.noellesroles.agent47.target_invisible_replaced")
                                     .withStyle(ChatFormatting.YELLOW),
                             true);
                 }
@@ -242,9 +259,13 @@ public final class Agent47Role extends CustomWinnerRole {
         data.killedTargets = 0;
         data.initialized = true;
 
-        List<ServerPlayer> candidates = collectCandidates(agent47, data);
-        java.util.Collections.shuffle(candidates);
-
+        // 候选者分两档：优先档（无护盾 / 不在里世界 / 不在领域里）排在前面，
+        // 名额不够时才用兜底档补齐；两档各自洗牌，避免总是同一批人。
+        CandidatePool pool = collectCandidates(agent47, data);
+        Collections.shuffle(pool.preferred());
+        Collections.shuffle(pool.fallback());
+        List<ServerPlayer> candidates = new ArrayList<>(pool.preferred());
+        candidates.addAll(pool.fallback());
         int idx = 0;
         for (int i = 0; i < explicitQuota && idx < candidates.size(); i++) {
             data.explicitTargets.add(candidates.get(idx++).getUUID());
@@ -369,11 +390,14 @@ public final class Agent47Role extends CustomWinnerRole {
     }
 
     private static boolean addReplacementTarget(ServerPlayer agent47, Agent47RoleData data, boolean explicit) {
-        List<ServerPlayer> candidates = collectCandidates(agent47, data);
-        if (candidates.isEmpty()) {
+        CandidatePool pool = collectCandidates(agent47, data);
+        // 补位时同样优先挑「没有护盾、不在里世界、不在领域里」的候选者，
+        // 优先档一个都没有时才退而求其次用兜底档，保证目标名额尽量补满。
+        List<ServerPlayer> pickFrom = pool.preferred().isEmpty() ? pool.fallback() : pool.preferred();
+        if (pickFrom.isEmpty()) {
             return false;
         }
-        ServerPlayer picked = candidates.get(agent47.getRandom().nextInt(candidates.size()));
+        ServerPlayer picked = pickFrom.get(agent47.getRandom().nextInt(pickFrom.size()));
         if (explicit) {
             data.explicitTargets.add(picked.getUUID());
         } else {
@@ -382,19 +406,44 @@ public final class Agent47Role extends CustomWinnerRole {
         return true;
     }
 
-    private static List<ServerPlayer> collectCandidates(ServerPlayer agent47, Agent47RoleData data) {
-        List<ServerPlayer> candidates = new ArrayList<>();
+    /**
+     * 把候选者分成两档的候选池：
+     * <ul>
+     *   <li>优先档 {@code preferred}：既没有护盾、也不在里世界、也不在任何领域里；</li>
+     *   <li>兜底档 {@code fallback}：其余已通过 {@link Agent47Role#isEligibleTarget} 的合格目标。</li>
+     * </ul>
+     *
+     * <p>两档里的玩家全都是「可被锁定」的合格目标，分档只影响挑选顺序：
+     * 只要优先档还有人，就不会把兜底档的人选为契约目标。</p>
+     */
+    private record CandidatePool(List<ServerPlayer> preferred, List<ServerPlayer> fallback) {
+    }
+
+    private static CandidatePool collectCandidates(ServerPlayer agent47, Agent47RoleData data) {
+        List<ServerPlayer> preferred = new ArrayList<>();
+        List<ServerPlayer> fallback = new ArrayList<>();
         for (ServerPlayer other : agent47.serverLevel().players()) {
             if (other == agent47 || data.isAnyTarget(other.getUUID())) {
                 continue;
             }
-            if (isEligibleTarget(agent47, other)) {
-                candidates.add(other);
+            if (!isEligibleTarget(agent47, other)) {
+                continue;
+            }
+            if (isPreferredTarget(other)) {
+                preferred.add(other);
+            } else {
+                fallback.add(other);
             }
         }
-        return candidates;
+        return new CandidatePool(preferred, fallback);
     }
 
+    /**
+     * 硬性门槛：只有「存活且未被无敌 / 隐身药水效果保护」的现界玩家才能成为契约目标。
+     *
+     * <p>隐身判定按药水效果来：怀旧者里世界、归途旅人「旧日渡口·末班车」等处都会挂
+     * {@link MobEffects#INVISIBILITY}，加上这一条后里世界中的玩家不会再被锁成目标。</p>
+     */
     private static boolean isEligibleTarget(ServerPlayer agent47, @Nullable ServerPlayer target) {
         if (target == null || target == agent47) {
             return false;
@@ -405,7 +454,37 @@ public final class Agent47Role extends CustomWinnerRole {
         if (!GameUtils.isPlayerAliveAndSurvival(target)) {
             return false;
         }
-        return !target.hasEffect(ModEffects.INVINCIBLE);
+        if (isInvincibleTarget(target) || isInvisibleTarget(target)) {
+            return false;
+        }
+        return true;
+    }
+
+    /** 目标是否处于无敌状态（药水效果判定）。 */
+    private static boolean isInvincibleTarget(@Nullable ServerPlayer target) {
+        return target != null && target.hasEffect(ModEffects.INVINCIBLE);
+    }
+
+    /** 目标是否隐身（药水效果判定，含怀旧者 / 归途旅人里世界带来的隐身）。 */
+    private static boolean isInvisibleTarget(@Nullable ServerPlayer target) {
+        return target != null && (target.hasEffect(MobEffects.INVISIBILITY) || target.isInvisible());
+    }
+
+    /**
+     * 软优先条件（只影响挑选顺序，不取消资格）：
+     * 目标身上没有护盾、不在任何里世界里、也不处在任何领域中。
+     *
+     * <p>里世界统一走 {@link ModEffects#isInBackworldOrWraithDimension}（怀旧者 / 归途旅人 /
+     * 布袋鬼里世界与未现形冤魂维度）；领域统一走 {@link ModEffects#isInAnyDomain}，
+     * 覆盖领域标记药水效果 {@link ModEffects#DOMAIN_MARK} 与各领域管理器的实际成员判定；
+     * 护盾取 {@link SREArmorPlayerComponent#getAllArmorCount()}（普通护盾 + 未到期限时护盾）。</p>
+     */
+    private static boolean isPreferredTarget(ServerPlayer target) {
+        if (ModEffects.isInBackworldOrWraithDimension(target) || ModEffects.isInAnyDomain(target)) {
+            return false;
+        }
+        SREArmorPlayerComponent armor = SREArmorPlayerComponent.KEY.get(target);
+        return armor == null || armor.getAllArmorCount() <= 0;
     }
 
     public static boolean useStunSkill(RoleSkill.RoleSkillContext ctx) {

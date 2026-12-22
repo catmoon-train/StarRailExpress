@@ -6984,6 +6984,7 @@
   "hud.noellesroles.agent47.sleep_to_win": "契约已完成，请回到床上入睡以获胜",
   "message.noellesroles.agent47.revolver_received": "已完成3个任务，你获得了一把消音左轮！",
   "message.noellesroles.agent47.target_invincible_replaced": "一名目标处于无敌状态，已为你自动更换契约目标。",
+  "message.noellesroles.agent47.target_invisible_replaced": "一名目标处于隐身状态，已为你自动更换契约目标。",
   "message.noellesroles.agent47.kill_target_reward": "成功清除契约目标！获得 %s 金币（进度：%s/%s）",
   "message.noellesroles.agent47.goal_completed": "已达成全部契约击杀数（+%s 金币）！请回到床上入睡以获胜。",
   "message.noellesroles.agent47.miskill_penalty": "误杀非目标玩家！扣除 %s 金币。",
