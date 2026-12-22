@@ -230,7 +230,9 @@ public class XiaoNaoHandler {
                 || deathReason.getPath().equals("dream_diamond_sword")
                 || deathReason.getPath().equals("katana")
                 || deathReason.getPath().equals("firework_crossbow")
-                || deathReason.getPath().equals("spear");
-    }
+                || deathReason.getPath().equals("spear")
+                // 对立双刃：白板长刀（抉择平民阵营后击杀平民同样要吃小脑惩罚）
+                || deathReason.getPath().equals(GameConstants.DeathReasons.RIVAL_LONGBLADE.getPath());
 
+    }
 }
