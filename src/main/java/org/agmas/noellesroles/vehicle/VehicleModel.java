@@ -66,6 +66,10 @@ public enum VehicleModel {
     public boolean flying() { return this == HELICOPTER || this == GUNSHIP; }
     public boolean bike() { return this == MOTORCYCLE || this == BICYCLE; }
     public boolean mech() { return this == AETHER || this == BASTION; }
+    /** 摩托车爆炸外圈起始伤害（低于载具默认的 20）。 */
+    public static final int MOTORCYCLE_BLAST_DAMAGE = 8;
+    /** 自行车耐久耗尽只报废，不进入自毁倒计时。 */
+    public boolean selfDestructsOnDamage() { return this != BICYCLE; }
     public int wheels() { return flying() || this == SPEEDBOAT ? 0 : bike() ? 2 : this == TANK ? 10 : this == DAYUN ? 6 : 4; }
     public int doors() { return mech() || bike() || this == SPEEDBOAT || this == KART || this == TANK ? 0 : this == DAYUN ? 2 : 4; }
     public double wheelRadius() { return radius; }
@@ -122,6 +126,7 @@ public enum VehicleModel {
             case CONSUMPTION -> tune.consumption;
             case CRASH -> tune.crash;
             case FUEL -> this == KART || this == BICYCLE ? 0 : 1;
+            case DAMAGE -> this == MOTORCYCLE ? MOTORCYCLE_BLAST_DAMAGE : setting.initial;
             default -> setting.initial;
         };
     }

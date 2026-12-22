@@ -551,7 +551,8 @@ public final class VehicleEntity extends Entity {
         }
         entityData.set(HP, Math.max(0, health() - amount));
         level.sendParticles(ParticleTypes.CRIT, getX(), getY() + .8, getZ(), 6, .6, .25, .6, .1);
-        if (health() * 100 <= spec.get(HEALTH) * spec.get(CRITICAL)) ignite(attacker);
+        // 自行车耐久耗尽只损坏，不进入自毁倒计时（手榴弹 / C4 仍可主动引爆）。
+        if (model().selfDestructsOnDamage() && health() * 100 <= spec.get(HEALTH) * spec.get(CRITICAL)) ignite(attacker);
     }
 
     private void explode(ServerLevel level) {
