@@ -53,7 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>接触判定用 AABB 扫描而非碰撞事件：方块本身无碰撞，玩家是「穿过」它的。
  * 采用边沿触发（离开后再次进入才算新接触），站在方块里不会反复翻转。
  *
- * <p>状态变化时对「双生之子 / 咖啡师抱人」的双方一起下发同步包，客户端无需知道配对关系。
+ * <p>双生之子 / 咖啡师抱人这类叠体组合按「一个整体」翻转：叠体中的任意一方接触方块都会
+ * 翻转整组的方向，状态变化时对双方一起下发同步包，客户端无需知道配对关系。
  */
 public final class GravityFlipManager {
 
@@ -145,9 +146,8 @@ public final class GravityFlipManager {
                 if (isTouchingBlock(player)) {
                     state = new State();
                     state.touching = true;
-                    state.lastTriggerTime = now;
                     SERVER_STATES.put(player.getUUID(), state);
-                    setFlipped(world, player, state, true, now);
+                    triggerLinkedFlip(player, state, now);
                 }
                 continue;
             }
@@ -161,9 +161,9 @@ public final class GravityFlipManager {
             }
             // 接触扫描：边沿触发（离开后再次进入才算新接触）
             boolean touching = isTouchingBlock(player);
-            if (touching && !state.touching && now - state.lastTriggerTime >= TOUCH_COOLDOWN_TICKS) {
-                state.lastTriggerTime = now;
-                setFlipped(world, player, state, !state.flipped, now);
+            if (touching && !state.touching && cooldownElapsed(state, now)) {
+                // 整组一起翻转：同伴也可能正是触发者（例如叠体被翻过去后由上方玩家踩回正常重力）
+                triggerLinkedFlip(player, state, now);
             }
             state.touching = touching;
             // 30 格上抛保护
@@ -171,7 +171,7 @@ public final class GravityFlipManager {
                 setFlipped(world, player, state, false, now);
             }
             // 没有任何进行中的状态（未反重力、未接触、冷却已过）时移除条目，避免堆积
-            if (!state.flipped && !state.touching && now - state.lastTriggerTime >= TOUCH_COOLDOWN_TICKS) {
+            if (!state.flipped && !state.touching && cooldownElapsed(state, now)) {
                 SERVER_STATES.remove(player.getUUID(), state);
             }
         }
@@ -185,6 +185,62 @@ public final class GravityFlipManager {
         state.flipped = flipped;
         state.startY = player.getY();
         syncFlipState(player);
+    }
+
+    /**
+     * 反重力方块接触触发：按「整组」翻转重力方向。
+     *
+     * <p>{@link GravityFlipEffect#isFlipped} 把双生之子 / 咖啡师抱人这类叠体组合视为一个整体
+     * （任一方持有方块反重力状态即全组反重力），所以翻转必须整组一起做：只改触发者自己的状态时，
+     * 同伴身上残留的状态会把「或」关系一直锁在 true，出现「下面那位翻过去之后，上面那位
+     * 踩到方块也翻不回来」的问题。翻转后整组只由触发者持有方块状态，同伴一侧一律清零，
+     * 这样叠体中的任意一方再次接触方块都能把整组翻回正常重力。
+     */
+    private static void triggerLinkedFlip(ServerPlayer player, State state, long now) {
+        ServerPlayer partner = GravityFlipEffect.linkedPartner(player);
+        if (partner != null && GravityFlipDomainHandler.isSuspended(partner.getUUID())) {
+            // 领域暂停中的同伴不参与方块路径（其状态由领域处理器托管）
+            partner = null;
+        }
+        State partnerState = partner == null ? null : SERVER_STATES.get(partner.getUUID());
+        boolean flippedNow = state.flipped || (partnerState != null && partnerState.flipped);
+        boolean target = !flippedNow;
+        state.lastTriggerTime = now;
+        applyFlipped(state, player, target);
+        if (partner != null) {
+            if (partnerState != null && partnerState.flipped) {
+                // 清掉同伴残留的状态，否则整组的「或」关系无法翻回 false
+                applyFlipped(partnerState, partner, false);
+            }
+            if (isTouchingBlock(partner)) {
+                // 同伴此刻也压在方块上：标记为已接触，必须离开后重新进入才算新的触发，
+                // 免得同一瞬间两人互相把对方翻回去。
+                if (partnerState == null) {
+                    partnerState = new State();
+                    SERVER_STATES.put(partner.getUUID(), partnerState);
+                }
+                partnerState.touching = true;
+            }
+        }
+        // 整组状态确定后一次性同步（客户端只看「任一方为真」，不需要知道配对关系）
+        syncFlipState(player);
+    }
+
+    /** 只写入方块路径的状态（不触发同步，由调用方在整组状态确定后统一下发）。 */
+    private static void applyFlipped(State state, ServerPlayer player, boolean flipped) {
+        state.flipped = flipped;
+        state.startY = player.getY();
+    }
+
+    /**
+     * 触发冷却是否已过。
+     *
+     * <p>默认值 {@link Long#MIN_VALUE} 表示「从未触发」，直接与当前时间相减会溢出成负数，
+     * 因此「从未触发」必须单独放行。
+     */
+    private static boolean cooldownElapsed(State state, long now) {
+        return state.lastTriggerTime == Long.MIN_VALUE
+                || now - state.lastTriggerTime >= TOUCH_COOLDOWN_TICKS;
     }
 
     /**
