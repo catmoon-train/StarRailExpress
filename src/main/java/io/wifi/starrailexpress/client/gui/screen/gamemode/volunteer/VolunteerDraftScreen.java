@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.agmas.noellesroles.client.NoellesrolesClient;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import io.wifi.starrailexpress.api.SRERole;
@@ -364,7 +365,7 @@ public class VolunteerDraftScreen extends Screen {
 
         int descY = panelY + 48;
         int descW = panelW - PAD * 2;
-        List<FormattedCharSequence> lines = font.split(RoleUtils.getRoleDescription(myRole), descW);
+        List<FormattedCharSequence> lines = font.split(IntroMarkup.readable(RoleUtils.getRoleDescription(myRole), myRole), descW);
         g.enableScissor(panelX + PAD, descY, panelX + panelW - PAD, panelY + panelH - PAD);
         for (int i = 0; i < lines.size(); i++) {
             int lineY = descY + i * 12;

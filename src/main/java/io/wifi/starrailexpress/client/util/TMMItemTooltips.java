@@ -30,12 +30,12 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 
 import io.wifi.starrailexpress.index.TMMDescItems;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.init.FunnyItems;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role_data.killer.ScattererRoleData;
@@ -140,7 +140,8 @@ public class TMMItemTooltips {
             String raw = lang.getOrDefault(tooltipKey);
             if (!raw.contains("%")) {
                 List<Component> lines = TextUtils.getTooltipForItem(item,
-                        Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR));
+                        Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR)).stream()
+                        .map(line -> IntroMarkup.readable(line, item)).toList();
                 if (!lines.isEmpty() && !containsTooltipText(tooltipList, lines.getFirst().getString())) {
                     tooltipList.addAll(insertAt, lines);
                 }
@@ -156,14 +157,15 @@ public class TMMItemTooltips {
             String raw = lang.getOrDefault(descKey);
             if (!raw.isBlank() && mc.font != null) {
                 List<Component> extra = new ArrayList<>();
-                for (String para : raw.split("\\n")) {
-                    if (para.isBlank()) continue;
-                    for (FormattedCharSequence seq : mc.font.split(Component.literal(para), 190)) {
-                        StringBuilder sb = new StringBuilder();
-                        seq.accept((idx, style, cp) -> { sb.appendCodePoint(cp); return true; });
-                        extra.add(Component.literal(sb.toString())
-                                .withStyle(Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR)));
-                    }
+                Component readable = IntroMarkup.readable(Component.literal(raw), item);
+                Style base = Style.EMPTY.withItalic(false).withColor(REGULAR_TOOLTIP_COLOR);
+                for (var line : mc.font.getSplitter().splitLines(readable, 190, base)) {
+                    var wrapped = Component.empty().setStyle(base);
+                    line.visit((style, part) -> {
+                        wrapped.append(Component.literal(part).setStyle(style));
+                        return java.util.Optional.empty();
+                    }, base);
+                    if (!wrapped.getString().isBlank()) extra.add(wrapped);
                 }
                 if (!extra.isEmpty()) tooltipList.addAll(insertAt, extra);
             }
@@ -281,8 +283,9 @@ public class TMMItemTooltips {
             return;
         }
         for (Component line : TextUtils.getTooltipForItem(item, Style.EMPTY.withColor(REGULAR_TOOLTIP_COLOR))) {
-            if (!containsTooltipText(tooltipList, line.getString())) {
-                tooltipList.add(line);
+            Component readable = IntroMarkup.readable(line, item);
+            if (!containsTooltipText(tooltipList, readable.getString())) {
+                tooltipList.add(readable);
             }
         }
     }

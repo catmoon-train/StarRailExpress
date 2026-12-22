@@ -34,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.client.event.CommonHudRenderCallback;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 
 import com.mojang.blaze3d.platform.Window;
 
@@ -166,7 +167,7 @@ public final class StreamingSpectatorClient {
             if (role != null) {
                 addWrapped(lines, font, role.getName().copy().withColor(GOLD_HEADING), wrapWidth, GOLD_HEADING, 0,
                         TITLE_3_SCALE);
-                addMultiline(lines, font, role.getSimpleDescription(), wrapWidth, GOLD_TEXT, 1.0F);
+                addMultiline(lines, font, IntroMarkup.readable(role.getSimpleDescription(), role), wrapWidth, GOLD_TEXT, 1.0F);
             } else {
                 addWrapped(lines, font, Component.translatable("hud.sre.streaming_spectator.unknown_role"), wrapWidth,
                         GOLD_WARNING, 0, TITLE_3_SCALE);
@@ -189,7 +190,7 @@ public final class StreamingSpectatorClient {
             } else {
                 for (SREModifier modifier : modifiers) {
                     addWrapped(lines, font, modifier.getName(true), wrapWidth, GOLD_TEXT, 0, TITLE_3_SCALE);
-                    addMultiline(lines, font, modifier.getSimpleDescription(), wrapWidth, GOLD_MUTED, 1.0F);
+                    addMultiline(lines, font, IntroMarkup.readable(modifier.getSimpleDescription(), modifier), wrapWidth, GOLD_MUTED, 1.0F);
                 }
             }
         } else {

@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.HudMoodRenderer;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import io.wifi.starrailexpress.client.util.PinYinUtils;
+import io.wifi.starrailexpress.client.util.ShopItemTooltipIndex;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.IntroMobEffect;
 import io.wifi.starrailexpress.index.TMMDescEffects;
@@ -62,6 +63,8 @@ import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.client.intro.IntroDocument;
+import org.agmas.noellesroles.client.intro.IntroLink;
 import org.agmas.noellesroles.game.modes.echo.EchoRoles;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.config.SpawnInfoConfig.SpawnInfo;
@@ -303,8 +306,9 @@ public class RoleIntroduceScreen extends Screen {
 
     private EditBox searchWidget = null;
     private String searchContent = null;
-    private ArrayList<Object> prevRole = new ArrayList<>();
-    private ArrayList<Integer> prevRoleTab = new ArrayList<>();
+    private record Visit(Object entry, int tab, int scroll) {}
+    private final Deque<Visit> history = new ArrayDeque<>();
+    private String initialSkill;
     private final HashSet<ResourceLocation> NOW_ROUND_ROLES = new HashSet<>();
     private final HashSet<ResourceLocation> NOW_ROUND_MODIFIERS = new HashSet<>();
 
@@ -404,6 +408,15 @@ public class RoleIntroduceScreen extends Screen {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    /** 从地图等其他介绍界面跳入，关闭时返回原界面。 */
+    public static void openReference(IntroLink link, Screen parent) {
+        if (link.entry() == null) return;
+        RoleIntroduceScreen screen = new RoleIntroduceScreen(parent);
+        screen.selectedRole = link.entry();
+        screen.initialSkill = link.skill();
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     private static int categoryFor(SRERole role) {
         for (int i = 1; i < CATEGORIES.size(); i++) {
             if (CATEGORIES.get(i).filter.test(role)) {
@@ -432,8 +445,8 @@ public class RoleIntroduceScreen extends Screen {
         if (selectedRole == null && !filteredItems.isEmpty())
             selectedRole = filteredItems.get(0);
         ensurePinnedVisible();
-        clearPrevStatus();
-        onSelectionChanged();
+        onSelectionChanged(-1, initialSkill);
+        initialSkill = null;
         setFocusArea(FocusArea.SEARCH);
     }
     private void ensurePinnedVisible() {
@@ -469,16 +482,17 @@ public class RoleIntroduceScreen extends Screen {
     }
 
 
-    private void removeAPrevStatus() {
-        if (!prevRole.isEmpty())
-            prevRole.removeLast();
-        if (!prevRoleTab.isEmpty())
-            prevRoleTab.removeLast();
+    private void goBack() {
+        if (history.isEmpty()) return;
+        Visit previous = history.removeLast();
+        selectedRole = previous.entry();
+        onSelectionChanged(previous.tab(), null);
+        if (!tabs.isEmpty()) tabs.get(activeTabIndex).setScrollOffset(previous.scroll());
+        setFocusArea(FocusArea.RIGHT_TABS);
     }
 
     private void clearPrevStatus() {
-        prevRole.clear();
-        prevRoleTab.clear();
+        history.clear();
     }
 
     private void computeLayout() {
@@ -902,27 +916,23 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     public abstract class AbstractTextTab implements DetailTab {
-        protected List<FormattedCharSequence> lines = new ArrayList<>();
-        protected int scrollOffset = 0;
-        protected int maxScroll = 0;
-
-        protected int getLineHeight() {
-            return font.lineHeight + 2;
-        }
+        protected IntroDocument document;
+        private int scrollOffset;
+        private int maxScroll;
 
         @Override
         public void render(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY, float partialTick) {
-            g.enableScissor(x, y, x + w, y + h);
-            int lineY = y - scrollOffset;
-            for (FormattedCharSequence line : lines) {
-                if (lineY + getLineHeight() > y && lineY < y + h) {
-                    g.drawString(font, line, x, lineY, 0xFFFFFF);
-                }
-                lineY += getLineHeight();
-            }
-            g.disableScissor();
-            int totalH = getContentHeight();
-            maxScroll = Math.max(0, totalH - h);
+            document.render(g, x, y, h, scrollOffset, mouseX, mouseY);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button, int x, int y, int w, int h) {
+            if (button != 0) return false;
+            IntroLink link = document.linkAt(mx - x, my - y, h, scrollOffset);
+            if (link == null || link.entry() == null) return false;
+            navigateTo(link.entry(), link.skill());
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+            return true;
         }
 
         @Override
@@ -942,12 +952,14 @@ public class RoleIntroduceScreen extends Screen {
 
         @Override
         public int getContentHeight() {
-            return lines.size() * getLineHeight();
+            return document.height();
         }
 
         @Override
         public void onSwitchTo() {
+            document = new IntroDocument(font, rightW - PANEL_PAD * 2 - SCROLL_W - 2, selectedRole);
             prepareLines();
+            maxScroll = Math.max(0, document.height() - getRightContentHeight());
             scrollOffset = 0;
         }
 
@@ -1069,6 +1081,7 @@ public class RoleIntroduceScreen extends Screen {
             h += getGroupHeight(relatedModifiers);
             h += getGroupHeight(relatedItems);
             contentHeight = h;
+            maxScroll = Math.max(0, h - getRightContentHeight());
         }
 
         private int getGroupHeight(Collection<?> list) {
@@ -1435,6 +1448,7 @@ public class RoleIntroduceScreen extends Screen {
                 Component desc = Component.translatable("screen.roleintroduce.detail.initial_item.tip");
                 int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4; // 使用内容区宽度1
                 headerLines = font.split(desc, textW);
+                maxScroll = Math.max(0, getContentHeight() - getRightContentHeight());
             }
         }
     }
@@ -1453,9 +1467,6 @@ public class RoleIntroduceScreen extends Screen {
      * 即使没有写文案也会显示；两者都没有的职业不显示此栏位。
      */
     private class SkillIntroTab extends AbstractTextTab {
-        /** 换行用的内容区宽度，{@link #prepareLines()} 里按面板宽度算好。 */
-        private int contentWidth;
-
         @Override
         public Component getTitle() {
             return Component.translatable("screen.roleintroduce.detail.skill");
@@ -1463,46 +1474,25 @@ public class RoleIntroduceScreen extends Screen {
 
         @Override
         public boolean isVisible() {
-            return selectedRole instanceof SRERole role && hasAnySkillContent(role);
+            return selectedRole instanceof SRERole role && IntroLink.hasSkills(role);
         }
 
         @Override
         protected void prepareLines() {
-            lines.clear();
-            if (!(selectedRole instanceof SRERole role))
-                return;
-            contentWidth = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
-            int dashCount = contentWidth / Math.max(1, font.width("─"));
-            Component dashes = Component.literal("─".repeat(dashCount)).withStyle(ChatFormatting.DARK_GRAY);
-
-            String textKey = roleSkillTextKey(role);
-            if (textKey != null) {
-                lines.addAll(
-                        font.split(Component.translatable(textKey).withStyle(ChatFormatting.WHITE), contentWidth));
-            }
+            if (!(selectedRole instanceof SRERole role)) return;
+            String textKey = IntroLink.skillTextKey(role);
+            if (textKey != null) document.markdown(Component.translatable(textKey));
 
             List<RoleSkill.Definition> actives = RoleSkill.getDefinitions(role);
             if (!actives.isEmpty()) {
-                lines.add(FormattedCharSequence.EMPTY);
-                lines.addAll(font.split(Component.translatable("screen.roleintroduce.skill.active")
-                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), contentWidth));
-                lines.addAll(font.split(dashes, contentWidth));
-                for (RoleSkill.Definition def : actives)
-                    appendActiveSkill(def);
+                document.section("screen.roleintroduce.skill.active");
+                for (RoleSkill.Definition def : actives) appendActiveSkill(def);
             }
-
             List<RolePassive.Definition> passives = RolePassive.getDefinitions(role);
             if (!passives.isEmpty()) {
-                lines.add(FormattedCharSequence.EMPTY);
-                lines.addAll(font.split(Component.translatable("screen.roleintroduce.skill.passive")
-                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), contentWidth));
-                lines.addAll(font.split(dashes, contentWidth));
+                document.section("screen.roleintroduce.skill.passive");
                 for (RolePassive.Definition def : passives) {
                     appendSkillTitle(def.nameKey());
-                    lines.addAll(font.split(
-                            Component.translatable("screen.roleintroduce.skill.passive").copy()
-                                    .withStyle(ChatFormatting.GRAY),
-                            contentWidth));
                     appendSkillDescription(def.nameKey());
                 }
             }
@@ -1516,7 +1506,8 @@ public class RoleIntroduceScreen extends Screen {
                             : "screen.roleintroduce.skill.press");
             if (def.shifted())
                 trigger = Component.translatable("screen.roleintroduce.skill.shift", trigger);
-            info.add(trigger);
+            info.add(trigger.copy().append(" ").append(Component.keybind("key.noellesroles.ability")
+                    .withStyle(ChatFormatting.GOLD)));
             if (def.withTarget())
                 info.add(Component.translatable("screen.roleintroduce.skill.target"));
             if (def.cooldownTicks() > 0)
@@ -1537,14 +1528,13 @@ public class RoleIntroduceScreen extends Screen {
                     infoLine.append(Component.literal(" · "));
                 infoLine.append(info.get(i));
             }
-            lines.addAll(font.split(infoLine.withStyle(ChatFormatting.GRAY), contentWidth));
+            document.text(infoLine.withColor(0xC4B8A3));
             appendSkillDescription(def.nameKey());
         }
 
         private void appendSkillTitle(String nameKey) {
-            lines.addAll(font.split(Component.literal("· ").append(
-                    Component.translatable(nameKey).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)),
-                    contentWidth));
+            document.anchor(nameKey);
+            document.subtitle(Component.translatable(nameKey).withColor(0x88DDF9));
         }
 
         /** 单个技能的文案：{@code <技能名键>.desc}，没写就不显示。 */
@@ -1552,57 +1542,23 @@ public class RoleIntroduceScreen extends Screen {
             String descKey = nameKey + ".desc";
             if (!Language.getInstance().has(descKey))
                 return;
-            lines.addAll(font.split(Component.translatable(descKey).withStyle(ChatFormatting.WHITE), contentWidth));
+            document.markdown(Component.translatable(descKey));
         }
     }
 
-    /** 职业整体技能文案：skill.intro.role.<路径>，没有时退回 .simple。 */
-    private static String roleSkillTextKey(SRERole role) {
-        String base = "skill.intro.role." + role.identifier().getPath();
-        if (Language.getInstance().has(base))
-            return base;
-        if (Language.getInstance().has(base + ".simple"))
-            return base + ".simple";
-        return null;
-    }
-
-    /** 该职业是否有技能文案或已注册技能，决定「技能」栏位是否显示。 */
-    private static boolean hasAnySkillContent(SRERole role) {
-        if (roleSkillTextKey(role) != null)
-            return true;
-        for (RoleSkill.Definition def : RoleSkill.getDefinitions(role))
-            if (Language.getInstance().has(def.nameKey() + ".desc"))
-                return true;
-        for (RolePassive.Definition def : RolePassive.getDefinitions(role))
-            if (Language.getInstance().has(def.nameKey() + ".desc"))
-                return true;
-        return !RoleSkill.getDefinitions(role).isEmpty() || !RolePassive.getDefinitions(role).isEmpty();
-    }
-
-    /**
-     * 导航到一个子项目（可返回上级）
-     * 
-     * @param item
-     * @return
-     */
     private boolean navigateToItem(Object item) {
-        int index = -1;
-        for (int i = 0; i < filteredItems.size(); i++) {
-            if (filteredItems.get(i) != null && filteredItems.get(i).equals(item)) {
-                index = i;
-                break;
-            }
-        }
+        return navigateTo(item, null);
+    }
 
-        prevRoleTab.add(activeTabIndex);
-        prevRole.add(selectedRole);
-        if (index >= 0) {
-            selectedRole = filteredItems.get(index);
-            onSelectionChanged();
-        } else {
-            selectedRole = item;
-            onSelectionChanged();
-        }
+    /** 跳转不更改左侧搜索和过滤；即使目标不在当前列表内，也可以返回原来读到的行。 */
+    private boolean navigateTo(Object entry, String skill) {
+        if (entry == null || tabs.isEmpty()) return false;
+        if (history.size() >= 64) history.removeFirst();
+        history.addLast(new Visit(selectedRole, activeTabIndex, tabs.get(activeTabIndex).getScrollOffset()));
+        int index = filteredItems.indexOf(entry);
+        selectedRole = index >= 0 ? filteredItems.get(index) : entry;
+        onSelectionChanged(-1, skill);
+        setFocusArea(FocusArea.RIGHT_TABS);
         return true;
     }
 
@@ -1747,6 +1703,7 @@ public class RoleIntroduceScreen extends Screen {
             entries.clear();
             if (selectedRole instanceof SRERole)
                 entries.addAll(LimitedInventoryScreen.getRoleShopEntries((SRERole) selectedRole, null));
+            maxScroll = Math.max(0, getContentHeight() - getRightContentHeight());
         }
     }
 
@@ -1990,18 +1947,9 @@ public class RoleIntroduceScreen extends Screen {
 
         @Override
         protected void prepareLines() {
-            lines.clear();
-            int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
-            if (!(selectedRole instanceof AreasSettings settings))
-                return;
-
-            int dashCount = textW / Math.max(1, font.width("─"));
-            String dashesStr = "─".repeat(dashCount);
-            Component dashes = Component.literal(dashesStr).withStyle(ChatFormatting.DARK_GRAY);
+            if (!(selectedRole instanceof AreasSettings settings)) return;
+            document.section("screen.roleintroduce.detail.map_areas_settings");
             List<Component> rawLines = new ArrayList<>();
-            rawLines.add(Component.translatable("screen.roleintroduce.detail.map_areas_settings")
-                    .withStyle(ChatFormatting.GREEN));
-            rawLines.add(dashes);
             {
                 rawLines.add(Component.translatable("screen.detail.areas_settings.warp_boolean",
                         Component.translatable(getDisplayNameKey("canJump")),
@@ -2074,7 +2022,7 @@ public class RoleIntroduceScreen extends Screen {
                                         : "no"))));
             }
             if (!settings.bannedBlock.isEmpty()) {
-                rawLines.add(dashes);
+                rawLines.add(Component.empty());
                 rawLines.add(Component.translatable("screen.detail.areas_settings.warp_str",
                         Component.translatable(getDisplayNameKey("bannedBlock")),
                         Component.literal("")));
@@ -2089,9 +2037,7 @@ public class RoleIntroduceScreen extends Screen {
                     }
                 }
             }
-            for (Component line : rawLines) {
-                lines.addAll(font.split(line, textW));
-            }
+            for (Component line : rawLines) document.markdown(line);
         }
 
         private String getDisplayNameKey(String path) {
@@ -2131,46 +2077,27 @@ public class RoleIntroduceScreen extends Screen {
 
         @Override
         protected void prepareLines() {
-            lines.clear();
-            if (!(selectedRole instanceof GameModeIntroEntry entry))
-                return;
-            int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
-            int dashCount = textW / Math.max(1, font.width("─"));
-            Component dashes = Component.literal("─".repeat(dashCount)).withStyle(ChatFormatting.DARK_GRAY);
-
-            // 模式名 + 模式 ID
-            Component nameComp = entry.getName().copy().withStyle(ChatFormatting.BOLD);
-            Component idComp = Component
-                    .translatable("screen.roleintroduce.detail.name.id.warp", entry.identifier().toString())
-                    .withStyle(ChatFormatting.DARK_GRAY);
-            lines.addAll(font.split(Component.literal("").append(nameComp).append(idComp), textW));
-
-            lines.add(FormattedCharSequence.EMPTY);
+            if (!(selectedRole instanceof GameModeIntroEntry entry)) return;
+            document.text(entry.getName().copy().withStyle(ChatFormatting.BOLD)
+                    .append(Component.translatable("screen.roleintroduce.detail.name.id.warp", entry.identifier().toString())
+                            .withStyle(ChatFormatting.GRAY)));
             GameMode running = runningGameMode();
-            if (running != null && entry.isRunningMode(running)) {
-                lines.addAll(font.split(Component.translatable("gamemode_intro.detail.running")
-                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-            }
-            // 分类（娱乐模式 / 传统选角模式 / 其它模式）
-            lines.addAll(font.split(Component.translatable("gamemode_intro.detail.group",
-                    entry.getTypeName().withStyle(ChatFormatting.AQUA)), textW));
-            // 最少开局人数：直接取代码里的最小人数需求
-            lines.addAll(font.split(Component.translatable("gamemode_intro.detail.min_players",
-                    entry.minPlayerCount()).withStyle(ChatFormatting.YELLOW), textW));
-            // 该模式对地图的特殊要求（只有写了文案的模式才显示）
-            if (entry.hasMapNote()) {
-                lines.addAll(font.split(Component.translatable("gamemode_intro.detail.map",
-                        entry.getMapNote().copy().withStyle(ChatFormatting.WHITE))
-                        .withStyle(ChatFormatting.GOLD), textW));
-            }
-
-            lines.add(FormattedCharSequence.EMPTY);
-            lines.addAll(font.split(Component.translatable("gamemode_intro.tab")
-                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-            lines.addAll(font.split(dashes, textW));
-            lines.addAll(font.split(entry.getDescription().copy().withStyle(ChatFormatting.WHITE), textW));
+            if (running != null && entry.isRunningMode(running))
+                document.text(Component.translatable("gamemode_intro.detail.running")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+            document.text(Component.translatable("gamemode_intro.detail.group",
+                    entry.getTypeName().withStyle(ChatFormatting.AQUA)));
+            document.text(Component.translatable("gamemode_intro.detail.min_players",
+                    entry.minPlayerCount()).withStyle(ChatFormatting.YELLOW));
+            if (entry.hasMapNote())
+                document.markdown(Component.translatable("gamemode_intro.detail.map",
+                        entry.getMapNote().copy().withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GOLD));
+            document.section("gamemode_intro.tab");
+            document.markdown(entry.getDescription());
         }
     }
+
+    private int descriptionTabIndex;
 
     private void buildTabs() {
         tabs.clear();
@@ -2181,7 +2108,6 @@ public class RoleIntroduceScreen extends Screen {
             }
             return;
         }
-        int textW = rightW - PANEL_PAD * 2 - SCROLL_W - 4;
         // 简介
         tabs.add(new AbstractTextTab() {
             @Override
@@ -2191,98 +2117,56 @@ public class RoleIntroduceScreen extends Screen {
 
             @Override
             protected void prepareLines() {
-                lines.clear();
-                int dashCount = textW / Math.max(1, font.width("─"));
-                String dashes = "─".repeat(dashCount);
-
-                // 名称 + ID
-                Component nameComp = RoleUtils.getRoleOrModifierOrItemNameWithColor(selectedRole).copy()
+                Component name = RoleUtils.getRoleOrModifierOrItemNameWithColor(selectedRole).copy()
                         .withStyle(ChatFormatting.BOLD);
-                Component idComp = Component.translatable("screen.roleintroduce.detail.name.id.warp",
-                        RoleUtils.getRoleOrModifierOrItemIdentifier(selectedRole).toString())
-                        .withStyle(ChatFormatting.DARK_GRAY);
-                lines.addAll(font.split(Component.literal("").append(nameComp).append(idComp), textW));
-
-                // 目标
-                lines.add(FormattedCharSequence.EMPTY);
+                Component id = Component.translatable("screen.roleintroduce.detail.name.id.warp",
+                        RoleUtils.getRoleOrModifierOrItemIdentifier(selectedRole).toString()).withColor(0xA89C8C);
+                document.text(Component.empty().append(name).append(id));
                 if (selectedRole instanceof SRERole role) {
-                    lines.addAll(font.split(role.getGoal(), textW));
-                    if (!role.canBeRandomedDefination()) {
-                        lines.addAll(font.split(Component.translatable("screen.roleintroduce.role.cant_be_randomed")
-                                .withStyle(ChatFormatting.RED), textW));
-                    }
-                } else if (selectedRole instanceof Item it) {
-                    lines.addAll(font.split(it.getDescription(), textW));
+                    document.markdown(role.getGoal());
+                    if (!role.canBeRandomedDefination())
+                        document.text(Component.translatable("screen.roleintroduce.role.cant_be_randomed")
+                                .withStyle(ChatFormatting.RED));
                 } else if (selectedRole instanceof IntroMobEffect effect) {
-                    lines.addAll(font.split(effect.getDisplayName(), textW));
-                    lines.addAll(font.split(RoleUtils.getEffectCategoryName(effect), textW));
+                    document.text(RoleUtils.getEffectCategoryName(effect));
+                }
+
+                document.section("screen.roleintroduce.detail.simple_description");
+                document.markdown(IntroLink.summary(selectedRole));
+
+                // 从注册信息生成快捷入口，无需在每份旧文案里重复编写引用。
+                if (selectedRole instanceof SRERole role) {
+                    List<IntroLink> skills = new ArrayList<>();
+                    for (var def : RoleSkill.getDefinitions(role)) skills.add(IntroLink.skill(role, def.nameKey()));
+                    for (var def : RolePassive.getDefinitions(role)) skills.add(IntroLink.skill(role, def.nameKey()));
+                    if (!skills.isEmpty()) {
+                        document.section("screen.roleintroduce.detail.skill");
+                        document.links(skills);
+                    }
+                    document.section("screen.roleintroduce.detail.spawn_info");
+                    int minPlayers = role.spawnInfo == null ? -1 : role.spawnInfo.minEnabledPlayer;
+                    MutableComponent minPlayersLine = minPlayers >= 0
+                            ? Component.translatable("screen.roleintroduce.role.min_players", minPlayers)
+                            : Component.translatable("screen.roleintroduce.role.min_players.none");
+                    document.text(minPlayersLine.withStyle(ChatFormatting.YELLOW));
+                    document.text(buildRoleSpawnChanceLine(role).withStyle(ChatFormatting.YELLOW));
                 } else if (selectedRole instanceof SREModifier mod) {
-                    lines.addAll(font.split(mod.getName(), textW));
-                } else if (selectedRole instanceof TermIntroEntry term) {
-                    lines.addAll(font.split(term.getName(), textW));
-                }
-
-                // 分割线 + 标签
-                if (selectedRole instanceof SREAbstractInfoClass flagInfoable) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.simple_description")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    lines.addAll(font.split(flagInfoable.getSimpleDescription().copy().withStyle(ChatFormatting.WHITE),
-                            textW));
-                } else if (selectedRole instanceof IntroMobEffect effect) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.simple_description")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    lines.addAll(font.split(RoleUtils.getEffectDescription(effect)
-                            .copy().withStyle(ChatFormatting.WHITE), textW));
+                    document.section("screen.roleintroduce.detail.spawn_info");
+                    document.text(buildModifierSpawnChanceLine(mod).withStyle(ChatFormatting.YELLOW));
                 } else if (selectedRole instanceof Item item) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.simple_description")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    lines.addAll(font.split(RoleUtils.getRoleOrModifierOrItemDescription(item)
-                            .copy().withStyle(ChatFormatting.WHITE), textW));
-                } else if (selectedRole instanceof TermIntroEntry) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.simple_description")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    lines.addAll(font.split(RoleUtils.getRoleOrModifierOrItemSimpleDescription(selectedRole)
-                            .copy().withStyle(ChatFormatting.WHITE), textW));
+                    appendSources("tooltip.starrailexpress.item.start_header", ShopItemTooltipIndex.startingRolesFor(item));
+                    appendSources("tooltip.starrailexpress.item.shop_header", ShopItemTooltipIndex.rolesFor(item));
                 }
+                if (selectedRole instanceof SREAbstractInfoClass info && !info.getFlags().isEmpty()) {
+                    document.section("screen.roleintroduce.detail.flags");
+                    document.text(getFlagText(info));
+                }
+            }
 
-                // 生成信息区：与「介绍」「标签」同级的独立区块，位于「介绍」下方、「标签」上方
-                if (selectedRole instanceof SRERole || selectedRole instanceof SREModifier) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.spawn_info")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    if (selectedRole instanceof SRERole role) {
-                        // 生成所需人数：直接读该职业当前的刷新人数下限（SpawnInfo），人数不写进语言文件
-                        int minPlayers = role.spawnInfo == null ? -1 : role.spawnInfo.minEnabledPlayer;
-                        MutableComponent minPlayersLine = minPlayers >= 0
-                                ? Component.translatable("screen.roleintroduce.role.min_players", minPlayers)
-                                : Component.translatable("screen.roleintroduce.role.min_players.none");
-                        lines.addAll(font.split(minPlayersLine.withStyle(ChatFormatting.YELLOW), textW));
-                        lines.add(FormattedCharSequence.EMPTY);
-                        // 刷新概率：同样直接读该职业当前的 spawnInfo（自动适配自定义职业 / 配置）
-                        lines.addAll(font.split(buildRoleSpawnChanceLine(role).withStyle(ChatFormatting.YELLOW), textW));
-                    } else if (selectedRole instanceof SREModifier mod) {
-                        // 刷新概率（修饰符同理，直接读该修饰符当前的 spawnInfo）
-                        lines.addAll(font.split(buildModifierSpawnChanceLine(mod).withStyle(ChatFormatting.YELLOW), textW));
-                    }
-                }
-
-                // 分割线 + 标签
-                if (selectedRole instanceof SREAbstractInfoClass flagInfoable && !flagInfoable.getFlags().isEmpty()) {
-                    lines.add(FormattedCharSequence.EMPTY);
-                    lines.addAll(font.split(Component.translatable("screen.roleintroduce.detail.flags")
-                            .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD), textW));
-                    lines.addAll(font.split(Component.literal(dashes).withStyle(ChatFormatting.DARK_GRAY), textW));
-                    lines.addAll(font.split(getFlagText(flagInfoable).withStyle(ChatFormatting.WHITE), textW));
-                }
+            private void appendSources(String key, List<SRERole> roles) {
+                if (roles.isEmpty()) return;
+                document.section(key);
+                document.links(roles.stream().map(IntroLink::of).toList());
             }
         });
 
@@ -2290,6 +2174,7 @@ public class RoleIntroduceScreen extends Screen {
         tabs.add(new SkillIntroTab());
 
         // 详细介绍
+        descriptionTabIndex = tabs.size();
         tabs.add(new AbstractTextTab() {
             @Override
             public Component getTitle() {
@@ -2299,7 +2184,8 @@ public class RoleIntroduceScreen extends Screen {
             @Override
             public boolean isVisible() {
                 if (selectedRole instanceof Item item) {
-                    return RoleUtils.hasItemExtraDescription(item);
+                    return RoleUtils.hasItemExtraDescription(item) || IntroLink.hasItemSummary(item)
+                            && Language.getInstance().has(item.getDescriptionId() + ".desc");
                 }
                 if (selectedRole instanceof IntroMobEffect effect) {
                     return RoleUtils.hasEffectExtraDescription(effect);
@@ -2309,21 +2195,15 @@ public class RoleIntroduceScreen extends Screen {
 
             @Override
             protected void prepareLines() {
-                lines.clear();
                 if (selectedRole instanceof Item item && RoleUtils.hasItemExtraDescription(item)) {
-                    lines.addAll(font.split(RoleUtils.getItemExtraDescription(item)
-                            .withStyle(ChatFormatting.WHITE), textW));
-                    return;
-                }
-                if (selectedRole instanceof IntroMobEffect effect && RoleUtils.hasEffectExtraDescription(effect)) {
-                    lines.addAll(font.split(RoleUtils.getEffectExtraDescription(effect)
-                            .withStyle(ChatFormatting.WHITE), textW));
-                    return;
-                }
-                if (selectedRole != null) {
-                    lines.addAll(font.split(RoleUtils.getRoleOrModifierOrItemDescription(selectedRole).copy()
-                            .withStyle(ChatFormatting.WHITE), textW));
-                }
+                    if (IntroLink.hasItemSummary(item) && Language.getInstance().has(item.getDescriptionId() + ".desc")) {
+                        document.markdown(RoleUtils.getRoleOrModifierOrItemDescription(item));
+                        document.rule();
+                    }
+                    document.markdown(RoleUtils.getItemExtraDescription(item));
+                } else if (selectedRole instanceof IntroMobEffect effect && RoleUtils.hasEffectExtraDescription(effect))
+                    document.markdown(RoleUtils.getEffectExtraDescription(effect));
+                else document.markdown(RoleUtils.getRoleOrModifierOrItemDescription(selectedRole));
             }
         });
 
@@ -2355,21 +2235,12 @@ public class RoleIntroduceScreen extends Screen {
 
             @Override
             protected void prepareLines() {
-                lines.clear();
-                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole customRole
-                        && customRole.hasStory()) {
-                    for (String paragraph : customRole.getRawStory().split("\n", -1)) {
-                        if (paragraph.isEmpty()) {
-                            lines.add(FormattedCharSequence.EMPTY);
-                        } else {
-                            lines.addAll(font.split(Component.literal(paragraph).withStyle(ChatFormatting.WHITE), textW));
-                        }
-                    }
-                    return;
+                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole role && role.hasStory()) {
+                    document.markdown(Component.literal(role.getRawStory()));
+                } else {
+                    String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
+                    document.markdown(Component.translatable(key));
                 }
-                String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
-                if (Language.getInstance().has(key))
-                    lines.addAll(font.split(Component.translatable(key).withStyle(ChatFormatting.WHITE), textW));
             }
         });
 
@@ -2390,11 +2261,8 @@ public class RoleIntroduceScreen extends Screen {
 
             @Override
             protected void prepareLines() {
-                lines.clear();
-                String settingsKey = "star.settings." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
-                if (Language.getInstance().has(settingsKey))
-                    lines.addAll(
-                            font.split(Component.translatable(settingsKey).withStyle(ChatFormatting.WHITE), textW));
+                String key = "star.settings." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
+                document.markdown(Component.translatable(key));
             }
         });
         tabs.add(new RelatedObjectTab());
@@ -2416,34 +2284,18 @@ public class RoleIntroduceScreen extends Screen {
 
             @Override
             public boolean isVisible() {
-                if (selectedRole == null)
-                    return false;
-                if (prevRole.isEmpty())
-                    return false;
-                return true;
+                return selectedRole != null && !history.isEmpty();
             }
 
             @Override
             public boolean canSwitchTo() {
-                if (!prevRole.isEmpty()) {
-                    selectedRole = prevRole.getLast();
-                    if (!prevRoleTab.isEmpty()) {
-                        int prevRoleTabN = prevRoleTab.getLast();
-                        if (prevRoleTabN >= 0 && prevRoleTabN < tabs.size()) {
-                            onSelectionChanged(prevRoleTabN);
-                        }
-                    }
-                    removeAPrevStatus();
-                }
+                goBack();
                 return false;
             }
 
             @Override
             protected void prepareLines() {
-                lines.clear();
-                lines.addAll(
-                        font.split(Component.translatable("screen.roleintroduce.detail.back_to_role.detail")
-                                .withStyle(ChatFormatting.WHITE), textW));
+                // 仅用于触发返回，没有独立正文。
             }
         });
         // 地图介绍
@@ -2456,9 +2308,22 @@ public class RoleIntroduceScreen extends Screen {
 
     }
 
-    private void onSelectionChanged(int tab) {
+    private void onSelectionChanged(int tab, String skill) {
         buildTabs();
-        if (tab == -1) {
+        // 专有名词的旧简介只有第一句；直接展示全文，手动切回简介后仍能准确返回。
+        if (tab < 0 && selectedRole instanceof TermIntroEntry) tab = descriptionTabIndex;
+        if (skill != null) {
+            for (int i = 0; i < tabs.size(); i++) {
+                if (tabs.get(i) instanceof SkillIntroTab skills && skills.isVisible()) {
+                    activeTabIndex = i;
+                    skills.onSwitchTo();
+                    skills.setScrollOffset(skills.document.focus(skill));
+                    return;
+                }
+            }
+        }
+        if (tab < 0 || tab >= tabs.size() || !tabs.get(tab).isVisible()) {
+            tab = -1;
             for (int i = 0; i < tabs.size(); i++) {
                 var t = tabs.get(i);
                 if (t.isVisible() && t.canSwitchTo()) {
@@ -2475,7 +2340,7 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private void onSelectionChanged() {
-        onSelectionChanged(-1);
+        onSelectionChanged(-1, null);
     }
 
     private static MutableComponent getFlagText(SREAbstractInfoClass flagInfoable) {
@@ -3090,6 +2955,7 @@ public class RoleIntroduceScreen extends Screen {
             Component truncated = substrByWidth(title, btnW - 4);
             int textColor = active ? 0xFFFFF4DC : hovered ? 0xFFFFF4DC : 0xFF9E8B6E;
             g.drawCenteredString(font, truncated, curX + btnW / 2, barY + (barH - font.lineHeight) / 2, textColor);
+            if (hovered && font.width(title) > btnW - 4) g.renderTooltip(font, title, mouseX, mouseY);
             curX += btnW + gap;
         }
     }
@@ -3170,6 +3036,10 @@ public class RoleIntroduceScreen extends Screen {
     // ══════════════════════════════════════════════════════════════════
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (!history.isEmpty() && (button == 3 || button == 1 && isInRect((int) mx, (int) my, rightX, panelY, rightW, panelH))) {
+            goBack();
+            return true;
+        }
         if (button == 0) {
             if (modeBtnX != null && modeBtnW != null) {
                 for (int i = 0; i < modeBtnX.length; i++) {

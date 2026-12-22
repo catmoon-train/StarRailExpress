@@ -40,6 +40,7 @@ import net.minecraft.util.Mth;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.*;
@@ -412,7 +413,7 @@ public class RoleRotationScreen extends Screen {
                 .withStyle(style -> style.withBold(true).withColor(role.getColor() | 0xFF000000))
                 .getVisualOrderText());
         // font.split 保留翻译文本自身的格式，并把 \n 作为换行、超长行自动折行
-        lines.addAll(font.split(RoleUtils.getRoleSimpleDescription(role), TOOLTIP_W));
+        lines.addAll(font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), TOOLTIP_W));
         g.renderTooltip(font, lines, mouseX, mouseY);
     }
 
@@ -575,7 +576,7 @@ public class RoleRotationScreen extends Screen {
     }
 
     private List<FormattedCharSequence> getRoleIntroLines(SRERole role, int wrapW) {
-        return font.split(RoleUtils.getRoleSimpleDescription(role), wrapW);
+        return font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), wrapW);
     }
 
     private int detailIndexForSelected(String selectedPath, List<String> candidates) {

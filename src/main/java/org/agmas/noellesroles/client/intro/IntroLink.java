@@ -1,0 +1,230 @@
+package org.agmas.noellesroles.client.intro;
+
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.GameModeIntroEntry;
+import io.wifi.starrailexpress.api.RolePassive;
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.client.gui.HudMoodRenderer;
+import io.wifi.starrailexpress.index.IntroMobEffect;
+import io.wifi.starrailexpress.index.TMMDescEffects;
+import io.wifi.starrailexpress.index.TMMDescItems;
+import io.wifi.starrailexpress.index.TermIntroEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.utils.RoleUtils;
+
+import java.util.List;
+
+/** 只解析游戏内条目和本地资源。技能锚点使用名称键，与翻译后的显示名无关。 */
+public final class IntroLink {
+    private final Object entry;
+    private final String skill;
+    private final ResourceLocation texture;
+    private final ItemStack stack;
+
+    private IntroLink(Object entry, String skill, ResourceLocation texture) {
+        this.entry = entry;
+        this.skill = skill;
+        this.texture = texture;
+        this.stack = switch (entry) {
+            case null -> ItemStack.EMPTY;
+            case Item item -> item.getDefaultInstance();
+            case GameModeIntroEntry mode -> mode.group().icon.getDefaultInstance();
+            case TermIntroEntry term -> Items.BOOK.getDefaultInstance();
+            case SREModifier modifier -> Items.NAME_TAG.getDefaultInstance();
+            default -> skill == null ? ItemStack.EMPTY : Items.ENCHANTED_BOOK.getDefaultInstance();
+        };
+    }
+
+    public static IntroLink of(Object entry) {
+        return new IntroLink(entry, null, entry instanceof SRERole role ? HudMoodRenderer.getMoodTextureByTeam(role) : null);
+    }
+
+    public static IntroLink skill(SRERole owner, String nameKey) {
+        return new IntroLink(owner, nameKey, null);
+    }
+
+    public Object entry() {
+        return entry;
+    }
+
+    public String skill() {
+        return skill;
+    }
+
+    Component name() {
+        if (entry == null) return Component.literal(texture.toString());
+        if (skill == null) return RoleUtils.getRoleOrModifierOrItemName(entry);
+        if (skill.isEmpty()) return RoleUtils.getRoleName((SRERole) entry).append(" · ")
+                .append(Component.translatable("screen.roleintroduce.detail.skill"));
+        return Component.translatable(skill);
+    }
+
+    Component description() {
+        if (entry == null) return Component.empty();
+        if (skill != null) {
+            if (!skill.isEmpty() && Language.getInstance().has(skill + ".desc"))
+                return Component.translatable(skill + ".desc");
+            String key = skillTextKey((SRERole) entry);
+            if (key != null) return Component.translatable(key);
+        }
+        if (entry instanceof TermIntroEntry) return RoleUtils.getRoleOrModifierOrItemDescription(entry);
+        return summary(entry);
+    }
+
+    public static boolean hasItemSummary(Item item) {
+        return !Language.getInstance().getOrDefault(item.getDescriptionId() + ".desc.simple", "").isBlank();
+    }
+
+    /** 旧物品一般只有 .desc，不能把它降级成更短的 .tooltip。 */
+    public static Component summary(Object entry) {
+        if (entry instanceof Item item && !hasItemSummary(item)) {
+            if (!Language.getInstance().has(item.getDescriptionId() + ".desc")
+                    && !Language.getInstance().has(item.getDescriptionId() + ".tooltip")
+                    && RoleUtils.hasItemExtraDescription(item)) return RoleUtils.getItemExtraDescription(item);
+            return RoleUtils.getRoleOrModifierOrItemDescription(item);
+        }
+        return RoleUtils.getRoleOrModifierOrItemSimpleDescription(entry);
+    }
+
+    public static String skillTextKey(SRERole role) {
+        String key = "skill.intro.role." + role.identifier().getPath();
+        if (Language.getInstance().has(key)) return key;
+        return Language.getInstance().has(key + ".simple") ? key + ".simple" : null;
+    }
+
+    public static boolean hasSkills(SRERole role) {
+        return skillTextKey(role) != null || !RoleSkill.getDefinitions(role).isEmpty()
+                || !RolePassive.getDefinitions(role).isEmpty();
+    }
+
+    int color() {
+        if (skill != null) return 0x88DDF9;
+        if (entry instanceof Item) return 0x90E4CF;
+        if (entry instanceof SREModifier) return 0xDCB6FF;
+        if (entry instanceof TermIntroEntry || entry == null) return 0xF0C878;
+        // 保留阵营/药水色调，深色职业在深底上也能读清。
+        return ((RoleUtils.getRoleOrModifierColor(entry) & 0xFEFEFE) >>> 1) + 0x7F7F7F;
+    }
+
+    void drawIcon(GuiGraphics g, int x, int y, int size) {
+        if (texture != null) {
+            g.blit(texture, x, y, 0f, 0f, size, size, size, size);
+        } else if (entry instanceof IntroMobEffect effect) {
+            g.blit(x, y, 0, size, size, Minecraft.getInstance().getMobEffectTextures().get(effect.holder));
+        } else if (!stack.isEmpty()) {
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(size / 16f, size / 16f, 1f);
+            g.renderItem(stack, 0, 0);
+            g.pose().popPose();
+        }
+    }
+
+    static IntroLink resolve(String ref, Object owner) {
+        int colon = ref.indexOf(':');
+        if (colon < 1) return null;
+        String kind = ref.substring(0, colon);
+        String value = ref.substring(colon + 1);
+        if (kind.equals("icon")) return icon(value, owner);
+        ResourceLocation id = ResourceLocation.tryParse(value);
+        if (id == null || id.getPath().isEmpty()) return null;
+        boolean full = value.contains(":");
+        if (kind.equals("skill")) {
+            if (owner instanceof SRERole role) {
+                IntroLink local = findSkill(role, value);
+                if (local != null) return local;
+            }
+            for (SRERole role : TMMRoles.ROLES.values()) {
+                IntroLink skill = findSkill(role, value);
+                if (skill != null) return skill;
+            }
+            SRERole role = full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
+            return role != null && hasSkills(role) ? skill(role, "") : null;
+        }
+        Object target = switch (kind) {
+            case "role" -> full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
+            case "modifier", "mod" -> full ? HMLModifiers.getModifier(id) : HMLModifiers.getModifierByPath(value);
+            case "item" -> item(value, id, full);
+            case "effect" -> {
+                TMMDescEffects.ensureRegistered();
+                yield TMMDescEffects.introEffects.stream().filter(e -> matches(e.id(), value)).findFirst().orElse(null);
+            }
+            case "term" -> TermIntroEntry.ALL.stream().filter(t -> matches(t.identifier(), value)).findFirst().orElse(null);
+            case "mode" -> GameModeIntroEntry.all().stream().filter(m -> matches(m.identifier(), value)).findFirst().orElse(null);
+            default -> null;
+        };
+        return target == null ? null : of(target);
+    }
+
+    private static boolean matches(ResourceLocation id, String value) {
+        return id.getPath().equals(value) || id.toString().equals(value);
+    }
+
+    private static IntroLink findSkill(SRERole role, String value) {
+        for (var def : RoleSkill.getDefinitions(role))
+            if (matches(def.id(), value) || def.nameKey().equals(value)) return skill(role, def.nameKey());
+        for (var def : RolePassive.getDefinitions(role))
+            if (matches(def.id(), value) || def.nameKey().equals(value)) return skill(role, def.nameKey());
+        return null;
+    }
+
+    private static Item item(String value, ResourceLocation id, boolean full) {
+        if (full) return BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        for (String namespace : List.of("noellesroles", "starrailexpress", "wathe", "minecraft")) {
+            var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(namespace, value));
+            if (item.isPresent()) return item.get();
+        }
+        for (Item item : TMMDescItems.introItems)
+            if (BuiltInRegistries.ITEM.getKey(item).getPath().equals(value)) return item;
+        return null;
+    }
+
+    private static IntroLink icon(String value, Object owner) {
+        // 可写 icon:item:命名空间:物品、icon:role:职业，也可直接使用常见图标或物品短名。
+        int separator = value.indexOf(':');
+        if (separator > 0 && !value.startsWith("icon:")) {
+            IntroLink explicit = resolve(value, owner);
+            if (explicit != null) return explicit;
+        }
+        String term = switch (value) {
+            case "coin", "coins" -> "coins";
+            case "heart", "health" -> "virtual_health";
+            case "shield", "stamina", "warmth", "pollution", "thirst" -> value;
+            default -> null;
+        };
+        if (term != null) {
+            ResourceLocation icon = switch (term) {
+                case "coins" -> SRE.watheId("textures/font/coin.png");
+                case "virtual_health" -> ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/heart/full.png");
+                case "shield" -> Noellesroles.id("textures/item/riot_shield.png");
+                default -> Noellesroles.id("textures/gui/sprites/stamina/" + term + "_icon.png");
+            };
+            return new IntroLink(new TermIntroEntry(term), null, icon);
+        }
+        if (value.endsWith(".png")) {
+            ResourceLocation path = ResourceLocation.tryParse(value);
+            if (path != null && path.getPath().startsWith("textures/") && !value.contains("..")
+                    && Minecraft.getInstance().getResourceManager().getResource(path).isPresent())
+                return new IntroLink(null, null, path);
+            return null;
+        }
+        for (String type : List.of("item", "role", "modifier", "effect", "term")) {
+            IntroLink link = resolve(type + ":" + value, owner);
+            if (link != null) return link;
+        }
+        return null;
+    }
+}

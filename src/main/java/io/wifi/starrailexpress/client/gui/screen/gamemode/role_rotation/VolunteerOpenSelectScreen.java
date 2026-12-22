@@ -45,6 +45,7 @@ import net.minecraft.util.Mth;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.*;
@@ -687,7 +688,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         lines.add(RoleUtils.getRoleName(role).copy()
                 .withStyle(style -> style.withBold(true).withColor(role.getColor() | 0xFF000000))
                 .getVisualOrderText());
-        lines.addAll(font.split(RoleUtils.getRoleSimpleDescription(role), 200));
+        lines.addAll(font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), 200));
         g.renderTooltip(font, lines, mouseX, mouseY);
     }
 
@@ -947,7 +948,7 @@ public class VolunteerOpenSelectScreen extends Screen {
 
         int textY = ty + 18;
         int wrapW = w - PAD * 2;
-        List<FormattedCharSequence> lines = font.split(RoleUtils.getRoleSimpleDescription(role), wrapW);
+        List<FormattedCharSequence> lines = font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), wrapW);
         int visible = Math.max(1, (y + h - PAD - textY) / DETAIL_LINE_H);
         for (int i = 0; i < visible && i < lines.size(); i++) {
             g.drawString(font, lines.get(i), tx, textY + i * DETAIL_LINE_H, 0xFFFFF4DC, false);

@@ -1,5 +1,5 @@
 {
-  "skill.noellesroles.dragon_summon.desc": "相認後按 G 召喚惡龍，冷卻 75 秒。\n受擊前後 1 秒內召喚，惡龍會替你承受這次傷害，致命傷也不例外。\n瘋魔時自動召喚 6 格外的惡龍，1 秒後騎龍起飛，不觸發代擋或技能冷卻。",
+  "skill.noellesroles.dragon_summon.desc": "相認後按 [key:skill] 召喚[惡龍](role:evil_dragon)，冷卻 **75 秒**。\n受擊前後 ==1 秒內==召喚，惡龍會替你承受這次傷害，致命傷也不例外。\n> 瘋魔時自動召喚 6 格外的惡龍，1 秒後騎龍起飛，不觸發代擋或技能冷卻。",
   "skill.noellesroles.dragon_claw.desc": "相認後對準 3.5 格內的敵人按 G，造成 10 點虛擬傷害，冷卻 30 秒。\n少年陣亡後無需相認，爪擊改為使目標流血 20 秒，每秒扣除 1 點虛擬生命，冷卻 50 秒。",
   "skill.noellesroles.dragon_vault.desc": "相認或少年陣亡後，潛行按 G 朝視線方向騰躍並化為黑煙 5 秒，冷卻 30 秒。\n飛行時改為化煙而不騰躍，載著少年時會帶他一起化煙。\n黑煙期間不能殺人。",
   "skill.noellesroles.dragon_flame.desc": "瘋魔飛行時按 G 發射穿牆火球，冷卻 7.5 秒。\n直接命中敵人即可擊殺。\n未直接命中時，落點 3 格內的非殺手方玩家燃燒 15 秒，每秒受到 1 點虛擬傷害。",

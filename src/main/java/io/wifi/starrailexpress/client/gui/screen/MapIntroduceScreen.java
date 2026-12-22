@@ -39,11 +39,13 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.agmas.noellesroles.client.intro.IntroDocument;
+import org.agmas.noellesroles.client.intro.IntroLink;
+import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.agmas.noellesroles.init.ModBlocks;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 
@@ -84,7 +86,7 @@ public class MapIntroduceScreen extends Screen {
     // ---------- 数据 ----------
     private final List<MapEntry> maps = new ArrayList<>();
     private final List<Entry> entries = new ArrayList<>();
-    private final List<FormattedCharSequence> detailLines = new ArrayList<>();
+    private IntroDocument detail;
 
     private static final List<TabInfo> TABS = List.of(
             new TabInfo(Tab.MAP_PROPERTIES, "map_intro.tab.map_properties", SRETheme.BLUE),
@@ -147,12 +149,15 @@ public class MapIntroduceScreen extends Screen {
     protected void init() {
         super.init();
         computeLayout();
+        String query = search == null ? "" : search.getValue();
+        int previousScroll = detailScrollOffset;
         // 搜索框
         search = new EditBox(font, leftX + PANEL_PAD, topBarY, leftW - PANEL_PAD * 2, TOP_BAR_H,
                 Component.translatable("map_intro.search"));
         search.setHint(io.wifi.starrailexpress.client.gui.SREPanelStyle
                 .hint(Component.translatable("map_intro.search")));
         search.setMaxLength(64);
+        search.setValue(query);
         search.setResponder(text -> {
             listScrollOffset = 0;
             rebuildEntries();
@@ -168,6 +173,7 @@ public class MapIntroduceScreen extends Screen {
             selected = entries.get(0);
         }
         rebuildDetail();
+        detailScrollOffset = Mth.clamp(previousScroll, 0, maxDetailScroll);
 
         // 缓存为空时自动拉一次数据（以前从游戏菜单进入这个界面会什么都看不到）
         if (MapIntroClientCache.isEmpty() && !MapIntroClientCache.isRefreshPending()) {
@@ -298,85 +304,37 @@ public class MapIntroduceScreen extends Screen {
 
     // ---------- 详情构建 ----------
     private void rebuildDetail() {
-        detailLines.clear();
+        int wrapW = Math.max(32, rightW - PANEL_PAD * 2 - SCROLL_W - 2);
+        detail = new IntroDocument(font, wrapW, null);
         detailScrollOffset = 0;
-        int wrapW = Math.max(80, rightW - PANEL_PAD * 2 - SCROLL_W - 4);
         if (selected == null) {
-            addWrapped(Component.translatable("map_intro.loading").withStyle(ChatFormatting.GRAY), wrapW);
-            updateDetailScrollBounds();
-            return;
-        }
-        if (selected.map != null) {
-            buildMapDetail(selected.map, wrapW);
+            detail.text(Component.translatable("map_intro.loading").withStyle(ChatFormatting.GRAY));
+        } else if (selected.map != null) {
+            // 地图属性仍与轮抽界面共用服务端解析结果。
+            MapIntroDetail.build(font, wrapW, selected.map.info).forEach(detail::wrapped);
         } else if (selected.item != null) {
-            buildBlockDetail(selected.item, wrapW);
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(selected.item);
+            detail.subtitle(selected.item.getDescription().copy().withStyle(ChatFormatting.AQUA));
+            detail.text(Component.translatable("map_intro.block.id", id.toString()).withStyle(ChatFormatting.GRAY));
+            detail.gap();
+            String key = "map_intro.block." + id.getNamespace() + "." + id.getPath() + ".desc";
+            if (Language.getInstance().has(key)) addDescription(key);
+            else detail.text(Component.translatable("map_intro.block.no_desc").withStyle(ChatFormatting.GRAY));
         } else {
-            buildMechanicDetail(selected.id, wrapW);
+            detail.section("map_intro.mechanic." + selected.id + ".title");
+            addDescription("map_intro.mechanic." + selected.id + ".body");
         }
         updateDetailScrollBounds();
     }
 
     private void updateDetailScrollBounds() {
-        int lineH = font.lineHeight + 2;
-        int totalH = detailLines.size() * lineH;
-        maxDetailScroll = Math.max(0, totalH - rightContentH);
+        maxDetailScroll = Math.max(0, detail.height() - rightContentH);
         detailScrollOffset = Mth.clamp(detailScrollOffset, 0, maxDetailScroll);
     }
 
-    /**
-     * 地图详情：直接复用 {@link MapIntroDetail}（内容与地图轮抽界面完全一致），
-     * 属性判定统一走服务端解析好的 DTO，不再在这里读原始 JSON。
-     */
-    private void buildMapDetail(MapEntry map, int wrapW) {
-        detailLines.addAll(MapIntroDetail.build(font, wrapW, map.info));
-    }
-
-    private void buildBlockDetail(Item item, int wrapW) {
-        addWrapped(item.getDescription().copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), wrapW);
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        addWrapped(Component.translatable("map_intro.block.id", id.toString()).withStyle(ChatFormatting.GRAY), wrapW);
-        addBlank();
-        String descKey = "map_intro.block." + id.getNamespace() + "." + id.getPath() + ".desc";
-        String desc = Language.getInstance().getOrDefault(descKey);
-        if (!desc.equals(descKey)) {
-            for (String part : desc.split("\\\\n|\\n")) {
-                addWrapped(Component.literal(part), wrapW);
-            }
-        } else {
-            addWrapped(Component.translatable("map_intro.block.no_desc").withStyle(ChatFormatting.GRAY), wrapW);
-        }
-    }
-
-    private void buildMechanicDetail(String id, int wrapW) {
-        addWrapped(Component.translatable("map_intro.mechanic." + id + ".title").withStyle(ChatFormatting.AQUA,
-                ChatFormatting.BOLD), wrapW);
-        addBlank();
-        String text = Language.getInstance().getOrDefault("map_intro.mechanic." + id + ".body");
-        for (String part : text.split("\\\\n|\\n")) {
-            addWrapped(Component.literal(part), wrapW);
-            addBlank();
-        }
-    }
-
-    // 辅助格式化方法（与原版一致）
-    private void addSection(String key, int wrapW) {
-        addWrapped(Component.translatable(key).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), wrapW);
-    }
-
-    private void addLine(String key, int wrapW) {
-        addWrapped(Component.translatable(key), wrapW);
-    }
-
-    private void addLine(String key, Object value, int wrapW) {
-        addWrapped(Component.translatable(key, value), wrapW);
-    }
-
-    private void addWrapped(Component text, int wrapW) {
-        detailLines.addAll(font.split(text, wrapW));
-    }
-
-    private void addBlank() {
-        detailLines.add(FormattedCharSequence.EMPTY);
+    private void addDescription(String key) {
+        // 旧地图词典同时使用真实换行与字面量反斜杠 n。
+        detail.markdown(Component.literal(Language.getInstance().getOrDefault(key).replace("\\n", "\n")));
     }
 
     // ========== 渲染 ==========
@@ -576,21 +534,11 @@ public class MapIntroduceScreen extends Screen {
 
         // 详情文本区域
         int contentX = rightX + PANEL_PAD;
-        int contentW = rightW - PANEL_PAD * 2 - SCROLL_W - 2;
-        g.enableScissor(contentX, rightContentY, contentX + contentW, rightContentY + rightContentH);
-        int lineH = font.lineHeight + 2;
-        int lineCount = detailLines.size();
-        for (int i = 0; i < lineCount; i++) {
-            int lineY = rightContentY + i * lineH - detailScrollOffset;
-            if (lineY + lineH > rightContentY && lineY < rightContentY + rightContentH) {
-                g.drawString(font, detailLines.get(i), contentX, lineY, SRETheme.BODY, false);
-            }
-        }
-        g.disableScissor();
+        detail.render(g, contentX, rightContentY, rightContentH, detailScrollOffset, mouseX, mouseY);
 
         int sbX = rightX + rightW - PANEL_PAD - SCROLL_W;
         renderVScrollbar(g, sbX, rightContentY, rightContentH, detailScrollOffset, maxDetailScroll,
-                lineCount * lineH, mouseX, mouseY, false);
+                detail.height(), mouseX, mouseY, false);
     }
 
     // ========== 滚动条 ==========
@@ -642,6 +590,13 @@ public class MapIntroduceScreen extends Screen {
         }
         my = mappedMouseY(my);
         if (button == 0) {
+            IntroLink link = detail.linkAt(mx - rightX - PANEL_PAD, my - rightContentY, rightContentH, detailScrollOffset);
+            if (link != null && link.entry() != null) {
+                playClickSound();
+                RoleIntroduceScreen.openReference(link, this);
+                return true;
+            }
+
             // 分类标签
             for (int i = 0; i < TABS.size(); i++) {
                 if (tabW[i] > 0 && inside(mx, my, tabX[i], categoryBarY, tabW[i], CATEGORY_BAR_H)) {

@@ -37,6 +37,7 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.agmas.noellesroles.game.modes.breach.client.BreachInventoryCard;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
@@ -91,7 +92,7 @@ public class InventoryIntroductionRenderer {
          renderBreachCard(context, font, breach, scale, maxPanelWidth, innerMaxPx);
       } else if (role != null) {
          Component roleName = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);
-         Component roleInfo = RoleUtils.getRoleSimpleDescription(role);
+         Component roleInfo = IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role);
          Component moreInfo = Component.translatable("info.screen.role.see_more").withStyle(ChatFormatting.GRAY);
          List<FormattedCharSequence> infoLines = font.split(roleInfo, innerMaxPx);
 
@@ -143,7 +144,7 @@ public class InventoryIntroductionRenderer {
 
             for (var modifier : modifiers) {
                Component modName = modifier.getName(false).withStyle(ChatFormatting.BOLD);
-               Component modInfo = RoleUtils.getModifierSimpleDescription(modifier);
+               Component modInfo = IntroMarkup.readable(RoleUtils.getModifierSimpleDescription(modifier), modifier);
                List<FormattedCharSequence> infoLines = font.split(modInfo, innerMaxPx);
 
                int contentW = Math.round(font.width(modName) * scale);

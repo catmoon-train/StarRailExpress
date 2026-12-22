@@ -39,6 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.client.widget.SelectedRoleIntroTextWidget;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.GamblerSelectRoleC2SPacket;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
@@ -314,7 +315,7 @@ public class CustomRoleSelectScreen extends Screen {
             MutableComponent roleDescription = Component
                     .translatable("screen.noellesroles.gambler.selected_desc",
                             RoleUtils.getRoleName(selectedRole).withColor(selectedRole.getColor()),
-                            RoleUtils.getRoleDescription(selectedRole).withStyle(ChatFormatting.WHITE))
+                            IntroMarkup.readable(RoleUtils.getRoleDescription(selectedRole).withStyle(ChatFormatting.WHITE), selectedRole))
                     .withStyle(ChatFormatting.GOLD);
             widget.setTooltip(Tooltip.create(roleDescription));
             widget.setMessage(selectedText);
@@ -406,7 +407,7 @@ public class CustomRoleSelectScreen extends Screen {
             Component tooltip = Component
                     .translatable("screen.noellesroles.gambler.click_to_select",
                             RoleUtils.getRoleName(role).withColor(role.getColor()),
-                            RoleUtils.getRoleDescription(role).withStyle(ChatFormatting.WHITE))
+                            IntroMarkup.readable(RoleUtils.getRoleDescription(role).withStyle(ChatFormatting.WHITE), role))
                     .withStyle(ChatFormatting.GOLD);
             this.setTooltip(Tooltip.create(tooltip));
         }

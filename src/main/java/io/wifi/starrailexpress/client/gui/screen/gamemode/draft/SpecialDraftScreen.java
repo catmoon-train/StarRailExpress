@@ -19,6 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.screen.RoleIntroduceScreen;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
@@ -99,7 +100,7 @@ public abstract class SpecialDraftScreen extends Screen {
 
         int textY = innerY + 16;
         int wrapW = Math.max(80, w - PAD * 2);
-        List<FormattedCharSequence> lines = font.split(RoleUtils.getRoleSimpleDescription(role), wrapW);
+        List<FormattedCharSequence> lines = font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), wrapW);
         int visible = Math.max(1, (y + h - PAD - textY) / 11);
         for (int i = 0; i < visible && i < lines.size(); i++) {
             g.drawString(font, lines.get(i), innerX, textY + i * 11, 0xFFFFF4DC, false);
@@ -113,7 +114,7 @@ public abstract class SpecialDraftScreen extends Screen {
         lines.add(RoleUtils.getRoleName(role).copy()
                 .withStyle(style -> style.withBold(true).withColor(getRoleDisplayColor(role)))
                 .getVisualOrderText());
-        lines.addAll(font.split(RoleUtils.getRoleSimpleDescription(role), 200));
+        lines.addAll(font.split(IntroMarkup.readable(RoleUtils.getRoleSimpleDescription(role), role), 200));
         g.renderTooltip(font, lines, mouseX, mouseY);
     }
 
