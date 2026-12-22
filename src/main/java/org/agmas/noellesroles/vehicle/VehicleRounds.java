@@ -1,7 +1,6 @@
 package org.agmas.noellesroles.vehicle;
 
 import com.mojang.serialization.Codec;
-import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.EarlyKillPlayer;
 import io.wifi.starrailexpress.event.OnGameEnd;
@@ -20,7 +19,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.Noellesroles;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +41,7 @@ public final class VehicleRounds {
 
     private static final class State {
         final Map<UUID, Push> pushes = new HashMap<>();
-        final Map<AABB, Long> clearedAreas = new HashMap<>();
+        long startPrepared = Long.MIN_VALUE;
         final ArrayDeque<VehicleEntity> pending = new ArrayDeque<>();
     }
 
@@ -51,7 +49,7 @@ public final class VehicleRounds {
 
     public static void register() {
         TankBlast.register();
-        OnGameInitialized.EVENT.register(VehicleRounds::reset);
+        OnGameInitialized.EVENT.register(VehicleRounds::onGameInitialized);
         OnGameEnd.EVENT.register((level, game) -> reset(level));
         ServerWorldEvents.UNLOAD.register((server, level) -> STATES.remove(level));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -128,43 +126,51 @@ public final class VehicleRounds {
         state.pushes.values().removeIf(push -> push.driver().equals(player));
     }
 
+    /** 开局清场：在 {@code trueStartGame} 执行地图开局函数之前调用，先清掉上一局残车，再放行地图生成比赛用车。 */
+    public static void resetForStart(ServerLevel level) {
+        if (level == null || io.wifi.starrailexpress.SRE.isLobby) return;
+        reset(level, true);
+    }
+
+    /** 兜底：若某条开局路径没经过 trueStartGame，仍需在开局时清一次（已提前清过则跳过，避免误删地图新生成的车）。 */
+    private static void onGameInitialized(ServerLevel level) {
+        State state = STATES.computeIfAbsent(level, ignored -> new State());
+        if (state.startPrepared == level.getAttachedOrElse(GENERATION, 0L)) return;
+        reset(level);
+    }
+
     private static void reset(ServerLevel level) {
+        reset(level, false);
+    }
+
+    private static void reset(ServerLevel level, boolean preparingStart) {
         State state = STATES.computeIfAbsent(level, ignored -> new State());
         state.pushes.clear();
         long next = level.getAttachedOrElse(GENERATION, 0L) + 1;
         level.setAttached(GENERATION, next);
+        if (preparingStart) state.startPrepared = next;
         for (TankShell shell : level.getEntities(Vehicles.SHELL, entity -> true)) shell.discard();
         for (MechRocket rocket : level.getEntities(Vehicles.ROCKET, entity -> true)) rocket.discard();
-        var areas = AreasWorldComponent.KEY.get(level);
-        AABB play = areas.getPlayArea();
-        AABB paste = areas.getResetPasteArea();
-        boolean hasPlay = play != null && play.getSize() > 0;
-        boolean hasPaste = paste != null && paste.getSize() > 0;
-        if (hasPlay) state.clearedAreas.put(play, next);
-        if (hasPaste) state.clearedAreas.put(paste, next);
-        for (VehicleEntity car : level.getEntities(Vehicles.CAR, entity -> true)) {
-            AABB box = car.getBoundingBox();
-            if ((hasPlay && play.intersects(box)) || (hasPaste && paste.intersects(box))) discard(car);
-        }
+        // 清掉世界里所有已加载的载具，不再限定游玩区 / 粘贴区；未加载区块里的旧车由代次戳在加载时清掉。
+        for (VehicleEntity car : level.getEntities(Vehicles.CAR, entity -> true)) discard(car);
     }
 
-    // 车辆随区块或离线乘客存档。只清所在区域在它生成后被重置过的旧车，同局卸载重载仍保留。
+    // 车辆随区块或离线乘客存档：开局/结算时代次 +1，凡带旧代次的存档车加载时都会被清，同局新生成的车保留。
     static void stampNew(ServerLevel level, VehicleEntity car) {
         car.setAttached(GENERATION, level.getAttachedOrElse(GENERATION, 0L));
     }
 
     private static void loaded(ServerLevel level, VehicleEntity car) {
-        // 生成卡和指令会在加入世界前打标。未标记的存档车按最初代次处理。
-        long stamp = car.getAttachedOrElse(GENERATION, 0L);
-        if (car.getAttached(GENERATION) == null) stampNew(level, car);
-        State state = STATES.get(level);
-        if (state == null) return;
-        for (var reset : state.clearedAreas.entrySet()) {
-            if (reset.getValue() > stamp && reset.getKey().intersects(car.getBoundingBox())) {
-                // 不重入正在挂接实体/乘客的管理器。区块载入后刻末清，登录恢复的坐骑在刻初清。
-                state.pending.add(car);
-                return;
-            }
+        // 生成卡和指令会在加入世界前打标；未标记的存档车无法追溯，按当前代次承接（下次重置时清除）。
+        Long raw = car.getAttached(GENERATION);
+        if (raw == null) {
+            stampNew(level, car);
+            return;
+        }
+        long generation = level.getAttachedOrElse(GENERATION, 0L);
+        if (raw < generation) {
+            // 旧代次残车：不重入正在挂接实体/乘客的管理器，延迟到刻首 / 刻末清。
+            STATES.computeIfAbsent(level, ignored -> new State()).pending.add(car);
         }
     }
 
