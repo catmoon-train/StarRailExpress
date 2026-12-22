@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.game.roles.killer.nature_spirit;
 
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.disguise.EntityDisguise;
 import io.wifi.starrailexpress.game.DiscountShopEntry;
@@ -10,6 +12,7 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +25,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,10 +50,12 @@ public class NatureSpiritRole extends io.wifi.starrailexpress.api.NormalRole {
     public static final int SKILL_COOLDOWN_SECONDS = 60;
     public static final int BAMBOO_SPEAR_PRICE = 130;
     public static final int BAMBOO_PRICE = 50;
+    private static final int FRENZY_COOLDOWN = 120 * 20;
 
     public NatureSpiritRole(ResourceLocation identifier, int color, boolean isInnocent, boolean canUseKiller,
             MoodType moodType, int maxSprintTime, boolean canSeeTime) {
         super(identifier, color, isInnocent, canUseKiller, moodType, maxSprintTime, canSeeTime);
+        setRoleData(BambooFrenzy::new);
     }
 
     @Override
@@ -54,6 +63,35 @@ public class NatureSpiritRole extends io.wifi.starrailexpress.api.NormalRole {
         List<ShopEntry> shop = new ArrayList<>();
         shop.add(new DiscountShopEntry(ModItems.BAMBOO_SPEAR.getDefaultInstance(), BAMBOO_SPEAR_PRICE));
         shop.add(new ShopEntry(ModItems.BAMBOO.getDefaultInstance(), BAMBOO_PRICE, ShopEntry.Type.WEAPON));
+        // 独立的商店图标和说明，避免通用疯魔提示误导玩家需要球棒。
+        ItemStack icon = Items.BAMBOO.getDefaultInstance();
+        icon.set(DataComponents.ITEM_NAME, Component.translatable("item.noellesroles.nature_frenzy"));
+        icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        icon.set(DataComponents.LORE, new ItemLore(List.of(
+                Component.translatable("item.noellesroles.nature_frenzy.effect"),
+                Component.translatable("item.noellesroles.nature_frenzy.damage"),
+                Component.translatable("item.noellesroles.nature_frenzy.cooldown"))));
+        shop.add(new ShopEntry(icon, 320, ShopEntry.Type.TOOL) {
+            @Override
+            public boolean canBuy(@NotNull Player player) {
+                return !player.getCooldowns().isOnCooldown(TMMItems.PSYCHO_MODE)
+                        && !SREPlayerPsychoComponent.KEY.get(player).inPsycho() && super.canBuy(player);
+            }
+
+            @Override
+            public boolean onBuy(@NotNull Player player) {
+                if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)
+                        || sp.getCooldowns().isOnCooldown(TMMItems.PSYCHO_MODE)
+                        || SREPlayerPsychoComponent.KEY.get(sp).inPsycho()
+                        || !SREPlayerShopComponent.usePsychoMode_time(sp, BambooFrenzy.DURATION, 1)) {
+                    return false;
+                }
+                sp.getCooldowns().addCooldown(TMMItems.PSYCHO_MODE, FRENZY_COOLDOWN);
+                sp.getCooldowns().addCooldown(icon.getItem(), FRENZY_COOLDOWN);
+                SREPlayerShopComponent.addGlobalPsychoCooldown(sp);
+                return true;
+            }
+        });
         shop.add(new ShopEntry(ModItems.AREA_BLACKOUT.getDefaultInstance(),
                 SREConfig.instance().blackoutPrice, ShopEntry.Type.TOOL) {
             @Override
@@ -76,6 +114,17 @@ public class NatureSpiritRole extends io.wifi.starrailexpress.api.NormalRole {
         shop.add(new ShopEntry(TMMItems.LOCKPICK.getDefaultInstance(),
                 SREConfig.instance().lockpickPrice, ShopEntry.Type.TOOL));
         return shop;
+    }
+
+    @Override
+    public List<Item> getPsychoSupportedWeapons(Player player) {
+        return List.of(ModItems.BAMBOO_SPEAR, ModItems.BAMBOO);
+    }
+
+    @Override
+    public boolean onPsychoGiveItem(Player player, SREPlayerPsychoComponent psycho) {
+        // 无需持有竹子，满背包也可直接发动，不发放或回收武器。
+        return true;
     }
 
     public static boolean triggerSkill(ServerPlayer player) {

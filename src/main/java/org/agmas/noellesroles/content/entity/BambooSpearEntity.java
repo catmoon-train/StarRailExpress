@@ -50,7 +50,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 竹刀延伸体：右键后从持有者眼前沿视线慢慢伸长，最长 10 格、<b>1.95 秒</b>伸到底；
+ * 竹枪直刺：右键沿视线刺出，半秒达到最远 10 格；
  * 命中玩家则目标立即死亡、竹刀收回（耐久由 {@code BambooSpearItem} 在释放时扣 1 点）。
  *
  * <p>
@@ -72,9 +72,8 @@ import java.util.UUID;
 public class BambooSpearEntity extends Entity {
 
     public static final float MAX_LENGTH = 10.0f;
-    /** 伸出与回收时间均在原来的 30 / 10 tick 基础上增加 30%。 */
-    public static final int EXTEND_TICKS = 39;
-    public static final int RETRACT_TICKS = 13;
+    public static final int EXTEND_TICKS = 10;
+    public static final int RETRACT_TICKS = 6;
 
     /**
      * 杆根相对眼睛的前推距离（单位：格）。
@@ -83,6 +82,7 @@ public class BambooSpearEntity extends Entity {
      * 留这段前推只是为了避免第一人称下杆根被近裁剪面切掉，顺带让第三人称看着像「从身前刺出去」。
      */
     private static final double BASE_REACH = 0.60;
+    private static final float TRAVEL = (float) (MAX_LENGTH - BASE_REACH);
     /** 命中判定的整杆扫掠半径。 */
     private static final double HIT_INFLATE = 0.35;
     /** 旁观者的取景距离：实体本体只有 0.2 格，按默认算法太远就整个不画了，这里按「杆长 + 富余」放宽。 */
@@ -202,7 +202,7 @@ public class BambooSpearEntity extends Entity {
 
     /** 将伸出 / 回收长度映射到 spear 的前刺 / 收招阶段，双视角共用进度。 */
     public float getStabProgress(float partialTick) {
-        return SpearAnim.bambooStabProgress(getInterpolatedLength(Mth.clamp(partialTick, 0.0F, 1.0F)) / MAX_LENGTH,
+        return SpearAnim.bambooStabProgress(getInterpolatedLength(Mth.clamp(partialTick, 0.0F, 1.0F)) / TRAVEL,
                 isRetracting());
     }
 
@@ -342,9 +342,9 @@ public class BambooSpearEntity extends Entity {
         float length = getLength();
         boolean retracting = isRetracting();
         if (!retracting) {
-            length = Math.min(MAX_LENGTH, length + MAX_LENGTH / EXTEND_TICKS);
+            length = Math.min(TRAVEL, length + TRAVEL / EXTEND_TICKS);
         } else {
-            length = Math.max(0.0f, length - MAX_LENGTH / RETRACT_TICKS);
+            length = Math.max(0.0f, length - TRAVEL / RETRACT_TICKS);
         }
 
         // 撞墙上限：与枪械射线同一条线，从眼睛起算 BASE_REACH + length，命中后换算回杆长，
@@ -354,9 +354,6 @@ public class BambooSpearEntity extends Entity {
                 ClipContext.Fluid.NONE, serverOwner));
         if (blockHit.getType() != HitResult.Type.MISS) {
             length = (float) Math.max(0.0, eye.distanceTo(blockHit.getLocation()) - BASE_REACH);
-            if (!retracting) {
-                retracting = true;
-            }
         }
 
         this.entityData.set(EYE_X, (float) eye.x);
@@ -369,17 +366,18 @@ public class BambooSpearEntity extends Entity {
         // 导致渲染出的竹枪不朝当前视角伸长（伤害判定不受影响，因此此前「打得到但看不到」）。
         // 实体保持在发射时的眼睛位置不动，渲染端按所有者的实时视角绘制整根竹枪。
 
-        Vec3 end = origin.add(look.scale(length));
+        // 从眼睛起算消除贴身盲区。触墙当帧先结算墙前目标，再收枪。
+        Vec3 end = blockHit.getType() == HitResult.Type.MISS ? origin.add(look.scale(length)) : blockHit.getLocation();
 
         if (!retracting && !this.killed) {
-            AABB sweep = new AABB(origin, end).inflate(0.35);
-            EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(serverOwner, origin, end, sweep,
+            AABB sweep = new AABB(eye, end).inflate(HIT_INFLATE);
+            EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(serverOwner, eye, end, sweep,
                     entity -> (entity instanceof ServerPlayer target
                             && target != serverOwner
                             && GameUtils.isPlayerAliveAndSurvival(target))
                             || (entity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                                     && dummy.canReceiveHits()),
-                    length * length);
+                    eye.distanceToSqr(end));
             if (entityHit != null && entityHit.getEntity() instanceof ServerPlayer target) {
                 this.killed = true;
                 retracting = true;
@@ -388,7 +386,7 @@ public class BambooSpearEntity extends Entity {
                 serverLevel.playSound(null, hit.x, hit.y, hit.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS,
                         1.0f, 1.1f);
                 GameUtils.killPlayer(target, true, serverOwner, Noellesroles.id("bamboo_spear"));
-                length = (float) origin.distanceTo(hit);
+                length = (float) Math.max(0, eye.distanceTo(hit) - BASE_REACH);
             } else if (entityHit != null
                     && entityHit.getEntity() instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy) {
                 this.killed = true;
@@ -399,11 +397,16 @@ public class BambooSpearEntity extends Entity {
                         1.0f, 1.1f);
                 io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, serverOwner,
                         Noellesroles.id("bamboo_spear"));
-                length = (float) origin.distanceTo(hit);
+                length = (float) Math.max(0, eye.distanceTo(hit) - BASE_REACH);
             }
         }
 
-        if (!retracting && (this.tickCount >= EXTEND_TICKS || length >= MAX_LENGTH)) {
+        if (!retracting && blockHit.getType() != HitResult.Type.MISS) {
+            serverLevel.playSound(null, end.x, end.y, end.z, SoundEvents.BAMBOO_WOOD_HIT,
+                    SoundSource.PLAYERS, 0.75f, 0.95f);
+            retracting = true;
+        }
+        if (!retracting && (this.tickCount >= EXTEND_TICKS || length >= TRAVEL)) {
             retracting = true;
         }
 

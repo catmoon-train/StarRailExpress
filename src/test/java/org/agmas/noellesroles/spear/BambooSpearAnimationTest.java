@@ -21,10 +21,9 @@ class BambooSpearAnimationTest {
     }
 
     @Test
-    void extendsAndRecoversThirtyPercentLonger() {
-        assertEquals(30 * 1.3, BambooSpearEntity.EXTEND_TICKS, 0.00001);
-        assertEquals(10 * 1.3, BambooSpearEntity.RETRACT_TICKS, 0.00001);
-        assertEquals(52, BambooSpearEntity.EXTEND_TICKS + BambooSpearEntity.RETRACT_TICKS);
+    void thrustsInHalfASecondAndRecoversInSixTicks() {
+        assertEquals(10, BambooSpearEntity.EXTEND_TICKS);
+        assertEquals(6, BambooSpearEntity.RETRACT_TICKS);
         assertEquals(10.0F, BambooSpearEntity.MAX_LENGTH);
     }
 

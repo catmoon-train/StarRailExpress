@@ -60,7 +60,7 @@ public class ThrownBambooRenderer extends EntityRenderer<ThrownBambooEntity> {
             return;
         }
 
-        Vec3 direction = Vec3.directionFromRotation(0.0F, entity.getRenderYaw(partialTick));
+        Vec3 direction = entity.forward();
         poseStack.pushPose();
         BambooPoleGeometry.orient(poseStack, direction);
         float quiver = quiverAngle(entity, partialTick);

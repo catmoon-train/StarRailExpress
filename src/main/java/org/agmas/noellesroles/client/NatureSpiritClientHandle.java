@@ -27,6 +27,7 @@ import io.wifi.starrailexpress.event.AllowOtherCameraType;
 public class NatureSpiritClientHandle {
 
     public static void register() {
+        BambooFrenzyClient.register();
         // 不再强制切换人称：变身成方块时保持玩家原本的视角（第一人称）。
         AllowOtherCameraType.EVENT.register((original, localPlayer) ->
                 AllowOtherCameraType.ReturnCameraType.NO_CHANGE);

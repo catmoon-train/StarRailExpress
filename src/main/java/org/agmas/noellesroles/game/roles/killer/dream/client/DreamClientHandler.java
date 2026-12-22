@@ -153,6 +153,7 @@ public class DreamClientHandler {
             return false;
         }
         if (isViewerNurse(viewer) || gameComponent.isRole(viewer, ModRoles.ODM_SCOUT)
+                || gameComponent.isRole(viewer, ModRoles.NATURE_SPIRIT)
                 || gameComponent.isRole(viewer, ModRoles.RIVAL_BLADES)) {
             return true;
         }

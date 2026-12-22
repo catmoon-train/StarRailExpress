@@ -55,7 +55,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 投掷竹子（竹枪）：水平直线飞行，途中最多把 2 名玩家挂在竹杆上带着一起走；
+ * 投掷竹子：沿准星直线飞行，途中最多把 2 名玩家挂在竹杆上带着一起走；
  * 撞墙后整根钉在墙上不再位移，被挂的玩家也一起钉在墙上无法移动，
  * <b>从发射到消失总共 10 秒</b>（飞行 + 带人 + 钉墙都算在这 10 秒内）。
  * <p>
@@ -82,10 +82,12 @@ public class ThrownBambooEntity extends AbstractArrow {
     private static final double HANG_UP = 0.15;
 
     /** 挂人判定的整杆扫掠半径（比原版箭矢命中盒大得多，好命中）。 */
-    private static final double HIT_INFLATE = 0.4;
+    private static final double HIT_INFLATE = 0.16;
 
-    /** 渲染朝向：显式同步的水平 yaw，不依赖原版箭矢的旋转插值。 */
+    /** 固定发射朝向，两端共用，避免刚出手时从零度转向准星。 */
     private static final EntityDataAccessor<Float> FACING_YAW = SynchedEntityData.defineId(ThrownBambooEntity.class,
+            EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> FACING_PITCH = SynchedEntityData.defineId(ThrownBambooEntity.class,
             EntityDataSerializers.FLOAT);
     /**
      * 是否已钉在墙上。<b>必须同步</b>：客户端也要用它算挂人的挂点（钉墙后挂点从杆前挪到杆后），
@@ -100,9 +102,6 @@ public class ThrownBambooEntity extends AbstractArrow {
     private Vec3 pinPos = Vec3.ZERO;
     private float pinYaw;
 
-    /** 客户端平滑朝向。 */
-    private float renderYaw;
-    private float prevRenderYaw;
     /** 客户端：钉墙后经过的 tick 数，用于入墙震颤。 */
     private int clientPinTicks = -1;
 
@@ -121,14 +120,15 @@ public class ThrownBambooEntity extends AbstractArrow {
         this.pickup = AbstractArrow.Pickup.DISALLOWED;
     }
 
-    /** 设置投掷方向：同步朝向并摆正实体旋转（只用于水平飞行）。 */
-    public void setThrownDirection(Vec3 horizontalDirection) {
-        float yaw = yawFrom(horizontalDirection);
+    public void setThrownDirection(Vec3 direction) {
+        float yaw = yawFrom(direction);
+        float pitch = (float) -Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance()));
+        this.entityData.set(FACING_PITCH, pitch);
         this.entityData.set(FACING_YAW, yaw);
         this.setYRot(yaw);
-        this.setXRot(0.0F);
+        this.setXRot(pitch);
         this.yRotO = yaw;
-        this.xRotO = 0.0F;
+        this.xRotO = pitch;
     }
 
 
@@ -136,6 +136,7 @@ public class ThrownBambooEntity extends AbstractArrow {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FACING_YAW, 0.0F);
+        builder.define(FACING_PITCH, 0.0F);
         builder.define(PINNED, false);
     }
 
@@ -146,11 +147,6 @@ public class ThrownBambooEntity extends AbstractArrow {
     /** 是否已钉在墙上（两端可读）。 */
     public boolean isPinned() {
         return this.entityData.get(PINNED);
-    }
-
-    /** 客户端插值后的渲染朝向。 */
-    public float getRenderYaw(float partialTick) {
-        return Mth.lerp(partialTick, this.prevRenderYaw, this.renderYaw);
     }
 
     /** 客户端：钉墙后经过的时间（tick），未钉墙返回 -1。渲染端据此做入墙震颤。 */
@@ -264,8 +260,8 @@ public class ThrownBambooEntity extends AbstractArrow {
         if (!GameUtils.isPlayerAliveAndSurvival(target)) {
             return;
         }
+        if (!target.startRiding(this, true)) return;
         this.hungPlayers.add(target.getUUID());
-        target.startRiding(this, true);
         // 挂上时立刻清零被命中玩家自身的动量（冲力），否则这股朝墙的速度会把人顶穿薄墙。
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0.0F;
@@ -327,7 +323,7 @@ public class ThrownBambooEntity extends AbstractArrow {
                 break;
             }
         }
-        this.pinPos = new Vec3(chosen.x, this.getY(), chosen.z);
+        this.pinPos = chosen;
         this.pinYaw = this.getFacingYaw();
         this.entityData.set(PINNED, true);
     }
@@ -337,9 +333,9 @@ public class ThrownBambooEntity extends AbstractArrow {
         this.setDeltaMovement(Vec3.ZERO);
         this.setPos(this.pinPos.x, this.pinPos.y, this.pinPos.z);
         this.setYRot(this.pinYaw);
-        this.setXRot(0.0F);
+        this.setXRot(this.entityData.get(FACING_PITCH));
         this.yRotO = this.pinYaw;
-        this.xRotO = 0.0F;
+        this.xRotO = this.getXRot();
         if (this.getFacingYaw() != this.pinYaw) {
             this.entityData.set(FACING_YAW, this.pinYaw);
         }
@@ -355,15 +351,11 @@ public class ThrownBambooEntity extends AbstractArrow {
             // 原版箭矢 tick 在「钉点所在方块为空气」时会解除 inGround 并重新飞行，
             // 而钉墙时实体本体停在墙外空气中，所以钉墙期间完全绕过原版箭矢逻辑：
             // 只维持位置/朝向、计时与乘客管理，保证从发射算起满 10 秒后消失。
-            this.tickCount++;
             if (this.level().isClientSide) {
-                this.tickRenderYaw();
                 this.clientPinTicks++;
                 // 客户端没有钉墙点（那是服务端字段），位置由同步包给出；
                 // 这里只掐掉运动，别让客户端副本自己接着往前飞。
                 this.setDeltaMovement(Vec3.ZERO);
-                this.setXRot(0.0F);
-                this.xRotO = 0.0F;
                 return;
             }
             this.applyPin();
@@ -375,22 +367,19 @@ public class ThrownBambooEntity extends AbstractArrow {
             this.unstickRiders();
             return;
         }
-        // 保持水平直线飞行，速度恒定，朝向始终跟运动方向。
         Vec3 motion = this.getDeltaMovement();
-        Vec3 horiz = new Vec3(motion.x, 0.0, motion.z);
-        if (horiz.lengthSqr() > 1.0E-6) {
-            horiz = horiz.normalize().scale(THROW_SPEED);
-            this.setDeltaMovement(horiz.x, 0.0, horiz.z);
+        if (motion.lengthSqr() > 1.0E-6) {
+            motion = motion.normalize().scale(THROW_SPEED);
+            this.setDeltaMovement(motion);
             if (!this.level().isClientSide) {
-                this.entityData.set(FACING_YAW, yawFrom(horiz));
+                Vec3 tip = position().add(motion).add(forward().scale(TIP_REACH));
+                BlockHitResult wall = level().clip(new ClipContext(position(), tip, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, this));
+                sweepHang(position(), wall.getLocation());
+                if (wall.getType() != HitResult.Type.MISS) onHitBlock(wall);
             }
         }
-        this.setXRot(0.0f);
-        this.xRotO = 0.0f;
-        if (this.level().isClientSide) {
-            this.tickRenderYaw();
-        }
-        super.tick();
+        if (!isPinned()) super.tick();
         if (this.tickCount > LIFETIME_TICKS) {
             this.remove(RemovalReason.DISCARDED);
             return;
@@ -405,37 +394,21 @@ public class ThrownBambooEntity extends AbstractArrow {
         if (this.level().isClientSide) {
             return;
         }
-        // super.tick() 里可能刚刚撞墙钉住，这一 tick 就不要再扫掠挂人了。
-        if (!this.isPinned()) {
-            this.sweepHang();
-        }
         this.remountHungPlayers();
         this.unstickRiders();
     }
 
-    /** 客户端朝向平滑：同步值是每 tick 一跳的，这里追一个软化后的角度给渲染端插值。 */
-    private void tickRenderYaw() {
-        this.prevRenderYaw = this.renderYaw;
-        this.renderYaw = Mth.rotLerp(0.35F, this.renderYaw, this.getFacingYaw());
-    }
-
-    /** 飞行中用整根竹杆扫掠挂人：命中判定覆盖杆头到杆尾，比原版箭矢判定大得多。 */
-    private void sweepHang() {
-        if (this.hungPlayers.size() >= MAX_HANG) {
-            return;
-        }
-        Vec3 forward = this.forward();
-        Vec3 start = this.position().add(forward.scale(-TAIL_REACH));
-        Vec3 end = this.position().add(forward.scale(TIP_REACH));
+    /** 先扫到本帧的枪尖，按距离挂人。最后一个参数是碰撞箱增量，不是射程平方。 */
+    private void sweepHang(Vec3 start, Vec3 end) {
+        if (hungPlayers.size() >= MAX_HANG) return;
         AABB poleBox = new AABB(start, end).inflate(HIT_INFLATE);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(this.level(), this, start, end, poleBox,
-                entity -> entity instanceof ServerPlayer target
-                        && target != this.getOwner()
-                        && GameUtils.isPlayerAliveAndSurvival(target)
-                        && !this.hungPlayers.contains(target.getUUID()),
-                (float) (end.distanceToSqr(start) + 1.0D));
-        if (hit != null && hit.getEntity() instanceof ServerPlayer target) {
-            this.hangPlayer(target, hit.getLocation());
+        for (int i = hungPlayers.size(); i < MAX_HANG; i++) {
+            EntityHitResult hit = ProjectileUtil.getEntityHitResult(level(), this, start, end, poleBox,
+                    entity -> entity != getOwner() && entity instanceof ServerPlayer target
+                            && !hungPlayers.contains(target.getUUID()) && GameUtils.isPlayerAliveAndSurvival(target)
+                            && isVisibleFromBamboo(target.getBoundingBox().getCenter()), (float) HIT_INFLATE);
+            if (hit == null) break;
+            onHitEntity(hit);
         }
     }
 
@@ -573,9 +546,8 @@ public class ThrownBambooEntity extends AbstractArrow {
         return clip.getType() == HitResult.Type.MISS || clip.getLocation().distanceToSqr(candidate) < 0.09;
     }
 
-    private Vec3 forward() {
-        float yaw = this.getFacingYaw() * Mth.DEG_TO_RAD;
-        return new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
+    public Vec3 forward() {
+        return Vec3.directionFromRotation(this.entityData.get(FACING_PITCH), getFacingYaw());
     }
 
     private static Vec3 rightOf(Vec3 dir) {
@@ -632,6 +604,7 @@ public class ThrownBambooEntity extends AbstractArrow {
             compoundTag.putDouble("PinY", this.pinPos.y);
             compoundTag.putDouble("PinZ", this.pinPos.z);
             compoundTag.putFloat("PinYaw", this.pinYaw);
+            compoundTag.putFloat("PinPitch", this.entityData.get(FACING_PITCH));
         }
     }
 
@@ -648,6 +621,9 @@ public class ThrownBambooEntity extends AbstractArrow {
             this.pinPos = new Vec3(compoundTag.getDouble("PinX"), compoundTag.getDouble("PinY"),
                     compoundTag.getDouble("PinZ"));
             this.pinYaw = compoundTag.getFloat("PinYaw");
+            this.entityData.set(FACING_PITCH, compoundTag.getFloat("PinPitch"));
+        } else if (getDeltaMovement().lengthSqr() > 1.0E-6) {
+            setThrownDirection(getDeltaMovement());
         }
     }
 }

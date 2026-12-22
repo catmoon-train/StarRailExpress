@@ -22,7 +22,6 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.TrainWeapon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -46,11 +45,11 @@ import java.util.List;
 
 /**
  * 竹子 —— 蓄力投掷。松手后生成 3D 竹子投掷物：途中最多挂上 2 名玩家，撞墙后钉在墙上；
- * 从发射起 12 秒后消失（含钉在墙上的时间）。
+ * 从发射起 10 秒后消失（含钉在墙上的时间）。
  */
 public class ThrownBambooItem extends Item implements ChargeableItem, TrainWeapon {
 
-    public static final int CHARGE_TICKS = 16;
+    public static final int CHARGE_TICKS = 10;
     public static final int COOLDOWN_TICKS = 20 * 3;
     private static final int MAX_USE_DURATION = 72000;
 
@@ -78,6 +77,13 @@ public class ThrownBambooItem extends Item implements ChargeableItem, TrainWeapo
     }
 
     @Override
+    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
+        if (user instanceof ServerPlayer player && getUseDuration(stack, user) - remaining == CHARGE_TICKS) {
+            player.playNotifySound(SoundEvents.BAMBOO_WOOD_HIT, SoundSource.PLAYERS, 0.65f, 1.6f);
+        }
+    }
+
+    @Override
     public void releaseUsing(@NotNull ItemStack stack, @NotNull Level world, @NotNull LivingEntity entity,
             int timeLeft) {
         if (!(entity instanceof Player user)) {
@@ -99,19 +105,11 @@ public class ThrownBambooItem extends Item implements ChargeableItem, TrainWeapo
                     ModItems.BAMBOO.getDefaultInstance());
             bamboo.setPos(user.getEyePosition());
             Vec3 look = user.getLookAngle();
-            Vec3 horiz = new Vec3(look.x, 0.0, look.z);
-            if (horiz.lengthSqr() < 1.0E-6) {
-                float yaw = user.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
-                horiz = new Vec3(-net.minecraft.util.Mth.sin(yaw), 0.0, net.minecraft.util.Mth.cos(yaw));
-            }
-            horiz = horiz.normalize();
-            bamboo.shoot(horiz.x, 0.0, horiz.z, ThrownBambooEntity.THROW_SPEED, 1.0f);
-            bamboo.setThrownDirection(horiz);
-            bamboo.setOwner(user);
-            world.addFreshEntity(bamboo);
-            ServerLevel serverLevel = serverPlayer.serverLevel();
-            serverLevel.players().forEach(p -> serverLevel.playSound(p, bamboo.getX(), bamboo.getY(), bamboo.getZ(),
-                    SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 1.2f));
+            bamboo.shoot(look.x, look.y, look.z, ThrownBambooEntity.THROW_SPEED, 0.0f);
+            bamboo.setThrownDirection(look);
+            if (!world.addFreshEntity(bamboo)) return;
+            world.playSound(null, bamboo.getX(), bamboo.getY(), bamboo.getZ(),
+                    SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0f, 1.2f);
 
             user.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
             if (!user.isCreative()) {
