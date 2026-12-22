@@ -41,12 +41,34 @@ public final class VehicleNetwork {
         @Override public Type<Edit> type() { return ID; }
     }
 
+    public record Prompt(int vehicle, int ticket, String name, int count, int ticks) implements CustomPacketPayload {
+        public static final Type<Prompt> ID = new Type<>(Noellesroles.id("vehicle_prompt"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Prompt> CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.vehicle).writeVarInt(p.ticket).writeUtf(p.name, 64).writeVarInt(p.count).writeVarInt(p.ticks),
+                b -> new Prompt(b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readVarInt(), b.readVarInt()));
+        @Override public Type<Prompt> type() { return ID; }
+    }
+
+    public record Answer(int vehicle, int ticket, boolean allow) implements CustomPacketPayload {
+        public static final Type<Answer> ID = new Type<>(Noellesroles.id("vehicle_answer"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.vehicle).writeVarInt(p.ticket).writeBoolean(p.allow),
+                b -> new Answer(b.readVarInt(), b.readVarInt(), b.readBoolean()));
+        @Override public Type<Answer> type() { return ID; }
+    }
+
     static void open(ServerPlayer player, VehicleEntity car) {
         ServerPlayNetworking.send(player, new Open(car == null ? -1 : car.getId(), car == null ? new CompoundTag() : car.spec().save()));
     }
 
     static void register() {
         PayloadTypeRegistry.playC2S().register(Drive.ID, Drive.CODEC);
+        PayloadTypeRegistry.playS2C().register(Prompt.ID, Prompt.CODEC);
+        PayloadTypeRegistry.playC2S().register(Answer.ID, Answer.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Answer.ID, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof VehicleEntity car && car.getId() == p.vehicle)
+                car.lock.answer(ctx.player(), p.ticket, p.allow);
+        });
         PayloadTypeRegistry.playC2S().register(Crew.ID, Crew.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Crew.ID, (packet, ctx) -> {
             ServerPlayer player = ctx.player();
@@ -76,10 +98,11 @@ public final class VehicleNetwork {
                 var stack = Vehicles.card(spec);
                 if (!player.getInventory().add(stack)) player.drop(stack, false);
             } else if (player.isCreative() && player.getMainHandItem().is(Vehicles.EDITOR)
-                    && player.level().getEntity(p.target) instanceof VehicleEntity car && player.distanceToSqr(car) <= 64
+                    && player.level().getEntity(p.target) instanceof VehicleEntity car
+                    && (player.distanceToSqr(car) <= 64 || car.train != null && car.nearBody(player))
                     && !car.isVehicle() && car.grounded() && Math.abs(car.speed()) < .02 && car.fuse() == 0) {
-                if (spec.model() == VehicleModel.SPEEDBOAT && !Double.isFinite(BoatWater.target(car))
-                        || !VehicleCollision.fits(car, spec.model())) {
+                if (car.isCarriage() || spec.model().aquatic() && !Double.isFinite(BoatWater.target(car))
+                        || !VehicleCollision.fits(car, spec.model()) || !TrainConsist.fits(car, spec)) {
                     player.displayClientMessage(Component.translatable("vehicle.space"), true);
                     return;
                 }

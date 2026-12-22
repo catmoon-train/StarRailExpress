@@ -79,9 +79,9 @@ final class MechLocomotion {
 
     Vec3 velocity() { return velocity; }
 
-    void afterMove(VehicleCollision.Result hit) {
-        velocity = velocity.multiply(hit.xHit() ? 0 : 1, hit.yHit() ? 0 : 1, hit.zHit() ? 0 : 1);
-        if (hit.xHit() || hit.zHit()) dash = 0;
+    void afterMove(VehicleImpact hit, Vec3 resolved) {
+        velocity = resolved;
+        if (hit.x() != VehicleImpact.Surface.CLEAR || hit.z() != VehicleImpact.Surface.CLEAR) dash = 0;
         if (hit.grounded()) flying = false;
     }
 }

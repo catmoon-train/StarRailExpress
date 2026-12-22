@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.vehicle;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 
@@ -11,6 +12,22 @@ public final class DriveTrain {
     public boolean braking, skid;
     private float throttle, yawRate;
     private int reverseDelay;
+    private Vec3 sideways = Vec3.ZERO;
+
+    Vec3 withRecoil(Vec3 motion) {
+        if (sideways == Vec3.ZERO) return motion;
+        Vec3 result = motion.add(sideways);
+        sideways = sideways.lengthSqr() < .0001 ? Vec3.ZERO : sideways.scale(.72);
+        return result;
+    }
+
+    // 正撞退车，斜撞还有沿墙的分量；不要瞬间转动车身，否则长车会旋入墙体。
+    void rebound(Vec3 reflected, float yaw) {
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        speed = (float) reflected.dot(forward);
+        sideways = new Vec3(reflected.x, 0, reflected.z).subtract(forward.scale(speed));
+        slip = yawRate = throttle = 0;
+    }
 
     public float step(VehicleSpec spec, int keys, boolean powered, float grip, int broken, boolean boost) {
         int pedal = ((keys & FORWARD) != 0 ? 1 : 0) - ((keys & BACK) != 0 ? 1 : 0);
@@ -112,7 +129,7 @@ public final class DriveTrain {
         double kmh = lostSpeed * 72;
         if (kmh < spec.get(CRASH)) return 0;
         float loss = (float) (kmh * kmh * .012 * spec.get(IMPACT) / 100);
-        return spec.model().mech() ? Math.min(2, loss * .01f) : loss;
+        return .4f * (spec.model().mech() ? Math.min(2, loss * .01f) : loss);
     }
 
     public static int gear(float speed, int maxKmh) {

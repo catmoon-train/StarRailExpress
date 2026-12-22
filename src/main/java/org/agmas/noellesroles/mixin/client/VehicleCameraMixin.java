@@ -43,6 +43,7 @@ public abstract class VehicleCameraMixin {
         if (car.mech() != null) return 9.2f - car.mech().fold() * 2.45f;
         double radius = car.model().flying() ? 5.25 : car.model().length * .5;
         double z = car.onDeck(viewer) ? car.local(viewer.position()).z : car.model().seat(seat).z;
+        if (car.seatBody(seat) != car) z = 0;
         return Math.max(vanilla, (float) (radius + Math.abs(z) + 3.2));
     }
 }

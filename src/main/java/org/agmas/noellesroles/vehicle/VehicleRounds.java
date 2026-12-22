@@ -57,6 +57,7 @@ public final class VehicleRounds {
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof ServerPlayer player) forget(level, player.getUUID());
+            if (entity instanceof VehicleEntity car && car.train != null) car.train.clear(level);
         });
         ServerTickEvents.START_WORLD_TICK.register(VehicleRounds::discardPending);
         ServerTickEvents.END_WORLD_TICK.register(VehicleRounds::tick);

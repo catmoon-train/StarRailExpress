@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.compat.IrisHelper;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.renderer.ShaderInstance;
 
@@ -24,7 +25,11 @@ public final class SkyboxShaders {
         CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
                 SRE.id("skybox"),
                 DefaultVertexFormat.POSITION_COLOR,
-                loaded -> skyboxShader = loaded));
+                loaded -> {
+                    SkyboxRenderer.releaseSkySphere();
+                    skyboxShader = loaded;
+                }));
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> SkyboxRenderer.releaseSkySphere());
         ShaderPackSkybox.register();
     }
 

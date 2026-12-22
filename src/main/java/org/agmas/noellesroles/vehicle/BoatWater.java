@@ -3,6 +3,7 @@ package org.agmas.noellesroles.vehicle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -15,7 +16,8 @@ final class BoatWater {
         for (int i = 0; i <= depth; i++, cursor.move(0, -1, 0)) {
             var state = level.getFluidState(cursor);
             if (state.is(FluidTags.WATER)) return cursor.getY() + state.getHeight(level, cursor);
-            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) break;
+            var block = level.getBlockState(cursor);
+            if (!block.is(Blocks.LILY_PAD) && !block.getCollisionShape(level, cursor).isEmpty()) break;
         }
         return Double.NaN;
     }
@@ -32,6 +34,21 @@ final class BoatWater {
             }
         }
         return wet == 0 ? Double.NaN : sum / wet - DRAFT;
+    }
+
+    /** 潜艇从艇底所在水柱向上找连续水面，不会把水下的空气层或洞顶当作可潜水区。 */
+    static double depth(VehicleEntity sub) {
+        Level level = sub.level();
+        var pos = BlockPos.containing(sub.getX(), sub.getY() + .15, sub.getZ()).mutable();
+        if (!level.getFluidState(pos).is(FluidTags.WATER)) return Double.NaN;
+        while (pos.getY() + 1 < level.getMaxBuildHeight()) {
+            pos.move(0, 1, 0);
+            if (!level.getFluidState(pos).is(FluidTags.WATER)) {
+                pos.move(0, -1, 0);
+                break;
+            }
+        }
+        return pos.getY() + level.getFluidState(pos).getHeight(level, pos) - sub.getY() - SubmarineControl.DRAFT;
     }
 
     static double lift(double offset, double velocity) {

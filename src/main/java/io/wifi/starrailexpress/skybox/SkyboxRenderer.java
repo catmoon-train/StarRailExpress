@@ -5,9 +5,9 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
@@ -28,8 +28,7 @@ import net.minecraft.world.level.material.FogType;
 /**
  * 地图天空盒渲染器。
  *
- * <p>把一张 2:1 等距柱状投影全景贴图贴到以摄像机为中心的球面内侧，取代原版天空
- * （原版的太阳、月亮、星星都会因为画在球面之前而被遮住）。
+ * <p>在以摄像机为中心的单位球面上按方向生成天空，地图与空间站复用同一份静态网格。
  *
  * <p>是否启用、启用哪一种，都由地图配置 {@link AreasSettings#skyboxEnabled} 与
  * {@link AreasSettings#skyboxType} 决定；这里每帧现读，不缓存设置对象。
@@ -39,6 +38,8 @@ public final class SkyboxRenderer {
     /** 球面细分数：经向（水平）与纬向（垂直）。 */
     private static final int LON_SEGMENTS = 48;
     private static final int LAT_SEGMENTS = 24;
+    @Nullable
+    private static VertexBuffer skySphere;
 
     /** 「已开始」的滞回标记，避免 gameStatus 抖动导致天空盒闪烁。 */
     private static boolean startedLatch = false;
@@ -120,10 +121,8 @@ public final class SkyboxRenderer {
         float radius = Math.max(1.0F, far * 0.9F);
 
         RenderSystem.getModelViewStack().pushMatrix();
-        // 只取视图矩阵的旋转部分（去掉平移），顶点改用「相对摄像机」的坐标：
-        // 顶点数值只有几十，float 精度绰绰有余，不会因世界坐标过大而抖动。
-        Matrix4f rotOnly = new Matrix4f(modelView).setTranslation(0.0F, 0.0F, 0.0F);
-        RenderSystem.getModelViewStack().identity().mul(rotOnly);
+        // 球体半径由矩阵控制，视距改变无需重建网格；仅保留视图旋转，避免远坐标抖动。
+        RenderSystem.getModelViewStack().set(modelView).setTranslation(0.0F, 0.0F, 0.0F).scale(radius);
         RenderSystem.applyModelViewMatrix();
         // 与原版一致：透视投影 + 按到原点距离排序
         RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
@@ -140,12 +139,7 @@ public final class SkyboxRenderer {
             // 全部程序化：把该类型的参数写进 shader（配色、银河带、星点密度、流星强度等）
             float time = level == null ? 0.0F : (level.getGameTime() + partialTick) * 0.05F;
             applyStyleUniforms(shader, style, time, 1.0F);
-            // 顶点是「以摄像机为中心的球面点」，shader 取 normalize(Position) 当方向，
-            // 所以星场天然固定在世界方向上，不会跟着视线一起转。
-            BufferBuilder buf = Tesselator.getInstance()
-                    .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            buildSphere(buf, radius);
-            BufferUploader.drawWithShader(buf.buildOrThrow());
+            drawUnitSphere(shader);
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
@@ -245,14 +239,36 @@ public final class SkyboxRenderer {
         return started && type != SkyboxType.NONE ? type : null;
     }
 
-    /**
-     * 生成球面网格。
-     *
-     * <p>顶点是「以摄像机为中心」的球面点（不含摄像机世界坐标）：
-     * 视图矩阵已经去掉了平移，只保留旋转，所以顶点数值很小、float 精度足够。
-     * 顶点色只用到 alpha（整体强度），颜色由 shader 按方向实时计算。
-     */
-    private static void buildSphere(BufferBuilder buf, float radius) {
+    /** 地图和主城共用单位球。调用方在视图矩阵中设置半径，传入当前资源加载周期的着色器。 */
+    public static void drawUnitSphere(ShaderInstance shader) {
+        try {
+            if (skySphere == null) {
+                BufferBuilder buf = Tesselator.getInstance()
+                        .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                buildUnitSphere(buf);
+                skySphere = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                skySphere.bind();
+                skySphere.upload(buf.buildOrThrow());
+            } else {
+                skySphere.bind();
+            }
+            skySphere.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        } catch (RuntimeException | Error failure) {
+            releaseSkySphere();
+            throw failure;
+        } finally {
+            VertexBuffer.unbind();
+        }
+    }
+
+    static void releaseSkySphere() {
+        if (skySphere != null) {
+            skySphere.close();
+            skySphere = null;
+        }
+    }
+
+    private static void buildUnitSphere(BufferBuilder buf) {
         // 纬度带从北极一直铺到南极：i=0 的 theta0 正好是 +90°，i=LAT-1 的 theta1 是 -90°。
         // 早先用的 (i+0.5)/LAT 让两极各缺了 3.75° 的球冠，抬头看天顶就是一个黑洞。
         for (int i = 0; i < LAT_SEGMENTS; i++) {
@@ -276,10 +292,10 @@ public final class SkyboxRenderer {
                 float x01 = (float) Math.sin(phi0) * cosT1;
                 float z01 = (float) -Math.cos(phi0) * cosT1;
 
-                buf.addVertex(x00 * radius, sinT0 * radius, z00 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                buf.addVertex(x10 * radius, sinT0 * radius, z10 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                buf.addVertex(x11 * radius, sinT1 * radius, z11 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                buf.addVertex(x01 * radius, sinT1 * radius, z01 * radius).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x00, sinT0, z00).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x10, sinT0, z10).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x11, sinT1, z11).setColor(1.0F, 1.0F, 1.0F, 1.0F);
+                buf.addVertex(x01, sinT1, z01).setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
     }

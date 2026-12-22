@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.vehicle_lock.desc": "Right-click a stopped, empty vehicle to install the lock and receive its key.\nWhile carrying the key on board, press Y to accept or N to decline boarding requests.",
+  "item.noellesroles.vehicle_lock_key.desc": "Carry this key to board the matching vehicle.\nSneak and right-click with the key to remove the lock when the vehicle is stopped and empty.",
   "item.noellesroles.dragon_spear.desc": "Dragon Rider only.\nYou cannot buy another spear while carrying one.\nHolding a spear highlights enemies below 15 virtual health in blue.\nRight-click to throw it for 15 virtual damage without piercing players, consuming the spear.\nThe cooldown is 20s on a hit and 5s on a miss.\nIn Psycho mode, spears double in size and hit radius, are not consumed and have a 5s cooldown.",
   "item.noellesroles.bio_spark.desc": "Spark / Sidearm. No movement penalty in Biohazard.",
   "item.noellesroles.bio_duet.desc": "Duet / Sidearm. No movement penalty in Biohazard.",

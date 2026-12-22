@@ -51,7 +51,11 @@ final class CarModel {
     }
     private static final java.util.EnumMap<VehicleModel, Mesh> models = new java.util.EnumMap<>(VehicleModel.class);
 
+    private static Mesh carriage;
+
     static void reload(ResourceManager manager) {
+        List<Group> coach = read(manager, "carriage");
+        carriage = new Mesh(coach, simplify(coach, .065f, false), simplify(coach, .165f, false));
         for (VehicleModel model : VehicleModel.values()) {
             List<Group> full = read(manager, model.id);
             models.put(model, new Mesh(full, simplify(full, .065f, model.bike()), simplify(full, .165f, model.bike())));
@@ -143,7 +147,7 @@ final class CarModel {
         float speed = car == null ? 0 : car.speed();
         float steer = car == null ? 0 : Mth.lerp(delta, car.previousSteer, car.steering());
         var mc = net.minecraft.client.Minecraft.getInstance();
-        Mesh mesh = models.get(spec.model());
+        Mesh mesh = car != null && car.isCarriage() ? carriage : models.get(spec.model());
         if (mesh == null) return;
         boolean aboard = car != null && mc.getCameraEntity() != null && mc.getCameraEntity().getVehicle() == car;
         boolean cockpit = aboard && car.mech() != null && mc.options.getCameraType().isFirstPerson();
@@ -210,7 +214,8 @@ final class CarModel {
             } else if (name.equals("propeller") && car != null) {
                 pose.mulPose(Axis.ZP.rotation(Mth.lerp(delta, car.lastWheelAngle, car.wheelAngle)));
             } else if (rig == null && name.startsWith("wheel")) {
-                if (!tank && (i == 0 || i == 1 && !spec.model().bike())) pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
+                if (!tank && spec.model() != VehicleModel.TRAIN && (i == 0 || i == 1 && !spec.model().bike()))
+                    pose.mulPose(Axis.YP.rotationDegrees(-steer * spec.get(TURN)));
                 if (!tank && (broken & VehiclePart.wheel(spec.model(), i).bit()) != 0) {
                     pose.translate(0, -.095, 0);
                     pose.scale(1, .73f, .89f);

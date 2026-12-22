@@ -37,7 +37,11 @@ public enum VehicleModel {
     MOTORCYCLE(.91, 2.34, 1.47, .36, 0, .79, 1, 0, .85, -.21, 0,
             new Tune(1, 116, 12, 13, 19, 32, 85, 23, 18, 5, 29)),
     BICYCLE(.66, 1.92, 1.28, .345, 0, .602, 1, 0, .94, -.23, 0,
-            new Tune(1, 32, 7, 5, 11, 37, 40, 1, 0, 0, 18));
+            new Tune(1, 32, 7, 5, 11, 37, 40, 1, 0, 0, 18)),
+    TRAIN(2.40, 5, 3.32, .40, .73, 1.65, 14, .56, 1.24, 1.48, 5.65,
+            new Tune(14, 88, 16, 5, 12, 14, 850, 360, 300, 30, 30)),
+    SUBMARINE(2.80, 7.8, 3.30, 0, 0, 1.8, 4, .52, 1.04, 1.14, 1.35,
+            new Tune(4, 54, 18, 8, 14, 32, 420, 190, 160, 24, 28));
 
     public record Tune(int seats, int speed, int reverse, int accel, int brake, int turn, int hp,
                        int tank, int initial, int consumption, int crash) {}
@@ -64,24 +68,25 @@ public enum VehicleModel {
     }
 
     public boolean flying() { return this == HELICOPTER || this == GUNSHIP; }
+    public boolean aquatic() { return this == SPEEDBOAT || this == SUBMARINE; }
     public boolean bike() { return this == MOTORCYCLE || this == BICYCLE; }
     public boolean mech() { return this == AETHER || this == BASTION; }
     /** 摩托车爆炸外圈起始伤害（低于载具默认的 20）。 */
     public static final int MOTORCYCLE_BLAST_DAMAGE = 8;
     /** 自行车耐久耗尽只报废，不进入自毁倒计时。 */
     public boolean selfDestructsOnDamage() { return this != BICYCLE; }
-    public int wheels() { return flying() || this == SPEEDBOAT ? 0 : bike() ? 2 : this == TANK ? 10 : this == DAYUN ? 6 : 4; }
-    public int doors() { return mech() || bike() || this == SPEEDBOAT || this == KART || this == TANK ? 0 : this == DAYUN ? 2 : 4; }
+    public int wheels() { return flying() || aquatic() ? 0 : bike() ? 2 : this == TANK ? 10 : this == DAYUN ? 6 : 4; }
+    public int doors() { return mech() || bike() || aquatic() || this == TRAIN || this == KART || this == TANK ? 0 : this == DAYUN ? 2 : 4; }
     public double wheelRadius() { return radius; }
     public double wheelbase() { return this == DAYUN ? 4.56 : 2 * axle; }
-    public double stepHeight() { return this == SPEEDBOAT ? 0 : mech() || this == TANK ? 1.25 : this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }
+    public double stepHeight() { return aquatic() || this == TRAIN ? 0 : mech() || this == TANK ? 1.25 : this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }
     public String engine() {
         return switch (this) {
             case SEDAN -> "engine";
-            case DAYUN -> "diesel";
+            case DAYUN, TRAIN -> "diesel";
             case HELICOPTER -> "rotor";
             case KART -> "kart";
-            case SPEEDBOAT -> "boat_engine";
+            case SPEEDBOAT, SUBMARINE -> "boat_engine";
             case BICYCLE -> "bicycle_chain";
             case PATROL -> "patrol_engine";
             case JEEP -> "jeep_engine";
@@ -102,6 +107,7 @@ public enum VehicleModel {
     }
     public Vec3 seat(int index) {
         if (this == TANK && index == 1) return new Vec3(-.42, .67, -.32);
+        if (this == TRAIN && index >= 2) return new Vec3(index % 2 == 0 ? seatX : -seatX, cushion - .89, -rowSpacing * (index / 2));
         boolean middle = seats == 5 && index == 4;
         double x = middle ? 0 : (index % 2 == 0 ? seatX : -seatX);
         return new Vec3(x, cushion - .89, frontSeat - rowSpacing * (middle ? 1 : index / 2));
@@ -159,7 +165,7 @@ public enum VehicleModel {
             case TANK -> 2.8f;
             case AETHER -> 2.1f;
             case BASTION -> 2.7f;
-            case BUS -> 2f;
+            case BUS, TRAIN, SUBMARINE -> 2f;
             case KART -> .65f;
             case JEEP -> 1.5f;
             case PATROL, VAN, HELICOPTER, SPEEDBOAT -> 1.2f;
@@ -184,6 +190,11 @@ public enum VehicleModel {
             case "bicycle" -> new AABB[]{box(.14, 0, -l, radius*2, l),
                     box(.14, .20, -.90, 1.04, .69), box(.10, .69, .29, 1.10, .96),
                     box(.20, 1.10, .35, 1.16, .61), box(.33, 1.15, .43, 1.28, .56)};
+            case "submarine" -> new AABB[]{box(.77, 0, -2.94, .46, 2.82), box(w, .46, -2.78, 1.86, 2.62),
+                    box(1.11, 1.86, -2.26, 2.38, 2.52), box(.94, .42, 2.6, 2.12, 3.35),
+                    box(.57, .70, 3.35, 1.72, l), box(.69, .40, -l, 1.76, -2.78), box(.52, 2.36, -1.6, height, -.48)};
+            case "train" -> new AABB[]{box(.91, 0, -2.13, .68, 2.13), box(w, .60, -2.29, 3.06, 2.29),
+                    box(1.01, .61, -l, 2.97, l), box(1.04, 3.06, -2.28, height, 2.28)};
             case "speedboat" -> new AABB[]{box(.82, 0, -2.81, .67, 2.15),
                     box(1.10, .37, -2.96, 1.16, -2.0), box(1.08, 1.16, -2.96, 1.48, -2.0),
                     box(1.27, .37, -2.0, 1.16, -1.0), box(1.27, 1.16, -2.0, 1.45, -.04),

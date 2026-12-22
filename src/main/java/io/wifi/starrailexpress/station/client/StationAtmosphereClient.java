@@ -1,13 +1,9 @@
 package io.wifi.starrailexpress.station.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import io.wifi.starrailexpress.skybox.SkyboxRenderer;
 import io.wifi.starrailexpress.station.gen.StationGenerator;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
@@ -128,7 +124,7 @@ public final class StationAtmosphereClient {
 
         float time = (level.getGameTime() + partialTick) * 0.05f;
         RenderSystem.getModelViewStack().pushMatrix();
-        RenderSystem.getModelViewStack().identity().mul(modelView);
+        RenderSystem.getModelViewStack().set(modelView).scale(90.0f);
         RenderSystem.applyModelViewMatrix();
 
         RenderSystem.disableDepthTest();
@@ -142,35 +138,7 @@ public final class StationAtmosphereClient {
             skyShader.safeGetUniform("Time").set(time);
             skyShader.safeGetUniform("Intensity").set(intensity);
             RenderSystem.setShader(() -> skyShader);
-
-            BufferBuilder buf = Tesselator.getInstance().begin(
-                    VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            float r = 90.0f;
-            int latSeg = 18;
-            int lonSeg = 32;
-            for (int i = 0; i < latSeg; i++) {
-                double theta0 = Math.PI * (-0.5 + (double) i / latSeg);
-                double theta1 = Math.PI * (-0.5 + (double) (i + 1) / latSeg);
-                float y0 = (float) Math.sin(theta0) * r;
-                float y1 = (float) Math.sin(theta1) * r;
-                float c0 = (float) Math.cos(theta0) * r;
-                float c1 = (float) Math.cos(theta1) * r;
-
-                for (int j = 0; j < lonSeg; j++) {
-                    double phi0 = 2.0 * Math.PI * j / lonSeg;
-                    double phi1 = 2.0 * Math.PI * (j + 1) / lonSeg;
-                    float x00 = (float) Math.cos(phi0) * c0, z00 = (float) Math.sin(phi0) * c0;
-                    float x10 = (float) Math.cos(phi1) * c0, z10 = (float) Math.sin(phi1) * c0;
-                    float x11 = (float) Math.cos(phi1) * c1, z11 = (float) Math.sin(phi1) * c1;
-                    float x01 = (float) Math.cos(phi0) * c1, z01 = (float) Math.sin(phi0) * c1;
-
-                    buf.addVertex(x00, y0, z00).setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                    buf.addVertex(x10, y0, z10).setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                    buf.addVertex(x11, y1, z11).setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                    buf.addVertex(x01, y1, z01).setColor(1.0f, 1.0f, 1.0f, 1.0f);
-                }
-            }
-            BufferUploader.drawWithShader(buf.buildOrThrow());
+            SkyboxRenderer.drawUnitSphere(skyShader);
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);

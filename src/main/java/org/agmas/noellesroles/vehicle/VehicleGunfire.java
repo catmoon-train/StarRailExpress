@@ -85,7 +85,7 @@ public final class VehicleGunfire {
 
     private static List<VehicleEntity> vehicles(Player shooter, AABB box) {
         return shooter.level().getEntitiesOfClass(VehicleEntity.class, box.inflate(5.3D),
-                vehicle -> vehicle.isAlive() && !shooter.isPassengerOfSameVehicle(vehicle)
+                vehicle -> vehicle.isAlive() && !shooter.isPassengerOfSameVehicle(vehicle.rootCar())
                         && !MirrorCopies.isCopy(vehicle)
                         && TargetingEvents.ALLOW_GUN_TARGET.invoker().allow(shooter, vehicle));
     }
@@ -155,12 +155,12 @@ public final class VehicleGunfire {
 
     /** 只接受车内确实存在可攻击乘员的射线；不信任仅凭实体编号上报的载具目标。 */
     private static @Nullable Hit occupiedCar(ServerPlayer shooter, VehicleEntity car, Vec3 eye, Vec3 rayEnd, boolean sniper) {
-        if (car == shooter.getRootVehicle() || !car.isAlive() || shooter.isPassengerOfSameVehicle(car)) return null;
+        if (!car.isAlive() || shooter.isPassengerOfSameVehicle(car.rootCar())) return null;
         Vec3 wall = wall(shooter, eye, rayEnd, sniper);
         Vec3 end = wall == null ? rayEnd : wall;
         HitType type = sniper ? HitType.SNIPER : HitType.GUN;
         Vec3 nearest = null;
-        for (Entity passenger : car.getPassengers()) {
+        for (Entity passenger : car.rootCar().getPassengers()) {
             if (!(passenger instanceof ServerPlayer) || !SREHitManager.isPrimaryTarget(passenger, shooter, type)) continue;
             Vec3 point = passenger.getBoundingBox().clip(eye, end).orElse(null);
             if (point != null && (nearest == null || eye.distanceToSqr(point) < eye.distanceToSqr(nearest))) nearest = point;
@@ -171,10 +171,11 @@ public final class VehicleGunfire {
     private static @Nullable VehicleEntity riderCarrier(@Nullable Entity target, Entity shooter) {
         if (!(target instanceof net.minecraft.world.entity.player.Player)) return null;
         return target.getRootVehicle() instanceof VehicleEntity car && car.isAlive()
-                && !shooter.isPassengerOfSameVehicle(car) ? car : null;
+                && !shooter.isPassengerOfSameVehicle(car) ? car.seatBody(car.seat(target)) : null;
     }
 
     private static Hit hitCarrier(VehicleEntity carrier, Vec3 point) {
+        if (carrier.train != null) carrier = carrier.train.nearest(point);
         return new Hit(carrier, point, VehiclePart.at(carrier.local(point), carrier.model()));
     }
 

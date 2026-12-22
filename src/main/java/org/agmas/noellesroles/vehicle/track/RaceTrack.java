@@ -6,6 +6,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,8 +26,19 @@ import java.util.WeakHashMap;
 public final class RaceTrack {
     private static final Effect[] PRIORITY = {Effect.JUMP, Effect.OIL, Effect.BRAKE, Effect.BOOST};
     private static final Map<VehicleEntity, Pass> PASSES = new WeakHashMap<>();
+    private static final Block RUBBER = new Block(rubber());
+    private static final Block RUBBER_FENCE = new FenceBlock(rubber());
 
     private RaceTrack() {}
+
+    private static BlockBehaviour.Properties rubber() {
+        return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)
+                .sound(SoundType.WOOL).strength(-1, 3600000.8f).noLootTable().pushReaction(PushReaction.BLOCK);
+    }
+
+    public static boolean isRubber(BlockState state) {
+        return state.is(RUBBER) || state.is(RUBBER_FENCE);
+    }
 
     public static void register() {
         BlockRegistrar blocks = new BlockRegistrar(Noellesroles.MOD_ID);
@@ -34,6 +47,8 @@ public final class RaceTrack {
                     .strength(-1, 3600000.8f).noLootTable().pushReaction(PushReaction.BLOCK);
             blocks.createWithItem(effect.getSerializedName(), new RacePad(effect, properties), ModSceneBlocks.SCENE_CREATIVE_GROUP);
         }
+        blocks.createWithItem("rubber_block", RUBBER, ModSceneBlocks.SCENE_CREATIVE_GROUP);
+        blocks.createWithItem("rubber_fence", RUBBER_FENCE, ModSceneBlocks.SCENE_CREATIVE_GROUP);
         blocks.registerEntries();
     }
 

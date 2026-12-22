@@ -71,10 +71,14 @@ public final class VehicleClient {
     }
 
     public static void register() {
+        BoardingHud.register();
         io.wifi.starrailexpress.rules.RoleVisibilityRules.canUseOtherPersonPlayer.add(player -> player.getVehicle() instanceof VehicleEntity);
         PumpClient.register();
         org.agmas.noellesroles.vehicle.track.client.TyreMarks.register();
         EntityRendererRegistry.register(Vehicles.CAR, CarRenderer::new);
+        EntityRendererRegistry.register(Vehicles.CARRIAGE, CarRenderer::new);
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(TrainRails.RAIL,
+                net.minecraft.client.renderer.RenderType.cutout());
         EntityRendererRegistry.register(Vehicles.SHELL, TankShellRenderer::new);
         TankBlastFx.register();
         MechClient.register();
@@ -87,7 +91,7 @@ public final class VehicleClient {
         ClientPlayNetworking.registerGlobalReceiver(VehicleNetwork.Open.ID, (packet, context) ->
                 context.client().setScreen(new VehicleEditor(packet.target(), VehicleSpec.read(packet.spec()))));
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof VehicleEntity car) sounds.put(car, new Loop[3]);
+            if (entity instanceof VehicleEntity car && !car.isCarriage()) sounds.put(car, new Loop[3]);
         });
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof VehicleEntity car) sounds.remove(car);
@@ -137,7 +141,7 @@ public final class VehicleClient {
         if (seat != previousSeat) {
             previousSeat = seat;
             lastKeys = -1;
-            float yaw = car.getYRot() + (car.gunner(mc.player) ? car.turretYaw() : 0);
+            float yaw = car.seatBody(seat).getYRot() + (car.gunner(mc.player) ? car.turretYaw() : 0);
             mc.player.setYRot(yaw);
             mc.player.yRotO = yaw;
             if (car.gunner(mc.player)) mc.player.setXRot(-car.gunPitch());
@@ -157,6 +161,10 @@ public final class VehicleClient {
                 if (SIDE_R.isDown()) keys |= 128;
                 if (hold) action = PARK;
             }
+        }
+        if (focus && seat == 0 && car.model() == VehicleModel.SUBMARINE) {
+            if (DOWN.isDown()) keys |= 32;
+            if (hold) action = SURFACE;
         }
         if (!focus) action = 0;
         if (action == 1) action = 1 << car.model().doorForSeat(seat);

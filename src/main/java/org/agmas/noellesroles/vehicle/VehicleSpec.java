@@ -57,11 +57,20 @@ public final class VehicleSpec {
     public void stepHeight(double blocks) {
         if (Double.isFinite(blocks)) stepHundredths = (int) Math.round(Mth.clamp(blocks, 0, 3) * 100);
     }
-    public int min(Setting key) { return key == Setting.SEATS && model == VehicleModel.TANK ? 2 : key.min; }
+    // 每节两座，沿用紧凑指令的座位字段，不移动旧卡的部件下标。
+    public int carriages() { return model == VehicleModel.TRAIN ? get(Setting.SEATS) / 2 - 1 : 0; }
+    public void carriages(int count) {
+        if (model == VehicleModel.TRAIN) set(Setting.SEATS, 2 + 2 * Mth.clamp(count, 1, 6));
+    }
+    public int min(Setting key) {
+        if (key == Setting.SEATS && model == VehicleModel.TRAIN) return 4;
+        return key == Setting.SEATS && model == VehicleModel.TANK ? 2 : key.min;
+    }
     public VehicleModel model() { return model; }
     public int max(Setting key) { return key == Setting.SEATS ? model.seats : key.max; }
     public int get(Setting key) { return settings.getOrDefault(key, model.initial(key)); }
     public void set(Setting key, int value) {
+        if (model == VehicleModel.TRAIN && key == Setting.SEATS) value &= ~1;
         if (key != Setting.POLICE) settings.put(key, Mth.clamp(value, min(key), max(key)));
     }
     public boolean enabled(Setting key) { return get(key) != 0; }
@@ -122,6 +131,7 @@ public final class VehicleSpec {
             else if (legacy) spec.limit(part, part.standard);
             i++;
         }
+        if (data.contains("carriages", Tag.TAG_ANY_NUMERIC)) spec.carriages(data.getInt("carriages"));
         return spec;
     }
 

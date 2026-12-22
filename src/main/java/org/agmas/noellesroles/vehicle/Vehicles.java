@@ -35,6 +35,8 @@ import java.util.Map;
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 
 public final class Vehicles {
+    public static final EntityType<VehicleEntity> CARRIAGE = EntityType.Builder.of(VehicleEntity::new, MobCategory.MISC)
+            .sized(2.4f, 3.32f).clientTrackingRange(12).updateInterval(1).noSave().noSummon().build("train_carriage");
     public static final EntityType<VehicleEntity> CAR = EntityType.Builder.of(VehicleEntity::new, MobCategory.MISC)
             .sized(1.92f, 1.81f).clientTrackingRange(12).updateInterval(1).build("road_vehicle");
     public static final EntityType<TankShell> SHELL = EntityType.Builder.<TankShell>of(TankShell::new, MobCategory.MISC)
@@ -44,17 +46,23 @@ public final class Vehicles {
             .sized(.24f, .24f).clientTrackingRange(10).updateInterval(1).noSave().build("mech_rocket");
     public static final Item ROCKET_ITEM = new Item(new Item.Properties().stacksTo(16));
     public static final Item EDITOR = new Editor();
+    public static final Item LOCK = new Item(new Item.Properties().stacksTo(1));
+    public static final Item LOCK_KEY = new Item(new Item.Properties().stacksTo(1));
     public static final Item CARD = new Card();
     public static final Map<String, SoundEvent> SOUNDS = new HashMap<>();
 
     public static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("road_vehicle"), CAR);
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("train_carriage"), CARRIAGE);
+        Registry.register(BuiltInRegistries.BLOCK, Noellesroles.id("train_rail"), TrainRails.RAIL);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("tank_shell"), SHELL);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("tank_shell"), AMMO);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Noellesroles.id("mech_rocket"), ROCKET);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("mech_rocket"), ROCKET_ITEM);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_editor"), EDITOR);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_lock"), LOCK);
+        Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_lock_key"), LOCK_KEY);
         for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
                 "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land", "puncture", "indicator",
                 "patrol_engine", "jeep_engine", "van_engine", "bus_engine", "tank_engine", "aether_engine", "bastion_engine",
@@ -64,6 +72,7 @@ public final class Vehicles {
         }
         ItemGroupEvents.modifyEntriesEvent(ModSceneBlocks.SCENE_CREATIVE_GROUP).register(entries -> {
             entries.accept(EDITOR);
+            entries.accept(LOCK);
             entries.accept(FuelPump.ITEM);
             entries.accept(AMMO);
             for (VehicleModel model : VehicleModel.values()) entries.accept(card(new VehicleSpec(model)));
@@ -91,7 +100,7 @@ public final class Vehicles {
                             }
                             if (source.getEntity() instanceof Player) {
                                 double distance = spec.model().flying() ? 6.5 : Math.max(3.5, spec.model().length / 2 + 1);
-                                pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(distance));
+                                pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(distance + spec.carriages() * TrainPath.SPACING));
                             }
                             if (spawn(source.getLevel(), pos, yaw, spec)) return 1;
                             source.sendFailure(Component.translatable("vehicle.space"));
@@ -100,16 +109,16 @@ public final class Vehicles {
     }
 
     private static boolean spawn(ServerLevel level, Vec3 pos, float yaw, VehicleSpec spec) {
-        if (spec.model() == VehicleModel.SPEEDBOAT) {
+        if (spec.model().aquatic()) {
             double surface = BoatWater.surface(level, pos.add(0, 1, 0), 4);
             if (!Double.isFinite(surface)) return false;
-            pos = new Vec3(pos.x, surface - BoatWater.DRAFT, pos.z);
+            pos = new Vec3(pos.x, surface - (spec.model() == VehicleModel.SUBMARINE ? SubmarineControl.DRAFT : BoatWater.DRAFT), pos.z);
         }
         VehicleEntity car = new VehicleEntity(CAR, level);
         car.moveTo(pos.x, pos.y, pos.z, yaw, 0);
         car.configure(spec);
         VehicleRounds.stampNew(level, car);
-        return VehicleCollision.fits(car, spec.model())
+        return VehicleCollision.fits(car, spec.model()) && TrainConsist.fits(car, spec)
                 && level.addFreshEntity(car);
     }
 
@@ -136,7 +145,7 @@ public final class Vehicles {
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
             var config = spec(stack);
-            if (config.model() != VehicleModel.SPEEDBOAT || player.isSpectator()) return InteractionResultHolder.pass(stack);
+            if (!config.model().aquatic() || player.isSpectator()) return InteractionResultHolder.pass(stack);
             var hit = getPlayerPOVHitResult(level, player, net.minecraft.world.level.ClipContext.Fluid.ANY);
             if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
                     || !level.getFluidState(hit.getBlockPos()).is(net.minecraft.tags.FluidTags.WATER)) return InteractionResultHolder.pass(stack);
@@ -150,11 +159,19 @@ public final class Vehicles {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         @Override public InteractionResult useOn(UseOnContext context) {
-            if (spec(context.getItemInHand()).model() == VehicleModel.SPEEDBOAT) return InteractionResult.PASS;
+            if (spec(context.getItemInHand()).model().aquatic()) return InteractionResult.PASS;
             Player player = context.getPlayer();
             if (player == null || player.isSpectator()) return InteractionResult.PASS;
             if (context.getLevel() instanceof ServerLevel level) {
-                if (!spawn(level, context.getClickLocation().add(0, .01, 0), player.getYRot(), spec(context.getItemInHand()))) {
+                VehicleSpec config = spec(context.getItemInHand());
+                Vec3 pos = context.getClickLocation().add(0, .01, 0);
+                if (config.carriages() > 0) {
+                    // 玩家放车以最后一节为落点，不能把三十多格的编组铺在放车人身上。
+                    Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
+                    double gap = Math.max(0, 3.2 - pos.subtract(player.position()).dot(forward));
+                    pos = pos.add(forward.scale(config.carriages() * TrainPath.SPACING + gap));
+                }
+                if (!spawn(level, pos, player.getYRot(), config)) {
                     player.displayClientMessage(Component.translatable("vehicle.space"), true);
                     return InteractionResult.FAIL;
                 }

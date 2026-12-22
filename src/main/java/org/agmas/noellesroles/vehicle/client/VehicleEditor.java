@@ -95,6 +95,8 @@ final class VehicleEditor extends Screen {
                         } else spec.set(setting, 1 - spec.get(setting));
                         page(tab);
                     });
+                } else if (setting == SEATS && spec.carriages() > 0) {
+                    number("carriages", 1, 6, spec.carriages(), y, spec::carriages);
                 } else number(setting == TANK ? "capacity" : setting.key, spec.min(setting), spec.max(setting), spec.get(setting), y, v -> spec.set(setting, v));
                 y += 25;
             }

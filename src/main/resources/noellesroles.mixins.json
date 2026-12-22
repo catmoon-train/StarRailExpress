@@ -326,6 +326,7 @@
     "client.ChairAimMixin",
     "client.VehicleCabinMixin",
     "client.VehicleCameraMixin",
+    "client.VehicleRequestKeyMixin",
     "client.TankScopeMixin",
     "client.LauncherMixins$Hand",
     "client.LauncherMixins$Arms",

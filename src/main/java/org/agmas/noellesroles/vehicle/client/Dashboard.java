@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.vehicle.DriveTrain;
 import org.agmas.noellesroles.vehicle.VehicleEntity;
+import org.agmas.noellesroles.vehicle.VehicleModel;
 
 import static org.agmas.noellesroles.vehicle.VehicleEntity.*;
 import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
@@ -12,10 +13,12 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.*;
 final class Dashboard {
     static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
+        BoardingHud.draw(g, mc);
         if (mc.player == null || mc.options.hideGui || mc.screen != null || !(mc.player.getVehicle() instanceof VehicleEntity car)) return;
         int x = g.guiWidth() - 120, y = g.guiHeight() - (g.guiWidth() < 430 ? 139 : 100);
         var font = mc.font;
         boolean flight = car.model().flying();
+        boolean sub = car.model() == VehicleModel.SUBMARINE;
         if (car.mech() != null && car.seat(mc.player) >= 0) {
             MechHud.draw(g, car);
             return;
@@ -29,7 +32,7 @@ final class Dashboard {
         var aimed = armed || car.gunner(mc.player) || car.onDeck(mc.player) ? null : CabinInteraction.hint(mc, car);
         if (aimed != null) g.drawCenteredString(font, aimed, g.guiWidth()/2, g.guiHeight()/2 + 14, 0x90ffe5);
         int max = car.spec().get(SPEED);
-        int gear = DriveTrain.gear(car.speed(), max);
+        int gear = sub ? car.telegraph() : DriveTrain.gear(car.speed(), max);
         int rpm = car.active(IGNITION) ? DriveTrain.rpm(car.speed(), max) : 0;
         g.fillGradient(x - 3, y - 42, x + 115, y + 86, 0xe2192b39, 0xd7081019);
         g.drawString(font, Component.translatable("vehicle." + car.model().id), x, y - 38, 0xa3f4ef, false);
@@ -40,7 +43,9 @@ final class Dashboard {
         g.drawString(font, compass + " " + heading + "°", x, y - 26, 0xb4d9ff, false);
         String odo = Math.round(car.trip()) + " m";
         g.drawString(font, odo, x + 109 - font.width(odo), y - 26, 0xcfe1ef, false);
-        if (flight) {
+        if (sub) {
+            hint(g, Component.translatable("vehicle.depth", car.depth(), Math.round(car.climb() * 200) / 10f), x, y-14, 0x9de6ff);
+        } else if (flight) {
             g.drawString(font, "Y " + car.getBlockY() + "  V " + Math.round(car.climb() * 200) / 10f + " m/s", x, y-14, 0x9de6ff, false);
         } else {
             String warning = car.active(BOOST) ? "boost" : car.active(SLIPPERY) ? "oil" : car.skidding() ? "skid" : !car.grounded() ? "air" : null;
@@ -57,8 +62,11 @@ final class Dashboard {
         g.pose().popPose();
         String drive = car.active(PARK) ? "P" : gear < 0 ? "R" : gear == 0 ? "N" : "D" + gear;
         if (flight) drive = car.grounded() ? "GND" : car.active(PARK) ? "HOV" : "AIR";
+        if (sub && !car.active(PARK)) drive = gear < 0 ? "R" + (-gear) : gear > 0 ? "F" + gear : "N";
         g.drawString(font, "km/h  " + drive, x + 47, y + 5, 0x8fe9eb);
-        g.drawString(font, flight ? "RPM " + Math.round(car.rotorSpeed() * 100) + "%" : rpm + " RPM", x + 47, y + 15, 0xa6b9cc);
+        if (sub) g.drawString(font, Component.translatable(car.active(SURFACING) ? "vehicle.surface" :
+                car.climb() > .01 ? "vehicle.ascending" : car.climb() < -.01 ? "vehicle.diving" : "vehicle.trim"), x + 47, y + 15, 0x86eedb);
+        else g.drawString(font, flight ? "RPM " + Math.round(car.rotorSpeed() * 100) + "%" : rpm + " RPM", x + 47, y + 15, 0xa6b9cc);
         for (int i = 0; i < 22; i++) {
             boolean empty = flight ? car.rotorSpeed() <= i / 22f : rpm <= i * 250;
             int color = empty ? 0xff2d4656 : i < 17 || flight ? 0xff67e8c7 : 0xfffc795c;
@@ -79,6 +87,8 @@ final class Dashboard {
                 : Component.translatable("vehicle.hint", VehicleClient.PANEL.getTranslatedKeyMessage());
         hint(g, hint, x + 1, y + 62, car.fuse() > 0 ? 0xff7268 : 0xabbbcb);
         Component change = Component.translatable("vehicle.change_hint", VehicleClient.SEATS.getTranslatedKeyMessage());
+        if (sub && car.seat(mc.player) == 0) change = Component.translatable("vehicle.ballast",
+                VehicleClient.DOWN.getTranslatedKeyMessage(), VehicleClient.HOLD.getTranslatedKeyMessage());
         hint(g, change, x + 1, y + 74, 0x78e4cf);
     }
 

@@ -1,6 +1,10 @@
 package org.agmas.noellesroles.vehicle;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockCollisions;
+import net.minecraft.world.level.block.Blocks;
+import org.agmas.noellesroles.vehicle.VehicleImpact.Surface;
+import org.agmas.noellesroles.vehicle.track.RaceTrack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -18,10 +22,10 @@ public final class VehicleCollision {
         Box box(AABB b) {
             double x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2;
             return new Box(at.x + c*x - s*z, at.z + s*x + c*z, at.y + b.minY, at.y + b.maxY,
-                    b.getXsize()/2, b.getZsize()/2, c, s);
+                    b.getXsize()/2, b.getZsize()/2, c, s, Surface.VEHICLE);
         }
     }
-    private record Box(double x, double z, double bottom, double top, double w, double l, double c, double s) {
+    private record Box(double x, double z, double bottom, double top, double w, double l, double c, double s, Surface surface) {
         AABB bounds() {
             double dx = w * Math.abs(c) + l * Math.abs(s), dz = l * Math.abs(c) + w * Math.abs(s);
             return new AABB(x - dx, bottom, z - dz, x + dx, top, z + dz);
@@ -55,18 +59,28 @@ public final class VehicleCollision {
     private final VehicleEntity car;
     private final AABB[] hull;
     private final List<Box> obstacles = new ArrayList<>();
+    private Surface blocker;
     private static final Pose WORLD = new Pose(Vec3.ZERO, 0);
     private VehicleCollision(VehicleEntity car, AABB region) {
-        this(car, region, car.hull());
+        this(car, region, car.hull(), car.model());
     }
-    private VehicleCollision(VehicleEntity car, AABB region, AABB[] hull) {
+    private VehicleCollision(VehicleEntity car, AABB region, AABB[] hull, VehicleModel model) {
         this.hull = hull;
         this.car = car;
         var level = car.level();
-        for (var shape : level.getBlockCollisions(car, region)) {
-            shape.forAllBoxes((x,y,z,u,v,w) -> obstacles.add(new Box((x+u)*.5, (z+w)*.5, y,v,(u-x)*.5,(w-z)*.5,1,0)));
-        }
-        for (VehicleEntity other : level.getEntitiesOfClass(VehicleEntity.class, region.inflate(5), e -> e != car && e.isAlive())) {
+        // 在原版遍历器仍持有方块坐标时记录材质；栅栏的碰撞体会伸到上一格。
+        record Obstacle(VoxelShape shape, Surface surface) {}
+        new BlockCollisions<>(level, car, region, false, (pos, shape) -> {
+            var state = level.getBlockState(pos);
+            Surface surface = model == VehicleModel.SPEEDBOAT && state.is(Blocks.LILY_PAD) ? Surface.CLEAR
+                    : RaceTrack.isRubber(state) ? Surface.RUBBER : Surface.WALL;
+            return new Obstacle(shape, surface);
+        }).forEachRemaining(obstacle -> {
+            if (obstacle.surface != Surface.CLEAR) obstacle.shape.forAllBoxes((x,y,z,u,v,w) -> obstacles.add(
+                    new Box((x+u)*.5, (z+w)*.5, y,v,(u-x)*.5,(w-z)*.5,1,0,obstacle.surface)));
+        });
+        for (VehicleEntity other : level.getEntitiesOfClass(VehicleEntity.class, region.inflate(5),
+                e -> e.rootCar() != car.rootCar() && e.isAlive())) {
             if (!region.intersects(other.getBoundingBox())) continue;
             Pose pose = new Pose(other.position(), other.getYRot());
             for (AABB part : other.hull()) obstacles.add(pose.box(part));
@@ -84,14 +98,14 @@ public final class VehicleCollision {
     public static boolean fits(VehicleEntity car, VehicleModel model) {
         var bounds = bounds(model, car.position(), car.getYRot());
         if (model.flying()) bounds = bounds.minmax(disc(car.position()));
-        return new VehicleCollision(car, bounds, model.hull()).free(model, new Pose(car.position(), car.getYRot()));
+        return new VehicleCollision(car, bounds, model.hull(), model).free(model, new Pose(car.position(), car.getYRot()));
     }
 
     static boolean canTransform(VehicleEntity car) {
         Pose pose = new Pose(car.position(), car.getYRot());
         AABB[] sweep = MechControl.sweep(car.model());
         AABB region = bounds(sweep, pose);
-        if (!new VehicleCollision(car, region, sweep).free(car.model(), pose)) return false;
+        if (!new VehicleCollision(car, region, sweep, car.model()).free(car.model(), pose)) return false;
         Box envelope = pose.box(sweep[0]);
         return car.level().getEntities(car, region, e -> e instanceof net.minecraft.world.entity.LivingEntity
                 && e.isAlive() && !e.isSpectator() && !car.hasPassenger(e) && envelope.overlaps(WORLD.box(e.getBoundingBox()))).isEmpty();
@@ -109,13 +123,26 @@ public final class VehicleCollision {
         return x*x + z*z;
     }
 
+    static Surface trainObstruction(VehicleEntity head, Vec3 at, float yaw) {
+        var model = VehicleModel.TRAIN;
+        var pose = new Pose(at, yaw);
+        var scene = new VehicleCollision(head, bounds(model.hull(), pose), model.hull(), model);
+        return scene.free(model, pose) ? Surface.CLEAR : scene.blocker;
+    }
+
     private boolean free(VehicleModel model, Pose pose) { return free(model, pose, null); }
+
+    // 二分中只记录最后一次未通过的检测，即真正限制该轴位移的碰撞体。
+    private boolean blocked(Surface surface) {
+        blocker = surface;
+        return false;
+    }
 
     // 区块补载或存档恢复后桨盘可能已搭在墙边。只允许维持或减少原有接触，不得进入新的障碍。
     private boolean free(VehicleModel model, Pose pose, Pose from) {
         if (model.flying()) for (Box wall : obstacles) {
             double d = rotorDistance(pose.at, wall);
-            if (d < 4.6*4.6 && (from == null || d + EPS < rotorDistance(from.at, wall))) return false;
+            if (d < 4.6*4.6 && (from == null || d + EPS < rotorDistance(from.at, wall))) return blocked(wall.surface);
         }
         var border = car.level().getWorldBorder();
         for (var part : hull) {
@@ -123,12 +150,12 @@ public final class VehicleCollision {
             if (border.getDistanceToBorder(oriented.x, oriented.z) < oriented.w + oriented.l) {
                 AABB limit = oriented.bounds();
                 if (limit.minX < border.getMinX() || limit.minZ < border.getMinZ()
-                        || limit.maxX > border.getMaxX() || limit.maxZ > border.getMaxZ()) return false;
+                        || limit.maxX > border.getMaxX() || limit.maxZ > border.getMaxZ()) return blocked(Surface.WALL);
             }
             for (Box wall : obstacles) if (oriented.overlaps(wall)) {
-                if (!model.flying() || from == null) return false;
+                if (!model.flying() || from == null) return blocked(wall.surface);
                 Box prior = from.box(part);
-                if (!prior.overlaps(wall) || penetration(oriented, wall) > penetration(prior, wall) + EPS) return false;
+                if (!prior.overlaps(wall) || penetration(oriented, wall) > penetration(prior, wall) + EPS) return blocked(wall.surface);
             }
         }
         return true;
@@ -188,7 +215,7 @@ public final class VehicleCollision {
     }
 
     /** 每段最多 0.18 格，避免高速跨过薄墙。触地后可尝试台阶；上空和天花板仍须留出车身空间。 */
-    public static Result move(VehicleEntity car, Vec3 motion, float turn) {
+    public static VehicleImpact move(VehicleEntity car, Vec3 motion, float turn) {
         var model = car.model();
         double step = car.maxUpStep();
         double margin = .15 + Math.abs(Math.toRadians(turn)) * 6;
@@ -198,36 +225,39 @@ public final class VehicleCollision {
         int steps = Math.max(1, Mth.ceil((motion.length() + Math.abs(Math.toRadians(turn)) * 5.3) / .18));
         float yaw = car.getYRot();
         Pose pose = new Pose(car.position(), yaw);
-        boolean xHit = false, zHit = false, yHit = false, grounded = car.grounded();
+        Surface xHit = Surface.CLEAR, zHit = Surface.CLEAR, yHit = Surface.CLEAR;
+        boolean grounded = car.grounded();
         Vec3 delta = motion.scale(1d / steps);
         for (int i = 0; i < steps; i++) {
             if (turn != 0) {
                 Pose rotated = new Pose(pose.at, yaw + turn / steps);
                 if (scene.free(model, rotated, pose)) { pose = rotated; yaw += turn / steps; }
             }
-            if (!yHit && delta.y != 0) {
+            if (yHit == Surface.CLEAR && delta.y != 0) {
                 Vec3 vertical = new Vec3(0, delta.y, 0);
                 double t = scene.fraction(pose, vertical);
                 pose = pose.move(vertical.scale(t));
-                yHit = t < 1;
-                grounded = yHit && delta.y < 0 && scene.supported(model, pose);
+                if (t < 1) yHit = scene.blocker;
+                grounded = t < 1 && delta.y < 0 && scene.supported(model, pose);
             }
-            Vec3 flat = new Vec3(xHit ? 0 : delta.x, 0, zHit ? 0 : delta.z);
+            Vec3 flat = new Vec3(xHit == Surface.CLEAR ? delta.x : 0, 0, zHit == Surface.CLEAR ? delta.z : 0);
             if (flat.lengthSqr() == 0) continue;
             if (scene.free(model, pose.move(flat), pose)) { pose = pose.move(flat); continue; }
-            if (grounded && step > 0) {
+            if (grounded && step > 0 && scene.blocker != Surface.RUBBER) {
                 Pose stepped = scene.stepUp(model, pose, flat, step);
                 if (stepped != null) { pose = stepped; continue; }
             }
             if (flat.x != 0) {
                 Vec3 x = new Vec3(flat.x, 0, 0);
                 double t = scene.fraction(pose, x);
-                pose = pose.move(x.scale(t)); xHit = t < 1;
+                pose = pose.move(x.scale(t));
+                if (t < 1) xHit = scene.blocker;
             }
             if (flat.z != 0) {
                 Vec3 z = new Vec3(0, 0, flat.z);
                 double t = scene.fraction(pose, z);
-                pose = pose.move(z.scale(t)); zHit = t < 1;
+                pose = pose.move(z.scale(t));
+                if (t < 1) zHit = scene.blocker;
             }
         }
         grounded = motion.y <= 0 && scene.supported(model, pose);
@@ -235,12 +265,10 @@ public final class VehicleCollision {
         car.setPos(pose.at);
         car.setBoundingBox(bounds(scene.hull, pose));
         car.setOnGround(grounded);
-        car.horizontalCollision = xHit || zHit;
-        car.verticalCollision = yHit;
-        return new Result(xHit, yHit, zHit, grounded);
+        car.horizontalCollision = xHit != Surface.CLEAR || zHit != Surface.CLEAR;
+        car.verticalCollision = yHit != Surface.CLEAR;
+        return new VehicleImpact(xHit, yHit, zHit, grounded);
     }
-
-    public record Result(boolean xHit, boolean yHit, boolean zHit, boolean grounded) {}
 
     /** 原版玩家碰撞使用窄切片逼近旋转体，只构造与本次查询相交的部分，货斗中间留空。 */
     public static void playerShape(VehicleEntity car, AABB query, java.util.function.Consumer<VoxelShape> shapes) {

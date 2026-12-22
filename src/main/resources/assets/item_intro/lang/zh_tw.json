@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.vehicle_lock.desc": "右鍵停穩的空載具上鎖，防盜鎖會變成對應的鑰匙。\n攜帶鑰匙乘坐時，按 Y 同意或按 N 拒絕其他人的乘車申請。",
+  "item.noellesroles.vehicle_lock_key.desc": "攜帶鑰匙即可登上對應的載具。\n載具停穩且無人時，手持鑰匙潛行右鍵可拆下防盜鎖。",
   "item.noellesroles.dragon_spear.desc": "惡龍少年專屬。\n背包裡已有石矛時不能再買。\n手持時，虛擬生命低於 15 點的敵人會顯示為藍色。\n右鍵擲矛造成 15 點虛擬傷害，不穿透玩家，每支只能用一次。\n命中冷卻 20 秒，未命中冷卻 5 秒。\n瘋魔期間石矛尺寸和命中範圍翻倍，投擲不消耗，冷卻 5 秒。",
   "item.noellesroles.bio_spark.desc": "星火 · 副武器。生化模式移動時無需急停。",
   "item.noellesroles.bio_duet.desc": "雙奏 · 副武器。生化模式移動時無需急停。",

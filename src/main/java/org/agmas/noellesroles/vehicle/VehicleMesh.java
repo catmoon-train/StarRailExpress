@@ -36,10 +36,19 @@ final class VehicleMesh {
     static VehicleMesh of(VehicleModel model) { return CACHE.computeIfAbsent(model, VehicleMesh::new); }
     Vec3 steering() { return wheel; }
 
+    private static final class Coach {
+        static final VehicleMesh MESH = new VehicleMesh(VehicleModel.TRAIN, "carriage");
+    }
+    static VehicleMesh carriage() { return Coach.MESH; }
+
     private VehicleMesh(VehicleModel model) {
+        this(model, model.id);
+    }
+
+    private VehicleMesh(VehicleModel model, String resource) {
         this.model = model;
         wheel = new Vec3(model.seatX, model.cushion + .4, model.frontSeat + .38);
-        String path = "/assets/noellesroles/vehicle/" + model.id + ".json";
+        String path = "/assets/noellesroles/vehicle/" + resource + ".json";
         try (var in = new InputStreamReader(Objects.requireNonNull(VehicleMesh.class.getResourceAsStream(path), path), StandardCharsets.UTF_8)) {
             for (var entry : JsonParser.parseReader(in).getAsJsonObject().entrySet()) {
                 String name = entry.getKey();

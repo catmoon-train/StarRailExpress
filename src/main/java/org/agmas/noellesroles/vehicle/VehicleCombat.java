@@ -173,7 +173,7 @@ public final class VehicleCombat {
         if (!(victim.getRootVehicle() instanceof VehicleEntity car) || !car.isAlive() || car.isRemoved()
                 || car.fuse() > 0 || attacker.getRootVehicle() == car || attacker.isSpectator()
                 || !attacker.isAlive() || !TrainingRules.canInteract(attacker, car)) return false;
-        VehiclePart part = VehiclePart.at(car.local(victim.position()), car.model());
+        VehiclePart part = VehiclePart.at(car.seatBody(car.seat(victim)).local(victim.position()), car.model());
         hitVehicle(car, part, attacker, damage, false);
         return true;
     }
