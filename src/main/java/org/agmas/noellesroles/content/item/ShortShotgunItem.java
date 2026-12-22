@@ -38,6 +38,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModItems;
@@ -144,16 +145,17 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
             var vehicleHits = VehicleGunfire.fan(player, origin, aim, getFanRight(aim), FAN_HALF_ANGLE_DEGREES,
                     killRange, range);
             java.util.Set<Integer> processed = new java.util.HashSet<>();
-            applyFanEffect(world, player, origin, aim, cosHalfAngle, 0.0, killRange, true, processed);
+            java.util.Set<Integer> vehicleIds = new java.util.HashSet<>();
+            if (player instanceof ServerPlayer serverShooter) {
+                for (var hit : vehicleHits) {
+                    if (hit.target() instanceof VehicleEntity hitCar) vehicleIds.add(hitCar.getId());
+                    hit.damage(serverShooter, VehicleCombat.shotgunDamage(origin.distanceTo(hit.point()), killRange));
+                }
+            }
+            applyFanEffect(world, player, origin, aim, cosHalfAngle, 0.0, killRange, true, processed, vehicleIds);
             if (killRange >= KNOCKBACK_UNLOCK_RANGE) {
                 applyFanEffect(world, player, origin, aim, cosHalfAngle,
-                        killRange, killRange + KNOCKBACK_RANGE_EXTENSION, false, processed);
-            }
-            if (player instanceof ServerPlayer shooter) {
-                for (var hit : vehicleHits) {
-                    // 载具伤害按短管霰弹枪自身判定距离换算成 1~3 倍，规则统一在 VehicleCombat。
-                    hit.damage(shooter, VehicleCombat.shotgunDamage(origin.distanceTo(hit.point()), killRange));
-                }
+                        killRange, killRange + KNOCKBACK_RANGE_EXTENSION, false, processed, vehicleIds);
             }
         }
 
@@ -180,7 +182,7 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
      */
     private static void applyFanEffect(Level world, Player player, Vec3 origin, Vec3 aim, double cosHalfAngle,
                                        double minRange, double maxRange, boolean lethal,
-                                       java.util.Set<Integer> processed) {
+                                       java.util.Set<Integer> processed, java.util.Set<Integer> vehicleIds) {
         int pBlockX = player.blockPosition().getX();
         int pBlockY = player.blockPosition().getY();
         int pBlockZ = player.blockPosition().getZ();
@@ -216,6 +218,14 @@ public class ShortShotgunItem extends io.wifi.starrailexpress.content.item.Skina
                             continue;
                         }
                         processed.add(target.getId());
+                        if (player instanceof ServerPlayer shooter && target instanceof ServerPlayer rider
+                                && target.getRootVehicle() instanceof VehicleEntity car && car.isAlive() && car.fuse() == 0) {
+                            if (!vehicleIds.contains(car.getId())) {
+                                float absorbed = lethal ? VehicleCombat.shotgunDamage(origin.distanceTo(target.getBoundingBox().getCenter()), maxRange) : 1f;
+                                if (VehicleCombat.interceptRiderDamage(rider, shooter, absorbed)) vehicleIds.add(car.getId());
+                            }
+                            continue;
+                        }
                         // 防暴盾牌格挡：无论本次是致命扇形还是击退扇形，正举盾正面朝向枪口的目标
                         // 都会被挡下（消耗盾牌 1 点耐久），不吃击杀也不吃伤害与击退
                         if (RiotShieldHandler.tryBlockAttack(target, player)) {

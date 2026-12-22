@@ -363,6 +363,8 @@ public class DreamHealthComponent implements RoleComponent {
                 && org.agmas.noellesroles.game.command_block.DreadlordRole.isDreadlord(sp)) {
             return false;
         }
+        // 武器与技能伤害先在车身结算，车内乘员不直接扣虚拟生命；环境与无归属伤害仍按原规则。
+        if (org.agmas.noellesroles.vehicle.VehicleCombat.interceptRiderDamage(sp, attacker, damage)) return true;
         // 格挡判定：武士刀格挡有效窗口优先，其次防暴盾牌
         // 若伤害被格挡且虚拟血量已清零，则恢复虚拟血量回到 1/8
         if (attacker != null) {

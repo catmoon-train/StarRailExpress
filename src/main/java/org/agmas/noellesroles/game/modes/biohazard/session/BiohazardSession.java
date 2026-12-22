@@ -1472,6 +1472,8 @@ public final class BiohazardSession {
         if (vst == null || vst.permanentlyDead || vst.respawnAtTick > 0 || vst.cocoonUntilTick > 0L
                 || (attacker != null && isTransforming(attacker.getUUID()))) return;
 
+        // 生化武器和技能同样由乘员所在载具优先承担伤害，命中后再进入玩家护盾与血量结算。
+        if (org.agmas.noellesroles.vehicle.VehicleCombat.interceptRiderDamage(victim, attacker, damage)) return;
         long now = victim.level().getGameTime();
         if (attacker != null) {
             PlayerState attackerState = states.get(attacker.getUUID());

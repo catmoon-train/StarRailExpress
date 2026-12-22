@@ -15,7 +15,7 @@ public final class VehicleSpec {
         FUEL(0, 1, 1), TANK(1, 500, 60), INITIAL(0, 500, 40), CONSUMPTION(0, 500, 8),
         HEALTH(10, 5000, 120), PARTS(0, 1, 1), CRASH(5, 155, 28), IMPACT(0, 300, 100),
         CRITICAL(0, 90, 10), DELAY(1, 30, 5), RADIUS(4, 24, 10), DAMAGE(1, 200, 20),
-        INFINITE_AMMO(0, 1, 1), SHELL_CENTER(0, 1000, 100), SHELL_EDGE(0, 1000, 10);
+        INFINITE_AMMO(0, 1, 1), SHELL_CENTER(0, 1000, 80), SHELL_EDGE(0, 1000, 10);
 
         public final int min, max, initial;
         public final String key;

@@ -112,7 +112,15 @@ public final class TankShell extends ThrowableItemProjectile {
     }
 
     @Override protected void onHit(HitResult hit) {
-        if (!level().isClientSide && !isRemoved() && getOwner() instanceof ServerPlayer shooter) explode(impact(hit), shooter, null);
+        if (level().isClientSide || isRemoved() || !(getOwner() instanceof ServerPlayer shooter)) return;
+        Vec3 point = impact(hit);
+        VehicleGunfire.Hit carHit = null;
+        // 炮弹穿过门窗命中乘员时仍按车体直击处理，不能绕过车壳再对乘员直接爆炸。
+        if (hit instanceof EntityHitResult entity && entity.getEntity().getRootVehicle() instanceof VehicleEntity target
+                && !target.getUUID().equals(source) && shooter.getRootVehicle() != target) {
+            carHit = new VehicleGunfire.Hit(target, point, VehiclePart.at(target.local(point), target.model()));
+        }
+        explode(point, shooter, carHit);
     }
 
     public static int damageAt(double distance, int center, int edge) {
@@ -139,6 +147,6 @@ public final class TankShell extends ThrowableItemProjectile {
             int amount = damageAt(car.position().distanceTo(at), center, edge);
             if (amount > 0) VehicleCombat.hitVehicle(car, VehiclePart.at(car.local(at), car.model()), shooter, amount, false);
         }
-        TankBlast.apply(level, area, at, getDeltaMovement(), shooter, center, edge, protectedAircraft);
+        TankBlast.apply(level, area, at, getDeltaMovement(), shooter, center, edge);
     }
 }

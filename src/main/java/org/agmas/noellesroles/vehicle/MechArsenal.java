@@ -259,6 +259,7 @@ public final class MechArsenal {
 
     private static boolean targetable(VehicleEntity car, ServerPlayer shooter, Entity target, MechWeapon weapon) {
         if (!target.isAlive() || target.isSpectator() || target.getRootVehicle() == car
+                || target.getRootVehicle() instanceof VehicleEntity
                 || target == shooter || shooter.isPassengerOfSameVehicle(target) || !TrainingRules.canInteract(shooter, target)) return false;
         if (target instanceof TrainDummyEntity dummy) return dummy.canReceiveHits();
         if (target instanceof ServerPlayer p) {

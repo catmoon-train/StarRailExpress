@@ -45,6 +45,7 @@ import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSession;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
 import org.agmas.noellesroles.init.ModEntities;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.vehicle.VehicleGunfire;
@@ -301,11 +302,17 @@ public final class BiohazardCombatService {
         AABB sweepBox = new AABB(eye, wallEnd).inflate(0.5D);
         for (ServerPlayer target : level.players()) {
             if (target == shooter || !GameUtils.isPlayerAliveAndSurvival(target)) continue;
-            BiohazardSession.PlayerState tst = session.state(target.getUUID());
-            if (tst == null || !tst.faction.isInfected() || tst.cocoonUntilTick > 0L) continue;
             AABB box = target.getBoundingBox().inflate(0.14D);
             if (!sweepBox.intersects(box)) continue;
             Optional<Vec3> hitOpt = box.clip(eye, wallEnd);
+            BiohazardSession.PlayerState tst = session.state(target.getUUID());
+            if (tst == null || !tst.faction.isInfected() || tst.cocoonUntilTick > 0L) continue;
+            if (hitOpt.isPresent() && eye.distanceTo(hitOpt.get()) <= maxDist
+                    && target.getRootVehicle() instanceof VehicleEntity carOccupied
+                    && carOccupied != shooter.getRootVehicle() && (car == null || car.target() != carOccupied)) {
+                vehicleHits.add(new VehicleGunfire.Hit(carOccupied, hitOpt.get()));
+                continue;
+            }
             if (hitOpt.isPresent()) {
                 double d = eye.distanceTo(hitOpt.get());
                 if (d <= maxDist) {
@@ -454,6 +461,12 @@ public final class BiohazardCombatService {
             AABB box = target.getBoundingBox().inflate(0.14D);
             if (!sweepBox.intersects(box)) continue;
             Optional<Vec3> hitOpt = box.clip(eye, wallEnd);
+            if (hitOpt.isPresent() && eye.distanceTo(hitOpt.get()) <= eye.distanceTo(wallEnd)
+                    && target.getRootVehicle() instanceof VehicleEntity carOccupied
+                    && carOccupied != shooter.getRootVehicle() && (car == null || car.target() != carOccupied)) {
+                vehicleHits.add(new VehicleGunfire.Hit(carOccupied, hitOpt.get()));
+                continue;
+            }
             if (hitOpt.isPresent() && eye.distanceTo(hitOpt.get()) <= eye.distanceTo(wallEnd)) {
                 candidates.add(new HitCandidate(target, eye.distanceTo(hitOpt.get()), hitOpt.get()));
             }

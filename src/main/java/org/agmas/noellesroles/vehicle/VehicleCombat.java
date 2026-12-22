@@ -10,9 +10,11 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
 import io.wifi.starrailexpress.training.TrainingRules;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -94,6 +96,13 @@ public final class VehicleCombat {
     public static void register() {
         // 刀右键：客户端准心优先选中载具（近战/格挡/玩家更近时仍交给原逻辑）。
         ItemGameplayEvents.KNIFE_TARGET.register(VehicleCombat::knifeTarget);
+        // 原版近战、箭矢及其他走 LivingEntity.hurt 的攻击先扣车身；反射/斩杀类来源不在此拦截。
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof ServerPlayer victim && source.getEntity() instanceof ServerPlayer attacker
+                    && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                    && VehicleCombat.interceptRiderDamage(victim, attacker, amount)) return false;
+            return true;
+        });
         // 命中载具的缩冷却只对本 tick 有效，避免残留影响后续冷却写入。
         ServerTickEvents.END_WORLD_TICK.register(level -> PENDING_COOLDOWN_SCALE.clear());
     }
@@ -152,6 +161,21 @@ public final class VehicleCombat {
             markCooldownScale(attacker);
             refillDerringer(attacker);
         }
+    }
+
+
+    /**
+     * 来自己方的战斗伤害先由乘员所在载具承担。只处理尚有耐久且未进入自毁倒计时的真实载具；
+     * 同车乘员自伤、环境伤害以及已起火车辆不会借此无限吸收。返回 true 时调用方必须跳过原玩家伤害。
+     */
+    public static boolean interceptRiderDamage(ServerPlayer victim, @Nullable ServerPlayer attacker, float damage) {
+        if (victim == null || attacker == null || attacker == victim || !Float.isFinite(damage) || damage <= 0) return false;
+        if (!(victim.getRootVehicle() instanceof VehicleEntity car) || !car.isAlive() || car.isRemoved()
+                || car.fuse() > 0 || attacker.getRootVehicle() == car || attacker.isSpectator()
+                || !attacker.isAlive() || !TrainingRules.canInteract(attacker, car)) return false;
+        VehiclePart part = VehiclePart.at(car.local(victim.position()), car.model());
+        hitVehicle(car, part, attacker, damage, false);
+        return true;
     }
 
     /** 把“本次命中载具”标记成下一步写入冷却时缩短的请求。 */

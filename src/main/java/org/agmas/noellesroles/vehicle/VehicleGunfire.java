@@ -54,8 +54,12 @@ public final class VehicleGunfire {
 
         /** 耐久与冷却规则统一转交 {@link VehicleCombat}，这里只负责“确实命中了车体”。 */
         public void damage(ServerPlayer shooter, float damage) {
-            if (point == null || !(target instanceof VehicleEntity vehicle)) return;
-            VehicleCombat.hitVehicle(vehicle, part, shooter, damage, true);
+            if (point == null) return;
+            if (target instanceof VehicleEntity vehicle) {
+                VehicleCombat.hitVehicle(vehicle, part, shooter, damage, true);
+            } else if (target instanceof ServerPlayer rider) {
+                VehicleCombat.interceptRiderDamage(rider, shooter, damage);
+            }
         }
 
         public void trace(ServerPlayer shooter, double range) {
@@ -113,10 +117,26 @@ public final class VehicleGunfire {
 
     /** 旧协议只上报实体编号。即使报空枪也要沿服务端视线求交，不能凭车辆编号直接扣血。 */
     public static Hit resolve(ServerPlayer shooter, @Nullable Entity reported, double range, boolean sniper) {
-        if (reported instanceof VehicleEntity) reported = null;
+        VehicleEntity reportedCar = reported instanceof VehicleEntity vehicle ? vehicle : null;
+        if (reportedCar != null) reported = null;
         Vec3 eye = shooter.getEyePosition();
-        Hit car = clip(shooter, eye, eye.add(shooter.getViewVector(1.0F).scale(range)));
-        if (car == null) return new Hit(reported, null);
+        Vec3 endRay = eye.add(shooter.getViewVector(1.0F).scale(range));
+        Hit car = clip(shooter, eye, endRay);
+        if (car == null) {
+            if (reportedCar != null) {
+                Hit occupied = occupiedCar(shooter, reportedCar, eye, endRay, sniper);
+                return occupied == null ? new Hit(null, null) : occupied;
+            }
+            VehicleEntity carrier = riderCarrier(reported, shooter);
+            if (carrier != null && reported != null) {
+                Vec3 point = reported.getBoundingBox().clip(eye, endRay).orElse(null);
+                if (point != null && wall(shooter, eye, point, sniper) == null && eye.distanceTo(point) <= range) {
+                    return hitCarrier(carrier, point);
+                }
+                return new Hit(null, null);
+            }
+            return new Hit(reported, null);
+        }
         Vec3 wall = wall(shooter, eye, car.point, sniper);
         Vec3 end = wall == null ? car.point : wall;
         if (reported != null && before(reported, eye, end)) return new Hit(reported, null);
@@ -127,9 +147,35 @@ public final class VehicleGunfire {
         EntityHitResult front = frontTarget(shooter, eye, end, type);
         if (front != null) {
             Vec3 point = front.getEntity().getBoundingBox().clip(eye, end).orElse(front.getLocation());
-            return new Hit(null, point);
+            VehicleEntity carrier = riderCarrier(front.getEntity(), shooter);
+            return carrier == null ? new Hit(null, point) : hitCarrier(carrier, point);
         }
         return car;
+    }
+
+    /** 只接受车内确实存在可攻击乘员的射线；不信任仅凭实体编号上报的载具目标。 */
+    private static @Nullable Hit occupiedCar(ServerPlayer shooter, VehicleEntity car, Vec3 eye, Vec3 rayEnd, boolean sniper) {
+        if (car == shooter.getRootVehicle() || !car.isAlive() || shooter.isPassengerOfSameVehicle(car)) return null;
+        Vec3 wall = wall(shooter, eye, rayEnd, sniper);
+        Vec3 end = wall == null ? rayEnd : wall;
+        HitType type = sniper ? HitType.SNIPER : HitType.GUN;
+        Vec3 nearest = null;
+        for (Entity passenger : car.getPassengers()) {
+            if (!(passenger instanceof ServerPlayer) || !SREHitManager.isPrimaryTarget(passenger, shooter, type)) continue;
+            Vec3 point = passenger.getBoundingBox().clip(eye, end).orElse(null);
+            if (point != null && (nearest == null || eye.distanceToSqr(point) < eye.distanceToSqr(nearest))) nearest = point;
+        }
+        return nearest == null ? null : hitCarrier(car, nearest);
+    }
+
+    private static @Nullable VehicleEntity riderCarrier(@Nullable Entity target, Entity shooter) {
+        if (!(target instanceof net.minecraft.world.entity.player.Player)) return null;
+        return target.getRootVehicle() instanceof VehicleEntity car && car.isAlive()
+                && !shooter.isPassengerOfSameVehicle(car) ? car : null;
+    }
+
+    private static Hit hitCarrier(VehicleEntity carrier, Vec3 point) {
+        return new Hit(carrier, point, VehiclePart.at(carrier.local(point), carrier.model()));
     }
 
     private static @Nullable EntityHitResult frontTarget(Player shooter, Vec3 eye, Vec3 end, HitType type) {
@@ -154,9 +200,18 @@ public final class VehicleGunfire {
     /** 客户端也选中车而不是车后的人；狙击烟迹等可以直接使用精确命中点。 */
     public static HitResult prefer(Player shooter, HitResult original, double range, boolean sniper) {
         Hit car = intercept(shooter, original, range, sniper);
-        return car == null ? original : new EntityHitResult(car.target, car.point);
+        if (car != null) return new EntityHitResult(car.target, car.point);
+        // 射线穿过开放车门/玻璃瞄准乘员时仍以车体为目标，不能绕过载具耐久直接击杀玩家。
+        if (original instanceof EntityHitResult entityHit) {
+            VehicleEntity carrier = riderCarrier(entityHit.getEntity(), shooter);
+            if (carrier != null) {
+                Vec3 point = entityHit.getEntity().getBoundingBox().clip(shooter.getEyePosition(),
+                        shooter.getViewVector(1.0F).scale(range).add(shooter.getEyePosition())).orElse(entityHit.getLocation());
+                return new EntityHitResult(carrier, point);
+            }
+        }
+        return original;
     }
-
     /** 自定义枪可以穿人但不能穿车。逐发按致死所需命中数均摊，弹道样式只影响显示。 */
     public static boolean interceptCustom(ServerPlayer shooter, HitResult original, CustomItemData data,
             Predicate<Entity> targets, boolean autoMode, boolean first) {

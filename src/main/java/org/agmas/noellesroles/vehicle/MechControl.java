@@ -16,8 +16,8 @@ public final class MechControl {
     public static final int TRANSFORM = -3, SWITCH = -4, DASH = -5, RELOAD = -6, PRESS = -7, RELEASE = -8;
     public static final int FOLD_TICKS = 32;
     // 变形中段轮舱会外移，凌霄还需要额外的翼尖回转空间。
-    private static final AABB[] AIR_SWEEP = {new AABB(-3.7, 0, -2.96, 3.7, 5.65, 2.96)};
-    private static final AABB[] LAND_SWEEP = {new AABB(-2.56, 0, -2.96, 2.56, 5.65, 2.96)};
+    private static final AABB[] AIR_SWEEP = {new AABB(-3.69, -.001, -2.95, 3.69, 5.62, 2.91)};
+    private static final AABB[] LAND_SWEEP = {new AABB(-2.48, -.001, -2.95, 2.48, 5.61, 2.91)};
     static AABB[] sweep(VehicleModel model) { return model == VehicleModel.AETHER ? AIR_SWEEP : LAND_SWEEP; }
     static final AABB[] ROAD = {new AABB(-1.4, 0, -2.46, 1.4, 1.08, 2.46),
             new AABB(-1.34, .32, -2.9, 1.34, 1.21, 2.9), new AABB(-1.07, 1.17, -1.55, 1.07, 1.89, 1.14)};

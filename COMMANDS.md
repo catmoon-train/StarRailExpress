@@ -306,7 +306,7 @@
 | `/sre:vehicle spawn {model:"aether",left:"beam",right:"beam",left_damage:5,right_damage:7}` | 双光束炮，左右槽独立设伤害。小键盘 `/` 变车、`*` 冲刺、`-` 装填，单人右键切槽 |
 | `/sre:vehicle spawn {model:"kart"}` | 生成默认免加油的单人卡丁车；其他车型有 `jeep`、`van` 和 `bus` |
 | `/sre:vehicle spawn {model:"tank"}` | 双人履带坦克，驾驶员负责行驶，炮手开炮；默认无限备弹，每发自动装填 3 秒 |
-| `/sre:vehicle spawn {model:"tank",step_height:1.25d,infinite_ammo:0,shell_center:100,shell_edge:10}` | 有限备弹，2 格内 100 点虚拟伤害，线性衰减至 4 格处 10 点 |
+| `/sre:vehicle spawn {model:"tank",step_height:1.25d,infinite_ammo:0,shell_center:80,shell_edge:10}` | 有限备弹，2 格内 80 点虚拟伤害，线性衰减至 4 格处 10 点 |
 | `/give @s noellesroles:tank_shell 16` | 给炮手 16 枚炮弹；有限备弹时成功开炮才从炮手背包扣除 1 枚 |
 | `/give @s noellesroles:rpg` | RPG 发射器，主手按住右键至少 0.6 秒后松开发射，消耗一枚 `tank_shell`，创造模式免耗 |
 | `/give @s noellesroles:niaoshoushou_missile` | 鸟兽兽巡飞弹发射器，沿用原有制导和使用限制 |
