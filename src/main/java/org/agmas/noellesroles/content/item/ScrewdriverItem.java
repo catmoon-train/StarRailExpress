@@ -141,7 +141,7 @@ public class ScrewdriverItem extends Item implements AdventureUsable {
                         }
 
                         // 检查门是否有锁
-                        if (LockEntityManager.getInstance().getLockEntity(lowerPos.above()) != null) {
+                        if (LockEntityManager.getInstance().getLockEntity(lowerPos.above(), world) != null) {
                             if (!world.isClientSide) {
                                 world.playSound(null, lowerPos.getX() + 0.5, lowerPos.getY() + 1, lowerPos.getZ() + 0.5,
                                         TMMSounds.BLOCK_DOOR_LOCKED, SoundSource.BLOCKS, 0.7f, 1.2f);
@@ -149,7 +149,7 @@ public class ScrewdriverItem extends Item implements AdventureUsable {
                                         Component.translatable("message.noellesroles.engineer.removed_lock")
                                                 .withStyle(ChatFormatting.GREEN),
                                         true);
-                                LockEntity lockEntity = LockEntityManager.getInstance().getLockEntity(lowerPos.above());
+                                LockEntity lockEntity = LockEntityManager.getInstance().getLockEntity(lowerPos.above(), world);
                                 // 返还锁物品
                                 ItemStack itemStack = new ItemStack(ModItems.LOCK_ITEM);
                                 if (itemStack.getItem() instanceof LockItem lockItem) {
@@ -187,10 +187,8 @@ public class ScrewdriverItem extends Item implements AdventureUsable {
                         world.playSound(null, lowerPos.getX() + 0.5, lowerPos.getY() + 1, lowerPos.getZ() + 0.5,
                                 TMMSounds.BLOCK_DOOR_TOGGLE, SoundSource.BLOCKS, 0.7f, 1.5f);
                         if (!world.isClientSide) {
-                            doorEntity.setBlasted(false);
-                            doorEntity.setOpen(true);
+                            doorEntity.repair();
                             unBlastNearBy(context);
-                            doorEntity.setChanged();
                             player.displayClientMessage(
                                     Component.translatable("message.noellesroles.locksmith.fix")
                                             .withStyle(ChatFormatting.GREEN),
@@ -216,9 +214,7 @@ public class ScrewdriverItem extends Item implements AdventureUsable {
             if (state.getBlock() instanceof SmallDoorBlock) {
                 BlockPos lowerPos = state.getValue(SmallDoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
                 if (world.getBlockEntity(lowerPos) instanceof SmallDoorBlockEntity entity) {
-                    entity.setBlasted(false);
-                    entity.setOpen(true);
-                    entity.setChanged();
+                    entity.repair();
                 }
             }
         }

@@ -73,10 +73,8 @@ public class BioWrenchItem extends Item implements AdventureUsable {
                             .withStyle(ChatFormatting.GOLD), true);
                     return InteractionResult.FAIL;
                 }
-                doorEntity.setBlasted(false);
-                doorEntity.setOpen(false);
+                doorEntity.repair();
                 ScrewdriverItem.unBlastNearBy(context);
-                doorEntity.setChanged();
                 session.doors().markFatigue(lowerPos, now, session.doorFatigueTicks());
                 if (session.hasCard(sp.getUUID(), BiohazardCardId.H_ENGINEER_PROTOCOL)) {
                     ReinforcementItem.setDoorReinforced(doorEntity, true);

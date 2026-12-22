@@ -28,13 +28,10 @@ import io.wifi.starrailexpress.util.AdventureUsable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 
@@ -53,48 +50,37 @@ public class CrowbarItem extends SkinableItem implements AdventureUsable, DoorCu
         InteractionResult override = io.wifi.starrailexpress.event.GameplayExtensionEvents.CROWBAR_USE.invoker().use(context);
         if (override != null) return override;
         Level world = context.getLevel();
-        BlockPos lowerPos = context.getClickedPos();
-        BlockEntity entity = world.getBlockEntity(lowerPos);
-        if (!(entity instanceof SmallDoorBlockEntity)) {
-            lowerPos = lowerPos.below();
-            entity = world.getBlockEntity(lowerPos);
-            if (!(entity instanceof SmallDoorBlockEntity)) {
-                // 不是门，跳过
-                return InteractionResult.PASS;
-            }
-        }
-        BlockState state = world.getBlockState(lowerPos);
         Player player = context.getPlayer();
-        var gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
-        if (entity instanceof SmallDoorBlockEntity door && !door.isBlasted() && player != null) {
-            world.playSound(null, context.getClickedPos(), TMMSounds.ITEM_CROWBAR_PRY, SoundSource.BLOCKS, 2.5f, 1f);
-            player.swing(InteractionHand.MAIN_HAND, true);
+        if (player == null) return InteractionResult.PASS;
 
-            if (!player.isCreative()) {
-                if (SRE.REPLAY_MANAGER != null) {
-                    SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
-                }
-                if (gameWorldComponent.isRole(player, TMMRoles.LOOSE_END)) {
-                    player.getCooldowns().addCooldown(this,
-                            GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.CROWBAR, 45 * 20) / 4);
-                } else if (gameWorldComponent.isRole(player, THRedHouseRoles.FURANDORU)) {
-                    player.getCooldowns().addCooldown(this,
-                            GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.CROWBAR, 45 * 20) / 6);
-                } else {
-                    player.getCooldowns().addCooldown(this,
-                            GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.CROWBAR, 45 * 20));
-                }
-            }
-            if (state.getBlock() instanceof SmallDoorBlock sb) {
-                if (!sb.isOpen(state))
-                    sb.open(state, world, door, context.getClickedPos());
-            }
-            door.blast();
-            // 记录撬门事件（低频关键事件）
-            if (!world.isClientSide && SRE.REPLAY_MANAGER != null) {
-                SRE.REPLAY_MANAGER.recordDoorPry(player.getUUID(), context.getClickedPos());
-            }
+        BlockPos pos = context.getClickedPos();
+        BlockState clicked = world.getBlockState(pos);
+        BlockPos lowerPos = clicked.getBlock() instanceof SmallDoorBlock block ? block.getLowerHalfPos(clicked, pos) : pos;
+        if (!(world.getBlockEntity(lowerPos) instanceof SmallDoorBlockEntity door) || door.isBlasted()) {
+            return InteractionResult.PASS;
         }
-        return super.useOn(context);
+        // 客户端可能还没收到加固状态，只反馈挥手，拆锁和破门由服务端裁决。
+        if (world.isClientSide) return InteractionResult.SUCCESS;
+
+        world.playSound(null, pos, TMMSounds.ITEM_CROWBAR_PRY, SoundSource.BLOCKS, 2.5f, 1f);
+        if (!player.isCreative()) {
+            if (SRE.REPLAY_MANAGER != null) {
+                SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
+            }
+            var game = SREGameWorldComponent.KEY.get(world);
+            int cooldown = GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.CROWBAR, 45 * 20);
+            if (game.isRole(player, TMMRoles.LOOSE_END)) cooldown /= 4;
+            else if (game.isRole(player, THRedHouseRoles.FURANDORU)) cooldown /= 6;
+            player.getCooldowns().addCooldown(this, cooldown);
+        }
+        BlockState state = door.getBlockState();
+        if (state.getBlock() instanceof SmallDoorBlock sb && !sb.isOpen(state)) {
+            sb.open(state, world, door, lowerPos);
+        }
+        door.blast();
+        if (SRE.REPLAY_MANAGER != null) {
+            SRE.REPLAY_MANAGER.recordDoorPry(player.getUUID(), pos);
+        }
+        return InteractionResult.CONSUME;
     }
 }

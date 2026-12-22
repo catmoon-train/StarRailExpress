@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import org.agmas.noellesroles.content.entity.LockEntityManager;
 import org.agmas.noellesroles.content.item.ReinforcementItem;
 import org.agmas.noellesroles.game.modes.biohazard.combat.BiohazardCombatService;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -163,7 +164,7 @@ public final class BiohazardBootstrap {
                 }
             }
             if (state.getBlock() instanceof SmallDoorBlock sb) {
-                BiohazardDoorLocks.breakPlayerLock(sl, door);
+                LockEntityManager.getInstance().breakPlayerLock(sl, door);
                 BlockState lowerState = sl.getBlockState(lowerPos);
                 if (!sb.isOpen(lowerState)) {
                     sb.open(lowerState, sl, door, lowerPos);

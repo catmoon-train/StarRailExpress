@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.content.block;
 
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
+import io.wifi.starrailexpress.content.item.CrowbarItem;
 import io.wifi.starrailexpress.content.item.IronDoorKeyItem;
 import io.wifi.starrailexpress.content.item.LockpickItem;
 import io.wifi.starrailexpress.event.AllowPlayerOpenLockedDoor;
@@ -56,6 +57,8 @@ public class TrainDoorBlock extends SmallDoorBlock {
             BlockState state, Level world, BlockPos pos, Player player,
             BlockHitResult hit) {
 
+        // 撬棍自行处理破门，不能先发送钢门上锁提示或把已打开的门关上。
+        if (player.getMainHandItem().getItem() instanceof CrowbarItem) return InteractionResult.PASS;
         BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
         if (world.getBlockEntity(lowerPos) instanceof SmallDoorBlockEntity entity) {
             if (entity.isInCooldown()) {

@@ -24,6 +24,16 @@ class TaskBlockOverlayRendererPerformanceTest {
         }
     }
 
+    @Test void roomGuidanceIgnoresOnlyEngineerPrefixesAndStillMatchesTheFullRoomName() {
+        assertTrue(TaskBlockOverlayVisibility.matchesRoom("Room 1", "Room 1"));
+        assertTrue(TaskBlockOverlayVisibility.matchesRoom("alarmed:locked:reinforced:Room 1", "Room 1"));
+        assertTrue(TaskBlockOverlayVisibility.matchesRoom("reinforced:alarmed:VIP:1", "VIP:1"));
+        assertFalse(TaskBlockOverlayVisibility.matchesRoom("locked:Room 11", "Room 1"));
+        assertFalse(TaskBlockOverlayVisibility.matchesRoom("locked:Other Room 1", "Room 1"));
+        assertFalse(TaskBlockOverlayVisibility.matchesRoom("locked:VIP:1", "1"));
+        assertFalse(TaskBlockOverlayVisibility.matchesRoom("locked:", ""));
+    }
+
     @Test void distanceUsesBlockCenterAndSphericalCameraDistance() {
         int normal = TaskBlockOverlayVisibility.maxDistanceSquared(false);
         int ultra = TaskBlockOverlayVisibility.maxDistanceSquared(true);

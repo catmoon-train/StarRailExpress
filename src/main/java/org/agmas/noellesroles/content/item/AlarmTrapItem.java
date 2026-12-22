@@ -160,14 +160,14 @@ public class AlarmTrapItem extends Item implements AdventureUsable {
                     currentKeyName = "";
                 if (trapped) {
                     if (!hasDoorAlarmTrap(doorEntity)) {
-                        doorEntity.setKeyName("alarmed:" + currentKeyName);
+                        doorEntity.setKeyNameAndSync("alarmed:" + currentKeyName);
                     }
                 } else {
                     if (hasDoorAlarmTrap(doorEntity)) {
                         // 只移除 "alarmed:" 前缀，而不是前8个字符
                         int index = currentKeyName.indexOf("alarmed:");
                         if (index != -1) {
-                            doorEntity.setKeyName(
+                            doorEntity.setKeyNameAndSync(
                                     currentKeyName.substring(0, index) + currentKeyName.substring(index + 8));
                         }
                     }

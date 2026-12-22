@@ -105,12 +105,15 @@ public abstract class DoorBlockEntity extends SyncingBlockEntity {
     }
 
     protected void toggleOpen(int ticks) {
-        if (this.level != null) {
-            this.lastUpdate = this.level.getGameTime();
-            this.open = !this.open;
-            this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), 1, this.open ? 1 : 0);
-            this.closeCountdown = this.open ? ticks : 0;
-        }
+        updateOpen(!this.open, ticks);
+    }
+
+    private void updateOpen(boolean open, int ticks) {
+        if (this.level == null) return;
+        this.lastUpdate = this.level.getGameTime();
+        this.open = open;
+        this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), 1, open ? 1 : 0);
+        this.closeCountdown = open ? ticks : 0;
     }
 
     protected void toggleOpen() {
@@ -153,6 +156,8 @@ public abstract class DoorBlockEntity extends SyncingBlockEntity {
     @Override
     public boolean triggerEvent(int type, int data) {
         if (this.level != null && type == 1) {
+            // 同刻关门后又被撬开时，丢弃队列中已过期的关门动画。
+            if (!this.level.isClientSide && this.open != (data != 0)) return false;
             this.state.start(this.age);
             this.open = data != 0;
             return true;
@@ -192,6 +197,13 @@ public abstract class DoorBlockEntity extends SyncingBlockEntity {
         this.keyName = string;
     }
 
+    /** 仅用于局内修改门禁；读取存档或同步包时不回发。 */
+    public void setKeyNameAndSync(String keyName) {
+        if (this.level == null || this.level.isClientSide || keyName.equals(this.keyName)) return;
+        this.setKeyName(keyName);
+        this.sync();
+    }
+
     public int getCloseCountdown() {
         return closeCountdown;
     }
@@ -212,12 +224,26 @@ public abstract class DoorBlockEntity extends SyncingBlockEntity {
     }
 
     public void blast() {
+        if (this.level == null || this.level.isClientSide || this.blasted) return;
         this.setJammed(0);
-        if (!this.open) {
-            this.toggle(false);
+        // 破门必须是单向打开，不能被同刻自动关门的 lastUpdate 拦截。可锁按钮没有 OPEN 属性。
+        if (this.getBlockState().getBlock() instanceof SmallDoorBlock && (!this.open || !this.getOpen())) {
+            updateOpen(true, 0);
+            this.toggleBlocks();
+            this.playToggleSound();
         }
+        this.closeCountdown = 0;
         this.setBlasted(true);
-        recordTamper((byte) 1);
+        markTamper((byte) 1);
+        this.sync();
+    }
+
+    /** 解除永久破门，保留实际门扇位置，恢复普通自动关门。 */
+    public void repair() {
+        if (this.level == null || this.level.isClientSide || !this.blasted) return;
+        this.setBlasted(false);
+        if (this.getBlockState().getBlock() instanceof SmallDoorBlock) this.setOpen(this.getOpen());
+        this.sync();
     }
 
     public boolean isJammed() {
@@ -247,16 +273,16 @@ public abstract class DoorBlockEntity extends SyncingBlockEntity {
 
     /** 记录本门被工具强行打开（1=撬棍 2=开锁器）。仅服务端记录并同步；受物证开关控制。 */
     public void recordTamper(byte tool) {
-        if (this.level == null || this.level.isClientSide) {
-            return;
-        }
+        if (markTamper(tool)) this.sync();
+    }
+
+    private boolean markTamper(byte tool) {
+        if (this.level == null || this.level.isClientSide) return false;
         io.wifi.starrailexpress.SREConfig cfg = io.wifi.starrailexpress.SREConfig.instance();
-        if (cfg == null || !cfg.enableForensicEvidence || !cfg.forensicDoorMark) {
-            return;
-        }
+        if (cfg == null || !cfg.enableForensicEvidence || !cfg.forensicDoorMark) return false;
         this.tamperedTime = this.level.getGameTime();
         this.tamperedTool = tool;
-        this.sync();
+        return true;
     }
 
     public void setCooldown(int cooldown) {

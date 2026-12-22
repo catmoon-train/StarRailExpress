@@ -316,7 +316,7 @@ public class TaskBlockOverlayRenderer {
                             continue;
                         }
                         if (world.getBlockEntity(ele) instanceof SmallDoorBlockEntity entity) {
-                            if (entity.getKeyName().equals(NoellesrolesClient.myRoomNumber)) {
+                            if (TaskBlockOverlayVisibility.matchesRoom(entity.getKeyName(), NoellesrolesClient.myRoomNumber)) {
                                 renderVisibleBlockOverlay(renderContext, ele,
                                         new Color(255, 247, 155),
                                         1f, world, cameraPos);
