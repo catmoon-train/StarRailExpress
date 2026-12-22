@@ -35,6 +35,8 @@ public final class VehicleEntity extends Entity {
     public static final int IGNITION = 16, LIGHTS = 32, BEACON = 64, SIREN = 128, BRAKING = 256,
             SIGNAL_L = 512, SIGNAL_R = 1024, PARK = 2048, HORN = 4096;
     public static final int GROUND = 8192, SKID = 16384, BOOST = 32768, GRAVEL = 65536, SLIPPERY = 131072;
+    /** 直升机悬停（PARK 且未触地）时的固定耗油，单位：升/秒；对应 {@link VehicleModel#HELICOPTER}。 */
+    public static final double HOVER_FUEL_PER_SECOND = 3;
     private static final EntityDataAccessor<Float> ROTOR_SPEED = number(), CLIMB = number(), TRIP = number();
     private static final EntityDataAccessor<Float> TURRET_YAW = number(), GUN_PITCH = number();
     private static final EntityDataAccessor<Integer> RELOAD = integer();
@@ -682,7 +684,10 @@ public final class VehicleEntity extends Entity {
         if (usesFuel() && fuel() > 0) {
             double travel = flying ? Math.max(.13 * flight.power, actual.length()) : actual.horizontalDistance();
             if (walking) travel = Math.max(mech.flying() ? .18 : 0, actual.length());
-            double drain = active(IGNITION) ? travel * spec.get(CONSUMPTION) / 1000 : 0;
+            // 悬停不产生位移：空军使用的直升机悬停改为按时间固定耗油（武装直升机不受影响）。
+            boolean hovering = model() == VehicleModel.HELICOPTER && active(PARK) && !grounded();
+            double drain = active(IGNITION) ? hovering ? HOVER_FUEL_PER_SECOND / 20
+                    : travel * spec.get(CONSUMPTION) / 1000 : 0;
             if (broken(VehiclePart.RESERVOIR)) drain += .0125;
             if (drain > 0) entityData.set(LITRES, (float) Math.max(0, fuel() - drain));
             if (fuel() <= 0) engine(false);
