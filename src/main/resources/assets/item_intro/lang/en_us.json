@@ -67,6 +67,8 @@
   "item.noellesroles.chair_vehicle_door.desc": "Fits a door mount or body frame.\nRight-click to open or close the door.",
   "item.noellesroles.chair_bumper.desc": "Fits directly on the front of a four-seat body or an engine bay.",
   "item.noellesroles.chair_engine_bay.desc": "Fits directly on the front of the body or on a front frame.\nRight-click the top to open the hood and the raised hood to close it.\nThe four internal slots accept any combination of batteries and motors.\nThe front safe mount accepts a cargo box.",
+  "item.noellesroles.chair_mini_helicopter.desc": "Fits the central 4WD mount and includes a tail fin and one seat mount.\nFit frames on both sides and a bearing, wheel or propeller on top.",
+  "item.noellesroles.chair_propeller.desc": "Hold Space to climb or Ctrl to descend.\nRelease to hover.\nUse WASD to tilt and steer thrust up to 12 blocks above ground.",
   "item.noellesroles.chair_four_seat_body.desc": "Fits the center of a 4WD chassis and provides four seat mounts, a trunk mount and a front mount.\nEach of the four side mounts accepts a frame, a door or a utility module.\nThe front mount accepts a bumper, engine bay or frame directly.",
   "item.noellesroles.chair_4wd_rigid_bearing.desc": "Fits the front or rear 4WD axle and accepts small or medium wheels or tracks on either side.",
   "item.noellesroles.chair_4wd_differential_bearing.desc": "Fits the front or rear 4WD axle and accepts small or medium wheels or tracks on either side.\nOnce fitted with wheels or tracks, A/D drives the two sides of the axle in opposite directions.",

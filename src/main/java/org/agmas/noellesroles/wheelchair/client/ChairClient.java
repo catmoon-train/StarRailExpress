@@ -161,6 +161,15 @@ public final class ChairClient {
             aim = null;
             ChairGuide.client = new ChairGuide(java.util.Map.of(), java.util.Map.of());
         });
+        ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+            if (mc.player != null && mc.player.getVehicle() instanceof ModularWheelchairEntity chair
+                    && chair.getControllingPassenger() == mc.player) {
+                long window = mc.getWindow().getWindow();
+                boolean ctrl = com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
+                    || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+                chair.setFlightInput(mc.screen == null && mc.options.keyJump.isDown(), mc.screen == null && ctrl);
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (MANAGE.consumeClick()) {
                 if (mc.screen == null && mc.player != null
