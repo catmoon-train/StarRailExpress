@@ -132,7 +132,7 @@ public final class TwoDimensionalTaskArrowRenderer {
                 List<Vec3> doors = new ArrayList<>();
                 for (BlockPos doorPos : TaskBlockOverlayRenderer.RoomDoorPositions) {
                     if (client.level.getBlockEntity(doorPos) instanceof SmallDoorBlockEntity door
-                            && door.getKeyName().equals(roomNumber)) {
+                            && TaskBlockOverlayVisibility.matchesRoom(door.getKeyName(), roomNumber)) {
                         doors.add(Vec3.atCenterOf(doorPos));
                     }
                 }

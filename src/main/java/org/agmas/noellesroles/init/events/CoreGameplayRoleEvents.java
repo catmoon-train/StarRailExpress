@@ -8,6 +8,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
+import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block_entity.DoorBlockEntity;
 import io.wifi.starrailexpress.content.block_entity.PlateTrayBlockEntity;
 import io.wifi.starrailexpress.content.entity.NoteEntity;
@@ -18,7 +19,6 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.network.original.AnnounceWelcomePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -282,17 +282,17 @@ public final class CoreGameplayRoleEvents {
     private static InteractionResult handleReinforcedDoor(UseOnContext context) {
         Level world = context.getLevel();
         Player player = context.getPlayer();
-        if (player == null) return null;
-        BlockEntity entity = world.getBlockEntity(context.getClickedPos());
-        if (!(entity instanceof DoorBlockEntity)) entity = world.getBlockEntity(context.getClickedPos().below());
+        if (player == null || world.isClientSide) return null;
+        var pos = context.getClickedPos();
+        var state = world.getBlockState(pos);
+        if (state.getBlock() instanceof SmallDoorBlock block) pos = block.getLowerHalfPos(state, pos);
+        BlockEntity entity = world.getBlockEntity(pos);
         if (entity instanceof DoorBlockEntity door && !door.isBlasted()) {
             AlarmTrapItem.triggerAlarmTrap(door, world);
             if (ReinforcementItem.consumeReinforcement(door)) {
-                if (!world.isClientSide) {
-                    world.playSound(null, context.getClickedPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0f, 0.8f);
-                    player.displayClientMessage(Component.translatable("message.noellesroles.engineer.reinforcement_broken")
-                            .withStyle(ChatFormatting.YELLOW), true);
-                }
+                world.playSound(null, context.getClickedPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0f, 0.8f);
+                player.displayClientMessage(Component.translatable("message.noellesroles.engineer.reinforcement_broken")
+                        .withStyle(ChatFormatting.YELLOW), true);
                 if (!player.isCreative()) {
                     int baseCooldown = GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.CROWBAR, 45 * 20);
                     var game = SREGameWorldComponent.KEY.get(world);
@@ -303,13 +303,8 @@ public final class CoreGameplayRoleEvents {
                     player.getCooldowns().addCooldown(context.getItemInHand().getItem(), cooldown);
                 }
                 return InteractionResult.SUCCESS;
-            } else if (!world.isClientSide) {
-                BlockPos lock = LockEntityManager.getInstance().getNearByLockPos(door.getBlockPos().above(), world);
-                if (lock != null) {
-                    LockEntityManager.getInstance().removeLockEntity(lock);
-                    LockEntityManager.setDoorLocked(world, door, false);
-                }
             }
+            LockEntityManager.getInstance().breakPlayerLock(world, door);
         }
         return null;
     }

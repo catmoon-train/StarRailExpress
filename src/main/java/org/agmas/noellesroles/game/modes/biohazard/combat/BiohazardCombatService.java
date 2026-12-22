@@ -906,19 +906,23 @@ public final class BiohazardCombatService {
             }
         }
 
+        // 先按命中时的碰撞判定全部目标，避免本次破开的门让同一发酸液穿透到后方。
         BlockPos center = BlockPos.containing(hit);
+        List<SmallDoorBlockEntity> affectedDoors = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-2, -1, -2), center.offset(2, 2, 2))) {
             if (level.getBlockEntity(p) instanceof SmallDoorBlockEntity door && !door.isBlasted()
                     && (origin == null || Vec3.atCenterOf(p).distanceToSqr(hit) <= radius * radius)
                     && (origin == null || acidVisible(level, caster, origin, Vec3.atCenterOf(p), p))) {
-                if (ReinforcementItem.consumeReinforcement(door)) {
-                    level.playSound(null, p, SoundEvents.SHIELD_BREAK, SoundSource.BLOCKS, 0.9F, 1.0F);
-                } else {
-                    door.setOpen(true);
-                    door.blast();
-                    door.setChanged();
-                    session.doors().markFatigue(p, level.getGameTime(), session.doorFatigueTicks());
-                }
+                affectedDoors.add(door);
+            }
+        }
+        for (SmallDoorBlockEntity door : affectedDoors) {
+            BlockPos p = door.getBlockPos();
+            if (ReinforcementItem.consumeReinforcement(door)) {
+                level.playSound(null, p, SoundEvents.SHIELD_BREAK, SoundSource.BLOCKS, 0.9F, 1.0F);
+            } else {
+                door.blast();
+                session.doors().markFatigue(p, level.getGameTime(), session.doorFatigueTicks());
             }
         }
     }

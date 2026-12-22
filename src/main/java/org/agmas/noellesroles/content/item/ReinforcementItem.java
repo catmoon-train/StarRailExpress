@@ -150,7 +150,7 @@ public class ReinforcementItem extends Item implements AdventureUsable {
                         }
 
                         // 检查门是否有锁
-                        if (LockEntityManager.getInstance().getLockEntity(lowerPos.above()) != null) {
+                        if (LockEntityManager.getInstance().getLockEntity(lowerPos.above(), world) != null) {
                             if (!world.isClientSide) {
                                 world.playSound(null, lowerPos.getX() + 0.5, lowerPos.getY() + 1, lowerPos.getZ() + 0.5,
                                         TMMSounds.BLOCK_DOOR_LOCKED, SoundSource.BLOCKS, 0.7f, 1.2f);
@@ -158,7 +158,7 @@ public class ReinforcementItem extends Item implements AdventureUsable {
                                         Component.translatable("message.noellesroles.engineer.removed_lock")
                                                 .withStyle(ChatFormatting.GREEN),
                                         true);
-                                LockEntity lockEntity = LockEntityManager.getInstance().getLockEntity(lowerPos.above());
+                                LockEntity lockEntity = LockEntityManager.getInstance().getLockEntity(lowerPos.above(), world);
                                 // 返还锁物品
                                 ItemStack itemStack = new ItemStack(ModItems.LOCK_ITEM);
                                 if (itemStack.getItem() instanceof LockItem lockItem) {
@@ -207,8 +207,7 @@ public class ReinforcementItem extends Item implements AdventureUsable {
                         world.playSound(null, lowerPos.getX() + 0.5, lowerPos.getY() + 1, lowerPos.getZ() + 0.5,
                                 TMMSounds.BLOCK_DOOR_TOGGLE, SoundSource.BLOCKS, 0.7f, 1.5f);
                         if (!world.isClientSide) {
-                            doorEntity.setBlasted(false);
-                            doorEntity.setChanged();
+                            doorEntity.repair();
                             player.displayClientMessage(
                                     Component.translatable("message.noellesroles.locksmith.fix")
                                             .withStyle(ChatFormatting.GREEN),
@@ -302,14 +301,14 @@ public class ReinforcementItem extends Item implements AdventureUsable {
                     currentKeyName = "";
                 if (reinforced) {
                     if (!isDoorReinforced(doorEntity)) {
-                        doorEntity.setKeyName("reinforced:" + (currentKeyName != null ? currentKeyName : ""));
+                        doorEntity.setKeyNameAndSync("reinforced:" + (currentKeyName != null ? currentKeyName : ""));
                     }
                 } else {
                     if (isDoorReinforced(doorEntity) && currentKeyName != null) {
                         // 只移除 "reinforced:" 前缀，而不是前11个字符
                         int index = currentKeyName.indexOf("reinforced:");
                         if (index != -1) {
-                            doorEntity.setKeyName(
+                            doorEntity.setKeyNameAndSync(
                                     currentKeyName.substring(0, index) + currentKeyName.substring(index + 11));
                         }
                     }

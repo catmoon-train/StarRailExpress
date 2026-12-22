@@ -392,39 +392,11 @@ public class SmallDoorBlock extends DoorPartBlock {
                     }
                 }
                 if (canBeAffectedByLock) {
-                    // 当当前门上无锁时，检查附近门的情况：实现锁对附近门的影响
-                    var half = state.getOptionalValue(HALF).orElse(null);
-                    BlockPos lockPos = null;
-                    if (half != null) {
-                        lockPos = lowerPos.above();
-                    }
-
-                    if (lockPos != null && LockEntityManager.getInstance().getLockEntity(lockPos) == null) {
-                        if (world.getBlockEntity(lockPos.below()) instanceof SmallDoorBlockEntity sde) {
-                            switch (sde.getFacing()) {
-                                case NORTH:
-                                case SOUTH:
-                                    if (LockEntityManager.getInstance().getLockEntity(lockPos.east()) != null)
-                                        lockPos = lockPos.east();
-                                    else if (LockEntityManager.getInstance().getLockEntity(lockPos.west()) != null) {
-                                        lockPos = lockPos.west();
-                                    }
-                                    break;
-                                case EAST:
-                                case WEST:
-                                    if (LockEntityManager.getInstance().getLockEntity(lockPos.north()) != null)
-                                        lockPos = lockPos.north();
-                                    else if (LockEntityManager.getInstance().getLockEntity(lockPos.south()) != null) {
-                                        lockPos = lockPos.south();
-                                    }
-                                    break;
-                                default:
-                                    break;
-                            }
-                        }
-                    }
-
-                    if (lockPos != null && LockEntityManager.getInstance().getLockEntity(lockPos) != null) {
+                    // 钥匙、开锁器和撬棍按同一套规则查找本世界的挂锁。
+                    var locks = LockEntityManager.getInstance();
+                    BlockPos lockPos = state.hasProperty(HALF) ? locks.getNearByLockPos(lowerPos.above(), world) : null;
+                    var lockEntity = locks.getLockEntity(lockPos, world);
+                    if (lockEntity != null) {
                         // 根据手中物品决定锁的影响
                         boolean canUnLock = false;
                         if (mainhandItem.getItem() instanceof LockpickItem) {
@@ -444,12 +416,9 @@ public class SmallDoorBlock extends DoorPartBlock {
                                     true);
                             player.playNotifySound(SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.5f, 1.5f);
                             // 客户端：打开GUI
-                            var lockEntity = LockEntityManager.getInstance().getLockEntity(lockPos);
-                            if (lockEntity != null) {
-                                if (player instanceof ServerPlayer serverPlayer) {
-                                    ServerPlayNetworking.send(serverPlayer, new OpenLockGuiS2CPacket(lockPos,
-                                            lockEntity.getUUID(), lockEntity.getLength()));
-                                }
+                            if (player instanceof ServerPlayer serverPlayer) {
+                                ServerPlayNetworking.send(serverPlayer, new OpenLockGuiS2CPacket(lockPos,
+                                        lockEntity.getUUID(), lockEntity.getLength()));
                             }
                             // 返回 false 阻止原始方法执行
                             return (InteractionResult.FAIL);

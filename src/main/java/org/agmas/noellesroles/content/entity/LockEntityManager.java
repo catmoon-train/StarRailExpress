@@ -91,11 +91,19 @@ public class LockEntityManager {
 
     /** 获取对应位置的锁实体 */
     public LockEntity getLockEntity(Vec3i pos) {
-        if (pos == null)
-            return null;
+        return getLockEntity(pos, null);
+    }
+
+    /** 不同维度的同一坐标共用一个栈，门交互只认本世界的锁。 */
+    public LockEntity getLockEntity(Vec3i pos, Level world) {
+        if (pos == null) return null;
         cleanStackDeadEntities(pos);
-        if (lockEntities.containsKey(pos))
-            return lockEntities.get(pos).peek();
+        Stack<LockEntity> stack = lockEntities.get(pos);
+        if (stack == null) return null;
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            LockEntity lock = stack.get(i);
+            if (world == null || lock.level() == world) return lock;
+        }
         return null;
     }
 
@@ -179,32 +187,38 @@ public class LockEntityManager {
      * @return 最近锁实体的位置
      */
     public BlockPos getNearByLockPos(BlockPos checkPos, Level world) {
-        BlockPos ans = null;
-        if (this.getLockEntity(checkPos) != null) {
-            ans = checkPos;
-        } else if (world.getBlockEntity(checkPos.below()) instanceof DoorBlockEntity entity) {
-            switch (entity.getFacing()) {
-                case NORTH:
-                case SOUTH:
-                    if (this.getLockEntity(checkPos.east()) != null)
-                        ans = checkPos.east();
-                    else if (this.getLockEntity(checkPos.west()) != null) {
-                        ans = checkPos.west();
-                    }
-                    break;
-                case EAST:
-                case WEST:
-                    if (this.getLockEntity(checkPos.north()) != null)
-                        ans = checkPos.north();
-                    else if (this.getLockEntity(checkPos.south()) != null) {
-                        ans = checkPos.south();
-                    }
-                    break;
-                default:
-                    break;
+        if (getLockEntity(checkPos, world) != null) return checkPos;
+        if (!(world.getBlockEntity(checkPos.below()) instanceof DoorBlockEntity door)) return null;
+        BlockPos first, second;
+        switch (door.getFacing()) {
+            case NORTH, SOUTH -> {
+                first = checkPos.east();
+                second = checkPos.west();
             }
+            case EAST, WEST -> {
+                first = checkPos.north();
+                second = checkPos.south();
+            }
+            default -> { return null; }
         }
-        return ans;
+        if (getLockEntity(first, world) != null) return first;
+        return getLockEntity(second, world) != null ? second : null;
+    }
+
+    /** 双扇门的挂锁侧不一定是点击侧，按安装位置还原同一组门的钥匙名。 */
+    public void breakPlayerLock(Level world, DoorBlockEntity door) {
+        if (world.isClientSide || door.getLevel() != world) return;
+        BlockPos lockPos = getNearByLockPos(door.getBlockPos().above(), world);
+        if (lockPos == null || !(world.getBlockEntity(lockPos.below()) instanceof DoorBlockEntity anchor)) return;
+        // 回溯可能只恢复门的 NBT，按实际挂锁及其安装范围判断，不依赖 locked: 标记。
+        if (anchor != door) {
+            var neighbors = BlockUtils.getNeighbourDoor(anchor, world);
+            if (neighbors.first != door && neighbors.second != door) return;
+        }
+        LockEntity lock = getLockEntity(lockPos, world);
+        if (lock == null) return;
+        removeLockEntity(lockPos, lock);
+        lockNearByDoors(anchor, world, false);
     }
 
     /**
@@ -215,22 +229,17 @@ public class LockEntityManager {
      * </p>
      */
     public static void setDoorLocked(Level world, DoorBlockEntity doorEntity, boolean trapped) {
-        String currentKeyName = doorEntity.getKeyName();
-        if (currentKeyName == null)
-            currentKeyName = "";
-
+        String key = doorEntity.getKeyName();
+        if (key == null) key = "";
         if (trapped) {
-            doorEntity.setKeyName("locked:" + currentKeyName);
-        } else {
-            if (LockEntityManager.getInstance().getLockEntity(
-                    LockEntityManager.getInstance().getNearByLockPos(doorEntity.getBlockPos().above(),
-                            world)) == null) {
-                // 只移除 "locked:" 前缀，而不是所有出现的 "locked:"
-                int index = currentKeyName.indexOf("locked:");
-                if (index != -1) {
-                    doorEntity.setKeyName(currentKeyName.substring(0, index) + currentKeyName.substring(index + 7));
-                }
-            }
+            // 相邻两把锁可能作用于同一扇门，标记只写一次。
+            if (!key.contains("locked:")) doorEntity.setKeyNameAndSync("locked:" + key);
+            return;
+        }
+        if (getInstance().getNearByLockPos(doorEntity.getBlockPos().above(), world) != null) return;
+        int index = key.indexOf("locked:");
+        if (index >= 0) {
+            doorEntity.setKeyNameAndSync(key.substring(0, index) + key.substring(index + "locked:".length()));
         }
     }
 
