@@ -48,7 +48,7 @@ public class NoellesRolesConfig implements ConfigData {
     public ArrayList<String> maChenXuMaps = new ArrayList<>(List.of("areas_qiyucun"));
 
     /**
-     * Areas that will spawn big-map roles (for example Swast). Use | to split maps
+     * Areas that will spawn Swast（特警地图）. Use | to split maps
      */
 
     public ArrayList<String> swastMaps = new ArrayList<>(

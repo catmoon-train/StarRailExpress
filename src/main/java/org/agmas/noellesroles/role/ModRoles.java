@@ -1741,7 +1741,7 @@ public class ModRoles {
     /**
      * 特警角色
      * - 属于警长阵营 (isInnocent = true, setVigilanteTeam = true)
-     * - 仅在特定地图生成（areas1/areas3/areas4/areas7/areas10）
+     * - 仅在特警地图（SWAST，由配置 swastMaps 指定）或大图（BIGMAP，由地图自身声明）生成
      * - 不能使用杀手能力 (canUseKiller = false)
      * - 真实心情系统
      * - 标准冲刺时间
@@ -1763,7 +1763,10 @@ public class ModRoles {
             .setServerGameTickEvent((player, gameComponent) -> {
                 org.agmas.noellesroles.game.roles.vigilante.swast.SwastTickHandler.serverTick(player,
                         gameComponent);
-            }).setSpecialVigilante(true).setSpecialMapRole(MapSpecialFeatures.BIGMAP)
+            }).setSpecialVigilante(true)
+            // 特警地图（SWAST，配置 swastMaps）与大图（BIGMAP，地图自身声明）都能刷新特警
+            .setSpecialMapRolesCondition((features) -> features.contains(MapSpecialFeatures.SWAST)
+                    || features.contains(MapSpecialFeatures.BIGMAP))
             .setDefaultMax(1).setDefaultEnableChance(7000);
 
     /**

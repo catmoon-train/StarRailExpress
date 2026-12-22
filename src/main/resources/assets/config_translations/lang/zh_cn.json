@@ -576,7 +576,7 @@
   "text.autoconfig.noellesroles.option.modifierDetails.map": "可启用地图（为空则全部刷新）",
   "text.autoconfig.noellesroles.option.modifierDetails.maxSpawn": "最大刷新数量",
   "text.autoconfig.noellesroles.option.maChenXuMaps": "会刷新布袋鬼的地图",
-  "text.autoconfig.noellesroles.option.swastMaps": "会刷新在大图的角色（如特警）",
+  "text.autoconfig.noellesroles.option.swastMaps": "会刷新特警的地图（特警地图）",
   "text.autoconfig.noellesroles.option.underwaterRolesMaps": "会刷新水下角色的地图（如海王、潜水员、水鬼、垂钓者）",
   "text.autoconfig.noellesroles.option.labRolesMaps": "会刷新实验室角色的地图（实验室）",
   "text.autoconfig.noellesroles.option.trapRolesMaps": "会刷机关角色的地图（冒险家）",

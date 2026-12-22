@@ -139,5 +139,5 @@
     "map_intro.mechanic.train_target.title": "Train Target / Target",
     "map_intro.mechanic.train_target.body": "Train target: triggers a redstone mechanism when hit by a pistol / sniper rifle. Target: triggers a redstone mechanism when hit by a projectile.",
     "map_intro.mechanic.special_roles.title": "Roles That Spawn on Specific Maps",
-    "map_intro.mechanic.special_roles.body": "The following roles only appear on specific maps\nBag Ghost map: Ma chen xu, Wraith Guest\nLarge map: SWAT\nUnderwater map: Sea King, Water Ghost, Diver\nSky map: Shadow Falcon, Pilot\nMechanism map: Adventurer\nHorseback map: Tamer, Hunter\nMeeting map: Canadian Goose\nMeeting-vote map: Dummy Bird, Politician, Missionary"
+    "map_intro.mechanic.special_roles.body": "The following roles only appear on specific maps\nBag Ghost map: Ma chen xu, Wraith Guest\nSWAT map: SWAT\nLarge map: SWAT, Metal Monster, Police Officer, Dragon Rider, Evil Dragon\nUnderwater map: Sea King, Water Ghost, Diver\nSky map: Shadow Falcon, Pilot\nMechanism map: Adventurer\nHorseback map: Tamer, Hunter\nMeeting map: Canadian Goose\nMeeting-vote map: Dummy Bird, Politician, Missionary"
 }

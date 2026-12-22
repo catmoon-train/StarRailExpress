@@ -47,7 +47,9 @@ public class AreasSettingUtils {
         /** 仅激光装置地图生成（场景方块「激光轰击中心」相关职业） */
         LASER,
         /** 仅圣诞节地图生成（圣诞爷爷 / 捣蛋地精 / 驯鹿信使） */
-        CHRISTMAS
+        CHRISTMAS,
+        /** 仅特警地图生成（特警，由 NoellesRolesConfig.swastMaps 指定；大图特性 BIGMAP 由地图自身声明） */
+        SWAST
     }
 
     public static class StoreableAABB {

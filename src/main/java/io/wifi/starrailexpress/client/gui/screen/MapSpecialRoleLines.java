@@ -42,6 +42,7 @@ public final class MapSpecialRoleLines {
             MapSpecialFeatures.QIYUCUN,
             MapSpecialFeatures.UNDERWATER,
             MapSpecialFeatures.BIGMAP,
+            MapSpecialFeatures.SWAST,
             MapSpecialFeatures.FLY,
             MapSpecialFeatures.TRAP,
             MapSpecialFeatures.CAN_JUMP,
@@ -101,7 +102,8 @@ public final class MapSpecialRoleLines {
     private static String gatherRoleNames(MapSpecialFeatures category) {
         List<String> names = new ArrayList<>();
         for (SRERole role : TMMRoles.ROLES.values()) {
-            if (role.getSpecialMapRole() == category) {
+            // 组合条件职业（如特警：特警地图 ∪ 大图）同样要能在对应分类下列出
+            if (role.isSpecialMapCategoryRole(category)) {
                 names.add(role.getName().getString());
             }
         }

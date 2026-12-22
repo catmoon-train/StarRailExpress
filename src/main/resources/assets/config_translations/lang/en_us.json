@@ -570,7 +570,7 @@
     "text.autoconfig.noellesroles.option.modifierDetails.map": "Maps it can be enabled on (empty = spawn everywhere)",
     "text.autoconfig.noellesroles.option.modifierDetails.maxSpawn": "Max spawn count",
     "text.autoconfig.noellesroles.option.maChenXuMaps": "Maps where Ma chen xu spawns",
-    "text.autoconfig.noellesroles.option.swastMaps": "Roles that spawn on large maps (e.g. SWAT)",
+    "text.autoconfig.noellesroles.option.swastMaps": "Maps that spawn SWAT (the SWAT map)",
     "text.autoconfig.noellesroles.option.underwaterRolesMaps": "Maps where underwater roles spawn (e.g. Sea King, Diver, Water Ghost, Angler)",
     "text.autoconfig.noellesroles.option.labRolesMaps": "Maps where lab roles spawn (Laboratory)",
     "text.autoconfig.noellesroles.option.trapRolesMaps": "Maps where trap roles spawn (Adventurer)",

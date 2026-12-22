@@ -266,7 +266,7 @@ public final class MapIntroData {
         }
         if (config != null) {
             addFeature(names, MapSpecialFeatures.QIYUCUN, config.maChenXuMaps, mapId);
-            addFeature(names, MapSpecialFeatures.BIGMAP, config.swastMaps, mapId);
+            addFeature(names, MapSpecialFeatures.SWAST, config.swastMaps, mapId);
             addFeature(names, MapSpecialFeatures.UNDERWATER, config.underwaterRolesMaps, mapId);
             addFeature(names, MapSpecialFeatures.FLY, config.airRolesMaps, mapId);
             addFeature(names, MapSpecialFeatures.TRAP, config.trapRolesMaps, mapId);
