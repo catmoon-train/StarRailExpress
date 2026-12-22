@@ -1,0 +1,9 @@
+{
+  "behavior": "propeller",
+  "icon": "noellesroles:chair_propeller",
+  "tags": [
+    "wheel"
+  ],
+  "weight": 2,
+  "mount_size": 0.34
+}

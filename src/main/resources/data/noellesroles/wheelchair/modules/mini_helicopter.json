@@ -1,0 +1,108 @@
+{
+  "behavior": "vehicle_body",
+  "icon": "noellesroles:chair_mini_helicopter",
+  "tags": [
+    "vehicle_body"
+  ],
+  "weight": 5,
+  "mount_size": 0.34,
+  "slots": {
+    "seat": {
+      "name": "seat_mount",
+      "position": [
+        0,
+        0.14,
+        0.15
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#seat"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "left": {
+      "name": "left_frame",
+      "position": [
+        0.47,
+        0.14,
+        0
+      ],
+      "yaw": -90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "right": {
+      "name": "right_frame",
+      "position": [
+        -0.47,
+        0.14,
+        0
+      ],
+      "yaw": 90,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#body_frame"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    },
+    "top": {
+      "name": "rotor_mount",
+      "position": [
+        0,
+        1.48,
+        0
+      ],
+      "yaw": 0,
+      "size": 0.34,
+      "load": 32,
+      "allow": [
+        "#bearing",
+        "#wheel"
+      ],
+      "install": {
+        "ticks": 40
+      },
+      "remove": {
+        "ticks": 60
+      },
+      "size_range": {
+        "min": 0.25,
+        "max": 0.55
+      }
+    }
+  }
+}

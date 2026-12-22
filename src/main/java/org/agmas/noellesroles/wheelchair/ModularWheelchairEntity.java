@@ -50,6 +50,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BODY_POSE, new org.joml.Vector3f());
+        builder.define(ROTOR_ACTIVE, false);
         builder.define(FRAME, ChairFrame.STANDARD.name());
         builder.define(SEAT_ANCHORS,new CompoundTag());
         builder.define(VIEW_LOCKS,new CompoundTag());
@@ -103,6 +104,49 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     private static final EntityDataAccessor<org.joml.Vector3f> DRIVE_FACTORS =
         SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
     private float driveSpeed;
+    private static final EntityDataAccessor<Boolean> ROTOR_ACTIVE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final double MAX_FLIGHT_HEIGHT = 12;
+    private int verticalInput;
+
+    public void setFlightInput(boolean climb, boolean descend) {
+        verticalInput = (climb ? 1 : 0) - (descend ? 1 : 0);
+    }
+
+    @Override public boolean isNoGravity() {
+        return super.isNoGravity() || entityData.get(ROTOR_ACTIVE);
+    }
+
+    // 取机身下方九条垂线中最高的碰撞面。全部落空时缓降，避免跨入深谷后继续爬升。
+    private double climbLimit() {
+        double limit = -.18;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                Vec3 start = position().add(x * .55, .05, z * .55);
+                var hit = level().clip(new net.minecraft.world.level.ClipContext(start,
+                    start.add(0, -MAX_FLIGHT_HEIGHT - .3, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)
+                    limit = Math.max(limit, hit.getLocation().y + MAX_FLIGHT_HEIGHT - getY());
+            }
+        }
+        return limit;
+    }
+
+    private void flyRotor() {
+        Vec3 velocity = getDeltaMovement();
+        double limit = climbLimit();
+        double target = Math.min(verticalInput * .22, limit);
+        // 关闭原版重力后统一积分。升力沿桨面法线，垂直分量补偿重力并调节升降速度。
+        Vec3 normal = currentPose.world(Vec3.ZERO, getYRot(), new Vec3(0, 1, 0))
+            .subtract(0, currentPose.height(), 0);
+        double lift = Math.max(0, .08 + (target - velocity.y) * .4) / normal.y;
+        Vec3 next = velocity.add(normal.scale(lift)).add(0, -.08, 0);
+        setDeltaMovement(next.x, Math.min(next.y, limit), next.z);
+        fallDistance = 0;
+    }
+
     private static final class WheelCommand {
         float value, start, target;
         int elapsed, duration;
@@ -214,6 +258,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override protected void tickRidden(Player player, net.minecraft.world.phys.Vec3 input) {
         super.tickRidden(player,input);
         if (isStunned()) { resetDrive(); applyGrappleMotion(); return; }
+        if (entityData.get(ROTOR_ACTIVE)) {
+            resetDrive();
+            if (isControlledByLocalInstance()) flyRotor();
+            applyGrappleMotion();
+            return;
+        }
         float throttle=(float)super.getRiddenInput(player,input).z;
         float steer=-Math.signum(player.xxa);
         boolean turning=steer!=0;
@@ -530,7 +580,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             resolved.put(id, mount);
             if (ChairGroundSupport.runningGear(def)) support.probe(this, id, mount.position(), def);
         }
-        currentPose = support.solve();
+        var groundPose = support.solve();
+        boolean flying = driver != null && modules.values().stream().anyMatch(m -> behavior(m).equals("propeller"));
+        entityData.set(ROTOR_ACTIVE, flying);
+        if (flying) {
+            // 原版骑乘输入的正横轴指向车左。限制斜向输入，避免同时按两键时倾角增大。
+            float tilt = .34f / Math.max(1f, (float)Math.hypot(driver.xxa, driver.zza));
+            currentPose = currentPose.lerp(new ChairBodyPose(groundPose.height(),
+                -driver.xxa * tilt, -driver.zza * tilt), .25f);
+            fallDistance = 0;
+        } else {
+            currentPose = groundPose;
+        }
         entityData.set(BODY_POSE, currentPose.packed());
         for (var entry : resolved.entrySet()) {
             String id = entry.getKey();

@@ -781,6 +781,8 @@ public class ModItems {
     public static final Item CHAIR_4WD_RIGID_BEARING = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("4wd_rigid_bearing", 0), "chair_4wd_rigid_bearing", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_FOUR_SEAT_BODY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("four_seat_body", 0), "chair_four_seat_body", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_BODY_FRAME = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("body_frame", 0), "chair_body_frame", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_MINI_HELICOPTER = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("mini_helicopter", 0), "chair_mini_helicopter", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
+    public static final Item CHAIR_PROPELLER = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("propeller", 0), "chair_propeller", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_VEHICLE_DOOR = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("vehicle_door", 0), "chair_vehicle_door", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_ENGINE_BAY = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("engine_bay", 0), "chair_engine_bay", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);
     public static final Item CHAIR_BUMPER = register(new org.agmas.noellesroles.wheelchair.ChairModuleItem("bumper", 0), "chair_bumper", io.wifi.starrailexpress.index.TMMItems.WHEELCHAIR_GROUP);

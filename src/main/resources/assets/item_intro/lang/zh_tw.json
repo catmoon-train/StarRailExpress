@@ -67,6 +67,8 @@
   "item.noellesroles.chair_vehicle_door.desc": "裝在車體門位或框架上。\n右鍵開門，再次右鍵關門。",
   "item.noellesroles.chair_bumper.desc": "可直接安裝在四座車體的車頭，也可裝在引擎艙前方。",
   "item.noellesroles.chair_engine_bay.desc": "可直接安裝在車頭，也可裝在車頭框架上。\n右鍵頂蓋打開，點擊掀起的蓋板關閉。\n艙內四個槽位可混裝電池和馬達。\n前方保險櫃掛點可掛載儲物箱。",
+  "item.noellesroles.chair_mini_helicopter.desc": "裝在四驅底盤中央，帶尾翼和一個座位槽。\n左右可裝框架，頂部可裝軸承、輪子或螺旋槳。",
+  "item.noellesroles.chair_propeller.desc": "駕駛時按空格上升，按 Ctrl 下降，鬆開懸停。\n用 WASD 傾斜車體改變升力方向，最高離地 12 格。",
   "item.noellesroles.chair_four_seat_body.desc": "裝在四驅底盤中央，提供四個座位、後車廂和車頭掛點。\n兩側四個門位可安裝框架，也可直接裝車門或功能模組。\n車頭可直接安裝保險桿、引擎艙或框架。",
   "item.noellesroles.chair_4wd_rigid_bearing.desc": "裝在四驅底盤前軸或後軸，兩側均可裝小號或中號車輪、履帶。",
   "item.noellesroles.chair_4wd_differential_bearing.desc": "裝在四驅底盤前軸或後軸，兩側均可裝小號或中號車輪、履帶。\n裝上車輪或履帶後，按 A/D 可讓同軸兩側反向驅動。",
