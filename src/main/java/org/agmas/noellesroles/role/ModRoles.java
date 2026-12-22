@@ -3525,6 +3525,7 @@ public class ModRoles {
      * - 距胜利还剩1个任务时全程发光并播放音效，直至游戏结束；死亡返还所有逐日时刻并恢复正常流速
      * - 商店：200金币购买「跳过任务」
      * - 无法在命令方块事件中出现
+     * - 与迪奥（DIO）互斥生成（见 ModRoles#init 的双向互斥声明）
      */
     public static SRERole DAYWALKER = TMMRoles.registerRole(new DaywalkerRole(
             DAYWALKER_ID,
@@ -4382,6 +4383,8 @@ public class ModRoles {
         // 迷航者与船长单向互斥（移除自然生成的船长）且绑定生成一个船长
         ModRoles.NAVIGATOR.addOpposingRole(ModRoles.CONDUCTOR);
         ModRoles.NAVIGATOR.addOccupationRole(ModRoles.CONDUCTOR);
+        // 迪奥与逐日者互斥生成
+        ModRoles.DIO.addTwoWayOpposingRole(ModRoles.DAYWALKER);
 
         // 粉笔大师不与其他职业互斥生成：可以与画家、记者、作家、厨师等同时出现在一局。
 
