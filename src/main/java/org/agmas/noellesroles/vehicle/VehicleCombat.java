@@ -4,6 +4,7 @@ import io.wifi.starrailexpress.content.entity.GrenadeEntity;
 import io.wifi.starrailexpress.content.item.KnifeItem;
 import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.KillerKnifeDurability;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.TMMSounds;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.content.item.DesperadoGunItem;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 import org.jetbrains.annotations.Nullable;
@@ -47,6 +49,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>统一规则：
  * <ul>
  *   <li>左轮等手枪、刀：每次扣除 {@link #REVOLVER_DAMAGE} 点耐久，武器冷却缩短为正常的三分之一。</li>
+ *   <li>德林加手枪：命中载具同样会自动装填子弹（与命中玩家后的恢复一致）。</li>
  *   <li>狙击枪：{@link #SNIPER_MULTIPLIER} 倍伤害，不额外进入冷却。</li>
  *   <li>短管霰弹枪：{@link #SHOTGUN_MIN_MULTIPLIER}~{@link #SHOTGUN_MAX_MULTIPLIER} 倍伤害（按其判定距离），不额外进入冷却。</li>
  *   <li>球棒等近战武器左键：每次 {@link #MELEE_DAMAGE} 点耐久，不额外进入冷却。</li>
@@ -144,7 +147,11 @@ public final class VehicleCombat {
         if (attacker != null && (attacker.isSpectator() || !attacker.isAlive()
                 || !TrainingRules.canInteract(attacker, vehicle))) return;
         vehicle.hitByGun(attacker, part, damage);
-        if (scaleCooldown && attacker != null) markCooldownScale(attacker);
+        if (scaleCooldown && attacker != null) {
+            // 手枪 / 刀命中载具：缩短冷却；德林加手枪额外自动装填子弹。
+            markCooldownScale(attacker);
+            refillDerringer(attacker);
+        }
     }
 
     /** 把“本次命中载具”标记成下一步写入冷却时缩短的请求。 */
@@ -152,6 +159,16 @@ public final class VehicleCombat {
         ItemStack stack = player.getMainHandItem();
         if (!scalesVehicleCooldown(stack) || stack.isEmpty()) return;
         PENDING_COOLDOWN_SCALE.put(player.getCooldowns(), stack.getItem());
+    }
+
+    /**
+     * 德林加手枪命中载具后自动装填子弹：与命中玩家后的装填走同一入口（复位 USED，可以再次射击）。
+     * 只对当前手持德林加（含亡命徒之枪）的枪械命中生效。
+     */
+    private static void refillDerringer(ServerPlayer player) {
+        if (!DesperadoGunItem.isDerringerWeapon(player.getMainHandItem())) return;
+        if (!GameUtils.refillDerringer(player, true)) return;
+        player.inventoryMenu.broadcastChanges();
     }
 
     /** 把冷却时长缩短为正常的三分之一。 */
