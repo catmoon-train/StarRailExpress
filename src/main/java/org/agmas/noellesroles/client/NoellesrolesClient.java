@@ -114,6 +114,7 @@ import org.agmas.noellesroles.content.block_entity.SupplyCrateBlockEntity;
 import org.agmas.noellesroles.content.block_entity.VendingMachinesBlockEntity;
 import org.agmas.noellesroles.content.effects.TimeStopEffect;
 import org.agmas.noellesroles.content.entity.LockEntity;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.content.entity.SREMinecart;
 import org.agmas.noellesroles.content.entity.WheelchairEntityModel;
 import org.agmas.noellesroles.content.entity.WheelchairEntityRenderer;
@@ -2167,11 +2168,12 @@ public class NoellesrolesClient implements ClientModInitializer {
 
     public void tooltipHelper(Item item, ItemStack itemStack, List<Component> list) {
         if (itemStack.is(item)) {
-            list.addAll(
-                    TextUtils.getTooltipForItem(item, Style.EMPTY.withColor(TMMItemTooltips.REGULAR_TOOLTIP_COLOR)));
+            for (Component line : TextUtils.getTooltipForItem(item,
+                    Style.EMPTY.withColor(TMMItemTooltips.REGULAR_TOOLTIP_COLOR))) {
+                list.add(IntroMarkup.readable(line, item));
+            }
         }
     }
-
     public static boolean isPlayerInAdventureMode(net.minecraft.world.entity.player.Player targetPlayer) {
         if (targetPlayer == null) {
             return false;

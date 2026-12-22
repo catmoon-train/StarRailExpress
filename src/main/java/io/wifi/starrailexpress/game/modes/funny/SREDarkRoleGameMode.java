@@ -354,7 +354,7 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         if (role.isHiddenForRoleRotation()) return Component.literal("???");
         return RoleUtils.getRoleOrModifierNameWithColor(role).copy()
                 .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        RoleUtils.getRoleDescription(role))));
+                        RoleUtils.plainIntroText(RoleUtils.getRoleDescription(role)))));
     }
 
     private void pickSlot(UUID chooser, int slot) {

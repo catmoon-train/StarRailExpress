@@ -95,7 +95,7 @@ public class ListRolesCommand {
                 .withStyle(ChatFormatting.YELLOW));
         ctx.getSource().sendSystemMessage(message);
         message.append("\n").append(Component.translatable("commands.listroles.detail.introduction",
-                RoleUtils.getRoleOrModifierOrItemDescription(role)
+                RoleUtils.plainIntroText(RoleUtils.getRoleOrModifierOrItemDescription(role))
                         .copy().withStyle(ChatFormatting.WHITE))
                 .withStyle(ChatFormatting.GREEN));
         if (ctx.getSource().hasPermission(SREConfig.instance().spawnInfoConfigRequiredPermission)) {
@@ -122,7 +122,7 @@ public class ListRolesCommand {
                 .withStyle(ChatFormatting.GRAY))
                 .withStyle(ChatFormatting.GRAY);
         message.append("\n").append(Component.translatable("commands.listroles.detail.introduction",
-                RoleUtils.getRoleOrModifierOrItemDescription(modifier)
+                RoleUtils.plainIntroText(RoleUtils.getRoleOrModifierOrItemDescription(modifier))
                         .copy().withStyle(ChatFormatting.WHITE))
                 .withStyle(ChatFormatting.GREEN));
         if (ctx.getSource().hasPermission(SREConfig.instance().spawnInfoConfigRequiredPermission)) {

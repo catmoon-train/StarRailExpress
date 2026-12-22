@@ -183,12 +183,15 @@ public final class IntroLink {
 
     private static Item item(String value, ResourceLocation id, boolean full) {
         if (full) return BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-        for (String namespace : List.of("noellesroles", "starrailexpress", "wathe", "minecraft")) {
+        for (String namespace : List.of("noellesroles", "starrailexpress", "trainmurdermystery",
+                "stupid_express", "wathe", "minecraft")) {
             var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(namespace, value));
             if (item.isPresent()) return item.get();
         }
         for (Item item : TMMDescItems.introItems)
             if (BuiltInRegistries.ITEM.getKey(item).getPath().equals(value)) return item;
+        for (var entry : BuiltInRegistries.ITEM.entrySet())
+            if (entry.getKey().location().getPath().equals(value)) return entry.getValue();
         return null;
     }
 

@@ -209,6 +209,28 @@ public final class IntroDocument {
         if (h <= 0) return;
         IntroLink hover = linkAt(mouseX - x, mouseY - y, h, scroll);
         g.enableScissor(x, y, x + width, y + h);
+        drawRows(g, x, y, h, scroll, hover);
+        g.disableScissor();
+        showPreview(g, hover, mouseX, mouseY);
+    }
+
+    /** 缩略卡片：文字和图标随面板缩放，裁剪使用屏幕坐标，悬浮提示仍保持正常字号。 */
+    public void renderScaled(GuiGraphics g, int x, int y, int h, int scroll, float scale,
+            int mouseX, int mouseY) {
+        if (h <= 0 || scale <= 0) return;
+        int localH = Math.max(1, (int) Math.ceil(h / scale));
+        IntroLink hover = linkAt((mouseX - x) / scale, (mouseY - y) / scale, localH, scroll);
+        g.enableScissor(x, y, x + (int) Math.ceil(width * scale), y + h);
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        drawRows(g, 0, 0, localH, scroll, hover);
+        g.pose().popPose();
+        g.disableScissor();
+        showPreview(g, hover, mouseX, mouseY);
+    }
+
+    private void drawRows(GuiGraphics g, int x, int y, int h, int scroll, IntroLink hover) {
         for (Row row : rows) {
             int top = y + row.top - scroll;
             if (top + step <= y) continue;
@@ -240,14 +262,15 @@ public final class IntroDocument {
                 g.drawString(font, run.text, left, top + 3, row.kind == Kind.QUOTE ? 0xFFCCE5EE : 0xFFF1EDE5, false);
             }
         }
-        g.disableScissor();
-        if (hover != null) {
-            if (lastHover != hover) {
-                lastHover = hover;
-                preview = preview(hover, Math.min(236, Math.max(80, g.guiWidth() / 2 - 20)), g.guiHeight());
-            }
-            g.renderTooltip(font, preview, mouseX, mouseY);
+    }
+
+    private void showPreview(GuiGraphics g, IntroLink hover, int mouseX, int mouseY) {
+        if (hover == null) return;
+        if (lastHover != hover) {
+            lastHover = hover;
+            preview = preview(hover, Math.min(236, Math.max(80, g.guiWidth() / 2 - 20)), g.guiHeight());
         }
+        g.renderTooltip(font, preview, mouseX, mouseY);
     }
 
     private List<FormattedCharSequence> preview(IntroLink link, int w, int screenHeight) {

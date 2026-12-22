@@ -972,6 +972,29 @@ public class RoleUtils extends MCItemsUtils {
         }
         return teamName;
     }
+    /** 服务端悬停与聊天无法使用客户端组件时，保留文字内容并移除排版标记。 */
+    public static MutableComponent plainIntroText(Component source) {
+        if (source == null) {
+            return Component.empty();
+        }
+        String readable = source.getString()
+                .replaceAll("\\[([^\\[\\]]*)\\]\\((?:role|modifier|mod|item|skill|effect|term|mode|icon|key):[a-z0-9_./:-]+\\)", "$1")
+                .replaceAll("\\[(?:role|modifier|mod|item|skill|effect|term|mode|icon|key):[a-z0-9_./:-]+\\]", "")
+                .replace("**", "").replace("__", "").replace("~~", "").replace("==", "").replace("`", "");
+        StringBuilder out = new StringBuilder();
+        for (String line : readable.split("\n", -1)) {
+            String clean = line.replaceFirst(
+                    "^\\s*(?:#{1,6}\\s+|>\\s?|[-*+•·]\\s+|\\d{1,3}\\s*(?:[、)）]|[.](?!\\d))\\s*)", "");
+            if (!clean.isBlank()) {
+                if (!out.isEmpty()) {
+                    out.append('\n');
+                }
+                out.append(clean);
+            }
+        }
+        return Component.literal(out.toString()).withStyle(source.getStyle());
+    }
+
 
     public static int getRoleType(SRERole role) {
         return PlayerRoleWeightManager.getRoleType(role);

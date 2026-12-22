@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.client.intro.IntroMarkup;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -261,7 +262,7 @@ public class RoleManageConfigUI {
                             .setRequirement(() -> !RoleJourneyClient.state().locked().contains(roleId))
                             .setDefaultValue(true) // Recommended: Used when user click "Reset"
                             .setTooltip(Component.translatable("option.starrailexpress.role_id_tooltip",
-                                    info.getKey().toString(), RoleUtils.getRoleDescription(roleId)))
+                                    info.getKey().toString(), IntroMarkup.readable(RoleUtils.getRoleDescription(roleId), null)))
                             .setSaveConsumer(newValue -> {
                                 if (!RoleJourneyClient.state().locked().contains(roleId)
                                         && !newValue.equals(RoleEnableStatus.get(roleId))) {
@@ -281,7 +282,7 @@ public class RoleManageConfigUI {
                                     info.getValue())
                             .setDefaultValue(true) // Recommended: Used when user click "Reset"
                             .setTooltip(Component.translatable("option.starrailexpress.role_id_tooltip",
-                                    info.getKey().toString(), RoleUtils.getModifierDescription(roleId)))
+                                    info.getKey().toString(), IntroMarkup.readable(RoleUtils.getModifierDescription(roleId), null)))
                             .setSaveConsumer(newValue -> ModifierEnableStatus.put(roleId, newValue))
                             .build());
         }
