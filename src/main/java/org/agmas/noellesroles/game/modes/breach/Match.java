@@ -223,6 +223,10 @@ final class Match {
         sync();
         broadcast("buy", new CompoundTag());
     }
+    boolean awaitingNextRound(ServerPlayer player) {
+        return phase != END && roster.containsKey(player.getUUID()) && player.isSpectator();
+    }
+
     void leave(ServerPlayer p) {
         smokeAims.remove(p.getUUID());
         queue.remove(p.getUUID());

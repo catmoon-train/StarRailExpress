@@ -143,6 +143,11 @@ public final class HalloweenCombat {
 
     private static Round round(ServerLevel level) { return ROUNDS.computeIfAbsent(level, ignored -> new Round()); }
 
+    public static boolean hasPendingRevival(ServerPlayer player) {
+        Round round = ROUNDS.get(player.serverLevel());
+        return round != null && round.revivals.containsKey(player.getUUID());
+    }
+
     private static boolean active(ServerLevel level) {
         return HalloweenRuntime.isEnabled(level) && HalloweenRuntime.isMapEnabled(level)
                 && SREGameWorldComponent.KEY.get(level).isRunning();

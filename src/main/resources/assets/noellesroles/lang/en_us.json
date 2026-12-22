@@ -4142,7 +4142,7 @@
   "message.noellesroles.portable_camera.switched": "Switched to Portable Camera: X=%s, Y=%s, Z=%s",
   "message.noellesroles.shield_blocking": "You are raising your shield",
   "==================== 警卫角色 ====================": "",
-  "message.noellesroles.sheriff.revolver_received": "You completed two tasks and earned a revolver!",
+  "message.noellesroles.weapon_received": "Weapon received: %s",
   "item.noellesroles.camera_shears.use_failed_broken": "The camera has already been destroyed",
   "item.noellesroles.lockpick": "Lockpick",
   "item.noellesroles.lockpick.tooltip": "Shop purchase: unlocks Killer instinct, but can only see-through the eggs you laid, not other players.",

@@ -117,7 +117,6 @@ public class PatrollerRoleData extends SimpleRoleData {
         if (player instanceof ServerPlayer serverPlayer) {
             if (gameWorldComponent != null) {
                 if (gameWorldComponent.isRole(serverPlayer, ModRoles.PATROLLER)) {
-                    serverPlayer.addItem(new ItemStack(ModItems.PATROLLER_REVOLVER));
                     // 给予乘务员钥匙 (master_key_p)
                     serverPlayer.addItem(new ItemStack(ModItems.MASTER_KEY_P));
                     this.hasTriggered = true;
@@ -127,7 +126,6 @@ public class PatrollerRoleData extends SimpleRoleData {
                     this.clear();
                 }
             }
-            // 给予左轮手枪
 
         }
     }

@@ -38,6 +38,11 @@ public final class BreachMode extends GameMode {
         return running == null ? null : running.match();
     }
     public static boolean inMatch(ServerPlayer p) { return active(p.serverLevel()) != null && !p.isSpectator(); }
+    public static boolean awaitingNextRound(ServerPlayer player) {
+        Match match = active(player.serverLevel());
+        return match != null && match.awaitingNextRound(player);
+    }
+
     public static void selected(ServerPlayer player) {
         Match match = active(player.serverLevel());
         if (match != null) match.selected(player);

@@ -35,6 +35,7 @@ import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
 
 import org.agmas.noellesroles.api.time.TimeRewindPlayback;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.game.penalty.SpectatorTeleportRules;
 import org.agmas.noellesroles.role.ModRoles;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
 import org.ladysnake.cca.api.v3.component.tick.ClientTickingComponent;
@@ -97,6 +98,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
 
     // 客户端
     public boolean chatEnabled = true;
+    public boolean spectatorTeleportBlocked;
 
     /** 服务端：由职业惩罚显式隐藏聊天栏，不依赖镜头/位置限制。 */
     private boolean chatHidden = false;
@@ -237,6 +239,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     }
 
     public void sync() {
+        if (player instanceof ServerPlayer sp) spectatorTeleportBlocked = SpectatorTeleportRules.blocked(sp);
         ModComponents.DEATH_PENALTY.sync(player);
     }
 
@@ -458,6 +461,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     @Override
     public void readFromSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         this.penaltyExpiry = tag.getLong("penaltyExpiry");
+        this.spectatorTeleportBlocked = tag.getBoolean("spectatorTeleportBlocked");
         if (tag.contains("chatEnabled")) {
             this.chatEnabled = tag.getBoolean("chatEnabled");
         } else {
@@ -473,6 +477,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     @Override
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putLong("penaltyExpiry", this.penaltyExpiry);
+        if (spectatorTeleportBlocked) tag.putBoolean("spectatorTeleportBlocked", true);
         if (this.chatHidden || this.limitCameraUUID != null || this.limitPos != null) {
             tag.putBoolean("chatEnabled", false);
         }
@@ -483,6 +488,15 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
 
     @Override
     public void serverTick() {
+        // 复活队列、搭档或尸体变化不一定会触发死亡惩罚同步。错峰刷新，仅在变化时发包。
+        if (player instanceof ServerPlayer sp && (sp.isSpectator() || spectatorTeleportBlocked)
+                && (sp.tickCount + sp.getId()) % 10 == 0) {
+            boolean blocked = SpectatorTeleportRules.blocked(sp);
+            if (blocked != spectatorTeleportBlocked) {
+                spectatorTeleportBlocked = blocked;
+                KEY.sync(sp);
+            }
+        }
         if (isRewinding())
             return;
 

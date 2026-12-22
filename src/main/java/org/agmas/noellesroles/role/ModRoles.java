@@ -119,6 +119,7 @@ import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.api.NormalRole.RoleType;
 import io.wifi.starrailexpress.api.SRERole.MoodType;
 import io.wifi.starrailexpress.api.data.RoleData;
+import org.agmas.noellesroles.init.TaskWeaponRewards;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -1182,7 +1183,7 @@ public class ModRoles {
      * - 属于警长阵营 (isInnocent = true, setVigilanteTeam = true)
      * - 不能使用杀手能力 (canUseKiller = false)
      * - 真实心情系统
-     * - 技能：完成两个任务后可获得一把左轮手枪（单局仅触发一次）
+     * - 首次任务有一半概率获得左轮手枪，第二次保底。
      * - 商店：可花费150金币购买手铐
      */
     public static SRERole SHERIFF = TMMRoles.registerRole(
@@ -1196,12 +1197,10 @@ public class ModRoles {
                     super.onDeath(victim, spawnBody, killer, deathReason, forceDeath);
                 }
             })
-            .setVigilanteTeam(true).setCanPickUpRevolver(true).setCanAutoAddMoney(true)
-            .setTaskReward(2, 1, io.wifi.starrailexpress.index.TMMItems.REVOLVER.getDefaultInstance())
-            .setTaskRewardMessage("message.noellesroles.sheriff.revolver_received");
+            .setVigilanteTeam(true).setCanPickUpRevolver(true).setCanAutoAddMoney(true);
 
     /**
-     * 鬼眼·杨间（警长阵营）。完成两个任务后获得左轮手枪。
+     * 鬼眼·杨间（警长阵营）。通过警长任务奖励获得左轮手枪。
      * - 被动·鬼眼：每隔 16 秒自动扫描周身 20 格，短暂（2 秒）以白色直觉显示所有玩家轮廓。
      * - 主动·诡域（冷却 70 秒）：半径 8 格，随杨间移动 6 秒，内外玩家互不可见。
      * 杨间以直觉看见域内玩家；其他人无法走出，失去直觉，受到缓慢 II、黑暗和失明。
@@ -1221,19 +1220,17 @@ public class ModRoles {
             .setVigilanteTeam(true).setCanPickUpRevolver(true).setCanAutoAddMoney(true)
             .setRoleData(GhostEyeRoleData::new)
             .setSpecialVigilante(true).setDefaultMax(1).setDefaultEnableChance(5000)
-            .setDefaultEnableNeededPlayerCount(8)
-            .setTaskReward(2, 1, io.wifi.starrailexpress.index.TMMItems.REVOLVER.getDefaultInstance())
-            .setTaskRewardMessage("message.noellesroles.ghost_eye.revolver_received");
+            .setDefaultEnableNeededPlayerCount(8);
 
     /**
-     * 警长 / 鬼眼·杨间 共用：在尚未通过完成两个任务解锁左轮手枪、且身上也没有左轮手枪时死亡，
+     * 警卫 / 鬼眼·杨间 共用：在尚未通过任务解锁左轮手枪、且身上也没有左轮手枪时死亡，
      * 于死亡位置掉落一把左轮手枪。
      */
     public static void dropUnearnedRevolverOnDeath(Player victim, SRERole role) {
         if (!(victim instanceof ServerPlayer sp))
             return;
         // 首次死亡已补枪或由通用掉落移除了原枪。回光返照结束时背包为空，不能再次补发。
-        if (TraitorAndModifiers.LAST_GASP_TRIGGERED.contains(sp.getUUID()) || role.hasReceivedTaskReward(sp.getUUID()))
+        if (TraitorAndModifiers.LAST_GASP_TRIGGERED.contains(sp.getUUID()) || TaskWeaponRewards.received(sp, role))
             return;
         if (SREItemUtils.countItem(sp, TMMItems.REVOLVER) > 0)
             return;
@@ -1552,9 +1549,6 @@ public class ModRoles {
             .setDefaultMax(1).setDefaultEnableChance(6500)
             .setDefaultEnableNeededPlayerCount(12)
             .setSpecialMapRolesCondition((t) -> t.contains(MapSpecialFeatures.BIGMAP))
-            .setTaskReward(2, 1,
-                    org.agmas.noellesroles.init.ModItems.SILENCED_REVOLVER.getDefaultInstance())
-            .setTaskRewardMessage("message.noellesroles.civil_police.revolver_received")
             .setAddedVersion("4.5");
 
     /**

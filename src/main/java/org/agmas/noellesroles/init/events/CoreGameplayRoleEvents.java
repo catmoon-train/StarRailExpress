@@ -51,6 +51,7 @@ import org.agmas.noellesroles.game.halloween.HalloweenTaskRewards;
 import org.agmas.noellesroles.game.halloween.pumpkin.PumpkinSpiritHandler;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.init.TaskWeaponRewards;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
@@ -129,7 +130,12 @@ public final class CoreGameplayRoleEvents {
         ALLOW_ABILITY_TICK.register(player -> !(HalloweenRuntime.isEnabled(player.level())
                 && PumpkinSpiritHandler.isSpirit(player) && SREGameTimeComponent.KEY.get(player.level()).isTimeFrozen()));
         BEFORE_TASK_TIMER_DECREMENT.register(CoreGameplayRoleEvents::onWorkaholicTaskRefresh);
-        MINIGAME_COMPLETED.register((player, pos, reward, id) -> TwinChildrenTaskShare.onTaskCompleted(player));
+        MINIGAME_COMPLETED.register((player, pos, reward, id) -> {
+            TwinChildrenTaskShare.onTaskCompleted(player);
+            var mode = SREGameWorldComponent.KEY.get(player.level()).getGameMode();
+            // 替代普通任务的模式已通过等价任务回调计数。
+            if (mode == null || !mode.minigameReplacesMoodTasks()) TaskWeaponRewards.complete(player);
+        });
         PSYCHO_STOPPED.register(player -> {
             var game = SREGameWorldComponent.KEY.get(player.level());
             var magicianRole = TMMRoles.ROLES.get(ModRoles.MAGICIAN_ID);
@@ -190,6 +196,11 @@ public final class CoreGameplayRoleEvents {
 
     private static void afterQuest(Player player, String quest, int streak, boolean parallel) {
         if (player instanceof ServerPlayer serverPlayer) {
+            // 轮换小游戏同时触发两个完成事件，统一交给小游戏事件处理。
+            var mode = SREGameWorldComponent.KEY.get(player.level()).getGameMode();
+            if (!"minigame".equals(quest) || (mode != null && mode.minigameReplacesMoodTasks())) {
+                TaskWeaponRewards.complete(serverPlayer);
+            }
             HalloweenCombat.onTaskCompleted(serverPlayer);
             HalloweenTaskRewards.onTaskCompleted(serverPlayer);
             PumpkinSpiritHandler.onTaskCompleted(serverPlayer);

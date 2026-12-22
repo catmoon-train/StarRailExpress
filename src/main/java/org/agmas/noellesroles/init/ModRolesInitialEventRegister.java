@@ -156,6 +156,7 @@ public class ModRolesInitialEventRegister {
         // 灵界行者：灵魂离体期间免疫环境杀（禁泳水域 / 岩浆 / 掉出列车等）
         org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData.registerEvents();
         ModdedRoleAssigned.EVENT.register((player, role) -> {
+            TaskWeaponRewards.onAssigned(player, role);
             SREAbilityPlayerComponent abilityPlayerComponent = (SREAbilityPlayerComponent) SREAbilityPlayerComponent.KEY
                     .get(player);
             // 通用：设置职业的初始金币数（未配置则不改变，默认 -1）；自定义职业已在 CustomNormalRole.onInit 中应用，避免覆盖开局指令对余额的调整
@@ -276,14 +277,7 @@ public class ModRolesInitialEventRegister {
                 player.addItem(TMMItems.KNIFE.getDefaultInstance().copy());
                 return;
             }
-            if (role.identifier().equals(TMMRoles.VIGILANTE.identifier())) {
-                if (!SREItemUtils.hasItem(player, TMMItems.REVOLVER)) {
-                    player.addItem(TMMItems.REVOLVER.getDefaultInstance().copy());
-                }
-                return;
-            }
-            if (role.identifier().equals(ModRoles.SHERIFF_ID)) {
-                // 警卫角色初始化：重置任务计数
+            if (role == TMMRoles.VIGILANTE || role == ModRoles.SHERIFF) {
                 return;
             }
             if (role.identifier().equals(ModRoles.ATTENDANT.identifier())) {

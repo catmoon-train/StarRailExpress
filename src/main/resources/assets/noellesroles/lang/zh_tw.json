@@ -4157,7 +4157,7 @@
   "message.noellesroles.portable_camera.switched": "切換到隨身攝像頭: X=%s, Y=%s, Z=%s",
   "message.noellesroles.shield_blocking": "你正在舉盾",
   "==================== 警衛角色 ====================": "",
-  "message.noellesroles.sheriff.revolver_received": "你已完成兩個任務，獲得了一把左輪手槍！",
+  "message.noellesroles.weapon_received": "已獲得武器：%s",
   "item.noellesroles.camera_shears.use_failed_broken": "攝像頭已被破壞",
   "item.noellesroles.lockpick": "開鎖器",
   "item.noellesroles.lockpick.tooltip": "商店購買：開啟直覺，但僅能透視你下的蛋，無法透視玩家。",

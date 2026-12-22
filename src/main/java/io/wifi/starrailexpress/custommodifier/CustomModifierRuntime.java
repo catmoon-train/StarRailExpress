@@ -681,7 +681,14 @@ public final class CustomModifierRuntime {
 
     // ==================== 「死亡 N 秒后」倒计时 ====================
 
-    /** 每刻推进倒计时：到点触发内容（按需复活），玩家被其它途径复活或游戏结束时取消。 */
+    /** 仅复活型倒计时阻止旁观传送。 */
+    public static boolean hasPendingRevival(UUID playerId) {
+        for (Countdown countdown : COUNTDOWNS.values()) {
+            if (countdown.revive && playerId.equals(countdown.playerId)) return true;
+        }
+        return false;
+    }
+
     private static void tickCountdowns(MinecraftServer server) {
         if (COUNTDOWNS.isEmpty()) {
             return;

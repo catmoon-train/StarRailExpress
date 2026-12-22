@@ -254,6 +254,11 @@ public final class FakeSteveDirector {
         return SREGameWorldComponent.KEY.get(level).getGameMode() instanceof SREMurderGameMode;
     }
 
+    public static boolean hasPendingRevival(ServerPlayer player) {
+        Session current = session(player.serverLevel());
+        return current != null && current.active && current.pendingDeathRevives.containsKey(player.getUUID());
+    }
+
     public static boolean isActive(ServerLevel level) {
         Session session = session(level);
         return session != null && session.active;

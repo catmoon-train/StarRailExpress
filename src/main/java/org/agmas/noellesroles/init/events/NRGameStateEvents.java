@@ -71,6 +71,7 @@ import org.agmas.noellesroles.game.roles.neutral.pelican.PelicanManager;
 import org.agmas.noellesroles.role_data.neutral.ThiefRoleData;
 import org.agmas.noellesroles.init.ModEventsRegister;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.init.TaskWeaponRewards;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.init.RoleShopHandler;
 import org.agmas.noellesroles.packet.BloodConfigS2CPacket;
@@ -162,6 +163,7 @@ public class NRGameStateEvents {
 
     private static void registerOnGameEnd() {
         OnGameEnd.EVENT.register((world, gameWorldComponent) -> {
+            TaskWeaponRewards.reset();
             // 物资箱：清空本局物资与领取记录，间隔重新计时并复位开启状态
             org.agmas.noellesroles.content.block_entity.SupplyCrateBlockEntity.resetAll(world);
             nianShouFirecrackersDistributedThisGame = false;
@@ -731,6 +733,7 @@ public class NRGameStateEvents {
             var gamecca = SREGameWorldComponent.KEY.get(world);
             var modifiercca = WorldModifierComponent.KEY.get(world);
             for (ServerPlayer p : world.players()) {
+                TaskWeaponRewards.tick(p, gamecca);
                 if (gamecca.isRole(p, ModRoles.OLDMAN)) {
                     RoleTickers.skipRunningTaskTick(p, gamecca);
                 } else if (modifiercca.isModifier(p, NRModifiers.FRAIL)) {

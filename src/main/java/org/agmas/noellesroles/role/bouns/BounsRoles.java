@@ -500,8 +500,6 @@ public class BounsRoles {
             .setRoleData(ClimbPoseRoleData::new)
             .setCanClimbWalls(true)
             .setSpecialMapRolesCondition((t) -> t.contains(MapSpecialFeatures.PEAK))
-            // 完成 2 个任务获左轮手枪，只触发一次
-            .setTaskReward(2, 1, new ItemStack(TMMItems.REVOLVER))
             .setDefaultMax(1)
             .setSpecialPolice(true)
             .setDefaultEnableChance(8000)

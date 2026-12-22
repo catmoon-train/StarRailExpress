@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.spectator.SpectatorGui;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,6 +40,10 @@ public abstract class BanSpectatorGuiMove {
         }
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
+            return;
+        }
+        if (DeathPenaltyComponent.KEY.get(client.player).spectatorTeleportBlocked) {
+            ci.cancel();
             return;
         }
         if (SplitPersonalityControlClient.isSecondControllingMain(client)) {
@@ -62,6 +67,10 @@ public abstract class BanSpectatorGuiMove {
         }
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
+            return;
+        }
+        if (DeathPenaltyComponent.KEY.get(client.player).spectatorTeleportBlocked) {
+            ci.cancel();
             return;
         }
         try {

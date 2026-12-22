@@ -32,6 +32,7 @@ import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.packet.CloneDoctorStateS2CPacket;
+import org.agmas.noellesroles.game.roles.innocence.magician.MagicianDisguiseHelper;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.BarbarianRoleData;
 import org.agmas.noellesroles.role_data.killer.DelayerRoleData;
@@ -105,7 +106,7 @@ public final class CloneDoctorSessionManager {
                         && GameUtils.isPlayerAliveAndSurvival(other), 26.0D);
         if (!(hit instanceof EntityHitResult result) || !(result.getEntity() instanceof ServerPlayer target)
                 || requestedTarget != null && target != requestedTarget) return fail(player, "invalid_target");
-        SRERole role = game(player).getRole(target);
+        SRERole role = copyTargetRole(target);
         if (!canCopy(role)) return fail(player, "invalid_role");
         state.target = target.getUUID();
         state.pendingRole = role;
@@ -114,6 +115,13 @@ public final class CloneDoctorSessionManager {
                 target.getDisplayName()), true);
         sync(player, state);
         return true;
+    }
+
+    private static SRERole copyTargetRole(ServerPlayer target) {
+        SRERole actual = game(target).getRole(target);
+        if (actual != ModRoles.MAGICIAN) return actual;
+        SRERole disguise = MagicianDisguiseHelper.resolveDisguisedRole(target);
+        return disguise != null ? disguise : actual;
     }
 
     public static boolean canCopy(SRERole role) {
@@ -133,7 +141,7 @@ public final class CloneDoctorSessionManager {
         state.target = null;
         state.pendingRole = null;
         if (target == null || target.level() != player.level() || !GameUtils.isPlayerAliveAndSurvival(target)
-                || game(player).getRole(target) != expected || !canCopy(expected)
+                || copyTargetRole(target) != expected || !canCopy(expected)
                 || !player.hasLineOfSight(target) || player.distanceToSqr(target) > 26 * 26
                 || player.hasEffect(ModEffects.SKILL_BANED) || player.hasEffect(ModEffects.SAFE_TIME)) {
             fail(player, "interrupted");
@@ -313,6 +321,15 @@ public final class CloneDoctorSessionManager {
         if (player == null) return false;
         State state = STATES.get(player.getUUID());
         return state != null && now(player) < state.invisibleUntil;
+    }
+
+    /** 复制期间延迟领取的职业装备与原开局装备一样，不能带回本体。 */
+    public static boolean queueTemporaryReward(ServerPlayer player, ItemStack stack) {
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.copiedRole == null || state.copySession == null) return false;
+        state.pendingItems.add(markTemporary(stack, player.getUUID()));
+        deliverPendingItems(player, state);
+        return true;
     }
 
     public static boolean isTemporary(ItemStack stack) {

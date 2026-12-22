@@ -228,6 +228,11 @@ public final class CommandBlockDirector {
         return session != null && session.active && session.levelKey.equals(level.dimension().location());
     }
 
+    public static boolean awaitingRevival(ServerPlayer player, SRERole role) {
+        return holdsTheRound(player.serverLevel()) && session.reviveAt > 0 && role != null
+                && (role.isKiller() || role == ModRoles.ABNORMAL || session.abnormals.contains(player.getUUID()));
+    }
+
     public static boolean holdsTheRound(ServerLevel level) {
         return occupySlots && session != null && !session.ended
                 && session.levelKey.equals(level.dimension().location());

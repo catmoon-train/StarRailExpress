@@ -37,6 +37,10 @@ public final class CockroachEgg {
         return true;
     }
 
+    public boolean pendingRevival() {
+        return pending;
+    }
+
     public void onDeath() {
         pending = shell != null;
     }

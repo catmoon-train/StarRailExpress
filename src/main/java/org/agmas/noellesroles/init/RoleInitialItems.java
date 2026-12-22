@@ -28,6 +28,7 @@ import org.agmas.noellesroles.role.ModMeetingRoles;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
+import org.agmas.noellesroles.role.touhou.THMiscRoles;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 import org.agmas.noellesroles.utils.MCItemsUtils;
 import pro.fazeclan.river.stupid_express.constants.SEItems;
@@ -345,7 +346,7 @@ public class RoleInitialItems {
         // 警卫初始物品（无开局物品）
         INITIAL_ITEMS_MAP.put(ModRoles.SHERIFF, new ArrayList<>());
 
-        // 鬼眼·杨间 初始物品（无开局物品；完成两个任务后才获得左轮手枪）
+        // 鬼眼·杨间通过警长任务奖励领取左轮手枪。
         INITIAL_ITEMS_MAP.put(ModRoles.GHOST_EYE, new ArrayList<>());
 
         // 广播员初始物品 - 对讲机
@@ -480,6 +481,19 @@ public class RoleInitialItems {
         List<Supplier<ItemStack>> rivalBladesItems = new ArrayList<>();
         rivalBladesItems.add(() -> ModItems.RIVAL_LONGBLADE.getDefaultInstance());
         INITIAL_ITEMS_MAP.put(ModRoles.RIVAL_BLADES, rivalBladesItems);
+
+        // 把整套初始武器（包括配套弹药）改由任务发放，不改商店与近战装备。
+        for (SRERole role : List.of(TMMRoles.VIGILANTE, ModRoles.LEON, ModRoles.ELF, ModRoles.SWAST,
+                ModRoles.GUEST_GHOST, ModRoles.SEA_KING, ModRoles.STAR_GATHERER, ModRoles.MAGIC_APPRENTICE,
+                ModRoles.DICTATOR, ModRoles.THE_FOOL, BounsRoles.BEST_VIGILANTE, THMiscRoles.SHIKIEIKI,
+                THRedHouseRoles.MAID_SAKUYA)) {
+            TaskWeaponRewards.deferInitialKit(role);
+        }
+        TaskWeaponRewards.register(ModRoles.SHERIFF, TMMItems.REVOLVER);
+        TaskWeaponRewards.register(ModRoles.GHOST_EYE, TMMItems.REVOLVER);
+        TaskWeaponRewards.register(BounsRoles.SCOUT_CAPTAIN, TMMItems.REVOLVER);
+        TaskWeaponRewards.register(ModRoles.CIVIL_POLICE, ModItems.SILENCED_REVOLVER);
+        TaskWeaponRewards.register(ModRoles.PATROLLER, ModItems.PATROLLER_REVOLVER);
     }
 
 }

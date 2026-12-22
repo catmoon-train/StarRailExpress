@@ -64,6 +64,7 @@
     "world.ServerLevelParticleMixin",
     "server.ChunkMapInvoker",
     "server.ArenaViewerChunkMapMixin",
+    "server.PlayerChunkSenderMixin",
     "server.ArenaViewerEntityTrackingMixin"
   ],
   "injectors": {

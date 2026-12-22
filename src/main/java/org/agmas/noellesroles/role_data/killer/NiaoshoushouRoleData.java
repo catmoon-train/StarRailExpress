@@ -345,8 +345,12 @@ public class NiaoshoushouRoleData extends SimpleRoleData {
         }
     }
 
+    public boolean canReviveWithFamily() {
+        return familyFormed && !familyRevived && familyMembers.size() == 3;
+    }
+
     private void tryReviveFamily(ServerPlayer trigger) {
-        if (!familyFormed || familyRevived || familyMembers.size() != 3) {
+        if (!canReviveWithFamily()) {
             return;
         }
         List<ServerPlayer> members = new ArrayList<>();

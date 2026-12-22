@@ -772,6 +772,13 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         this.sync();
     }
 
+    public boolean awaitingRevival(UUID uuid) {
+        for (RefugeeData data : pendingRevivals) {
+            if (data.uuid.equals(uuid) && !data.isRevive && !data.isDead) return true;
+        }
+        return false;
+    }
+
     public long getRevivalTime(UUID uuid) {
         for (RefugeeData data : pendingRevivals) {
             if (data.uuid.equals(uuid)) {
