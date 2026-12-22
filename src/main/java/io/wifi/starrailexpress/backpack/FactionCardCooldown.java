@@ -26,11 +26,26 @@ public final class FactionCardCooldown {
     private FactionCardCooldown() {
     }
 
+    /** 自定义卡的最短使用间隔（分钟）：原配置小于该值时按该值计算。 */
+    public static final int CUSTOM_CARD_MIN_COOLDOWN_MINUTES = 15;
+
     public static long durationMs(boolean enabled, int minutes) {
         if (!enabled || minutes <= 0) {
             return 0L;
         }
         return minutes * 60_000L;
+    }
+
+    /** 指定卡类型实际生效的冷却时长（毫秒）；自定义卡保底 {@value #CUSTOM_CARD_MIN_COOLDOWN_MINUTES} 分钟。 */
+    public static long durationMs(FactionCardType type, boolean enabled, int minutes) {
+        if (!enabled) {
+            return 0L;
+        }
+        int effectiveMinutes = minutes;
+        if (type == FactionCardType.CUSTOM) {
+            effectiveMinutes = Math.max(effectiveMinutes, CUSTOM_CARD_MIN_COOLDOWN_MINUTES);
+        }
+        return durationMs(true, effectiveMinutes);
     }
 
     public static long remainingMs(long lastUsedAt, long now, boolean enabled, int minutes) {
@@ -43,8 +58,13 @@ public final class FactionCardCooldown {
 
     public static long remainingMs(BackpackState state, FactionCardType type, long now) {
         SREConfig config = SREConfig.instance();
-        return remainingMs(state.lastUsedAt(type), now, config.enableFactionCardTypeCooldown,
+        long duration = durationMs(type, config.enableFactionCardTypeCooldown,
                 config.factionCardTypeCooldownMinutes);
+        long lastUsedAt = state.lastUsedAt(type);
+        if (duration <= 0L || lastUsedAt <= 0L) {
+            return 0L;
+        }
+        return Math.max(0L, lastUsedAt + duration - now);
     }
 
     public static long remainingMs(BackpackState state, FactionCardType type) {

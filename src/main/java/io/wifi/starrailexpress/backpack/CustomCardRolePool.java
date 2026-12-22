@@ -43,6 +43,9 @@ public final class CustomCardRolePool {
     /** 每日池容量。 */
     public static final int DEFAULT_SIZE = 30;
 
+    /** 每日池容量上限（与服务端配置和指令参数的取值范围一致）。 */
+    public static final int MAX_SIZE = 200;
+
     /** 一日毫秒数，用于把墙钟时间折算成「日序号」。 */
     public static final long DAY_MS = 86_400_000L;
 

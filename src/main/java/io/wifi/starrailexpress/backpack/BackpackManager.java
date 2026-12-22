@@ -191,7 +191,38 @@ public final class BackpackManager {
 
     public static List<String> dailyRolePool(UUID uuid) {
         long day = CustomCardRolePool.dayIndex(System.currentTimeMillis());
-        return CustomCardRolePool.build(uuid, day, selectableRoleIds(), SREConfig.instance().customCardDailyRoleCount);
+        return CustomCardRolePool.build(uuid, day, selectableRoleIds(), effectiveDailyRoleCount(uuid));
+    }
+
+    /** 玩家自定义卡每日职业池的容量上限覆盖值；0 表示跟随全局配置。 */
+    public static int customCardRolePoolLimit(UUID uuid) {
+        return getEntry(uuid).state.customCardDailyRoleCount;
+    }
+
+    /** 玩家今日职业池实际使用的容量：个人覆盖优先，其次全局配置，最后默认值。 */
+    public static int effectiveDailyRoleCount(UUID uuid) {
+        int override = customCardRolePoolLimit(uuid);
+        if (override > 0) {
+            return override;
+        }
+        int configured = SREConfig.instance().customCardDailyRoleCount;
+        return configured > 0 ? configured : CustomCardRolePool.DEFAULT_SIZE;
+    }
+
+    /**
+     * 设置单个玩家的自定义卡每日职业池容量上限（0 = 跟随全局配置），写入其背包数据并
+     * 经由背包分区持久化到数据库，同时立即向该玩家下发新的今日职业池。
+     */
+    public static void setCustomCardRolePoolLimit(ServerPlayer player, int limit) {
+        Entry entry = getEntry(player.getUUID());
+        entry.state.customCardDailyRoleCount = Math.max(0,
+                Math.min(CustomCardRolePool.MAX_SIZE, limit));
+        markDirty(player, entry);
+        sendPendingCard(player);
+        // 立即落库；若当前正有读写在进行，则交给脏标记的周期 flush 兜底
+        if (isDatabaseEnabled() && entry.loaded && !entry.loadInFlight && !entry.saveInFlight) {
+            flushAsync(player, entry);
+        }
     }
 
     /** Re-evaluate the live configuration; maxSpawn and enableChance can change without registry changes. */
@@ -456,6 +487,7 @@ public final class BackpackManager {
         }
         entry.loadInFlight = true;
         Map<FactionCardType, Integer> beforeRead = new HashMap<>(entry.state.cards);
+        int beforeReadRolePoolLimit = entry.state.customCardDailyRoleCount;
         MysqlPlayerDataStore.loadBatchAsync(player.getUUID(), List.of(PART))
                 .whenComplete((records, throwable) -> {
                     MinecraftServer server = player.getServer();
@@ -479,7 +511,7 @@ public final class BackpackManager {
                             if (externalRefresh) {
                                 // Only the changes made while this clean-cache read was in flight
                                 // are local deltas. Never re-add the old cached balance.
-                                mergeExternalRefresh(entry.state, loaded, beforeRead);
+                                mergeExternalRefresh(entry.state, loaded, beforeRead, beforeReadRolePoolLimit);
                             } else {
                                 entry.dirty = false;
                             }
@@ -494,6 +526,7 @@ public final class BackpackManager {
                             return;
                         }
                         send(player, entry);
+                        sendPendingCard(player);
                         migrateIfNeeded(player);
                     });
                 });
@@ -501,6 +534,11 @@ public final class BackpackManager {
 
     static void mergeExternalRefresh(BackpackState local, BackpackState loaded,
             Map<FactionCardType, Integer> beforeRead) {
+        mergeExternalRefresh(local, loaded, beforeRead, local.customCardDailyRoleCount);
+    }
+
+    static void mergeExternalRefresh(BackpackState local, BackpackState loaded,
+            Map<FactionCardType, Integer> beforeRead, int beforeReadRolePoolLimit) {
         for (FactionCardType type : FactionCardType.values()) {
             if (type == FactionCardType.NONE) continue;
             int delta = local.cards.getOrDefault(type, 0) - beforeRead.getOrDefault(type, 0);
@@ -509,6 +547,10 @@ public final class BackpackManager {
             if (used > loaded.lastUsedAt(type)) loaded.markUsed(type, used);
         }
         loaded.migrated |= local.migrated;
+        // 读取期间本地改过职业池上限：保留本地值；否则采用数据库里的最新值
+        if (local.customCardDailyRoleCount != beforeReadRolePoolLimit) {
+            loaded.customCardDailyRoleCount = local.customCardDailyRoleCount;
+        }
     }
 
     private static void onDisconnect(ServerPlayer player) {

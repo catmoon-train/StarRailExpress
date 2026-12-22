@@ -128,7 +128,7 @@ public class RiftWalkerRoleData extends SimpleRoleData {
         sp.addEffect(new MobEffectInstance(ModEffects.INVINCIBLE, duration, 0, false, false, true));
         sp.addEffect(new MobEffectInstance(ModEffects.PLAYER_ISOLATION, duration, 0, false, false, true));
         sp.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, duration, 0, false, false, true));
-        sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 3, false, false, true));
+        sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 9, false, false, true));
         sp.addEffect(new MobEffectInstance(ModEffects.MIRROR_REUNION, duration, 0, false, false, true));
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9f,
                 0.7f);

@@ -159,7 +159,7 @@ public class AdmirerRoleData extends SimpleRoleData {
         if (selectedRole.canUseKiller()) {
             io.wifi.starrailexpress.cca.SREPlayerShopComponent shopComponent = io.wifi.starrailexpress.cca.SREPlayerShopComponent.KEY
                     .get(player);
-            shopComponent.addToBalance(200);
+            shopComponent.addToBalance(150);
             shopComponent.sync();
         }
 

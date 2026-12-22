@@ -313,9 +313,9 @@
                 "zh_tw": "達成數量後會變為隨機殺手"
               },
               {
-                "en_us": "After becoming a Killer you inherit the Vulture's coin: 40% + 100.",
-                "zh_cn": "变成杀手之后会继承秃鹫的40%+100的金币数。",
-                "zh_tw": "變成殺手之後會繼承禿鷲的40%+100的金幣數。"
+                "en_us": "After becoming a Killer you inherit the Vulture's coin: 40% + 150.",
+                "zh_cn": "变成杀手之后会继承秃鹫的40%+150的金币数。",
+                "zh_tw": "變成殺手之後會繼承禿鷲的40%+150的金幣數。"
               }
             ],
             "color": 16753920
@@ -349,9 +349,9 @@
           "type": "text",
           "duration": 158,
           "text": {
-            "en_us": "After becoming a Killer you inherit the Vulture's coin: 40% + 100.",
-            "zh_cn": "变成杀手之后会继承秃鹫的40%+100的金币数。",
-            "zh_tw": "變成殺手之後會繼承禿鷲的40%+100的金幣數。"
+            "en_us": "After becoming a Killer you inherit the Vulture's coin: 40% + 150.",
+            "zh_cn": "变成杀手之后会继承秃鹫的40%+150的金币数。",
+            "zh_tw": "變成殺手之後會繼承禿鷲的40%+150的金幣數。"
           },
           "point": [
             3.0,

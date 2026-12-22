@@ -109,7 +109,7 @@ public class MonokumaRole extends CustomWinnerRole {
         return false;
       }
 
-      // 寻找6格内最近的存活玩家
+      // 寻找6格内最近的存活玩家（跳过其他黑白，避免黑白互相跟随胜利）
       ServerPlayer nearestPlayer = null;
       double nearestDist = Double.MAX_VALUE;
 
@@ -117,6 +117,8 @@ public class MonokumaRole extends CustomWinnerRole {
         if (p.getUUID().equals(player.getUUID()))
           continue;
         if (!GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(p))
+          continue;
+        if (gameComponent.isRole(p, ModRoles.MONOKUMA))
           continue;
         double q = p.distanceToSqr(player);
         if (q < nearestDist) {

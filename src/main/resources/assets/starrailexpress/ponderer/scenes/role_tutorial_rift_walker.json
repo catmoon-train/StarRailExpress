@@ -132,9 +132,9 @@
                 "zh_tw": "技能【進入裂隙】：消耗 125 金幣，釋放後有 2 秒前搖；前搖期間被殺死則技能不會生效。"
               },
               {
-                "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed IV, and the world begins to crack. 90s cd.",
-                "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度 IV，世界开始崩裂。冷却 90 秒。",
-                "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度 IV，世界開始崩裂。冷卻 90 秒。"
+                "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed 10, and the world begins to crack. 90s cd.",
+                "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度10，世界开始崩裂。冷却 90 秒。",
+                "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度10，世界開始崩裂。冷卻 90 秒。"
               }
             ]
           },
@@ -266,9 +266,9 @@
             ],
             "lines": [
               {
-                "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed IV, and the world begins to crack. 90s cd.",
-                "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度 IV，世界开始崩裂。冷却 90 秒。",
-                "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度 IV，世界開始崩裂。冷卻 90 秒。"
+                "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed 10, and the world begins to crack. 90s cd.",
+                "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度10，世界开始崩裂。冷却 90 秒。",
+                "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度10，世界開始崩裂。冷卻 90 秒。"
               }
             ]
           },
@@ -282,9 +282,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed IV, and the world begins to crack. 90s cd.",
-            "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度 IV，世界开始崩裂。冷却 90 秒。",
-            "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度 IV，世界開始崩裂。冷卻 90 秒。"
+            "en_us": "After the windup, enter the rift for 15s: gain Isolation, invisibility, invincibility and Speed 10, and the world begins to crack. 90s cd.",
+            "zh_cn": "前摇结束后进入裂隙 15 秒：获得隔离、隐身、无敌与速度10，世界开始崩裂。冷却 90 秒。",
+            "zh_tw": "前搖結束後進入裂隙 15 秒：獲得隔離、隱身、無敵與速度10，世界開始崩裂。冷卻 90 秒。"
           },
           "point": [
             3.0,

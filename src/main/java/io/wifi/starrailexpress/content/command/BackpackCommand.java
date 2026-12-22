@@ -22,6 +22,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.wifi.starrailexpress.backpack.BackpackManager;
+import io.wifi.starrailexpress.backpack.CustomCardRolePool;
 import io.wifi.starrailexpress.network.OpenBackpackScreenPayload;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -68,7 +69,20 @@ public final class BackpackCommand {
                                 .then(Commands.argument("targets", EntityArgument.players())
                                         .then(Commands.argument("type", StringArgumentType.word())
                                                 .suggests(CARD_TYPES)
-                                                .executes(BackpackCommand::get))))));
+                                                .executes(BackpackCommand::get)))))
+                .then(Commands.literal("pool")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .then(Commands.argument("limit",
+                                                IntegerArgumentType.integer(0, CustomCardRolePool.MAX_SIZE))
+                                                .executes(BackpackCommand::setPool))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(BackpackCommand::resetPool)))
+                        .then(Commands.literal("get")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(BackpackCommand::getPool)))));
     }
 
     /** 构造 {@code <literal> <targets> <type> <count>} 这一支子命令。 */
@@ -164,6 +178,83 @@ public final class BackpackCommand {
                 targets.size(), sum, cardName)
                 .withStyle(style -> style.withColor(0x00FF00)), false);
         return total;
+    }
+
+    private static int setPool(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applyPool(context, IntegerArgumentType.getInteger(context, "limit"));
+    }
+
+    private static int resetPool(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applyPool(context, 0);
+    }
+
+    /** 调整目标玩家自定义卡每日随机职业池的容量上限并落库；0 表示跟随全局配置。 */
+    private static int applyPool(CommandContext<CommandSourceStack> context, int limit)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        int affected = 0;
+        ServerPlayer last = null;
+        for (ServerPlayer player : targets) {
+            if (!ensureLoaded(source, player)) {
+                continue;
+            }
+            BackpackManager.setCustomCardRolePoolLimit(player, limit);
+            affected++;
+            last = player;
+        }
+        if (affected == 0) {
+            return 0;
+        }
+        int finalAffected = affected;
+        if (limit <= 0) {
+            if (affected == 1) {
+                ServerPlayer only = last;
+                int poolSize = BackpackManager.dailyRolePool(only).size();
+                source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.reset",
+                        only.getName().getString(), poolSize)
+                        .withStyle(style -> style.withColor(0x00FF00)), true);
+            } else {
+                source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.reset.multiple",
+                        finalAffected)
+                        .withStyle(style -> style.withColor(0x00FF00)), true);
+            }
+        } else if (affected == 1) {
+            ServerPlayer only = last;
+            int poolSize = BackpackManager.dailyRolePool(only).size();
+            source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.set",
+                    only.getName().getString(), limit, poolSize)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.set.multiple",
+                    finalAffected, limit)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        }
+        return affected;
+    }
+
+    /** 查看目标玩家自定义卡每日随机职业池的容量上限（覆盖值 / 跟随全局）与今日池大小。 */
+    private static int getPool(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        int shown = 0;
+        for (ServerPlayer player : targets) {
+            int override = BackpackManager.customCardRolePoolLimit(player.getUUID());
+            int effective = BackpackManager.effectiveDailyRoleCount(player.getUUID());
+            int poolSize = BackpackManager.dailyRolePool(player).size();
+            String name = player.getName().getString();
+            if (override > 0) {
+                source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.get.custom",
+                        name, override, poolSize)
+                        .withStyle(style -> style.withColor(0x00FF00)), false);
+            } else {
+                source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.get.global",
+                        name, effective, poolSize)
+                        .withStyle(style -> style.withColor(0x00FF00)), false);
+            }
+            shown++;
+        }
+        return shown;
     }
 
     private static FactionCardType parseType(CommandContext<CommandSourceStack> context, CommandSourceStack source) {

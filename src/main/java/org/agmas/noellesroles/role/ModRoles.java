@@ -4335,6 +4335,9 @@ public class ModRoles {
         // 设置幻灵与阴谋家互斥生成
         ModRoles.PHANTOM_SPIRIT.addTwoWayOpposingRole(ModRoles.CONSPIRATOR);
 
+        // 设置爱慕者与秃鹫互斥生成
+        ModRoles.ADMIRER.addTwoWayOpposingRole(ModRoles.VULTURE);
+
         // 设置鹈鹕与纵火犯互斥
         ModRoles.PELICAN.addTwoWayOpposingRole(SERoles.ARSONIST);
         // 纵火犯与消防员绑定生成（消防员最大生成数量为 0，只能靠这条绑定出现）

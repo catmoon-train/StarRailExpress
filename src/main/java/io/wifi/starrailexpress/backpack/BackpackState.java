@@ -30,6 +30,11 @@ public final class BackpackState {
     public boolean migrated = false;
     /** 各阵营卡最近一次成功激活的墙钟时间（epoch ms）。用于同种类使用间隔。 */
     public Map<FactionCardType, Long> cardLastUsedAt = new EnumMap<>(FactionCardType.class);
+    /**
+     * 自定义阵营卡每日个人职业池的容量上限覆盖值。{@code 0} 表示跟随服务端全局配置
+     * {@code customCardDailyRoleCount}；非 0 时按该玩家自己的上限生成今日职业池。
+     */
+    public int customCardDailyRoleCount = 0;
     public long version;
 
     public static BackpackState createDefault() {
@@ -54,6 +59,7 @@ public final class BackpackState {
         // 钳制负值
         cards.replaceAll((type, count) -> count == null ? 0 : Math.max(0, count));
         cardLastUsedAt = normalizeLastUsedAt(cardLastUsedAt);
+        customCardDailyRoleCount = Math.max(0, Math.min(CustomCardRolePool.MAX_SIZE, customCardDailyRoleCount));
         return this;
     }
 
@@ -83,6 +89,7 @@ public final class BackpackState {
         this.migrated = other.migrated;
         this.version = other.version;
         this.cardLastUsedAt = other.cardLastUsedAt;
+        this.customCardDailyRoleCount = other.customCardDailyRoleCount;
         normalized();
     }
 
