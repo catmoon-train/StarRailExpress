@@ -3928,7 +3928,9 @@ public class ModRoles {
             .setDefaultEnableChance(3000)
             .setDefaultMax(1)
             .setAddedVersion("4.5")
-            .addFlag("player_voted");
+            .addFlag("player_voted")
+            // 迷航者不在职业轮选模式中出现（参考游侠 ELF）
+            .setHiddenForRoleRotation(true);
 
     public static SRERole BLOOD_FEUDIST = TMMRoles.registerRole(new NormalRole(
             BLOOD_FEUDIST_ID, // 角色 ID

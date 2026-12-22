@@ -11,6 +11,7 @@ import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.event.AllowPlayerWin;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
+import io.wifi.starrailexpress.event.SurvivingCountEvents;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
 import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -264,6 +265,20 @@ public class NavigatorRole extends NormalRole {
             return TrueFalseResult.PASS;
         });
 
+        // 迷途修饰符：存活人数结算时一律计入杀手一侧，不计入好人一侧
+        // （否则迷途船长会被当成最后一名好人，既判不出杀手胜、又拦下平民/时间胜，直接锁局）
+        SurvivingCountEvents.SURVIVING_COUNT.register((player, team) -> {
+            WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(player.level()).orElse(null);
+            if (modifiers == null || !modifiers.isModifier(player, NRModifiers.LOST_WAY)) {
+                return null;
+            }
+            return switch (team) {
+                case INNOCENT -> Boolean.FALSE;
+                case KILLER -> Boolean.TRUE;
+                default -> null;
+            };
+        });
+
         // 防止最后一名杀手阵亡时迷途船长还没来得及转职就被直接判负
         AllowGameEnd.EVENT_START.register((level, winStatus, looseEnds) -> {
             if (winStatus == WinStatus.PASSENGERS && tryTransformLostWayConductors(level)) {
@@ -485,8 +500,12 @@ public class NavigatorRole extends NormalRole {
         }
         List<ServerPlayer> candidates = new ArrayList<>();
         int aliveKillers = 0;
+        // 觉醒判定的「存活杀手数」按真实杀手口径统计：迷途船长在结算中已计为杀手（见存活人数覆盖），
+        // 这里若把他们也算进去，觉醒门槛会平白抬高一名杀手，故显式排除迷途修饰符持有者。
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(level).orElse(null);
         for (ServerPlayer sp : level.getPlayers(GameUtils::isPlayerAliveAndSurvival)) {
-            if (game.canIncreaseSurvivingKillers(sp)) {
+            boolean lostWay = modifiers != null && modifiers.isModifier(sp, NRModifiers.LOST_WAY);
+            if (!lostWay && game.canIncreaseSurvivingKillers(sp)) {
                 aliveKillers++;
             }
             if (isLostWayConductor(sp)) {

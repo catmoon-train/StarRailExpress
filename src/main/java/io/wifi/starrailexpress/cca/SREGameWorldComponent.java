@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings.BackgroundAmbienceSound;
 import io.wifi.starrailexpress.event.OnGameServerTick;
 import io.wifi.starrailexpress.event.RoleAllegianceEvents;
+import io.wifi.starrailexpress.event.SurvivingCountEvents;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SREGameModes;
@@ -1684,6 +1685,9 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
         var role = getAllegianceRole(player);
         if (role == null)
             return false;
+        Boolean override = resolveSurvivingCountOverride(player, RoleTeam.Team.INNOCENT);
+        if (override != null)
+            return override;
         if (isDualCountDeadlock(role)) {
             return false;
         }
@@ -1694,10 +1698,25 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
         var role = getAllegianceRole(player);
         if (role == null)
             return false;
+        Boolean override = resolveSurvivingCountOverride(player, RoleTeam.Team.KILLER);
+        if (override != null)
+            return override;
         if (isDualCountDeadlock(role)) {
             return false;
         }
         return role.canIncreaseSurvivingKillers();
+    }
+
+    /**
+     * 玩家维度的存活人数结算口径覆盖（{@link SurvivingCountEvents#SURVIVING_COUNT}）。
+     *
+     * @return {@code true} 计入该侧存活人数，{@code false} 不计入，{@code null} 沿用职业默认口径
+     */
+    private Boolean resolveSurvivingCountOverride(Player player, RoleTeam.Team team) {
+        if (player == null) {
+            return null;
+        }
+        return SurvivingCountEvents.SURVIVING_COUNT.invoker().resolve(player, team);
     }
 
     /**
