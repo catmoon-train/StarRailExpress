@@ -38,6 +38,7 @@ import org.agmas.noellesroles.role_data.neutral.AmonRoleData;
 import org.agmas.noellesroles.role_data.neutral.PelicanRoleData;
 import org.agmas.noellesroles.role_data.neutral.PhantomSpiritRoleData;
 import org.agmas.noellesroles.role_data.special.BetterVigilanteRoleData;
+import org.agmas.noellesroles.role_data.vigilante.GhostEyeDomain;
 import pro.fazeclan.river.stupid_express.constants.SERoles;
 import java.util.function.Function;
 
@@ -47,6 +48,8 @@ final class InstinctAccess {
 
     private static boolean unrestricted(SREGameWorldComponent game, ServerPlayer viewer) {
         var level = viewer.serverLevel();
+        // 诡域内只看同域的原版跟踪实体，不申请域外远视或直觉坐标。
+        if (GhostEyeDomain.contains(viewer)) return false;
         if (!viewer.isAlive() || viewer.hasEffect(ModEffects.NO_INSTINCT) || viewer.hasEffect(ModEffects.EERIE_DOMAIN)
                 || PelicanManager.isStashed(viewer) || !level.hasChunkAt(viewer.blockPosition())
                 || level.getBlockState(viewer.blockPosition()).getBlock() instanceof FogZoneBlock
@@ -116,7 +119,8 @@ final class InstinctAccess {
     }
 
     static boolean isTarget(SREGameWorldComponent game, ServerPlayer target) {
-        return target.isAlive() && !target.isSpectator() && !target.isCreative() && game.getRole(target) != null
+        return !GhostEyeDomain.contains(target) && target.isAlive() && !target.isSpectator() && !target.isCreative()
+                && game.getRole(target) != null
                 && !target.hasEffect(ModEffects.INSTINCT_CONCEAL) && !PelicanManager.isStashed(target)
                 && !MonokumaEventHandler.isMonokumaBearForm(target);
     }

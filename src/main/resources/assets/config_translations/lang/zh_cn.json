@@ -777,7 +777,6 @@
   "text.autoconfig.noellesroles.option.ghostEyeScanInterval": "鬼眼·杨间 - 被动扫描间隔（秒）",
   "text.autoconfig.noellesroles.option.ghostEyeDomainCooldown": "鬼眼·杨间 - 诡域技能冷却（秒）",
   "text.autoconfig.noellesroles.option.ghostEyeDomainDuration": "鬼眼·杨间 - 诡域持续时长（秒）",
-  "text.autoconfig.noellesroles.option.ghostEyeDomainRadius": "鬼眼·杨间 - 诡域半径（格）",
   "text.autoconfig.noellesroles.option.greatDetectiveChannelSeconds": "大侦探 - 调查通灵持续时长（秒）",
   "text.autoconfig.noellesroles.option.greatDetectiveCooldownSeconds": "大侦探 - 调查通灵冷却（秒）",
   "text.autoconfig.noellesroles.option.divinerRange": "占卜家 - 水晶球瞄准范围（格）",

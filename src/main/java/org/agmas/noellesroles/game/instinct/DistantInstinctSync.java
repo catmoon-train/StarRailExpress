@@ -25,6 +25,7 @@ import java.util.Set;
 public final class DistantInstinctSync {
     private static final Map<ServerGamePacketListenerImpl, Boolean> subscriptions = new HashMap<>();
     private static final Set<ServerGamePacketListenerImpl> sightViewers = new HashSet<>();
+    private static final Set<ServerLevel> invalidated = new HashSet<>();
     private static final InstinctPositions CLEAR = new InstinctPositions(0, List.of());
 
     private DistantInstinctSync() {}
@@ -48,12 +49,18 @@ public final class DistantInstinctSync {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             subscriptions.clear();
             sightViewers.clear();
+            invalidated.clear();
         });
         ServerTickEvents.END_WORLD_TICK.register(DistantInstinctSync::tick);
     }
 
+    /** 跟踪权限突变时，下一次世界 tick 立即替换旧快照，同一世界只刷新一次。 */
+    public static void invalidate(ServerLevel level) {
+        invalidated.add(level);
+    }
+
     private static void tick(ServerLevel level) {
-        if (level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS != 0) return;
+        if (!invalidated.remove(level) && level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS != 0) return;
         var game = SREGameWorldComponent.KEY.get(level);
         var config = SREConfig.instance();
         boolean enabled = config.widerEntityRange && !SRE.isLobby

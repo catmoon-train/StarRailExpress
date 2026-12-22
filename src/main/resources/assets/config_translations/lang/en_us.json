@@ -771,7 +771,6 @@
     "text.autoconfig.noellesroles.option.ghostEyeScanInterval": "Ghost Eye Yang Jian - passive scan interval (seconds)",
     "text.autoconfig.noellesroles.option.ghostEyeDomainCooldown": "Ghost Eye Yang Jian - eerie domain skill cooldown (seconds)",
     "text.autoconfig.noellesroles.option.ghostEyeDomainDuration": "Ghost Eye Yang Jian - eerie domain duration (seconds)",
-    "text.autoconfig.noellesroles.option.ghostEyeDomainRadius": "Ghost Eye Yang Jian - eerie domain radius (blocks)",
     "text.autoconfig.noellesroles.option.greatDetectiveChannelSeconds": "Great Detective - investigation channel duration (seconds)",
     "text.autoconfig.noellesroles.option.greatDetectiveCooldownSeconds": "Great Detective - investigation cooldown (seconds)",
     "text.autoconfig.noellesroles.option.divinerRange": "Diviner - crystal ball aim range (blocks)",

@@ -127,9 +127,19 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Active · Uncanny Domain (70s cd): unfold a 12-block, 6s domain at your feet. Inside, all movement slows (Slowness II); Killers can't use see-through; everyone but you is blinded and darkened.",
-                "zh_cn": "主动·诡域(冷却70秒)：在脚下展开半径12格、持续6秒的领域。领域内所有人移速降低(缓慢II)；领域内的杀手无法开启透视；除你之外的所有人陷入失明与黑暗。",
-                "zh_tw": "主動·詭域(冷卻70秒)：在腳下展開半徑12格、持續6秒的領域。領域內所有人移速降低(緩慢II)；領域內的殺手無法開啟透視；除你之外的所有人陷入失明與黑暗。"
+                "en_us": "Uncanny Domain: Press the ability key to open a domain with an 8-block radius for 6 seconds, with a 70-second cooldown.",
+                "zh_cn": "诡域：按技能键展开半径8格的诡域，持续6秒，冷却70秒。",
+                "zh_tw": "詭域：按技能鍵展開半徑8格的詭域，持續6秒，冷卻70秒。"
+              },
+              {
+                "en_us": "The domain follows you and traps players it sweeps over.",
+                "zh_cn": "诡域随你移动，沿途被笼罩的人也会被困住。",
+                "zh_tw": "詭域隨你移動，沿途被籠罩的人也會被困住。"
+              },
+              {
+                "en_us": "Your instinct reveals the outlines of everyone else inside for the entire duration.",
+                "zh_cn": "你能持续用直觉看见域内其他玩家的轮廓。",
+                "zh_tw": "你能持續用直覺看見域內其他玩家的輪廓。"
               }
             ]
           },
@@ -154,9 +164,9 @@
             ],
             "lines": [
               {
-                "en_us": "Active · Uncanny Domain (70s cd): unfold a 12-block, 6s domain at your feet. Inside, all movement slows (Slowness II); Killers can't use see-through; everyone but you is blinded and darkened.",
-                "zh_cn": "主动·诡域(冷却70秒)：在脚下展开半径12格、持续6秒的领域。领域内所有人移速降低(缓慢II)；领域内的杀手无法开启透视；除你之外的所有人陷入失明与黑暗。",
-                "zh_tw": "主動·詭域(冷卻70秒)：在腳下展開半徑12格、持續6秒的領域。領域內所有人移速降低(緩慢II)；領域內的殺手無法開啟透視；除你之外的所有人陷入失明與黑暗。"
+                "en_us": "Trapped players lose Killer Instinct and suffer Slowness II, Darkness and Blindness.\nWalking out leads them back inside.",
+                "zh_cn": "被困者失去杀手直觉，受到缓慢II、黑暗和失明，试图走出边界时会绕回域内。",
+                "zh_tw": "被困者失去殺手直覺，受到緩慢II、黑暗和失明，試圖走出邊界時會繞回域內。"
               }
             ]
           },
@@ -192,9 +202,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Active · Uncanny Domain (70s cd): unfold a 12-block, 6s domain at your feet. Inside, all movement slows (Slowness II); Killers can't use see-through; everyone but you is blinded and darkened.",
-            "zh_cn": "主动·诡域(冷却70秒)：在脚下展开半径12格、持续6秒的领域。领域内所有人移速降低(缓慢II)；领域内的杀手无法开启透视；除你之外的所有人陷入失明与黑暗。",
-            "zh_tw": "主動·詭域(冷卻70秒)：在腳下展開半徑12格、持續6秒的領域。領域內所有人移速降低(緩慢II)；領域內的殺手無法開啟透視；除你之外的所有人陷入失明與黑暗。"
+            "en_us": "Players on opposite sides cannot see one another, even during a Ghost Eye scan.",
+            "zh_cn": "诡域内外的玩家互相看不见，鬼眼扫描也无法越过边界。",
+            "zh_tw": "詭域內外的玩家互相看不見，鬼眼掃描也無法越過邊界。"
           },
           "point": [
             3.0,
@@ -264,9 +274,9 @@
             "label": "ponder.starrailexpress.label.vision",
             "lines": [
               {
-                "en_us": "Passive · Ghost Eye: every 16s auto-scans 20 blocks around, briefly (2s) showing all outlines in white instinct.",
-                "zh_cn": "被动·鬼眼：每隔16秒自动扫描周身20格范围，短暂(2秒)以白色直觉显示范围内所有玩家的轮廓。",
-                "zh_tw": "被動·鬼眼：每隔16秒自動掃描周身20格範圍，短暫(2秒)以白色直覺顯示範圍內所有玩家的輪廓。"
+                "en_us": "Ghost Eye: Every 16 seconds, a scan reveals players within 20 blocks as white outlines for 2 seconds.",
+                "zh_cn": "鬼眼：每16秒自动扫描周围20格，以白色轮廓显示范围内的玩家，持续2秒。",
+                "zh_tw": "鬼眼：每16秒自動掃描周圍20格，以白色輪廓顯示範圍內的玩家，持續2秒。"
               }
             ]
           }
@@ -275,9 +285,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Passive · Ghost Eye: every 16s auto-scans 20 blocks around, briefly (2s) showing all outlines in white instinct.",
-            "zh_cn": "被动·鬼眼：每隔16秒自动扫描周身20格范围，短暂(2秒)以白色直觉显示范围内所有玩家的轮廓。",
-            "zh_tw": "被動·鬼眼：每隔16秒自動掃描周身20格範圍，短暫(2秒)以白色直覺顯示範圍內所有玩家的輪廓。"
+            "en_us": "Ghost Eye: Every 16 seconds, a scan reveals players within 20 blocks as white outlines for 2 seconds.",
+            "zh_cn": "鬼眼：每16秒自动扫描周围20格，以白色轮廓显示范围内的玩家，持续2秒。",
+            "zh_tw": "鬼眼：每16秒自動掃描周圍20格，以白色輪廓顯示範圍內的玩家，持續2秒。"
           },
           "point": [
             3.0,

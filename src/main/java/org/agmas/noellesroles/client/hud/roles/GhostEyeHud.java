@@ -18,11 +18,14 @@ package org.agmas.noellesroles.client.hud.roles;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.client.SREClient;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role_data.vigilante.GhostEyeDomain;
 import org.agmas.noellesroles.role_data.vigilante.GhostEyeRoleData;
 import org.agmas.noellesroles.role.ModRoles;
 
@@ -30,8 +33,22 @@ import org.agmas.noellesroles.role.ModRoles;
  * 鬼眼·杨间 HUD：右下角显示被动扫描倒计时 + 主动技能「诡域」冷却。
  */
 public class GhostEyeHud {
+    private static boolean inDomain;
+
+    public static boolean inDomain() {
+        return inDomain;
+    }
 
     public static void register() {
+        // 所有参与者共用自己的领域标记。不能等低性能模式下一次周期刷新才切换直觉。
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            boolean active = client.player != null && client.level != null
+                    && ModEffects.getDomainMarkLevel(client.player) == GhostEyeDomain.MARK_LEVEL;
+            if (inDomain != active) {
+                inDomain = active;
+                SREClient.cachedHighLightMap.clear();
+            }
+        });
         RoleHudRenderCallback.EVENT.register(ModRoles.GHOST_EYE_ID, (context, tickCounter) -> {
             Minecraft client = Minecraft.getInstance();
             if (SREClient.isPlayerSpectator())

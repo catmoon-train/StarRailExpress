@@ -263,12 +263,6 @@ public class NoellesRolesConfig implements ConfigData {
      */
     public int ghostEyeDomainDuration = 6;
 
-    /**
-     * Ghost Eye - Domain radius in blocks
-     */
-    public int ghostEyeDomainRadius = 12;
-
-
 
     // ==================== Great Detective (大侦探) ====================
     /** Great Detective - Investigation channel duration in seconds */

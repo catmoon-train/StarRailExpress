@@ -763,14 +763,9 @@ public class ModEffects {
     public static final Holder<MobEffect> TIME_STOP_FILTER = register("time_stop_filter",
             new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF));
 
-    /**
-     * 诡域标记（鬼眼·杨间）。
-     * - 有害效果，幽蓝色
-     * - 标记处于诡域内的玩家；拥有此效果的玩家无法开启杀手透视
-     * （客户端拦截见 {@code org.agmas.noellesroles.mixin.client.InstinctMixin}）。
-     */
+    /** 诡域受困者（不含杨间本人）：客户端关闭直觉，服务端禁止远端直觉同步。 */
     public static final Holder<MobEffect> EERIE_DOMAIN = register("eerie_domain",
-            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x6A5ACD));
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xA60814));
 
     public static final Holder<MobEffect> NO_INSTINCT = register("no_instinct",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x6A5ACD));
@@ -782,9 +777,9 @@ public class ModEffects {
      * - 中性效果，幽紫色
      * - amplifier 0 = 愚者开会（1 级），1 = 咒术师角斗场（2 级），2 = 冒险家游记（3 级），
      *   3 = 祈月者吞月（4 级），4 = 祈月者水中镜（5 级），5 = 轮盘恶魔轮盘决斗（6 级），
-     *   6 = 对立双刃竞技场（7 级，见 {@code RivalBladesArena#DOMAIN_MARK_LEVEL}）
+     *   6 = 对立双刃竞技场，7 = 鬼眼·杨间的诡域（8 级）
      * - 规范：一个领域对应一个等级的领域标记药水效果，同等级领域标记药水效果不应当指代多个领域。
-     *   0~6 已全部分配，新增领域只能使用 7 及以上未占用等级，禁止复用已有等级。
+     *   0~7 已全部分配，新增领域只能使用 8 及以上未占用等级，禁止复用已有等级。
      * - 拥有此效果的玩家正处于某个领域中，无法被拉入另一个领域；
      * 由各领域在进入时授予对应等级，离场时移除。
      */
@@ -1271,7 +1266,7 @@ public class ModEffects {
 
     /**
      * 领域标记：返回玩家所处领域的 amplifier 等级（0=愚者开会，1=咒术师角斗场，2=冒险家游记，
-     * 3=祈月者吞月，4=祈月者水中镜，5=轮盘恶魔轮盘决斗，6=对立双刃竞技场）；不在任何领域返回 -1。
+     * 3=祈月者吞月，4=祈月者水中镜，5=轮盘恶魔轮盘决斗，6=对立双刃竞技场，7=诡域）；不在任何领域返回 -1。
      * 规范：一个领域对应一个等级的领域标记药水效果，同等级领域标记药水效果不应当指代多个领域，
      * 因此本返回值可直接作为领域身份判定，不会有一个等级指向两个领域的情况。
      */
@@ -1296,7 +1291,8 @@ public class ModEffects {
         if (entity.hasEffect(DOMAIN_MARK)) return true;
         if (!(entity instanceof ServerPlayer player)) return false;
         var uuid = player.getUUID();
-        if (WarlockDomainManager.isInDomain(uuid) || PoolerDomainManager.isInDomain(uuid)
+        if (org.agmas.noellesroles.role_data.vigilante.GhostEyeDomain.contains(player)
+                || WarlockDomainManager.isInDomain(uuid) || PoolerDomainManager.isInDomain(uuid)
                 || GroselleJourneyManager.isBanished(uuid)
                 || org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilSessions.inDuel(uuid)
                 || org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena.inDomain(uuid)) return true;

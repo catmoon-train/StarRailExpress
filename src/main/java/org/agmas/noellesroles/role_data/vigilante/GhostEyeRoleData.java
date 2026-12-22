@@ -22,7 +22,6 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -32,12 +31,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
-import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.jetbrains.annotations.NotNull;
 import java.util.HashSet;
@@ -50,8 +46,6 @@ public class GhostEyeRoleData extends SimpleRoleData {
     public static final int SCAN_RADIUS = 20;
     /** 单次扫描的轮廓显示时长（tick）= 2 秒。 */
     public static final int REVEAL_TICKS = 40;
-    /** 领域内效果每 tick 续期的时长（tick），离开后约 0.5 秒自然消退。 */
-    private static final int EFFECT_REFRESH = 10;
     private static final EntityDataAccessor<Byte> SHARED_FLAGS = new EntityDataAccessor<>(0,
             EntityDataSerializers.BYTE);
     private static final byte GLOWING_FLAG = 0x40;
@@ -61,9 +55,6 @@ public class GhostEyeRoleData extends SimpleRoleData {
     /** 当前轮廓显示剩余 tick（同步给本人客户端）。 */
     public int revealTicks = 0;
 
-    /** 诡域剩余 tick（仅服务端）。 */
-    private int domainTicks = 0;
-    private double domainX, domainY, domainZ;
     private final Set<Integer> ghostEyeGlowingEntityIds = new HashSet<>();
 
     public GhostEyeRoleData(RoleDataContext context) {
@@ -84,7 +75,7 @@ public class GhostEyeRoleData extends SimpleRoleData {
     public void init() {
         scanCountdown = GameConstants.getInTicks(0, NoellesRolesConfig.HANDLER.instance().ghostEyeScanInterval);
         revealTicks = 0;
-        domainTicks = 0;
+        if (player instanceof ServerPlayer sp) GhostEyeDomain.closeOwned(sp);
         clearGhostEyeGlow();
         sync();
     }
@@ -96,18 +87,16 @@ public class GhostEyeRoleData extends SimpleRoleData {
 
     // ==================== 主动·诡域入口 ====================
 
-    /** 由 {@code AbilityHandler} 调用：在脚下展开诡域。成功返回 true。 */
+    /** 由 {@code AbilityHandler} 调用。展开成功才消耗技能冷却。 */
     public boolean deployDomain() {
         if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(player))
             return false;
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
-        if (!isGhostEyeRole(gameWorld))
+        if (!isGhostEyeRole(gameWorld, player))
             return false;
 
-        this.domainX = sp.getX();
-        this.domainY = sp.getY();
-        this.domainZ = sp.getZ();
-        this.domainTicks = GameConstants.getInTicks(0, NoellesRolesConfig.HANDLER.instance().ghostEyeDomainDuration);
+        int duration = GameConstants.getInTicks(0, NoellesRolesConfig.HANDLER.instance().ghostEyeDomainDuration);
+        if (!GhostEyeDomain.open(sp, duration)) return false;
         sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.8f, 0.6f);
         return true;
@@ -120,7 +109,7 @@ public class GhostEyeRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer sp))
             return;
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
-        if (!isGhostEyeRole(gameWorld) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!isGhostEyeRole(gameWorld, player) || !GameUtils.isPlayerAliveAndSurvival(player)) {
             clearGhostEyeGlow();
             return;
         }
@@ -136,7 +125,9 @@ public class GhostEyeRoleData extends SimpleRoleData {
             sync();
         }
         if (revealTicks > 0) {
-            sendGhostEyeGlow(sp);
+            // 诡域内由直觉直接描边，不再额外篡改发光位，受困的第二位杨间也不能靠扫描透视。
+            if (GhostEyeDomain.contains(sp)) clearGhostEyeGlow();
+            else sendGhostEyeGlow(sp);
             revealTicks--;
             if (revealTicks == 0) {
                 clearGhostEyeGlow();
@@ -147,15 +138,9 @@ public class GhostEyeRoleData extends SimpleRoleData {
         if (sp.serverLevel().getGameTime() % 20 == 0) {
             sync();
         }
-
-        // 主动·诡域：持续施加领域效果
-        if (domainTicks > 0) {
-            domainTicks--;
-            applyDomain(sp);
-        }
     }
 
-    private boolean isGhostEyeRole(SREGameWorldComponent gameWorld) {
+    public static boolean isGhostEyeRole(SREGameWorldComponent gameWorld, Player player) {
         if (gameWorld == null || player == null)
             return false;
         var role = gameWorld.getRole(player);
@@ -170,7 +155,7 @@ public class GhostEyeRoleData extends SimpleRoleData {
 
         for (ServerPlayer target : level.getEntitiesOfClass(ServerPlayer.class, box,
                 GameUtils::isPlayerAliveAndSurvival)) {
-            if (target == viewer || target.isSpectator())
+            if (target == viewer || target.isSpectator() || GhostEyeDomain.separated(viewer, target))
                 continue;
             if (target.distanceToSqr(viewer) > radiusSq)
                 continue;
@@ -185,50 +170,20 @@ public class GhostEyeRoleData extends SimpleRoleData {
     }
 
     private void clearGhostEyeGlow() {
+        if (ghostEyeGlowingEntityIds.isEmpty()) return;
         if (!(player instanceof ServerPlayer viewer) || !(viewer.level() instanceof ServerLevel level)) {
             ghostEyeGlowingEntityIds.clear();
             return;
         }
 
         for (Integer entityId : new HashSet<>(ghostEyeGlowingEntityIds)) {
-            if (level.getEntity(entityId) == null)
+            if (!(level.getEntity(entityId) instanceof ServerPlayer target) || GhostEyeDomain.separated(viewer, target))
                 continue;
-            byte flags = level.getEntity(entityId).getEntityData().get(SHARED_FLAGS);
+            byte flags = target.getEntityData().get(SHARED_FLAGS);
             viewer.connection.send(new ClientboundSetEntityDataPacket(entityId,
                     List.of(new SynchedEntityData.DataValue<>(SHARED_FLAGS.id(), SHARED_FLAGS.serializer(), flags))));
         }
         ghostEyeGlowingEntityIds.clear();
-    }
-
-    private void applyDomain(ServerPlayer sp) {
-        if (!(sp.level() instanceof ServerLevel level))
-            return;
-        double radius = NoellesRolesConfig.HANDLER.instance().ghostEyeDomainRadius;
-        double radiusSq = radius * radius;
-        AABB box = new AABB(domainX - radius, domainY - radius, domainZ - radius,
-                domainX + radius, domainY + radius, domainZ + radius);
-
-        for (ServerPlayer target : level.getEntitiesOfClass(ServerPlayer.class, box,
-                GameUtils::isPlayerAliveAndSurvival)) {
-            if (target.distanceToSqr(domainX, domainY, domainZ) > radiusSq)
-                continue;
-
-            target.addEffect(new MobEffectInstance(ModEffects.VISION_FOG, EFFECT_REFRESH, 5, false, false, false));
-            if (target == player)
-                continue; // 杨间本人保留视野与透视
-            target.addEffect(
-                    new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECT_REFRESH, 1, false, false, false));
-
-            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, EFFECT_REFRESH, 0, false, false, false));
-            target.addEffect(new MobEffectInstance(ModEffects.VISION_FOG, EFFECT_REFRESH, 1, false, false, false));
-            // 标记效果：使其无法开启杀手透视（InstinctMixin 拦截）
-            target.addEffect(new MobEffectInstance(ModEffects.EERIE_DOMAIN, EFFECT_REFRESH, 0, false, false, false));
-        }
-
-        if (level.getGameTime() % 5 == 0) {
-            level.sendParticles(ParticleTypes.SCULK_SOUL, domainX, domainY + 1.0, domainZ,
-                    8, radius * 0.5, 1.0, radius * 0.5, 0.01);
-        }
     }
 
     @Override
