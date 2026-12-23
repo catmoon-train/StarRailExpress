@@ -19,11 +19,13 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
 
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuWeapons;
 import org.agmas.noellesroles.role.ModMeetingRoles;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
@@ -72,6 +74,11 @@ public class RoleInitialItems {
      */
     public static void addInitialItemsForRole(Player player, SRERole role) {
         if (role == null) {
+            return;
+        }
+        if (role == ModRoles.SUKUNA || role == ModRoles.GOJO) {
+            // 返车也走同一发放入口，不重复给武器，不覆盖已有冷却或误杀处置。
+            if (player instanceof ServerPlayer serverPlayer) ShinjukuWeapons.equip(serverPlayer);
             return;
         }
         List<Supplier<ItemStack>> itemSuppliers = RoleInitialItems.INITIAL_ITEMS_MAP.get(role);
@@ -128,6 +135,8 @@ public class RoleInitialItems {
      */
     public static void initializeInitialItems() {
         INITIAL_ITEMS_MAP.clear();
+        INITIAL_ITEMS_MAP.put(ModRoles.SUKUNA, List.of(ModItems.SUKUNA_DISMANTLE::getDefaultInstance));
+        INITIAL_ITEMS_MAP.put(ModRoles.GOJO, List.of(ModItems.GOJO_RED::getDefaultInstance));
 
         {
             // baseball

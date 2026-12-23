@@ -791,6 +791,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(org.agmas.noellesroles.packet.PriestHeavenStateS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> PriestHeavenClient.apply(payload)));
         org.agmas.noellesroles.game.roles.neutral.rival_blades.client.RivalBladesClient.register();
+        org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuClient.register();
         ClientPlayNetworking.registerGlobalReceiver(LoanContractOpenS2CPacket.ID, (payload, context) ->
                 context.client().execute(() -> context.client().setScreen(new LoanContractScreen(payload))));
         ClientPlayNetworking.registerGlobalReceiver(InsuranceOpenS2CPacket.ID, (payload, context) ->

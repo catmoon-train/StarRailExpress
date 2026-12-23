@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "gui_light": "front",
+  "textures": {
+    "particle": "minecraft:block/red_concrete",
+    "halo": "minecraft:block/red_concrete",
+    "red": "minecraft:block/redstone_block",
+    "flare": "minecraft:block/pink_concrete",
+    "core": "minecraft:block/white_concrete",
+    "ink": "minecraft:block/black_concrete"
+  },
+  "display": {
+    "gui": {"rotation": [5, -12, -12], "scale": [0.98, 0.98, 0.98]},
+    "firstperson_righthand": {"rotation": [12, -15, 0], "translation": [0, 4.5, -3], "scale": [0.45, 0.45, 0.45]},
+    "firstperson_lefthand": {"rotation": [12, 15, 0], "translation": [0, 4.5, -3], "scale": [0.45, 0.45, 0.45]},
+    "thirdperson_righthand": {"translation": [0, 4, 2], "scale": [0.47, 0.47, 0.47]},
+    "thirdperson_lefthand": {"translation": [0, 4, 2], "scale": [0.47, 0.47, 0.47]},
+    "ground": {"scale": [0.5, 0.5, 0.5]}
+  },
+  "elements": [
+    {"from": [4, 4, 5], "to": [12, 12, 11], "faces": {"north": {"texture": "#red"}, "south": {"texture": "#red"}, "up": {"texture": "#halo"}, "down": {"texture": "#ink"}, "east": {"texture": "#red"}, "west": {"texture": "#red"}}},
+    {"from": [3, 6, 6], "to": [13, 10, 10], "faces": {"north": {"texture": "#halo"}, "south": {"texture": "#halo"}, "up": {"texture": "#red"}, "down": {"texture": "#ink"}, "east": {"texture": "#halo"}, "west": {"texture": "#halo"}}},
+    {"from": [6, 3, 6], "to": [10, 13, 10], "faces": {"north": {"texture": "#halo"}, "south": {"texture": "#halo"}, "up": {"texture": "#flare"}, "down": {"texture": "#ink"}, "east": {"texture": "#red"}, "west": {"texture": "#red"}}},
+    {"from": [5.5, 5.5, 4.5], "to": [10.5, 10.5, 11.5], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "shade": false, "faces": {"north": {"texture": "#flare"}, "south": {"texture": "#flare"}, "up": {"texture": "#halo"}, "down": {"texture": "#halo"}, "east": {"texture": "#halo"}, "west": {"texture": "#halo"}}},
+    {"from": [6.5, 6.5, 4], "to": [9.5, 9.5, 12], "shade": false, "faces": {"north": {"texture": "#core"}, "south": {"texture": "#core"}, "up": {"texture": "#flare"}, "down": {"texture": "#flare"}, "east": {"texture": "#flare"}, "west": {"texture": "#flare"}}},
+    {"from": [2, 13.5, 7.75], "to": [10, 14.35, 8.25], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 22.5}, "faces": {"north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "up": {"texture": "#halo"}, "down": {"texture": "#halo"}}},
+    {"from": [6, 1.65, 7.75], "to": [14, 2.5, 8.25], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 22.5}, "faces": {"north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "up": {"texture": "#halo"}, "down": {"texture": "#halo"}}},
+    {"from": [1.6, 5, 7.75], "to": [2.5, 13, 8.25], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": -22.5}, "faces": {"north": {"texture": "#halo"}, "south": {"texture": "#halo"}, "east": {"texture": "#ink"}, "west": {"texture": "#ink"}}},
+    {"from": [13.5, 3, 7.75], "to": [14.4, 11, 8.25], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": -22.5}, "faces": {"north": {"texture": "#halo"}, "south": {"texture": "#halo"}, "east": {"texture": "#ink"}, "west": {"texture": "#ink"}}},
+    {"from": [0, 7.85, 3.65], "to": [16, 8.15, 3.95], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 22.5}, "shade": false, "faces": {"north": {"texture": "#core"}, "south": {"texture": "#core"}, "up": {"texture": "#flare"}, "down": {"texture": "#flare"}}}
+  ]
+}

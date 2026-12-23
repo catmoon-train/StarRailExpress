@@ -434,6 +434,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                     .suspendForRefugee(player);
             org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole
                     .suspendForRefugee(player);
+            org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.suspendForRefugee(player);
             var cockroach = RoleData.getNullable(CockroachRoleData.class, player);
             if (cockroach != null && players_stats.containsKey(player.getUUID())) {
                 cockroach.suspendForRefugee(player);

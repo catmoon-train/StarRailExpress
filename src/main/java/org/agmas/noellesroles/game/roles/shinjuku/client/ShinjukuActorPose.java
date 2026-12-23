@@ -1,0 +1,274 @@
+package org.agmas.noellesroles.game.roles.shinjuku.client;
+
+import net.minecraft.util.Mth;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
+
+import static net.minecraft.util.Mth.lerp;
+import static net.minecraft.util.Mth.sin;
+import static org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuActorPose.Sign.*;
+
+/** 两个视角共用的动作采样。只读当前动作和经过时间，切招或精防时不会排队播放上一个动作。 */
+final class ShinjukuActorPose {
+    enum Sign { FIST, OPEN, CLAW, POINT, BLADE, CROSS, SHRINE, PINCH, BOW, SHADOW }
+
+    /** 相对肩线的腕部目标：向外、向上、向前；右手为正，左手镜像。 */
+    static final class Hand {
+        final int side;
+        final boolean lower;
+        float out, up, reach, pitch, yaw, roll, elbow;
+        Sign sign = FIST;
+
+        Hand(int side, boolean lower) {
+            this.side = side;
+            this.lower = lower;
+        }
+
+        void to(float weight, Sign shape, float x, float y, float z, float rx, float ry, float rz) {
+            out = lerp(weight, out, x);
+            up = lerp(weight, up, y);
+            reach = lerp(weight, reach, z);
+            pitch = lerp(weight, pitch, rx);
+            yaw = lerp(weight, yaw, ry);
+            roll = lerp(weight, roll, rz);
+            if (weight > .32f) sign = shape;
+        }
+    }
+
+    final Hand right = new Hand(1, false), left = new Hand(-1, false);
+    final Hand extraRight = new Hand(1, true), extraLeft = new Hand(-1, true);
+    final Actor actor;
+    final boolean four;
+    final float time, age, walk, step, breath;
+    float twist, lean, tilt, dip, stride, lunge, head, flinch, knee, kick, dash, guard;
+
+    ShinjukuActorPose(Actor actor, float age, float time, float speed, float distance, boolean crouching) {
+        this.actor = actor;
+        four = actor.sukuna() && actor.evolved();
+        this.time = time;
+        this.age = age;
+        walk = Mth.clamp(speed, 0, 1);
+        step = distance * .74f;
+        breath = sin(time * (actor.hp() < 45 ? .28f : .155f));
+        stride = sin(step) * walk;
+        dip = (crouching ? 2 : 0) + .38f * walk * Math.abs(sin(step)) - .1f * breath;
+        twist = -9 + 12 * stride;
+        lean = 5 + 9 * walk + breath;
+        head = 2 * breath;
+        float sway = .26f * breath;
+        right.to(1, FIST, 5.2f, -2.7f + sway, 4.7f + stride * 2, -37, 32, 12);
+        left.to(1, actor.sukuna() ? CLAW : FIST, 4.9f, -1.6f - sway, 6 - stride * 2, -48, 37, 9);
+        if (actor.sukuna()) {
+            right.to(.7f, CLAW, 6.1f, -5, 3.8f, -59, 52, 22);
+            left.to(.45f, OPEN, 5.6f, -2.2f, 6, -34, 30, 20);
+        }
+        if (four) {
+            right.to(1, CLAW, 4.7f, -.6f + sway, 6.5f + stride, -38, 48, 16);
+            left.to(1, OPEN, 4.4f, -.1f - sway, 6.8f - stride, -32, 29, 15);
+            extraRight.to(1, FIST, 9.1f, -7.5f + sway, 4 - stride, -61, 32, 14);
+            extraLeft.to(1, CLAW, 9, -7 - sway, 4.4f + stride, -54, 37, 15);
+        }
+        switch (actor.pose()) {
+            case 1, 2, 3, 4, 5 -> melee(actor.pose());
+            case 6, 11, 22 -> block(actor.pose());
+            case 7 -> {
+                dash = pulse(.9f, 3.7f, 7);
+                body(dash, -22, 43, 9, 2.8f, 1.2f);
+                right.to(dash, OPEN, 7.2f, -6.5f, -6, -135, 32, 5);
+                left.to(dash, FIST, 3.7f, -.7f, 6.2f, -33, 54, 18);
+            }
+            case 8 -> {
+                float heal = pulse(4, 17, 20);
+                body(heal, 0, 13, 0, 1, 0);
+                head += 16 * heal;
+                right.to(heal, OPEN, 2.4f, -2 + sway, 3.6f, -9, 149, -61);
+                left.to(heal, OPEN, 2.2f, -5 + sway, 3, -15, 137, -65);
+            }
+            case 9, 10, 12, 13, 14, 16, 17, 18 -> cast(actor.pose());
+            case 15 -> {
+                float stop = smooth(0, 2, age);
+                body(stop, 18, -3, 0, .3f, 0);
+                right.to(stop, OPEN, 5, -.8f + sway, 9, -5, 0, 4);
+                left.to(stop, FIST, 4, -5, 2.6f, -87, 47, 8);
+            }
+            case 19 -> charge();
+            case 20 -> {
+                float seal = pulse(4, 16, 20);
+                body(seal, 0, 1, 0, .1f, 0);
+                head += (13 - 21 * smooth(3, 9, age)) * seal;
+                if (actor.sukuna()) shrine(seal);
+                else {
+                    right.to(seal, CROSS, 1.75f, .8f + sway, 5.4f, 4, 10, 7);
+                    left.to(seal, OPEN, 5, -6.2f, 2.7f, -114, 55, 25);
+                }
+            }
+            case 21 -> {
+                flinch = pulse(.55f, 1.25f, 4);
+                body(flinch, -32, -19, 13, 1.8f, -1.5f);
+                head -= 23 * flinch;
+                right.to(flinch, CLAW, 8, -3, 1.7f, -75, 38, 21);
+                left.to(flinch, OPEN, 7, .8f, 4, -21, 41, -21);
+            }
+            default -> { }
+        }
+        if (four) secondary();
+    }
+
+    private static float smooth(float start, float end, float t) {
+        float x = Mth.clamp((t - start) / (end - start), 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    private float pulse(float rise, float hold, float end) {
+        return smooth(0, rise, age) * (1 - smooth(hold, end, age));
+    }
+
+    private void body(float w, float turn, float bend, float roll, float sink, float forward) {
+        twist = lerp(w, twist, turn);
+        lean = lerp(w, lean, bend);
+        tilt = lerp(w, tilt, roll);
+        dip = lerp(w, dip, sink);
+        lunge = lerp(w, lunge, forward);
+    }
+
+    /** 六刻的体术分为拉回、击出、短暂停顿与卸力；第三段直接接下一招时不保留膝顶。 */
+    private void melee(int kind) {
+        boolean heavy = kind >= 4;
+        float wind = pulse(heavy ? 1.3f : .8f, 1.4f, 3);
+        float hit = smooth(heavy ? 1.3f : .7f, heavy ? 2.5f : 1.7f, age) * (1 - smooth(3.35f, 6, age));
+        body(wind, kind == 2 ? 18 : -24, 11, -5, heavy ? 2.3f : 1, -.65f);
+        right.to(wind, FIST, 6, -2, 2.6f, -51, 36, 4);
+        left.to(wind, FIST, 3.8f, .2f, 6, -29, 22, 6);
+        switch (kind) {
+            case 1, 5 -> {
+                body(hit, heavy ? 36 : 24, heavy ? 17 : 10, 4, .8f, heavy ? 2 : 1);
+                right.to(hit, FIST, heavy ? 5.6f : 4.8f, .65f, 10.4f, -87, -13, -5);
+                left.to(hit, FIST, 4.6f, -1.3f, 3.2f, -33, 35, 18);
+            }
+            case 2 -> {
+                body(hit, -49, 8, -13, 1, 1.4f);
+                left.elbow = hit;
+                left.to(hit, FIST, 1.5f, 1, 4, -52, 84, 48);
+                right.to(hit, FIST, 3.2f, -2, 4, -26, 55, 38);
+            }
+            case 3 -> {
+                knee = hit;
+                body(hit, -14, 16, 6, -.2f, 1.5f);
+                right.to(hit, FIST, 7, -5, -2, -89, 11, -15);
+                left.to(hit, OPEN, 3.8f, .6f, 8, -28, 12, 8);
+            }
+            case 4 -> {
+                knee = wind;
+                kick = hit;
+                body(hit, -26, -24, -18, 1.1f, .6f);
+                right.to(hit, OPEN, 9, -4, -2, -105, 25, -25);
+                left.to(hit, FIST, 4, -.4f, 4.6f, -43, 50, 20);
+            }
+            default -> { }
+        }
+    }
+
+    private void block(int kind) {
+        guard = kind == 22 ? pulse(.55f, 2.3f, 6) : smooth(0, 1.3f, age);
+        boolean spread = kind == 11;
+        body(guard, spread ? -17 : 6, 13, kind == 22 ? 13 : 0, 1.7f, 0);
+        Sign shape = kind == 6 ? FIST : OPEN;
+        right.to(guard, shape, spread ? 6.6f : 2, -.3f, 5.7f, -21, 19, spread ? -26 : 40);
+        left.to(guard, shape, spread ? 6.6f : 1.8f, .4f, 7.8f, -16, 17, spread ? -26 : 43);
+    }
+
+    private void shrine(float w) {
+        right.to(w, SHRINE, .72f, -.8f, 6.1f, 0, 79, 0);
+        left.to(w, SHRINE, .72f, -.8f, 6.1f, 0, 79, 0);
+    }
+
+    private void bow(float w, float draw) {
+        body(w, -23, 3, -3, .8f, 0);
+        left.to(w, BOW, 4, 0, 6 + 4 * draw, -3, -22, -9);
+        right.to(w, PINCH, .7f + 4 * draw, -.1f, 6 - 3 * draw, -67, 55, 27);
+    }
+
+    private void charge() {
+        float hold = smooth(0, 3.8f, age);
+        float progress = smooth(0, Math.max(actor.need(), 1), actor.charge() + age - actor.age());
+        body(hold, 0, 7, 0, 1 + .6f * progress, 0);
+        head += 11 * hold;
+        if (actor.sukuna()) {
+            if (actor.held() == 3) bow(hold, progress);
+            else shrine(hold);
+        } else {
+            float spread = 5 - 3.3f * progress;
+            right.to(hold, PINCH, spread, -.4f, 6, -21, 61, 11);
+            left.to(hold, CLAW, spread, -1.9f, 6, -37, 58, 18);
+        }
+    }
+
+    private void cast(int kind) {
+        float wind = pulse(1.7f, 2.3f, 4.6f);
+        float release = smooth(1.65f, 3.3f, age) * (1 - smooth(6, 10, age));
+        float hold = 1 - smooth(6, 10, age);
+        switch (kind) {
+            case 9 -> {
+                body(wind, -20, 2, 4, 0, 0);
+                right.to(wind, BLADE, 8, 1.4f, 6.4f, -55, 17, -8);
+                body(release, 29, 6, -5, .55f, .5f);
+                right.to(release, BLADE, 1, -.5f, 8, -65, 29, 32);
+            }
+            case 10 -> {
+                body(wind, 0, 13, 0, 1, 0);
+                right.to(wind, BLADE, -.4f, 1, 7, -25, 30, 40);
+                left.to(wind, BLADE, -.4f, .45f, 5, -25, 30, 40);
+                body(release, 0, 9, 0, 1, 1);
+                right.to(release, CLAW, 8, 1, 8, -55, -22, -27);
+                left.to(release, CLAW, 8, -3, 8, -80, -22, 24);
+            }
+            case 12 -> {
+                float summon = pulse(3, 10, 14);
+                body(summon, -5, 18, 0, 2.5f, .7f);
+                right.to(summon, SHADOW, .9f, -2, 7.3f, -50, 65, 55);
+                left.to(summon, SHADOW, .7f, -2, 5, -47, 68, 51);
+            }
+            case 13 -> {
+                bow(hold, 1);
+                right.to(release, OPEN, 8, 1.1f, .7f, -39, 43, -49);
+            }
+            case 14 -> {
+                shrine(hold);
+                body(release, 24, 8, 5, .7f, 1);
+                right.to(release, BLADE, 4.6f, 0, 10, -86, -21, 0);
+                left.to(release, SHRINE, 2.6f, -1, 4, 2, 35, 8);
+            }
+            case 16 -> {
+                body(wind, -20, 9, 0, 1, 0);
+                left.to(wind, OPEN, 4, .3f, 9, -26, -8, 0);
+                body(release, 22, -5, 2, 1, -.7f);
+                left.to(release, CLAW, 3.4f, -.1f, 4, -29, 142, 20);
+            }
+            case 17, 18 -> {
+                boolean purple = kind == 18;
+                right.to(purple ? hold : wind, PINCH, 1.8f, .4f, 5, -24, 6, 7);
+                if (purple) left.to(hold, BLADE, 2, -2.5f, 6, -15, 57, 48);
+                body(release, 20, purple ? -7 : 3, -4, .3f, 0);
+                right.to(release, purple ? BLADE : POINT, 4.4f, .1f, 9.7f, -78, -16, 4);
+            }
+            default -> { }
+        }
+    }
+
+    /** 受肉副臂按持续施法槽判断，不随上臂的插入体术或短受击切掉咏唱。 */
+    private void secondary() {
+        if (actor.pose() == 20) {
+            float w = pulse(6, 16, 20);
+            extraRight.to(w, SHADOW, 7.8f, -5.8f, 4, -22, 38, -14);
+            extraLeft.to(w, SHADOW, 7.8f, -5.8f, 4, -22, 38, -14);
+        } else if (actor.held() == 3 || actor.held() == 4 || actor.pose() == 14) {
+            float w = actor.pose() == 14 ? 1 - smooth(6, 10, age) : smooth(0, 3, actor.charge() + age - actor.age());
+            extraRight.to(w, SHRINE, .7f, -6.2f, 5, 0, 80, 0);
+            extraLeft.to(w, SHRINE, .7f, -6.2f, 5, 0, 80, 0);
+        } else {
+            extraRight.to(guard, OPEN, 4, -4.7f, 6, -9, 0, 4);
+            extraLeft.to(guard, OPEN, 4, -4.7f, 6, -9, 0, 4);
+            extraRight.to(dash + flinch, CLAW, 8, -8, -4, -131, 0, 0);
+            extraLeft.to(dash + flinch, CLAW, 8, -7, -4, -135, 0, 0);
+        }
+    }
+}

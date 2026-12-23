@@ -116,7 +116,7 @@ public class RoleAssignmentManager {
             }
 
             // 若角色已在排除列表中，跳过
-            if (excludedIdentifiers.contains(role.getIdentifier())) {
+            if (ShinjukuPair.member(role) || excludedIdentifiers.contains(role.getIdentifier())) {
                 continue;
             }
 
@@ -204,11 +204,13 @@ public class RoleAssignmentManager {
     public static List<RoleInstance> expandWithCompanionRoles(List<RoleInstance> roles,
             Set<ResourceLocation> protectedRoleIds, boolean reservedNeutrals) {
         Set<ResourceLocation> safeProtected = protectedRoleIds == null ? Set.of() : protectedRoleIds;
-        List<RoleInstance> oldRoles = new ArrayList<>(roles);
-        List<RoleInstance> expandedRoles = new ArrayList<>(roles);
+        List<RoleInstance> oldRoles = ShinjukuPair.complete(roles, null, null, safeProtected);
+        List<RoleInstance> expandedRoles = new ArrayList<>(oldRoles);
         List<SRERole> companionRoles = new ArrayList<>();
         List<SRERole> companedRoles = new ArrayList<>();
         for (var role : oldRoles) {
+            // 新宿两席已在原阵营内落实，不能再由双向绑定各扣一次位置。
+            if (ShinjukuPair.member(role.role())) continue;
             ArrayList<SRERole> companions = getCompanionRoles(role.role());
             if (!expandedRoles.contains(role)) {
                 // 已被删除
@@ -353,7 +355,7 @@ public class RoleAssignmentManager {
         }
         int all = killer + civilian + neutrals + neturals_for_killer + vigilante;
         if (maxDepth <= 0 || all == 0) {
-            return DragonDraw.balance(all_role_instances, killerPool, neutralsPool, neutralDraw != null);
+            return balancePairs(all_role_instances, killerPool, neutralsPool, vigilantePool, neutralDraw != null);
         }
         List<RoleInstance> redrawn = SREMurderGameMode.getAllRoles(killer, vigilante, neutrals + neturals_for_killer, all,
                 0, killerPool, neutralsPool, vigilantePool, civilianPool, haveOccupationRoles, List.of(),
@@ -373,7 +375,14 @@ public class RoleAssignmentManager {
                 new_all_roles.add(replacement);
             }
         }
-        return DragonDraw.balance(all_role_instances, killerPool, neutralsPool, neutralDraw != null);
+        return balancePairs(all_role_instances, killerPool, neutralsPool, vigilantePool, neutralDraw != null);
+    }
+
+    // 在所有互斥补抽、恶龙配对完成后，再用本局尚未耗尽的两池校验新宿名额。
+    private static List<RoleInstance> balancePairs(List<RoleInstance> roles, RoleAssignmentPool killers,
+            RoleAssignmentPool neutrals, RoleAssignmentPool sheriffs, boolean splitNeutrals) {
+        var balanced = DragonDraw.balance(roles, killers, neutrals, splitNeutrals);
+        return ShinjukuPair.complete(balanced, killers, sheriffs, Set.of());
     }
 
     public static boolean conflictsWithExisting(SRERole candidate, Collection<SRERole> existing) {
@@ -414,7 +423,7 @@ public class RoleAssignmentManager {
             default -> civilianPool;
         };
         SRERole drawn = primary == null ? null
-                : primary.selectRole(r -> !conflictsWithExisting(r, existing));
+                : primary.selectRole(r -> !ShinjukuPair.member(r) && !conflictsWithExisting(r, existing));
         if (drawn == null && primary != civilianPool && civilianPool != null) {
             drawn = civilianPool.selectRole(r -> !conflictsWithExisting(r, existing));
         }

@@ -44,6 +44,7 @@ public final class VirtualHealthHud {
     }
 
     private static boolean canRender(Minecraft client) {
+        if (org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuClient.state() != null) return false;
         return client.level != null && client.player != null
                 && !org.agmas.noellesroles.game.modes.breach.client.BreachClient.active()
                 && client.player.isAlive() && !client.player.isSpectator();

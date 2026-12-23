@@ -1,0 +1,78 @@
+package org.agmas.noellesroles.game.roles.shinjuku;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.Noellesroles;
+
+/** 客户端仅传动作意图，目标、坐标、读条和命中均在服务端计算。 */
+public final class ShinjukuNet {
+    private ShinjukuNet() {}
+    public static final int PRESS = 0, RELEASE = 1, BLOCK = 2, UNBLOCK = 3, DASH = 4, CANCEL = 5;
+    public static final int END = 0, INTRO = 30, REMATCH = 31, REBIRTH = 32, INHERIT = 33,
+            CLASH = 34, BREAK = 35, IMPACT = 36, BURST = 37, MERGE = 38, ARROW = 39,
+            GUIDE = 40, COLLAPSE = 41, STOP_GUIDE = 42, REBORN = 43, GATHER = 44;
+
+    public record Input(int round, int action, int slot) implements CustomPacketPayload {
+        public static final Type<Input> ID = new Type<>(Noellesroles.id("shinjuku_input"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Input> CODEC = StreamCodec.ofMember(
+                (p, b) -> b.writeVarInt(p.round).writeByte(p.action).writeByte(p.slot),
+                b -> new Input(b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte()));
+        @Override public Type<Input> type() { return ID; }
+    }
+
+    public record Actor(int id, boolean sukuna, boolean evolved, int adaptation, int pose, int age,
+                        int hp, int energy, int held, int charge, int need, int counter, int dashes, int flags,
+                        int[] cooldowns) {
+        void write(RegistryFriendlyByteBuf b) {
+            b.writeVarInt(id); b.writeBoolean(sukuna); b.writeBoolean(evolved);
+            b.writeByte(adaptation); b.writeByte(pose); b.writeVarInt(age);
+            b.writeVarInt(hp); b.writeVarInt(energy); b.writeByte(held); b.writeVarInt(charge);
+            b.writeVarInt(need); b.writeByte(counter); b.writeByte(dashes); b.writeByte(flags);
+            for (int i = 0; i < 6; i++) b.writeVarInt(cooldowns[i]);
+        }
+        static Actor read(RegistryFriendlyByteBuf b) {
+            return new Actor(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readUnsignedByte(),
+                    b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readByte(), b.readVarInt(),
+                    b.readVarInt(), b.readUnsignedByte(), b.readByte(), b.readUnsignedByte(),
+                    new int[]{b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()});
+        }
+    }
+
+    public record State(int round, int time, int phase, int owner, int remaining, int pressure, double share,
+                        Vec3 center, Vec3 axis, double radius, double safe, Actor red, Actor blue) implements CustomPacketPayload {
+        public static final Type<State> ID = new Type<>(Noellesroles.id("shinjuku_state"));
+        static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.ofMember(State::write, State::read);
+        void write(RegistryFriendlyByteBuf b) {
+            b.writeVarInt(round); b.writeInt(time); b.writeByte(phase); b.writeByte(owner);
+            b.writeVarInt(remaining); b.writeByte(pressure); b.writeDouble(share);
+            b.writeVec3(center); b.writeVec3(axis); b.writeFloat((float)radius); b.writeFloat((float)safe);
+            red.write(b); blue.write(b);
+        }
+        static State read(RegistryFriendlyByteBuf b) {
+            return new State(b.readVarInt(), b.readInt(), b.readByte(), b.readByte(), b.readVarInt(),
+                    b.readByte(), b.readDouble(), b.readVec3(), b.readVec3(), b.readFloat(), b.readFloat(),
+                    Actor.read(b), Actor.read(b));
+        }
+        @Override public Type<State> type() { return ID; }
+    }
+
+    /** 一次动作只发一个描述包，客户端按起止位置和时长生成全部光效。 */
+    public record Fx(int kind, int actor, Vec3 from, Vec3 to, int ticks) implements CustomPacketPayload {
+        public static final Type<Fx> ID = new Type<>(Noellesroles.id("shinjuku_fx"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = StreamCodec.ofMember((p, b) -> {
+            b.writeByte(p.kind); b.writeVarInt(p.actor); b.writeVec3(p.from); b.writeVec3(p.to); b.writeVarInt(p.ticks);
+        }, b -> new Fx(b.readUnsignedByte(), b.readVarInt(), b.readVec3(), b.readVec3(), b.readVarInt()));
+        @Override public Type<Fx> type() { return ID; }
+    }
+
+    static void register() {
+        PayloadTypeRegistry.playC2S().register(Input.ID, Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);
+        PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Input.ID, (msg, ctx) -> ShinjukuDuel.input(ctx.player(), msg));
+    }
+}

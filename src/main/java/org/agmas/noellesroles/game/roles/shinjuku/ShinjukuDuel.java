@@ -1,0 +1,414 @@
+package org.agmas.noellesroles.game.roles.shinjuku;
+
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.wifi.starrailexpress.api.RoleTeam;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
+import io.wifi.starrailexpress.cca.SREGameTimeComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
+import io.wifi.starrailexpress.event.*;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.GameUtils.WinStatus;
+import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.*;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Fx;
+import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.utils.RoleUtils;
+import pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** 一局一对。生命归零只登记败方；死亡回调和清场不在投射物迭代中重入。 */
+public final class ShinjukuDuel {
+    private static final ResourceLocation REASON = Noellesroles.id("shinjuku");
+    private static final int MARK = 8;
+    private static final Map<ServerLevel, ShinjukuDuel> MATCHES = new ConcurrentHashMap<>();
+    private static final Fx END = new Fx(ShinjukuNet.END, 0, Vec3.ZERO, Vec3.ZERO, 0);
+    private static boolean registered;
+    private static int sequence;
+    private final ServerLevel level;
+    private final SREGameWorldComponent game;
+    private final ShinjukuRoundRules rules = new ShinjukuRoundRules();
+    private final Map<UUID, TrainLoadout> saved = new HashMap<>();
+    private final UUID sukuna, originalGojo;
+    private UUID gojo, bodyId, redBody;
+    private ShinjukuCombat fight;
+    private ShinjukuArena arena;
+    private boolean incarnate, reviving, suspended, intro, ended, waiting;
+    private int adapted, reconnect, guide, retry;
+    private UUID dying;
+    private Runnable damageTicket;
+
+    private ShinjukuDuel(ServerLevel level, ServerPlayer a, ServerPlayer b) {
+        this.level = level;
+        game = SREGameWorldComponent.KEY.get(level);
+        sukuna = a.getUUID(); originalGojo = gojo = b.getUUID();
+    }
+
+    public static boolean locked(Player p) {
+        if (p == null) return false;
+        if (p.level() instanceof ServerLevel level) {
+            ShinjukuDuel d = MATCHES.get(level);
+            return d != null && !d.suspended && (d.fight != null || d.waiting) && d.member(p);
+        }
+        return p.level().isClientSide && ModEffects.getDomainMarkLevel(p) == MARK;
+    }
+    private boolean member(Player p) { return p != null && (sukuna.equals(p.getUUID()) || gojo.equals(p.getUUID())); }
+    private static boolean external(Player p, Entity target) { return locked(p) || target instanceof Player other && locked(other); }
+    private static boolean allowKill(Player victim, boolean body, Player killer, ResourceLocation reason, boolean force) {
+        if (!locked(victim) && !locked(killer)) return true;
+        if (!(victim instanceof ServerPlayer p)) return false;
+        var d = MATCHES.get(p.serverLevel());
+        return d != null && force && REASON.equals(reason) && p.getUUID().equals(d.dying) && killer != p && d.member(killer);
+    }
+    public static boolean allowDamage(Player victim, Player attacker, ResourceLocation reason, Runnable onZero) {
+        if (!locked(victim) && !locked(attacker)) return true;
+        if (!(victim instanceof ServerPlayer p)) return false;
+        var d = MATCHES.get(p.serverLevel());
+        return d != null && onZero != null && d.damageTicket == onZero && REASON.equals(reason)
+                && attacker != victim && d.member(attacker) && d.member(victim);
+    }
+    static void damage(ServerPlayer victim, ServerPlayer attacker, int amount, Runnable onZero) {
+        var d = MATCHES.get(victim.serverLevel());
+        if (d == null || d.fight == null || d.fight.over() || !d.member(attacker) || !d.member(victim)) return;
+        d.damageTicket = onZero;
+        try { DreamHealthComponent.KEY.get(victim).hurtDeferred(attacker, amount, REASON, onZero); }
+        finally { d.damageTicket = null; }
+    }
+
+    public static void register() {
+        if (registered) return;
+        registered = true;
+        ShinjukuNet.register();
+        skill(ModRoles.SUKUNA, "sukuna"); skill(ModRoles.GOJO, "gojo");
+        OnGameStarted.EVENT.register(ShinjukuDuel::discover);
+        OnGameTrueStarted.EVENT.register(ShinjukuDuel::discover);
+        ServerTickEvents.END_WORLD_TICK.register(level -> {
+            var d = MATCHES.get(level);
+            if (d != null && d.game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) d.tick();
+        });
+        OnGameEnd.EVENT.register((level, game) -> clear(level));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> server.getAllLevels().forEach(ShinjukuDuel::clear));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer p = handler.player;
+            var d = MATCHES.get(p.serverLevel());
+            if (d != null && d.ended && d.saved.containsKey(p.getUUID())) {
+                var stash = d.saved.remove(p.getUUID());
+                if (ModEffects.getDomainMarkLevel(p) == MARK) p.removeEffect(ModEffects.DOMAIN_MARK);
+                var role = d.sukuna.equals(p.getUUID()) ? ModRoles.SUKUNA : ModRoles.GOJO;
+                boolean sameRole = d.game.isRole(p, role);
+                stash.restore(p, sameRole);
+                if (sameRole) ShinjukuWeapons.equip(p);
+                if (GameUtils.getPlayerRoomSpawnPos(p) != null) GameUtils.teleportBackToRoom(p);
+                else p.teleportTo(stash.origin.x, stash.origin.y, stash.origin.z);
+                return;
+            }
+            if (!locked(p) && ModEffects.getDomainMarkLevel(p) == MARK) {
+                p.removeEffect(ModEffects.DOMAIN_MARK);
+                DreamHealthComponent.KEY.get(p).init();
+                GameUtils.teleportBackToRoom(p);
+            }
+        });
+        GameUtilityEvents.BEFORE_KILL.register(ShinjukuDuel::allowKill);
+        GameplayExtensionEvents.ALLOW_KILL_ENTRY.register(ShinjukuDuel::allowKill);
+        GameplayExtensionEvents.ALLOW_KILLER_RESOLUTION.register((v, b, k, r, f) -> !locked(v));
+        GameplayExtensionEvents.ALLOW_KILL_AFTER_ATTRIBUTION.register(ShinjukuDuel::allowKill);
+        GameplayExtensionEvents.ALLOW_BASE_KILL_COINS.register((v, k, r) -> !locked(v));
+        GameplayExtensionEvents.ALLOW_EXTRA_KILL_COINS.register((v, k, r) -> !locked(v));
+        TargetingEvents.ALLOW_GUN_TARGET.register((p, e) -> !external(p, e));
+        TargetingEvents.ALLOW_SKILL_TARGET.register((p, e) -> !external(p, e));
+        ShopEvents.ALLOW_BUY.register((p, entry) -> !locked(p));
+        UseBlockCallback.EVENT.register((p, w, hand, hit) -> locked(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseItemCallback.EVENT.register((p, w, hand) -> locked(p) ? InteractionResultHolder.fail(p.getItemInHand(hand))
+                : InteractionResultHolder.pass(p.getItemInHand(hand)));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, source, amount) -> !(e instanceof Player p && locked(p))
+                && !(source.getEntity() instanceof Player attacker && locked(attacker)));
+        AttackEntityCallback.EVENT.register((p, w, hand, e, hit) -> external(p, e) ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackBlockCallback.EVENT.register((p, w, hand, pos, face) -> locked(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseEntityCallback.EVENT.register((p, w, hand, e, hit) -> {
+            if (external(p, e)) return InteractionResult.FAIL;
+            if (hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(e instanceof PlayerBodyEntity body))
+                return InteractionResult.PASS;
+            var d = MATCHES.get(sp.serverLevel());
+            return d != null && d.inherit(sp, body) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        });
+        OnPlayerDeathWithBody.EVENT.register((p, k, reason, body) -> {
+            if (p instanceof ServerPlayer sp && body != null) {
+                var d = MATCHES.get(sp.serverLevel());
+                if (d != null && !d.ended && d.member(sp)) d.body(sp, body);
+            }
+        });
+        OnPlayerDeath.EVENT.register((p, reason) -> {
+            if (!(p instanceof ServerPlayer sp)) return;
+            var d = MATCHES.get(sp.serverLevel());
+            if (d != null && !d.ended && d.sukuna.equals(p.getUUID()) && d.game.isRole(p, ModRoles.SUKUNA) && d.rules.fall()) {
+                send(sp, ShinjukuNet.REBIRTH, sp.position(), 600);
+            }
+        });
+        GameUtilityEvents.ALLOW_REVIVE.register((p, pos) -> {
+            var d = MATCHES.get(p.serverLevel());
+            if (d == null || d.ended || d.suspended) return true;
+            if (p.getUUID().equals(d.sukuna) && d.rules.remaining() >= 0) return d.reviving;
+            return !d.rules.inherited() || !p.getUUID().equals(d.originalGojo) && !p.getUUID().equals(d.gojo);
+        });
+        GameplayExtensionEvents.GAME_END_RESULT.register((w, proposed, result) -> {
+            var d = MATCHES.get(w);
+            boolean normal = proposed == WinStatus.PASSENGERS && (result == WinStatus.NOT_MODIFY || result == WinStatus.PASSENGERS);
+            if (d != null && d.rules.delayAllKilled(normal, normal && d.canReturn())) return WinStatus.NONE;
+            return result;
+        });
+    }
+
+    private static void skill(SRERole role, String id) {
+        RoleSkill.register(role, RoleSkill.skill(Noellesroles.id(id + "_domain"), "skill.noellesroles." + id + ".domain", ctx -> {
+            var p = ctx.player();
+            var d = MATCHES.get(p.serverLevel());
+            if (d != null && d.paused()) return false;
+            if (locked(p)) return d != null && d.fight != null && d.reconnect == 0 && d.fight.expand(p);
+            var data = RoleData.getNullable(ShinjukuData.class, p);
+            long now = p.level().getGameTime();
+            if (data == null || now < data.stepReady || !GameUtils.isPlayerAliveAndSurvival(p)) return false;
+            boolean red = role == ModRoles.SUKUNA;
+            data.stepReady = now + (red ? 320 : 420);
+            var from = p.position();
+            ShinjukuCombat.dash(p, p.getLookAngle().multiply(1, 0, 1).normalize(), red ? 2.5 : 3.5);
+            ServerPlayNetworking.send(p, new Fx(7, p.getId(), from, p.position(), 7));
+            data.sync();
+            return true;
+        }).targetType(entity -> false).cooldownTicks(0).noAnnouncement().showOnHud(false).build());
+    }
+    private static void discover(ServerLevel level) {
+        var game = SREGameWorldComponent.KEY.get(level);
+        if (!(game.getGameMode() instanceof SREMurderGameMode) || MATCHES.containsKey(level)) return;
+        ServerPlayer a = null, b = null;
+        for (var p : level.players()) {
+            if (!GameUtils.isPlayerAliveAndSurvival(p)) continue;
+            if (game.isRole(p, ModRoles.RIVAL_BLADES)) return;
+            if (game.isRole(p, ModRoles.SUKUNA)) a = p;
+            if (game.isRole(p, ModRoles.GOJO)) b = p;
+        }
+        if (a == null || b == null) return;
+        var d = new ShinjukuDuel(level, a, b);
+        MATCHES.put(level, d);
+        d.start(a, b);
+    }
+    private void start(ServerPlayer a, ServerPlayer b) {
+        if (ended || rules.count() >= 3 || fight != null || retry > 0) return;
+        if (arena == null) arena = ShinjukuArena.open(level);
+        if (arena == null) {
+            waiting = true;
+            retry = 100;
+            a.displayClientMessage(Component.translatable("shinjuku.wait"), true);
+            b.displayClientMessage(Component.translatable("shinjuku.wait"), true);
+            return;
+        }
+        waiting = false;
+        if (!rules.start()) return;
+        saved.put(sukuna, new TrainLoadout(a, rules.count() > 1));
+        saved.put(gojo, new TrainLoadout(b, rules.count() > 1));
+        arena.enter(a, true); arena.enter(b, false);
+        fight = new ShinjukuCombat(a, b, rules, arena, incarnate, adapted, ++sequence);
+        attach(fight.red); attach(fight.blue);
+        if (rules.count() > 1) fight.send(new Fx(ShinjukuNet.REMATCH, 0, arena.center(), Vec3.ZERO, 26));
+        fight.sync();
+    }
+    private static void attach(ShinjukuCombat.Fighter f) {
+        var p = f.p;
+        mark(p);
+        var data = RoleData.getNullable(ShinjukuData.class, p);
+        if (data != null) data.update(true, f.evolved, f.adapted);
+        TrainLoadout.enter(p, f.hp);
+    }
+    private static void mark(ServerPlayer p) {
+        if (ModEffects.getDomainMarkLevel(p) != MARK) p.addEffect(new MobEffectInstance(ModEffects.DOMAIN_MARK, -1, MARK, false, false, false));
+    }
+    private static void send(ServerPlayer p, int kind, Vec3 to, int duration) {
+        if (!p.hasDisconnected()) ServerPlayNetworking.send(p, new Fx(kind, p.getId(), p.position(), to, duration));
+    }
+    static void input(ServerPlayer p, ShinjukuNet.Input msg) {
+        var d = MATCHES.get(p.serverLevel());
+        if (d != null && d.fight != null && d.reconnect == 0 && !d.paused() && d.game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE)
+            d.fight.input(p, msg);
+    }
+    private boolean paused() {
+        return RefugeeComponent.KEY.get(level).isAnyRevivals || SREGameTimeComponent.KEY.get(level).isTimeFrozen();
+    }
+    public static void suspendForRefugee(ServerPlayer p) {
+        var d = MATCHES.get(p.serverLevel());
+        if (d == null || d.fight == null || !d.member(p)) return;
+        d.suspended = true;
+        ServerPlayNetworking.send(p, END);
+        p.setGameMode(GameType.SPECTATOR);
+    }
+    private ServerPlayer player(UUID id) {
+        var p = level.getServer().getPlayerList().getPlayer(id);
+        return p != null && p.serverLevel() == level && !p.hasDisconnected() ? p : null;
+    }
+    private boolean canReturn() {
+        ServerPlayer p = player(sukuna);
+        return !ended && p != null && p.isSpectator() && game.isRole(p, ModRoles.SUKUNA) && SREGameTimeComponent.KEY.get(level).hasTime();
+    }
+    private void tick() {
+        if (ended || paused()) return;
+        if (retry > 0) retry--;
+        var a = player(sukuna); var b = player(gojo);
+        if (rules.remaining() > 0) {
+            if (a != null && !canReturn()) rules.cancelRevival();
+            else if (rules.advance() && a != null) revive(a);
+            else if (a != null && rules.remaining() % 100 == 0) send(a, ShinjukuNet.REBIRTH, a.position(), rules.remaining());
+        }
+        if (bodyId != null && (b != null && GameUtils.isPlayerAliveAndSurvival(b) || rules.inherited())) bodyId = null;
+        if (guide > 0 && --guide % 20 == 0 && bodyId != null && level.getEntity(bodyId) instanceof PlayerBodyEntity body) {
+            for (var p : level.players()) if (civilian(p)) send(p, ShinjukuNet.GUIDE, body.position(), Math.min(guide, 22));
+        }
+        if (b != null && game.isRole(b, ModRoles.GOJO) && GameUtils.isPlayerAliveAndSurvival(b) && b.tickCount % 60 == 0)
+            b.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, false, false, false));
+        if (fight == null) {
+            if (a != null && b != null && game.isRole(a, ModRoles.SUKUNA) && game.isRole(b, ModRoles.GOJO)
+                    && GameUtils.isPlayerAliveAndSurvival(a) && GameUtils.isPlayerAliveAndSurvival(b)) start(a, b);
+            else waiting = false;
+            return;
+        }
+        if (a == null || b == null) {
+            if (++reconnect >= 200) { ended = true; leave(true); }
+            return;
+        }
+        if (!game.isRole(a, ModRoles.SUKUNA) || !game.isRole(b, ModRoles.GOJO)) { ended = true; leave(true); return; }
+        if (suspended || reconnect != 0 || fight.red.p != a || fight.blue.p != b) {
+            suspended = false; reconnect = 0;
+            resume(fight.red, a); resume(fight.blue, b);
+            fight.sync();
+        }
+        if (!GameUtils.isPlayerAliveAndSurvival(a) || !GameUtils.isPlayerAliveAndSurvival(b)) { leave(false); return; }
+        mark(a); mark(b);
+        if (!intro && fight.time >= -100) {
+            intro = true;
+            for (ServerPlayer viewer : level.players()) send(viewer, ShinjukuNet.INTRO, Vec3.ZERO, 100);
+        }
+        fight.tick();
+        if (!fight.over()) return;
+        var victim = rules.loser() == 1 ? a : b;
+        var attacker = victim == a ? b : a;
+        dying = victim.getUUID();
+        try {
+            // 唯一放行的死亡：双方虚拟生命已经结算完毕，不允许外部武器走此路径。
+            GameUtils.forceKillPlayer(victim, true, attacker, REASON);
+        } finally {
+            dying = null;
+            leave(false);
+        }
+    }
+    private void resume(ShinjukuCombat.Fighter f, ServerPlayer p) {
+        f.p = p; f.stop();
+        if (p.isSpectator()) p.setGameMode(GameType.ADVENTURE);
+        if (!arena.contains(p.position())) arena.rescue(p, f.red());
+        attach(f);
+    }
+    private void leave(boolean abort) {
+        if (fight == null) return;
+        var old = fight;
+        adapted = old.red.adapted;
+        old.send(END);
+        fight = null;
+        for (var f : List.of(old.red, old.blue)) {
+            ServerPlayer p = player(f.p.getUUID());
+            if (p == null) continue;
+            if (ModEffects.getDomainMarkLevel(p) == MARK) p.removeEffect(ModEffects.DOMAIN_MARK);
+            var data = RoleData.getNullable(ShinjukuData.class, p);
+            if (data != null) data.update(false, f.evolved, f.adapted);
+            boolean sameRole = game.isRole(p, f.red() ? ModRoles.SUKUNA : ModRoles.GOJO);
+            boolean alive = GameUtils.isPlayerAliveAndSurvival(p);
+            var stash = saved.remove(p.getUUID());
+            if (stash != null) stash.restore(p, sameRole && (alive || f.red()));
+            arena.leave(p);
+            if (alive && sameRole && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) ShinjukuWeapons.equip(p);
+            if (data != null && alive) data.sync();
+        }
+        if (abort || rules.count() == 3 || rules.inherited() && rules.remaining() == 0) { arena.close(); arena = null; }
+    }
+    private void body(ServerPlayer victim, PlayerBodyEntity body) {
+        if (fight != null) {
+            Vec3 pos = ShinjukuArena.corridor(victim);
+            body.teleportTo(pos.x, pos.y, pos.z);
+        }
+        if (victim.getUUID().equals(sukuna) && rules.remaining() == -1) {
+            redBody = body.getUUID(); body.setNonInteractable(true);
+        } else if (victim.getUUID().equals(originalGojo) && !rules.inherited() && game.isRole(victim, ModRoles.GOJO)) {
+            bodyId = body.getUUID(); guide = 241;
+        }
+    }
+    private boolean civilian(ServerPlayer p) {
+        return GameUtils.isPlayerAliveAndSurvival(p) && RoleTeam.CIVILIAN.matches(game.getRole(p)) && !ModEffects.isInAnyDomain(p);
+    }
+    private boolean inherit(ServerPlayer p, PlayerBodyEntity body) {
+        if (ended || paused() || bodyId == null || !bodyId.equals(body.getUUID()) || body.isRemoved() || body.isNonInteractable()
+                || p.distanceToSqr(body) > 16 || !p.hasLineOfSight(body) || !level.getServer().isSameThread()) return false;
+        var dead = player(originalGojo);
+        boolean valid = originalGojo.equals(body.getPlayerUuid()) && !PlayerBodyEntityComponent.KEY.get(body).isFakeBody;
+        if (!rules.claim(civilian(p), valid, dead != null && GameUtils.isPlayerAliveAndSurvival(dead))) return false;
+        body.setNonInteractable(true);
+        try {
+            RoleUtils.changeRole(p, ModRoles.GOJO, true, true, true, false, true);
+            if (!game.isRole(p, ModRoles.GOJO)) return false;
+            gojo = p.getUUID(); bodyId = null; guide = 0;
+            body.discard();
+        } finally {
+            if (!gojo.equals(p.getUUID())) { body.setNonInteractable(false); rules.releaseFailedClaim(); }
+        }
+        var data = RoleData.getNullable(ShinjukuData.class, p);
+        if (data != null) data.update(false, true, 0);
+        for (var v : level.players()) if (civilian(v) || v == p) send(v, ShinjukuNet.STOP_GUIDE, Vec3.ZERO, 0);
+        send(p, ShinjukuNet.INHERIT, p.position(), 32);
+        ShinjukuWeapons.equip(p);
+        var a = player(sukuna);
+        if (a != null && GameUtils.isPlayerAliveAndSurvival(a) && game.isRole(a, ModRoles.SUKUNA)) start(a, p);
+        return true;
+    }
+    private void revive(ServerPlayer p) {
+        if (!canReturn()) return;
+        Vec3 pos = GameUtils.getPlayerRoomSpawnPos(p);
+        pos = pos == null ? ShinjukuArena.corridor(p) : pos.add(0, 1, 0);
+        reviving = true;
+        try { GameUtils.revivePlayer(p, pos.x, pos.y, pos.z); }
+        finally { reviving = false; }
+        if (!GameUtils.isPlayerAliveAndSurvival(p)) return;
+        incarnate = true;
+        if (redBody != null && level.getEntity(redBody) instanceof PlayerBodyEntity body) body.discard();
+        var data = RoleData.getNullable(ShinjukuData.class, p);
+        if (data != null) data.update(false, true, adapted);
+        send(p, ShinjukuNet.REBORN, pos, 32);
+        ShinjukuWeapons.equip(p);
+    }
+    private static void clear(ServerLevel level) {
+        var d = MATCHES.remove(level);
+        if (d == null) return;
+        d.ended = true;
+        d.leave(true);
+        if (d.arena != null) d.arena.close();
+        for (var p : level.players()) ServerPlayNetworking.send(p, END);
+    }
+}

@@ -39,6 +39,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.item.*;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.game.roles.killer.ma_chen_xu.GhostArt;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuWeapons;
 import org.agmas.noellesroles.role.touhou.roles.THKonpakuYoumuRole;
 import org.agmas.noellesroles.content.item.charge_item.*;
 
@@ -54,6 +55,11 @@ import static io.wifi.starrailexpress.index.TMMItems.*;
 public class ModItems {
     private static final java.util.Set<Item> ROLE_ITEMS = new java.util.HashSet<>();
     public static final ItemRegistrar registrar = new ItemRegistrar(Noellesroles.MOD_ID);
+
+    public static final Item SUKUNA_DISMANTLE = register(new ShinjukuWeapons.DismantleItem(),
+            "sukuna_dismantle", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
+    public static final Item GOJO_RED = register(new ShinjukuWeapons.RedItem(),
+            "gojo_red", ROLE_ITEMS_GROUP, WEAPONS_GROUP);
 
     public static final Item GHOST_ART_VEIL = register(new GhostArtItem(GhostArt.VEIL), "ghost_art_veil", TOOLS_GROUP);
     public static final Item GHOST_ART_PUSH = register(new GhostArtItem(GhostArt.PUSH), "ghost_art_push", TOOLS_GROUP);
@@ -1513,6 +1519,7 @@ public class ModItems {
         ChargeableItemRegistry.register(ModItems.STALKER_KNIFE_OFFHAND, new StalkerKnifeChargeItem());
         ChargeableItemRegistry.register(TOXIN, new ToxinChargeItem());
         ChargeableItemRegistry.register(ModItems.THROWING_KNIFE, new KnifeChargeableItem());
+        ChargeableItemRegistry.register(SUKUNA_DISMANTLE, new KnifeChargeableItem());
         ChargeableItemRegistry.register(ANTIDOTE, new AntidoteChargeItem());
     }
     // public static final Item SHERIFF_GUN_MAINTENANCE = register(

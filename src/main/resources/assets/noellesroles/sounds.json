@@ -1,0 +1,9 @@
+{
+  "shinjuku.leaf": {"sounds":["noellesroles:shinjuku/leaf"]},
+  "shinjuku.impact": {"sounds":["noellesroles:shinjuku/impact"]},
+  "shinjuku.cut": {"sounds":["noellesroles:shinjuku/cut"]},
+  "shinjuku.shrine": {"sounds":["noellesroles:shinjuku/shrine"]},
+  "shinjuku.void": {"sounds":["noellesroles:shinjuku/void"]},
+  "shinjuku.fracture": {"sounds":["noellesroles:shinjuku/fracture"]},
+  "shinjuku.purple": {"sounds":["noellesroles:shinjuku/purple"]}
+}

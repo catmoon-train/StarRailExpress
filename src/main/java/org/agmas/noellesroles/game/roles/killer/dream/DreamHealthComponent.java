@@ -15,6 +15,8 @@
 
 package org.agmas.noellesroles.game.roles.killer.dream;
 
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel;
+
 import io.wifi.starrailexpress.progression.ProgressionDataManager;
 
 import io.wifi.starrailexpress.api.RoleComponent;
@@ -156,6 +158,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 因此血条与服务端结算使用的是同一个上限。</p>
      */
     public int effectiveMaxHealth() {
+        if (ShinjukuDuel.locked(player)) return 180;
         return Math.max(1, maxHealth() + Math.max(0, bonusMaxHealth));
     }
 
@@ -267,6 +270,7 @@ public class DreamHealthComponent implements RoleComponent {
      */
     public int getEffectiveHealth(long gameTime) {
         int max = effectiveMaxHealth();
+        if (ShinjukuDuel.locked(player)) return Mth.clamp(baseHealth, 0, max);
         if (baseHealth >= max || lastHurtGameTime <= 0) {
             return Math.min(baseHealth, max);
         }
@@ -334,6 +338,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     private boolean hurtInternal(@Nullable ServerPlayer attacker, int damage, ResourceLocation deathReason,
             boolean ignoreVirtualShield, boolean pierceOtherShields, @Nullable Runnable onZeroHealth) {
+        if (!ShinjukuDuel.allowDamage(player, attacker, deathReason, onZeroHealth)) return false;
         if (!(player instanceof ServerPlayer sp) || damage <= 0) {
             return false;
         }
@@ -449,6 +454,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 与 {@link #hurt} 一样<b>先扣虚拟护盾</b>。
      */
     public boolean hurtWithoutKilling(@Nullable ServerPlayer attacker, int damage) {
+        if (ShinjukuDuel.locked(player) || ShinjukuDuel.locked(attacker)) return false;
         if (!(player instanceof ServerPlayer sp) || damage <= 0) {
             return false;
         }
@@ -481,6 +487,7 @@ public class DreamHealthComponent implements RoleComponent {
      * @return 是否实际恢复了血量（已满或非服务端玩家时为 false）
      */
     public boolean restore(int amount) {
+        if (ShinjukuDuel.locked(player)) return false;
         if (!(player instanceof ServerPlayer sp) || amount <= 0) {
             return false;
         }
@@ -520,6 +527,7 @@ public class DreamHealthComponent implements RoleComponent {
      * @return 变化后的血量；未生效（非服务端玩家 / 玩家不存活）时返回 -1
      */
     public int addHealth(int delta) {
+        if (ShinjukuDuel.locked(player)) return currentHealth();
         if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
             return -1;
         }

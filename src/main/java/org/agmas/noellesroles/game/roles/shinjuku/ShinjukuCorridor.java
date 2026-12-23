@@ -1,0 +1,166 @@
+package org.agmas.noellesroles.game.roles.shinjuku;
+
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
+import io.wifi.starrailexpress.content.block.SmallDoorBlock;
+import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
+import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+
+/** 只读列车地图。计算遗体位置，不搬运实体、不变更门锁，也不负责死亡与回场判定。 */
+final class ShinjukuCorridor {
+    private ShinjukuCorridor() { }
+
+    static Vec3 find(ServerLevel level, ServerPlayer p) {
+        AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
+        Vec3 room = level == p.serverLevel() ? GameUtils.getPlayerRoomSpawnPos(p) : null;
+        Integer number = GameUtils.roomToPlayer.get(p.getUUID());
+        if (room != null) {
+            // MapScanner 的 7 类为带钥匙的门下半部。按实际钥匙确认，不能把相邻包厢当成本人的门。
+            if (number != null && GameUtils.taskBlocks != null) {
+                var doors = GameUtils.taskBlocks.entrySet().stream().filter(e -> e.getValue() == 7)
+                        .map(Map.Entry::getKey).filter(pos -> Vec3.atCenterOf(pos).distanceToSqr(room) <= 24 * 24)
+                        .sorted(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(room))).toList();
+                for (BlockPos pos : doors) {
+                    if (level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door
+                            && ShinjukuPassage.matches(door.getKeyName(), number)) {
+                        Vec3 outside = outside(level, play, room, pos);
+                        if (outside != null) return outside;
+                    }
+                }
+            }
+            // 未扫描的地图再查房间附近的实物门；无钥匙的门仅作次选。
+            Vec3 unkeyed = null;
+            for (BlockPos pos : BlockPos.withinManhattan(BlockPos.containing(room), 9, 2, 9)) {
+                BlockState state = level.getBlockState(pos);
+                if (!door(state) || state.getValue(SmallDoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
+                String key = level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door ? door.getKeyName() : "";
+                boolean owned = ShinjukuPassage.matches(key, number);
+                if (!owned && (unkeyed != null || !key.isEmpty())) continue;
+                Vec3 outside = outside(level, play, room, pos);
+                if (outside == null) continue;
+                if (owned) return outside;
+                unkeyed = outside;
+            }
+            if (unkeyed != null) return unkeyed;
+        }
+        // 缺房间、无门或门外封死：先选车上活人可站的位置，再退回锚点和公共出生点。
+        if (play != null) {
+            for (ServerPlayer other : level.players()) {
+                if (other == p || other.isSpectator() || !other.isAlive() || !play.contains(other.position())) continue;
+                Vec3 point = nearby(level, other.position(), 1);
+                if (point != null && play.contains(point)) return point;
+            }
+        }
+        Vec3 point = room == null ? null : nearby(level, room, 3);
+        if (point == null && play != null) {
+            // 大地图的游玩区中心可能在车顶上方几十格；从下往上找车内的地板。
+            int bottom = Math.max(level.getMinBuildHeight(), (int) Math.floor(play.minY) - 1);
+            int top = Math.min(level.getMaxBuildHeight(), (int) Math.ceil(play.maxY));
+            BlockPos center = BlockPos.containing(play.getCenter());
+            for (int y = bottom; y < top; y++) {
+                BlockPos layer = new BlockPos(center.getX(), y, center.getZ());
+                for (BlockPos floor : BlockPos.withinManhattan(layer, 3, 0, 3)) {
+                    Vec3 stand = standingOn(level, floor);
+                    if (stand != null && play.contains(stand)) return stand;
+                }
+            }
+        }
+        if (point != null) return point;
+        Vec3 spawn = Vec3.atBottomCenterOf(level.getSharedSpawnPos());
+        point = nearby(level, spawn, 6);
+        if (point != null) return point;
+        for (int y = level.getMaxBuildHeight() - 2; y >= level.getMinBuildHeight(); y--) {
+            point = standingOn(level, BlockPos.containing(spawn.x, y, spawn.z));
+            if (point != null) return point;
+        }
+        // 彻底空白且未配置任何有效锚点的维度无法凭空提供支撑，保持只读并返回公共出生点。
+        return spawn;
+    }
+
+    private static @Nullable Vec3 outside(ServerLevel level, @Nullable AABB play, Vec3 room, BlockPos door) {
+        BlockState state = level.getBlockState(door);
+        if (!door(state)) return null;
+        Direction normal = state.getValue(SmallDoorBlock.FACING);
+        Direction side = normal.getClockWise();
+        double offset = (room.x - door.getX() - 0.5) * normal.getStepX()
+                + (room.z - door.getZ() - 0.5) * normal.getStepZ();
+        var cache = new HashMap<BlockPos, Double>();
+        var spot = ShinjukuPassage.outside(offset, (n, l) -> cache.computeIfAbsent(door.relative(normal, n).relative(side, l), feet -> {
+            // 兼容地毯、压力板与半砖，但不从另一层楼找地板。
+            for (int dy = 0; dy <= 1; dy++) {
+                Vec3 stand = standingOn(level, feet.below(dy));
+                if (stand != null && Math.abs(stand.y - door.getY()) <= 0.6 && (play == null || play.contains(stand))) {
+                    return stand.y;
+                }
+            }
+            return Double.NaN;
+        }));
+        if (spot == null) return null;
+        BlockPos at = door.relative(normal, spot.normal()).relative(side, spot.lateral());
+        return new Vec3(at.getX() + 0.5, spot.y(), at.getZ() + 0.5);
+    }
+
+    static @Nullable Vec3 nearby(ServerLevel level, Vec3 anchor, int radius) {
+        for (BlockPos floor : BlockPos.withinManhattan(BlockPos.containing(anchor), radius, 2, radius)) {
+            Vec3 result = standingOn(level, floor);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
+    private static @Nullable Vec3 standingOn(ServerLevel level, BlockPos floor) {
+        double y = top(level, floor);
+        if (!Double.isFinite(y)) return null;
+        Vec3 pos = new Vec3(floor.getX() + 0.5, y, floor.getZ() + 0.5);
+        return clear(level, pos, 0.5) ? pos : null;
+    }
+
+    static boolean canLand(ServerLevel level, Vec3 feet) {
+        double ground = top(level, BlockPos.containing(feet.add(0, -0.001, 0)));
+        return Math.abs(feet.y - ground) < 0.001 && clear(level, feet, 0.3);
+    }
+
+    private static double top(ServerLevel level, BlockPos floor) {
+        if (level.isOutsideBuildHeight(floor) || !level.getWorldBorder().isWithinBounds(floor)) return Double.NaN;
+        BlockState state = level.getBlockState(floor);
+        if (state.isAir() || unsafe(state)) return Double.NaN;
+        var shape = state.getCollisionShape(level, floor);
+        if (shape.isEmpty()) return Double.NaN;
+        var box = shape.bounds();
+        if (box.minX > 0.2 || box.minZ > 0.2 || box.maxX < 0.8 || box.maxZ < 0.8 || box.maxY > 1) return Double.NaN;
+        return floor.getY() + box.maxY;
+    }
+
+    private static boolean clear(ServerLevel level, Vec3 pos, double radius) {
+        if (pos.y + 1.8 > level.getMaxBuildHeight()) return false;
+        BlockPos feet = BlockPos.containing(pos);
+        return !unsafe(level.getBlockState(feet)) && !unsafe(level.getBlockState(feet.above()))
+                && level.noCollision(new AABB(pos.x - radius, pos.y, pos.z - radius,
+                        pos.x + radius, pos.y + 1.8, pos.z + radius));
+    }
+
+    private static boolean door(BlockState state) {
+        return state.getBlock() instanceof SmallDoorBlock || state.getBlock() instanceof DoorBlock;
+    }
+
+    private static boolean unsafe(BlockState state) {
+        return door(state) || !state.getFluidState().isEmpty() || state.is(BlockTags.FIRE)
+                || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.CACTUS) || state.is(Blocks.POWDER_SNOW)
+                || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE) || state.is(Blocks.SWEET_BERRY_BUSH);
+    }
+}

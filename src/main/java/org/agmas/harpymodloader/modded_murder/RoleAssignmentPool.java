@@ -113,10 +113,18 @@ public class RoleAssignmentPool {
         // 获取所有符合条件的角色
         ArrayList<SRERole> availableRoles = new ArrayList<>(TMMRoles.ROLES.values());
         availableRoles.removeIf(role -> {
+            // 独立抽取的换职池、全杀手的无限池没有两种名额，不能单独抽到一名决战者。
+            if (ShinjukuPair.member(role) && (allowUnlimitedRepeats
+                    || !("Killer".equals(poolName) || "Vigilante".equals(poolName)))) return true;
             if (role.identifier().equals(TMMRoles.DISCOVERY_CIVILIAN.identifier())
                     || role.identifier().equals(TMMRoles.LOOSE_END.identifier())
                     || !filter.test(role)) {
                 return true;
+            }
+            if (ShinjukuPair.member(role)) {
+                // 地图指定其中之一也按整对放行；指定双刃时不让任一方抢占先抽的阵营池。
+                if (role.opposingRoles.stream().anyMatch(r -> Harpymodloader.MAP_FORCED_ROLES.contains(r.identifier()))) return true;
+                if (isMapForced(role)) return false;
             }
             // 统一API处理
             return SREDisableManager.isRoleDisabled(role);
@@ -161,7 +169,7 @@ public class RoleAssignmentPool {
                 // 正常模式：使用ROLE_MAX配置或默认值1
                 int count = Harpymodloader.ROLE_MAX.getOrDefault(role.identifier(), 1);
                 // 地图 enabled/forced 的职业必须能进池：即使 ROLE_MAX 被后续逻辑清成 0 也保证 1 个
-                if (count <= 0 && isMapEnabled(role)) {
+                if (count <= 0 && (isMapEnabled(role) || ShinjukuPair.member(role) && isMapForced(role))) {
                     count = 1;
                 }
                 countMap.put(role.identifier(), count);
@@ -180,7 +188,10 @@ public class RoleAssignmentPool {
     /** 地图 forcedRoles 命中的职业（除进池外权重拉满）。 */
     private static boolean isMapForced(SRERole role) {
         var forced = Harpymodloader.MAP_FORCED_ROLES;
-        return forced != null && !forced.isEmpty() && forced.contains(role.identifier());
+        if (forced == null || forced.isEmpty()) return false;
+        if (forced.contains(role.identifier())) return true;
+        var partner = ShinjukuPair.member(role) ? ShinjukuPair.partner(role) : null;
+        return partner != null && forced.contains(partner.identifier());
     }
 
     /**
@@ -290,13 +301,16 @@ public class RoleAssignmentPool {
                 continue;
             }
             selectedRole = roleWeights2.getKeys().stream()
-                    .filter(r -> forcedId.equals(r.identifier())).findFirst().orElse(null);
+                    .filter(r -> forcedId.equals(r.identifier()) || ShinjukuPair.member(r)
+                            && r.occupationRoles.stream().anyMatch(other -> forcedId.equals(other.identifier())))
+                    .findFirst().orElse(null);
             if (selectedRole != null) {
                 mapForcedPicked.add(forcedId);
                 break;
             }
         }
         for (var request : cardRequests.entrySet()) {
+            if (ShinjukuPair.member(selectedRole)) break;
             if (request.getValue() <= 0) continue;
             selectedRole = roleWeights2.getKeys().stream()
                     .filter(r -> request.getKey().equals(r.identifier())).findFirst().orElse(null);
@@ -312,6 +326,11 @@ public class RoleAssignmentPool {
 
         int remainingCount = roleCountMap.getOrDefault(selectedRole.identifier(), 1);
         if (remainingCount > 0) {
+            if (ShinjukuPair.member(selectedRole)) {
+                // 配置提高上限或启用无限重复也只能抽一对。
+                excludeRole(selectedRole);
+                return selectedRole;
+            }
             // 在无限重复模式下，不减少计数
             if (!allowUnlimitedRepeats) {
                 roleCountMap.put(selectedRole.identifier(), remainingCount - 1);
@@ -350,6 +369,10 @@ public class RoleAssignmentPool {
     }
 
     public void removeRoleCount(SRERole role, int i) {
+        if (i > 0 && ShinjukuPair.member(role)) {
+            excludeRole(role);
+            return;
+        }
         addRoleCount(role, -i);
     }
 

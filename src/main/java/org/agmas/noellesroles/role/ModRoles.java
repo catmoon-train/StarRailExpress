@@ -33,6 +33,10 @@ import org.agmas.noellesroles.game.roles.innocence.central_control.CentralContro
 import org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole;
 import org.agmas.noellesroles.game.roles.innocence.planner.PlannerRole;
 import org.agmas.noellesroles.game.roles.killer.serial_killer.SerialKillerRole;
+import org.agmas.noellesroles.game.roles.shinjuku.GojoRole;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuWeapons;
+import org.agmas.noellesroles.game.roles.shinjuku.SukunaRole;
 import org.agmas.noellesroles.game.roles.innocence.cake_maker.CakeMakerRole;
 import org.agmas.noellesroles.game.roles.innocence.great_detective.GreatDetectiveRole;
 import org.agmas.noellesroles.game.roles.innocence.mortician.MorticianRole;
@@ -4241,6 +4245,12 @@ public class ModRoles {
                     new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID))
             .setMaxSprintTime(Integer.MAX_VALUE);
 
+    /** 新宿决战：宿傩与五条悟分别占一个杀手位和警长位。 */
+    public static final ResourceLocation SUKUNA_ID = Noellesroles.id("sukuna");
+    public static final ResourceLocation GOJO_ID = Noellesroles.id("gojo");
+    public static final SRERole SUKUNA = TMMRoles.registerRole(new SukunaRole(SUKUNA_ID));
+    public static final SRERole GOJO = TMMRoles.registerRole(new GojoRole(GOJO_ID));
+
     /**
      * 导演：独立胜利中立，仅18人及以上对局刷新，最大生成1，4.5版本新增，玩家投票入选职业。
      * - 主题色：青蓝 #2C96AC（与主演同族，稍深一点便于区分）；假心情；体力无限
@@ -4309,6 +4319,13 @@ public class ModRoles {
         io.wifi.starrailexpress.api.SREGameModes.registerGameMode(
                 new org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTournamentGameMode());
         ModRoles.RIVAL_BLADES.addOccupationRole(ModRoles.RIVAL_BLADES);
+        SUKUNA.addOccupationRoleOnce(GOJO);
+        GOJO.addOccupationRoleOnce(SUKUNA);
+        SUKUNA.addTwoWayOpposingRole(RIVAL_BLADES);
+        GOJO.addTwoWayOpposingRole(RIVAL_BLADES);
+        org.agmas.harpymodloader.modded_murder.ShinjukuPair.register();
+        ShinjukuWeapons.register();
+        ShinjukuDuel.register();
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.POISONER_ID.getPath());
         SREPlayerPoisonComponent.canSyncedRolePaths.add(ModRoles.BARTENDER_ID.getPath());
         // 酒保透视护盾：不区分阵营，是否可见由护盾层自身的「可被酒保透视」标记决定

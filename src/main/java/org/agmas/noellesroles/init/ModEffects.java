@@ -777,9 +777,9 @@ public class ModEffects {
      * - 中性效果，幽紫色
      * - amplifier 0 = 愚者开会（1 级），1 = 咒术师角斗场（2 级），2 = 冒险家游记（3 级），
      *   3 = 祈月者吞月（4 级），4 = 祈月者水中镜（5 级），5 = 轮盘恶魔轮盘决斗（6 级），
-     *   6 = 对立双刃竞技场，7 = 鬼眼·杨间的诡域（8 级）
+     *   6 = 对立双刃竞技场，7 = 鬼眼·杨间的诡域，8 = 新宿决战（9 级）
      * - 规范：一个领域对应一个等级的领域标记药水效果，同等级领域标记药水效果不应当指代多个领域。
-     *   0~7 已全部分配，新增领域只能使用 8 及以上未占用等级，禁止复用已有等级。
+     *   0~8 已全部分配，新增领域只能使用 9 及以上未占用等级，禁止复用已有等级。
      * - 拥有此效果的玩家正处于某个领域中，无法被拉入另一个领域；
      * 由各领域在进入时授予对应等级，离场时移除。
      */
@@ -1266,7 +1266,7 @@ public class ModEffects {
 
     /**
      * 领域标记：返回玩家所处领域的 amplifier 等级（0=愚者开会，1=咒术师角斗场，2=冒险家游记，
-     * 3=祈月者吞月，4=祈月者水中镜，5=轮盘恶魔轮盘决斗，6=对立双刃竞技场，7=诡域）；不在任何领域返回 -1。
+     * 3=祈月者吞月，4=祈月者水中镜，5=轮盘恶魔轮盘决斗，6=对立双刃竞技场，7=诡域，8=新宿决战）；不在任何领域返回 -1。
      * 规范：一个领域对应一个等级的领域标记药水效果，同等级领域标记药水效果不应当指代多个领域，
      * 因此本返回值可直接作为领域身份判定，不会有一个等级指向两个领域的情况。
      */
@@ -1292,6 +1292,7 @@ public class ModEffects {
         if (!(entity instanceof ServerPlayer player)) return false;
         var uuid = player.getUUID();
         if (org.agmas.noellesroles.role_data.vigilante.GhostEyeDomain.contains(player)
+                || org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.locked(player)
                 || WarlockDomainManager.isInDomain(uuid) || PoolerDomainManager.isInDomain(uuid)
                 || GroselleJourneyManager.isBanished(uuid)
                 || org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilSessions.inDuel(uuid)

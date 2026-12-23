@@ -21,6 +21,7 @@ import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.SREDisableManager;
+import org.agmas.harpymodloader.commands.RoleCountManager;
 import org.agmas.noellesroles.game.roles.neutral.leader.LeaderFollowerEffects;
 
 import java.util.ArrayDeque;
@@ -511,6 +512,7 @@ public final class ForcedRolePlanner {
         List<SRERole> safePrimaries = new ArrayList<>();
         Map<UUID, SRERole> applied = new LinkedHashMap<>();
         List<SRERole> dropped = new ArrayList<>();
+        Map<SRERole, UUID> shinjuku = new LinkedHashMap<>();
 
         for (Map.Entry<UUID, SRERole> entry : entries.entrySet()) {
             SRERole role = entry.getValue();
@@ -536,6 +538,14 @@ public final class ForcedRolePlanner {
                     dropped.add(role);
                     continue;
                 }
+            }
+
+            // 先结算其余强制职业。双方都被点名时各自落位，不再重复添加对方为随从。
+            if (ShinjukuPair.member(role)) {
+                if (shinjuku.putIfAbsent(role, entry.getKey()) != null) dropped.add(role);
+                continue;
+            }
+            if (safe) {
                 safePrimaries.add(role);
             }
 
@@ -548,6 +558,30 @@ public final class ForcedRolePlanner {
             if (context != null && NeutralSlots.enabled(context.playerCount())
                     && poolTypeOf(role) == POOL_NEUTRAL && role.occupationRoles.contains(role)) {
                 companions.add(role);
+            }
+        }
+
+        if (!shinjuku.isEmpty()) {
+            SRERole first = shinjuku.keySet().iterator().next();
+            SRERole partner = ShinjukuPair.partner(first);
+            int players = context == null ? Integer.MAX_VALUE : context.playerCount();
+            var reserved = new ArrayList<>(primaries);
+            reserved.addAll(companions);
+            // 名额按实际占位而非主职业个数计算；整池全被强制占满时引擎会跳过随从的分配。
+            boolean fits = partner != null && reserved.size() + 2 <= players
+                    && (shinjuku.size() == 2 || reserved.size() + 2 < players)
+                    && ForcedSet.slotsOf(reserved, POOL_KILLER) < RoleCountManager.getKillerCount(players)
+                    && ForcedSet.slotsOf(reserved, POOL_VIGILANTE) < RoleCountManager.getVigilanteCount(players)
+                    && !RoleAssignmentManager.conflictsWithExisting(first, reserved);
+            if (fits) {
+                shinjuku.forEach((role, player) -> {
+                    primaries.add(role);
+                    applied.put(player, role);
+                    if (Harpymodloader.isForcedRoleSafe(player)) safePrimaries.add(role);
+                });
+                if (!shinjuku.containsKey(partner)) companions.add(partner);
+            } else {
+                dropped.addAll(shinjuku.keySet());
             }
         }
 

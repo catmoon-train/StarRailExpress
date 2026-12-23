@@ -1,4 +1,6 @@
 {
+  "item.noellesroles.sukuna_dismantle.desc": "Single-target slash on the train.\nHold Use to charge and release to strike within 4 blocks.\nWalls block it. Shares the knife cooldown.",
+  "item.noellesroles.gojo_red.desc": "Single shot on the train.\nPress Use to fire along your sightline. Walls block the shot.\nShares the revolver cooldown and sheriff friendly-fire penalties.",
   "item.noellesroles.vehicle_lock.desc": "Right-click a stopped, empty vehicle to install the lock and receive its key.\nWhile carrying the key on board, press Y to accept or N to decline boarding requests.",
   "item.noellesroles.vehicle_lock_key.desc": "Carry this key to board the matching vehicle.\nSneak and right-click with the key to remove the lock when the vehicle is stopped and empty.",
   "item.noellesroles.dragon_spear.desc": "[Dragon Rider](role:dragon_boy) only.\nYou cannot buy another spear while carrying one.\nHolding a spear highlights enemies below **15** [virtual health](term:virtual_health) in blue.\nRight-click to throw it for **15 virtual damage** without piercing players, consuming the spear.\nThe cooldown is `20s` on a hit and `5s` on a miss.\n> In **Psycho mode**, spears double in size and hit radius, are not consumed and have a `5s` cooldown.",

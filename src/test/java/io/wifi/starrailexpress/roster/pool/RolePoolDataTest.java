@@ -39,13 +39,13 @@ class RolePoolDataTest {
 
     @Test
     void everyPoolKeepsItsRoleCount() {
-        // 4.5 版本新增民警（civil_police）与空军（air_force），三个池各 +2
+        // 新宿决战的杀手、警长必须一起进入两个主题池，常驻和东方不受影响。
         assertEquals(83, pool("resident").rolePaths().size());
-        assertEquals(79, pool("blast_carnival").rolePaths().size());
+        assertEquals(81, pool("blast_carnival").rolePaths().size());
         assertEquals(41, pool("touhou_night").rolePaths().size());
-        assertEquals(86, pool("dark_hours").rolePaths().size());
+        assertEquals(88, pool("dark_hours").rolePaths().size());
         for (String id : List.of("blast_carnival", "dark_hours")) {
-            assertTrue(pool(id).rolePaths().containsAll(List.of("dragon_boy", "evil_dragon")));
+            assertTrue(pool(id).rolePaths().containsAll(List.of("dragon_boy", "evil_dragon", "sukuna", "gojo")));
         }
         assertTrue(pool("touhou").rolePaths().size() > pool("touhou_night").rolePaths().size());
     }
