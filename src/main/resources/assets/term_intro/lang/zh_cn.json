@@ -102,7 +102,7 @@
   "term_intro.disguise.name": "伪装",
   "term_intro.disguise.desc": "一个玩家变成其它玩家的皮肤或变成其它生物的外观时称作伪装。\n处于伪装状态时，其它玩家无法得知你本体的皮肤状态。\n变成其它玩家的外观时，别人靠近你会显示对应皮肤的玩家名称而不是你自己的名称。",
   "term_intro.status_effect.name": "状态效果",
-  "term_intro.status_effect.desc": "状态效果（也称“药水效果”）是角色在一段时间内获得的增益或负面效果，例如[速度](potion:speed)、[缓慢](potion:slowness)、[失明](effect:minecraft:blindness)与[黑暗](effect:minecraft:darkness)。\n状态效果可来自药水、食物、职业技能或地图机关，通常带有持续时间，部分效果可叠加等级。\n> 不同职业或道具可能免疫、延长、缩短或清除特定状态效果，具体以对应介绍为准。",
+  "term_intro.status_effect.desc": "状态效果（也称“药水效果”）是角色在一段时间内获得的增益或负面效果，例如[速度](effect:minecraft:speed)、[缓慢](effect:minecraft:slowness)、[失明](effect:minecraft:blindness)与[黑暗](effect:minecraft:darkness)。\n状态效果可来自药水、食物、职业技能或地图机关，通常带有持续时间，部分效果可叠加等级。\n> 不同职业或道具可能免疫、延长、缩短或清除特定状态效果，具体以对应介绍为准。",
   "term_intro.crowd_control.name": "控制效果",
   "term_intro.crowd_control.desc": "控制效果会让玩家在一段时间内无法正常移动、行动或使用物品，常见表现包括定身、眩晕与禁锢。\n部分控制效果还会附带击退、沉默或禁用交互；控制效果通常有持续时间。\n> 免伤、无敌或特定职业技能可能抵御或清除控制效果，具体以对应职业和效果介绍为准。",
   "term_intro.stealth.name": "隐身",
