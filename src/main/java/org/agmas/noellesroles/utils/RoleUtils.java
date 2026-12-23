@@ -978,8 +978,8 @@ public class RoleUtils extends MCItemsUtils {
             return Component.empty();
         }
         String readable = source.getString()
-                .replaceAll("\\[([^\\[\\]]*)\\]\\((?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]+\\)", "$1")
-                .replaceAll("\\[(?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]+\\]", "")
+                .replaceAll("\\[([^\\[\\]]*)\\]\\((?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]+\\)", "$1")
+                .replaceAll("\\[(?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]+\\]", "")
                 .replace("**", "").replace("__", "").replace("~~", "").replace("==", "").replace("`", "");
         StringBuilder out = new StringBuilder();
         for (String line : readable.split("\n", -1)) {
