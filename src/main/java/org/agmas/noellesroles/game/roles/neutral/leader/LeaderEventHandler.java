@@ -30,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.events.ModdedRoleRemoved;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
@@ -291,6 +292,39 @@ public final class LeaderEventHandler {
             if (removedPath.equals("initiate")) {
                 GameUtils.killPlayer(leader, true, null, GameConstants.DeathReasons.FAILED_INITIATION);
             }
+        });
+
+        // 追随者身份发生改变（转职 / 被其它机制转换）后，追随关系就此终止。
+        // 挂在「换完职业之后」的事件上，才能与招募时记录的职业精确比对：
+        // 否则他日后以新身份获胜时仍会被当成追随者获胜，把领袖一起算作赢
+        // （见 LeaderRole#didPlayerWin）。失忆患者除外：领袖技能强制其转型为杀手后，
+        // 设计上领袖随杀手身份获胜，必须保留追随关系。
+        ModdedRoleAssigned.EVENT.register((player, role) -> {
+            if (!(player instanceof ServerPlayer sp) || role == null) {
+                return;
+            }
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
+            if (!game.isRunning()) {
+                return;
+            }
+            ServerPlayer leader = LeaderFollowerEffects.getLeaderOf(sp);
+            if (leader == null) {
+                return;
+            }
+            LeaderRoleData data = RoleData.getNullable(LeaderRoleData.class, leader);
+            if (data == null) {
+                return;
+            }
+            int index = data.followers.indexOf(sp.getUUID());
+            if (index < 0) {
+                return;
+            }
+            String recordedPath = index < data.followerRoleIds.size() ? data.followerRoleIds.get(index) : "";
+            String newPath = role.identifier().getPath();
+            if (recordedPath.isEmpty() || recordedPath.equals("amnesiac") || recordedPath.equals(newPath)) {
+                return;
+            }
+            data.removeFollower(sp.getUUID());
         });
     }
 

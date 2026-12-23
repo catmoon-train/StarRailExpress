@@ -152,9 +152,20 @@ public abstract class LeaderHud {
             if (role == null) {
                 continue;
             }
-            // 非杀手方中立：中立但非杀手方，且不是好人阵营（如藤原妹红 isInnocent 为 true）
-            if (!(role.isNeutrals() && !role.isNeutralForKiller() && !role.isInnocent())) {
+            // 可显示职业名的目标：非杀手方中立（中立但非杀手方，且不是好人阵营，如藤原妹红
+            // isInnocent 为 true），并排除无法被招募的目标（canUseKiller）
+            boolean nonKillerNeutral = role.isNeutrals() && !role.isNeutralForKiller()
+                    && !role.isInnocent() && !role.canUseKiller();
+            if (!nonKillerNeutral) {
                 continue;
+            }
+            // 好人方中立（isNeutralForInnocent）：除失忆患者与初学者外，领袖既无法招募，
+            // 也不该通过「准星职业显示」得知。筛选口径与 ModRoles 里领袖本能透视保持一致。
+            if (role.isNeutralForInnocent()) {
+                String rolePath = role.identifier().getPath();
+                if (!rolePath.equals("amnesiac") && !rolePath.equals("initiate")) {
+                    continue;
+                }
             }
             Vec3 toTarget = p.getBoundingBox().getCenter().subtract(eye).normalize();
             double dot = look.dot(toTarget);

@@ -730,6 +730,9 @@ public class RoleInstinctRegister {
         // 这里直接注册而不是靠 isMafiaTeam()，因为领袖的家族身份是玩家级、且只在招募教父后成立。
         registerGodFamilyInstinct(ModRoles.LEADER);
 
+        // 领袖：除失忆患者与初学者外，好人方中立不能被领袖通过本能透视辨认（见 registerLeaderGoodNeutralHide）
+        registerLeaderGoodNeutralHide();
+
         // --- 以下从 registerSpecialLogic 迁移过来的角色相关逻辑 ---
         // 皮革噶的：疯魔模式高亮周围玩家
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(ModRoles.LEATHER_PIG_ID,
@@ -903,6 +906,44 @@ public class RoleInstinctRegister {
                     }
                     return TrueFalseAndCustomResult.pass();
                 });
+    }
+
+    /**
+     * 领袖：除失忆患者与初学者外，好人方中立不能被领袖通过本能透视辨认。
+     *
+     * <p>领袖只能招募「非杀手方中立」（好人方中立只放行失忆患者与初学者，见
+     * {@code LeaderFollowerEffects#isRecruitableRole}），因此也不该让领袖通过本能得知谁是
+     * 好人方中立。这里挂在最早的 {@code ALIVE_COMMON_BEFORE_EVENT} 批次，早于被看侧
+     * （{@code TARGET_HIGHLIGHT_EVENT} / 被看本能类型，例如恒星体的本色框）与职业自身透视，
+     * 直接把这些目标按普通玩家对待：10 格内显示领袖色、10 格外不显示，不泄漏任何额外信息。</p>
+     */
+    private static void registerLeaderGoodNeutralHide() {
+        CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, hasInstinct) -> {
+            if (!hasInstinct || !(target instanceof Player targetPlayer) || SREClient.gameComponent == null)
+                return TrueFalseAndCustomResult.pass();
+            if (!SREClient.gameComponent.isRole(self, ModRoles.LEADER))
+                return TrueFalseAndCustomResult.pass();
+            SRERole targetRole = SREClient.gameComponent.getRole(targetPlayer);
+            // 只针对好人方中立（isNeutralForInnocent）：非杀手方中立本来就可被领袖招募并显示黄色
+            if (targetRole == null || !targetRole.isNeutralForInnocent())
+                return TrueFalseAndCustomResult.pass();
+            String rolePath = targetRole.identifier().getPath();
+            // 失忆患者 / 初学者是领袖可招募的例外，维持原透视逻辑
+            if (rolePath.equals("amnesiac") || rolePath.equals("initiate"))
+                return TrueFalseAndCustomResult.pass();
+            // 已成为领袖追随者的（正常不会出现）仍按追随者蓝色处理
+            var leaderData = RoleData.getNullable(
+                    org.agmas.noellesroles.role_data.neutral.LeaderRoleData.class, self);
+            if (leaderData != null && leaderData.isFollower(targetPlayer.getUUID()))
+                return TrueFalseAndCustomResult.pass();
+            // 与领袖自身的本能筛选同口径：10 格内领袖色，10 格外不显示。
+            // 10 格外的必须直接 disallow 剪断后续链路，否则被看侧的本能类型（如恒星体的本色框）
+            // 仍会在本事件之后把职业颜色透给领袖。
+            if (self.distanceTo(targetPlayer) <= 10.0D) {
+                return TrueFalseAndCustomResult.custom(ModRoles.LEADER.color());
+            }
+            return TrueFalseAndCustomResult.disallow();
+        });
     }
 
     /**

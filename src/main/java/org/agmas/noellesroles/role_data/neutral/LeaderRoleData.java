@@ -135,6 +135,31 @@ public class LeaderRoleData extends SimpleRoleData {
     }
 
     /**
+     * 移除一名追随者（三个列表同步移除，保持下标一一对应）。
+     *
+     * <p>追随者身份发生改变（转职 / 被其它机制转换）时调用：他已经不是招募时的那个职业，
+     * 今后以新身份获胜时不该再让领袖「随追随者获胜」，也不能继续享受追随者效果。</p>
+     *
+     * @param followerId 追随者 UUID
+     * @return 是否确实移除了一个追随者
+     */
+    public boolean removeFollower(UUID followerId) {
+        int index = followers.indexOf(followerId);
+        if (index < 0) {
+            return false;
+        }
+        followers.remove(index);
+        if (index < followerRoleIds.size()) {
+            followerRoleIds.remove(index);
+        }
+        if (index < followerNames.size()) {
+            followerNames.remove(index);
+        }
+        sync();
+        return true;
+    }
+
+    /**
      * 标记技能已释放。
      */
     public void markSkillUsed() {

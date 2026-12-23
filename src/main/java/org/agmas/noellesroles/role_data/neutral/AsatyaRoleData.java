@@ -43,19 +43,20 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  * <li>为他：将无我传送至自己身边（冷却80秒）</li>
  * <li>舍己：使自己死亡（死因：被列车碾压）并进入死亡惩罚（冷却150秒，开局自带180秒冷却）</li>
- * <li>还魂：消耗100金币使无我复活（冷却120秒）</li>
+ * <li>还魂：消耗150金币使无我复活（冷却140秒）</li>
  * </ul>
- * 当无我死亡时，自身叠加一层护盾（最多5层），护盾可抵挡致命伤害（每层消耗1层）。
- * 当无我与无妄存活到最后，且场上存活人数不超过开局玩家数的三分之一（含两人自己）时，取得联合独立胜利。
+ * 当无我（非强制死亡）死亡时，自身叠加一层护盾（最多2层），护盾可抵挡致命伤害（每层消耗1层）。
+ * 当无我与无妄存活到最后，且场上存活人数不超过开局玩家数的三分之一再减2（开局人数不足18人时不减免，
+ * 仅按三分之一计算）（含两人自己）时，取得联合独立胜利。
  */
 public class AsatyaRoleData extends SimpleRoleData {
 
     /** 还魂消耗的金币数量。 */
-    public static final int SOUL_RETURN_COST = 100;
+    public static final int SOUL_RETURN_COST = 150;
     /** 舍己开局自带的冷却（tick）。 */
     public static final int SELF_SACRIFICE_INITIAL_COOLDOWN_TICKS = 180 * 20;
     /** 护盾层数上限。 */
-    public static final int MAX_SHIELD_LAYERS = 5;
+    public static final int MAX_SHIELD_LAYERS = 2;
 
     public static final ResourceLocation FOR_HIM_SKILL_ID = SRE.id("asatya_for_him");
     public static final ResourceLocation SELF_SACRIFICE_SKILL_ID = SRE.id("asatya_self_sacrifice");
@@ -116,7 +117,7 @@ public class AsatyaRoleData extends SimpleRoleData {
     }
 
     /**
-     * 还魂：消耗100金币使无我复活。
+     * 还魂：消耗150金币使无我复活（冷却140秒）。
      *
      * @return true = 技能释放成功（进入冷却）
      */
@@ -152,7 +153,7 @@ public class AsatyaRoleData extends SimpleRoleData {
     }
 
     /**
-     * 无我死亡时，所有存活的无妄叠加一层护盾（最多 {@link #MAX_SHIELD_LAYERS} 层）。
+     * 无我（非强制死亡）死亡时，所有存活的无妄叠加一层护盾（最多 {@link #MAX_SHIELD_LAYERS} 层）。
      *
      * @param anatman 死亡的无我玩家
      */

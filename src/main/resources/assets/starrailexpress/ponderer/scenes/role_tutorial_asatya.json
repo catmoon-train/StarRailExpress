@@ -231,9 +231,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count (including themselves).",
-            "zh_cn": "存活到最后，且场上存活人数不超过开局玩家数的三分之一（含无我与无妄自己）时，无我和无妄共同获胜",
-            "zh_tw": "存活到最後，且場上存活人數不超過開局玩家數的三分之一（含無我與無妄自己）時，無我和無妄共同獲勝"
+            "en_us": "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count minus 2 (no reduction when fewer than 18 players started; including themselves).",
+            "zh_cn": "存活到最后，且场上存活人数不超过开局玩家数的三分之一再减2（开局人数不足18人时不减2；含无我与无妄自己）时，无我和无妄共同获胜",
+            "zh_tw": "存活到最後，且場上存活人數不超過開局玩家數的三分之一再減2（開局人數不足18人時不減2；含無我與無妄自己）時，無我和無妄共同獲勝"
           },
           "point": [
             4.0,
@@ -293,9 +293,9 @@
                 "zh_tw": "1. 為他：將無我傳送至自己身邊。冷卻80秒。"
               },
               {
-                "en_us": "3. Revive: spend 100 coins to revive Anatman. 120s cooldown.",
-                "zh_cn": "3. 还魂：消耗100金币使无我复活。冷却120秒。",
-                "zh_tw": "3. 還魂：消耗100金幣使無我復活。冷卻120秒。"
+                "en_us": "3. Revive: spend 150 coins to revive Anatman. 140s cooldown.",
+                "zh_cn": "3. 还魂：消耗150金币使无我复活。冷却140秒。",
+                "zh_tw": "3. 還魂：消耗150金幣使無我復活。冷卻140秒。"
               }
             ]
           },
@@ -417,9 +417,9 @@
           "type": "text",
           "duration": 148,
           "text": {
-            "en_us": "3. Revive: spend 100 coins to revive Anatman. 120s cooldown.",
-            "zh_cn": "3. 还魂：消耗100金币使无我复活。冷却120秒。",
-            "zh_tw": "3. 還魂：消耗100金幣使無我復活。冷卻120秒。"
+            "en_us": "3. Revive: spend 150 coins to revive Anatman. 140s cooldown.",
+            "zh_cn": "3. 还魂：消耗150金币使无我复活。冷却140秒。",
+            "zh_tw": "3. 還魂：消耗150金幣使無我復活。冷卻140秒。"
           },
           "point": [
             4.0,
@@ -591,9 +591,9 @@
             ],
             "lines": [
               {
-                "en_us": "2. When Anatman dies, you gain one shield stack (max 5).",
-                "zh_cn": "2. 当无我死亡时，你获得一层护盾（最多5层）。",
-                "zh_tw": "2. 當無我死亡時，你獲得一層護盾（最多5層）。"
+                "en_us": "2. When Anatman dies, you gain one shield stack (max 2); this ability does not trigger if Anatman dies from a forced death.",
+                "zh_cn": "2. 当无我死亡时，你获得一层护盾（最多2层）；无我若因强制死亡而死，该能力不会触发。",
+                "zh_tw": "2. 當無我死亡時，你獲得一層護盾（最多2層）；無我若因強制死亡而死，該能力不會觸發。"
               }
             ]
           }
@@ -672,9 +672,9 @@
           "type": "text",
           "duration": 140,
           "text": {
-            "en_us": "2. When Anatman dies, you gain one shield stack (max 5).",
-            "zh_cn": "2. 当无我死亡时，你获得一层护盾（最多5层）。",
-            "zh_tw": "2. 當無我死亡時，你獲得一層護盾（最多5層）。"
+            "en_us": "2. When Anatman dies, you gain one shield stack (max 2); this ability does not trigger if Anatman dies from a forced death.",
+            "zh_cn": "2. 当无我死亡时，你获得一层护盾（最多2层）；无我若因强制死亡而死，该能力不会触发。",
+            "zh_tw": "2. 當無我死亡時，你獲得一層護盾（最多2層）；無我若因強制死亡而死，該能力不會觸發。"
           },
           "point": [
             4.0,

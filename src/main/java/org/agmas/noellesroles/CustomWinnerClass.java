@@ -245,7 +245,8 @@ public class CustomWinnerClass {
         }
 
         // 无我与无妄联合独立胜利：存活到最后（乘客/时间/杀手胜利结算），
-        // 且场上存活人数不能大于基于开局玩家数的三分之一（人数含无我与无妄自己），优先级高于年兽
+        // 且场上存活人数不能大于基于开局玩家数的三分之一再减2（开局人数不足18人时不减免）（人数含无我与无妄自己），
+        // 优先级高于年兽
         if (winStatus.equals(WinStatus.PASSENGERS) || winStatus.equals(WinStatus.KILLERS)
                 || winStatus.equals(WinStatus.TIME)) {
             int startingPlayerCount = gameComponent.getStartingPlayerCount();
@@ -255,8 +256,12 @@ public class CustomWinnerClass {
             if (startingPlayerCount <= 0) {
                 startingPlayerCount = serverLevel.players().size();
             }
-            // 三分之一向下取整；异常开局人数下至少允许一人，避免胜利条件永远无法达成
+            // 三分之一向下取整；开局人数达到18人及以上时再减2，不足18人时维持三分之一不变；
+            // 异常开局人数下至少允许一人，避免胜利条件永远无法达成
             int maxAlivePlayers = Math.max(1, startingPlayerCount / 3);
+            if (startingPlayerCount >= 18) {
+                maxAlivePlayers = Math.max(1, maxAlivePlayers - 2);
+            }
             boolean hasAnatmanAlive = false;
             boolean hasAsatyaAlive = false;
             for (var player : serverLevel.players()) {

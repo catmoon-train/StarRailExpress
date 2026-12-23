@@ -640,7 +640,7 @@ public class ModRolesInitialEventRegister {
                         .cooldownSeconds(60).shifted(true).noCastCCA(true)
                         .showOnHud(true).announceToSelf(false).build());
 
-        // 无我技能注册：为他（传送无妄回其房间）/舍己（自尽）/还魂（100金币复活无妄）
+        // 无我技能注册：为他（传送无妄回其房间）/舍己（自尽）/还魂（150金币复活无妄，冷却140秒）
         // 均为非shifted技能，可用切换技能键循环选择，HUD显示冷却倒计时
         RoleSkill.register(ModRoles.ANATMAN,
                 RoleSkill.skill(org.agmas.noellesroles.role_data.neutral.AnatmanRoleData.FOR_HIM_SKILL_ID,
@@ -669,9 +669,9 @@ public class ModRolesInitialEventRegister {
                                 return false;
                             }
                             return org.agmas.noellesroles.role_data.neutral.AnatmanRoleData.useSoulReturn(player);
-                        }).cooldownSeconds(120).showOnHud(true).announceToSelf(false).build());
+                        }).cooldownSeconds(140).showOnHud(true).announceToSelf(false).build());
 
-        // 无妄技能注册：为他（传送无我至身边）/舍己（自尽）/还魂（100金币复活无我）
+        // 无妄技能注册：为他（传送无我至身边）/舍己（自尽）/还魂（150金币复活无我，冷却140秒）
         RoleSkill.register(ModRoles.ASATYA,
                 RoleSkill.skill(org.agmas.noellesroles.role_data.neutral.AsatyaRoleData.FOR_HIM_SKILL_ID,
                         "skill.noellesroles.asatya.for_him",
@@ -699,7 +699,7 @@ public class ModRolesInitialEventRegister {
                                 return false;
                             }
                             return org.agmas.noellesroles.role_data.neutral.AsatyaRoleData.useSoulReturn(player);
-                        }).cooldownSeconds(120).showOnHud(true).announceToSelf(false).build());
+                        }).cooldownSeconds(140).showOnHud(true).announceToSelf(false).build());
 
         // 疫使技能注册：按技能键感染目标玩家
         RoleSkill.register(ModRoles.INFECTED, RoleSkill.skill(

@@ -7903,12 +7903,12 @@
           "技能（按技能切换键切换，技能键释放）：",
           "1. 为他：将无妄传送回他自己的房间。冷却80秒。",
           "2. 舍己：使自己死亡（死因：被列车碾压）并进入死亡惩罚。冷却150秒，开局自带180秒冷却。",
-          "3. 还魂：消耗100金币使无妄复活。冷却120秒。",
+          "3. 还魂：消耗150金币使无妄复活。冷却140秒。",
           "",
           "被动：",
           "1. 本能透视无法看到其他玩家，仅能透视无妄（黄框）。",
-          "2. 当无妄死亡时，你进入30秒疯狂模式。",
-          "存活到最后，且场上存活人数不超过开局玩家数的三分之一（含无我与无妄自己）时，无我和无妄共同获胜"
+          "2. 当无妄死亡时，你进入30秒疯狂模式；无妄若因强制死亡而死，该能力不会触发。",
+          "存活到最后，且场上存活人数不超过开局玩家数的三分之一再减2（开局人数不足18人时不减2；含无我与无妄自己）时，无我和无妄共同获胜"
         ],
         "en_us": [
           "Neutral team",
@@ -7918,12 +7918,12 @@
           "Skills (switch with the skill-switch key, cast with the skill key):",
           "1. For Him: teleport Asatya back to his room. 80s cooldown.",
           "2. Sacrifice: kill yourself (cause: run over by the train) and enter death penalty. 150s cooldown, starts at 180s.",
-          "3. Revive: spend 100 coins to revive Asatya. 120s cooldown.",
+          "3. Revive: spend 150 coins to revive Asatya. 140s cooldown.",
           "",
           "Passives:",
           "1. Instinct see-through cannot see other players, only Asatya (yellow outline).",
-          "2. When Asatya dies, you enter Rampage for 30 seconds.",
-          "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count (including themselves)."
+          "2. When Asatya dies, you enter Rampage for 30 seconds; this ability does not trigger if Asatya dies from a forced death.",
+          "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count minus 2 (no reduction when fewer than 18 players started; including themselves)."
         ],
         "zh_tw": [
           "中立陣營",
@@ -7933,12 +7933,12 @@
           "技能（按技能切換鍵切換，技能鍵釋放）：",
           "1. 為他：將無妄傳送回他自己的房間。冷卻80秒。",
           "2. 舍己：使自己死亡（死因：被列車碾壓）並進入死亡懲罰。冷卻150秒，開局自帶180秒冷卻。",
-          "3. 還魂：消耗100金幣使無妄復活。冷卻120秒。",
+          "3. 還魂：消耗150金幣使無妄復活。冷卻140秒。",
           "",
           "被動：",
           "1. 本能透視無法看到其他玩家，僅能透視無妄（黃框）。",
-          "2. 當無妄死亡時，你進入30秒瘋狂模式。",
-          "存活到最後，且場上存活人數不超過開局玩家數的三分之一（含無我與無妄自己）時，無我和無妄共同獲勝"
+          "2. 當無妄死亡時，你進入30秒瘋狂模式；無妄若因強制死亡而死，該能力不會觸發。",
+          "存活到最後，且場上存活人數不超過開局玩家數的三分之一再減2（開局人數不足18人時不減2；含無我與無妄自己）時，無我和無妄共同獲勝"
         ]
       },
       "faction": "中立阵营",
@@ -7966,12 +7966,12 @@
           "技能（按技能切换键切换，技能键释放）：",
           "1. 为他：将无我传送至自己身边。冷却80秒。",
           "2. 舍己：使自己死亡（死因：被列车碾压）并进入死亡惩罚。冷却150秒，开局自带180秒冷却。",
-          "3. 还魂：消耗100金币使无我复活。冷却120秒。",
+          "3. 还魂：消耗150金币使无我复活。冷却140秒。",
           "",
           "被动：",
           "1. 本能透视无法看到其他玩家，仅能透视无我（黄框）。",
-          "2. 当无我死亡时，你获得一层护盾（最多5层）。",
-          "存活到最后，且场上存活人数不超过开局玩家数的三分之一（含无我与无妄自己）时，无我和无妄共同获胜"
+          "2. 当无我死亡时，你获得一层护盾（最多2层）；无我若因强制死亡而死，该能力不会触发。",
+          "存活到最后，且场上存活人数不超过开局玩家数的三分之一再减2（开局人数不足18人时不减2；含无我与无妄自己）时，无我和无妄共同获胜"
         ],
         "en_us": [
           "Neutral team",
@@ -7980,12 +7980,12 @@
           "Skills (switch with the skill-switch key, cast with the skill key):",
           "1. For Him: teleport Anatman to your side. 80s cooldown.",
           "2. Sacrifice: kill yourself (cause: run over by the train) and enter death penalty. 150s cooldown, starts at 180s.",
-          "3. Revive: spend 100 coins to revive Anatman. 120s cooldown.",
+          "3. Revive: spend 150 coins to revive Anatman. 140s cooldown.",
           "",
           "Passives:",
           "1. Instinct see-through cannot see other players, only Anatman (yellow outline).",
-          "2. When Anatman dies, you gain one shield stack (max 5).",
-          "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count (including themselves)."
+          "2. When Anatman dies, you gain one shield stack (max 2); this ability does not trigger if Anatman dies from a forced death.",
+          "Anatman and Asatya win together if both survive to the end and the number of alive players is no more than one third of the starting player count minus 2 (no reduction when fewer than 18 players started; including themselves)."
         ],
         "zh_tw": [
           "中立陣營",
@@ -7994,12 +7994,12 @@
           "技能（按技能切換鍵切換，技能鍵釋放）：",
           "1. 為他：將無我傳送至自己身邊。冷卻80秒。",
           "2. 舍己：使自己死亡（死因：被列車碾壓）並進入死亡懲罰。冷卻150秒，開局自帶180秒冷卻。",
-          "3. 還魂：消耗100金幣使無我復活。冷卻120秒。",
+          "3. 還魂：消耗150金幣使無我復活。冷卻140秒。",
           "",
           "被動：",
           "1. 本能透視無法看到其他玩家，僅能透視無我（黃框）。",
-          "2. 當無我死亡時，你獲得一層護盾（最多5層）。",
-          "存活到最後，且場上存活人數不超過開局玩家數的三分之一（含無我與無妄自己）時，無我和無妄共同獲勝"
+          "2. 當無我死亡時，你獲得一層護盾（最多2層）；無我若因強制死亡而死，該能力不會觸發。",
+          "存活到最後，且場上存活人數不超過開局玩家數的三分之一再減2（開局人數不足18人時不減2；含無我與無妄自己）時，無我和無妄共同獲勝"
         ]
       },
       "faction": "中立阵营",

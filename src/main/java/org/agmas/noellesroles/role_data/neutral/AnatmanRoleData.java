@@ -43,15 +43,16 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  * <li>为他：将无妄传送回他自己的房间（冷却80秒）</li>
  * <li>舍己：使自己死亡（死因：被列车碾压）并进入死亡惩罚（冷却150秒，开局自带180秒冷却）</li>
- * <li>还魂：消耗100金币使无妄复活（冷却120秒）</li>
+ * <li>还魂：消耗150金币使无妄复活（冷却140秒）</li>
  * </ul>
- * 当无我被其它玩家击杀时，拒绝死亡并进入30秒疯狂模式（附带1层护盾）。
- * 当无我与无妄存活到最后，且场上存活人数不超过开局玩家数的三分之一（含两人自己）时，取得联合独立胜利。
+ * 当无妄（非强制死亡）死亡时，自身进入30秒疯狂模式（附带1层护盾）。
+ * 当无我与无妄存活到最后，且场上存活人数不超过开局玩家数的三分之一再减2（开局人数不足18人时不减免，
+ * 仅按三分之一计算）（含两人自己）时，取得联合独立胜利。
  */
 public class AnatmanRoleData extends SimpleRoleData {
 
     /** 还魂消耗的金币数量。 */
-    public static final int SOUL_RETURN_COST = 100;
+    public static final int SOUL_RETURN_COST = 150;
     /** 舍己开局自带的冷却（tick）。 */
     public static final int SELF_SACRIFICE_INITIAL_COOLDOWN_TICKS = 180 * 20;
 
@@ -136,7 +137,7 @@ public class AnatmanRoleData extends SimpleRoleData {
     }
 
     /**
-     * 还魂：消耗100金币使无妄复活。
+     * 还魂：消耗150金币使无妄复活（冷却140秒）。
      *
      * @return true = 技能释放成功（进入冷却）
      */
@@ -172,7 +173,7 @@ public class AnatmanRoleData extends SimpleRoleData {
     }
 
     /**
-     * 无妄死亡时，所有存活的无我进入30秒疯狂模式（附带1层护盾）。
+     * 无妄（非强制死亡）死亡时，所有存活的无我进入30秒疯狂模式（附带1层护盾）。
      *
      * @param asatya 死亡的无妄玩家
      */

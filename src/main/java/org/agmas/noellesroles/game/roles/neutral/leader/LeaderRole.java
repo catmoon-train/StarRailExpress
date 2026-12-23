@@ -125,6 +125,8 @@ public class LeaderRole extends CustomWinnerRole implements EggRoleInterface {
             // 追随者一旦不再是招募时的中立职业（转职 / 被其它机制转换），
             // 它就是"以后来的职业身份"获胜，没有以原本的中立职业身份获胜，
             // 领袖不可再随其判定胜利。
+            // 这类追随关系通常已在换职时被 LeaderEventHandler 移除，这里再按职业 path
+            // 兜底一次，避免任何残留数据把领袖一起算赢。
             // 例外：失忆患者被领袖强制转型为杀手后，设计上领袖随杀手身份获胜。
             if (!originalRolePath.isEmpty() && !originalRolePath.equals(fr.identifier().getPath())
                     && !originalRolePath.equals("amnesiac")) {

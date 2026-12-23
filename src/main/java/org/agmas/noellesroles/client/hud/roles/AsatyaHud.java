@@ -25,7 +25,7 @@ import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
 import org.agmas.noellesroles.role.ModRoles;
 
 /**
- * 无妄 HUD：显示当前护盾层数（最多5层）。
+ * 无妄 HUD：显示当前护盾层数（最多2层）。
  */
 public class AsatyaHud {
 

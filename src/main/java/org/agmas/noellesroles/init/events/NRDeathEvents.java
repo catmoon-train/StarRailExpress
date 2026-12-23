@@ -877,14 +877,17 @@ public class NRDeathEvents {
     // --- OnPlayerDeath ---
 
     private static void registerOnPlayerDeath() {
-        // 无妄死亡时，无我进入30秒疯狂模式（附带1层护盾）
+        // 无妄死亡时，无我进入30秒疯狂模式（附带1层护盾）。
+        // 无妄若因强制死亡而死（强制处决、虚空/巫毒强杀等），不再触发无我的这项能力。
         OnPlayerDeath.EVENT.register((victim, deathReason) -> {
             if (!(victim instanceof ServerPlayer serverVictim) || victim.level().isClientSide()) {
                 return;
             }
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(victim.level());
             if (gameWorld != null && gameWorld.isRole(victim, ModRoles.ASATYA)) {
-                AnatmanRoleData.onAsatyaDeath(serverVictim);
+                if (!GameUtils.isForcedDeathInProgress()) {
+                    AnatmanRoleData.onAsatyaDeath(serverVictim);
+                }
                 // 无妄 / 无我是「永久死亡惩罚」的维持者：最后一人倒下后要立刻重判所有旁观者，
                 // 否则解除只能等每个人各自的 DeathPenaltyComponent 下一次 tick 复核
                 // （时间回溯 / 有复活进行中时那次复核还会被跳过）。
@@ -894,14 +897,16 @@ public class NRDeathEvents {
             AnatmanAsatyaCorpseGuard.refresh(serverVictim.serverLevel());
         });
 
-        // 无我死亡时，无妄叠加一层护盾（最多5层）
+        // 无我死亡时，无妄叠加一层护盾（最多2层）；无我若因强制死亡而死则不再触发
         OnPlayerDeath.EVENT.register((victim, deathReason) -> {
             if (!(victim instanceof ServerPlayer serverVictim) || victim.level().isClientSide()) {
                 return;
             }
             SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(victim.level());
             if (gameWorld != null && gameWorld.isRole(victim, ModRoles.ANATMAN)) {
-                AsatyaRoleData.onAnatmanDeath(serverVictim);
+                if (!GameUtils.isForcedDeathInProgress()) {
+                    AsatyaRoleData.onAnatmanDeath(serverVictim);
+                }
                 // 同上：无我倒下后立刻重判旁观者的死亡惩罚（两人全死 → 解除永久惩罚）。
                 GameUtils.pendingReJudgeSpectatorsPenalty();
             }
