@@ -18,11 +18,13 @@ package pro.fazeclan.river.stupid_express.modifier.rich_heir;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.game.economy.MoneyFlow;
 
 import java.util.Map;
@@ -34,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>拥有该修饰符的玩家在开局满 2 分钟后获得一次金币：每 10 名开局玩家 200 金币
  * （10 人 200、20 人 400、30 人 600、40 人 800、50 人 1000，不足 10 人按 10 人计）。
- * 金额只由开局人数决定，完成普通任务不会使奖励增长。</p>
+ * 金额只由开局人数决定，且持有该修饰符的玩家完成任务不再获得金币。</p>
  */
 public final class RichHeirHandler {
     /** 开局 2 分钟后发放（120 秒 = 2400 tick）。 */
@@ -48,6 +50,19 @@ public final class RichHeirHandler {
     private static final Map<UUID, Long> GRANTED_ROUND_START = new ConcurrentHashMap<>();
 
     private RichHeirHandler() {
+    }
+
+    /**
+     * 注册任务金币拦截：持有「富二代」修饰符的玩家完成任务不再获得金币。
+     *
+     * <p>走 {@code QUEST_REWARD} 统一口径（默认任务奖励算完之后、账本登记之前），
+     * 把奖励置 0 即可，不需要改动通用的任务结算流程。</p>
+     */
+    public static void init() {
+        GameplayExtensionEvents.QUEST_REWARD.register((player, quest, streak, parallel, reward) ->
+                WorldModifierComponent.KEY.get(player.level())
+                        .isModifier(player, pro.fazeclan.river.stupid_express.constants.SEModifiers.RICH_HEIR)
+                        ? 0 : reward);
     }
 
     /**

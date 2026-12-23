@@ -730,8 +730,9 @@ public class RoleInstinctRegister {
         // 这里直接注册而不是靠 isMafiaTeam()，因为领袖的家族身份是玩家级、且只在招募教父后成立。
         registerGodFamilyInstinct(ModRoles.LEADER);
 
-        // 领袖：除失忆患者与初学者外，好人方中立不能被领袖通过本能透视辨认（见 registerLeaderGoodNeutralHide）
-        registerLeaderGoodNeutralHide();
+        // 领袖的中立识别透视：可招募的非杀手方中立一律可见（含隐藏自身本能框的赌徒 / 秉烛人 /
+        // 雇佣兵等），其余好人方中立不向领袖泄漏（见 registerLeaderNeutralInstinct）
+        registerLeaderNeutralInstinct();
 
         // --- 以下从 registerSpecialLogic 迁移过来的角色相关逻辑 ---
         // 皮革噶的：疯魔模式高亮周围玩家
@@ -908,41 +909,68 @@ public class RoleInstinctRegister {
                 });
     }
 
+    /** 领袖透视：追随者蓝 */
+    private static final int LEADER_FOLLOWER_INSTINCT_COLOR = 0xFF0000FF;
+    /** 领袖透视：可被招募的非杀手方中立黄 */
+    private static final int LEADER_NEUTRAL_INSTINCT_COLOR = 0xFFFFFF00;
+    /** 领袖透视：10 格内的其余玩家（领袖色） */
+    private static final int LEADER_DEFAULT_INSTINCT_COLOR = 0xFFFF00FF;
+    /** 领袖透视：显示领袖色 / 追随者蓝以外的范围阈值（格） */
+    private static final double LEADER_INSTINCT_RANGE = 10.0D;
+
     /**
-     * 领袖：除失忆患者与初学者外，好人方中立不能被领袖通过本能透视辨认。
+     * 领袖的本能透视「中立识别」规则（口径与 {@code ModRoles.LEADER} 的本能函数一致）。
      *
-     * <p>领袖只能招募「非杀手方中立」（好人方中立只放行失忆患者与初学者，见
-     * {@code LeaderFollowerEffects#isRecruitableRole}），因此也不该让领袖通过本能得知谁是
-     * 好人方中立。这里挂在最早的 {@code ALIVE_COMMON_BEFORE_EVENT} 批次，早于被看侧
-     * （{@code TARGET_HIGHLIGHT_EVENT} / 被看本能类型，例如恒星体的本色框）与职业自身透视，
-     * 直接把这些目标按普通玩家对待：10 格内显示领袖色、10 格外不显示，不泄漏任何额外信息。</p>
+     * <p>挂在最早的 {@code ALIVE_COMMON_BEFORE_EVENT} 批次，早于被看侧的本能隐藏逻辑
+     * （{@code setBeSeenInstinctType(..., NONE)}、{@code isTargetInvisibleToInstinct}、
+     * 被看高亮事件）。那些<b>隐藏自身本能框</b>的职业（赌徒、秉烛人、雇佣兵、黑白、兔兔万岁等）
+     * 对其他人不可见，但都是领袖能招募的中立，所以必须仍然让领袖看到：</p>
+     * <ul>
+     * <li>自己的追随者：蓝色（无距离限制）；</li>
+     * <li>可被领袖招募的中立（非杀手方中立；好人方中立只放行失忆患者 / 初学者）：
+     * 无追随者时黄色（无距离限制），拥有追随者后隐藏（原设计：有追随者后不再显示该特殊框）；</li>
+     * <li>其余好人方中立（含恒星体这类被看显示本色框的）：不向领袖泄漏，按普通玩家处理
+     * ——10 格内领袖色、10 格外直接剪断链路；</li>
+     * <li>其它目标（杀手、好人、杀手方中立等）交回后续链路，由领袖自身的本能函数决定。</li>
+     * </ul>
      */
-    private static void registerLeaderGoodNeutralHide() {
+    private static void registerLeaderNeutralInstinct() {
         CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, hasInstinct) -> {
             if (!hasInstinct || !(target instanceof Player targetPlayer) || SREClient.gameComponent == null)
                 return TrueFalseAndCustomResult.pass();
             if (!SREClient.gameComponent.isRole(self, ModRoles.LEADER))
                 return TrueFalseAndCustomResult.pass();
-            SRERole targetRole = SREClient.gameComponent.getRole(targetPlayer);
-            // 只针对好人方中立（isNeutralForInnocent）：非杀手方中立本来就可被领袖招募并显示黄色
-            if (targetRole == null || !targetRole.isNeutralForInnocent())
-                return TrueFalseAndCustomResult.pass();
-            String rolePath = targetRole.identifier().getPath();
-            // 失忆患者 / 初学者是领袖可招募的例外，维持原透视逻辑
-            if (rolePath.equals("amnesiac") || rolePath.equals("initiate"))
-                return TrueFalseAndCustomResult.pass();
-            // 已成为领袖追随者的（正常不会出现）仍按追随者蓝色处理
             var leaderData = RoleData.getNullable(
                     org.agmas.noellesroles.role_data.neutral.LeaderRoleData.class, self);
+            // 自己的追随者：蓝色（追随者可能是隐藏本能框的职业，必须在这里直接给色）
             if (leaderData != null && leaderData.isFollower(targetPlayer.getUUID()))
+                return TrueFalseAndCustomResult.custom(LEADER_FOLLOWER_INSTINCT_COLOR);
+            SRERole targetRole = SREClient.gameComponent.getRole(targetPlayer);
+            if (targetRole == null)
                 return TrueFalseAndCustomResult.pass();
-            // 与领袖自身的本能筛选同口径：10 格内领袖色，10 格外不显示。
-            // 10 格外的必须直接 disallow 剪断后续链路，否则被看侧的本能类型（如恒星体的本色框）
-            // 仍会在本事件之后把职业颜色透给领袖。
-            if (self.distanceTo(targetPlayer) <= 10.0D) {
-                return TrueFalseAndCustomResult.custom(ModRoles.LEADER.color());
+            String rolePath = targetRole.identifier().getPath();
+            // 好人方中立：只有失忆患者 / 初学者可被领袖招募，其余一律不向领袖泄漏
+            boolean goodSideNeutral = targetRole.isNeutralForInnocent();
+            boolean seeableGoodNeutral = goodSideNeutral
+                    && (rolePath.equals("amnesiac") || rolePath.equals("initiate"));
+            if (goodSideNeutral && !seeableGoodNeutral) {
+                // 与普通玩家一致：10 格内领袖色，10 格外直接 disallow 剪断链路，
+                // 否则被看侧的本能类型（如恒星体的本色框）仍会把职业颜色透给领袖
+                if (self.distanceTo(targetPlayer) <= LEADER_INSTINCT_RANGE)
+                    return TrueFalseAndCustomResult.custom(LEADER_DEFAULT_INSTINCT_COLOR);
+                return TrueFalseAndCustomResult.disallow();
             }
-            return TrueFalseAndCustomResult.disallow();
+            // 可被领袖招募的非杀手方中立（含隐藏自身本能框的独立胜利中立 / 特殊中立）
+            boolean recruitableNeutral = targetRole.isNeutrals() && !targetRole.isNeutralForKiller()
+                    && !targetRole.isInnocent();
+            if (recruitableNeutral) {
+                // 拥有追随者后不再显示该特殊框（与领袖自身本能函数一致）
+                if (leaderData != null && !leaderData.followers.isEmpty())
+                    return TrueFalseAndCustomResult.disallow();
+                // 无追随者：黄色、无距离限制，即便目标自身本能框对其他人隐藏
+                return TrueFalseAndCustomResult.custom(LEADER_NEUTRAL_INSTINCT_COLOR);
+            }
+            return TrueFalseAndCustomResult.pass();
         });
     }
 
