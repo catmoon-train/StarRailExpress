@@ -159,6 +159,7 @@ public final class CockroachPounce {
     }
 
     private void transferOne(ServerPlayer player, CockroachRoleData data) {
+        if (pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) return;
         var from = SREPlayerShopComponent.KEY.get(target);
         var to = SREPlayerShopComponent.KEY.get(player);
         if (from.balance <= 0 || to.balance == Integer.MAX_VALUE) return;

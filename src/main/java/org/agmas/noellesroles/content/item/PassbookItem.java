@@ -119,6 +119,13 @@ public class PassbookItem extends Item {
      * 取钱：取出存折中的金币到玩家身上，存折消失
      */
     private void withdrawMoney(ServerPlayer player, ItemStack itemStack, int balance, InteractionHand hand) {
+        if (pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+            player.displayClientMessage(
+                    Component.translatable("message.noellesroles.passbook.withdraw_blocked_rich_heir")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return;
+        }
         // 增加玩家金币
         SREPlayerShopComponent shopComponent = SREPlayerShopComponent.KEY.get(player);
         shopComponent.balance += balance;

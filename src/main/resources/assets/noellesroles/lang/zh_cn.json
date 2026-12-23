@@ -2580,6 +2580,7 @@
   "message.noellesroles.passbook.deposited": "已存入 %s金币到存折",
   "message.noellesroles.passbook.withdrawn": "已从存折取出 %s金币",
   "message.noellesroles.passbook.no_money_to_deposit": "你身上没有金币可以存入",
+  "message.noellesroles.passbook.withdraw_blocked_rich_heir": "富二代修饰符期间无法通过存折获得金币",
   "==================== 药剂素材物品 ====================": "",
   "item.noellesroles.alchemy_material": "药剂素材",
   "==================== 记录员角色 ====================": "",

@@ -2571,6 +2571,7 @@
   "message.noellesroles.passbook.deposited": "Deposited %s coins into passbook",
   "message.noellesroles.passbook.withdrawn": "Withdrew %s coins from passbook",
   "message.noellesroles.passbook.no_money_to_deposit": "You have no coins to deposit",
+  "message.noellesroles.passbook.withdraw_blocked_rich_heir": "While under the Rich Heir modifier, you cannot gain coins from a passbook",
   "==================== 药剂素材物品 ====================": "",
   "item.noellesroles.alchemy_material": "Alchemy Material",
   "==================== 记录员角色 ====================": "",

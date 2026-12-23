@@ -302,7 +302,7 @@ public class SEModifiers {
         SPLIT_PERSONALITY.civilianOnly = true;
         VIGOROUS.civilianOnly = true;
         // 富二代：仅平民阵营（不含警长阵营与好人方中立）刷新，10% 概率；开局 2 分钟后一次性发放金币，
-        // 持有者完成任务不再获得金币。
+        // 除这次自身奖励外，持有者不会通过任何渠道获得正向金币增长（见 RichHeirHandler#registerEvents）。
         RICH_HEIR.setCanOnlyBeAppliedToTeam(RoleTeam.CIVILIAN);
         // 双生之子：不会出现在杀手阵营身上（杀手与杀手方中立都不分配）。
         // 一次自然分配会由 TwinChildrenHandler 补齐同阵营的第二名玩家，故这里只需挡住第一名。
@@ -315,9 +315,9 @@ public class SEModifiers {
         TALL.addTwoWayOpposingModifier(TWIN_CHILDREN);
 
         assignModifierComponents();
-        pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.init();
         TwinChildrenHandler.init();
         pro.fazeclan.river.stupid_express.modifier.magnate.MagnatePassiveIncomeHandler.init();
+        pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.registerEvents();
         pro.fazeclan.river.stupid_express.modifier.cursed.CursedHandler.init();
         pro.fazeclan.river.stupid_express.modifier.knight.KnightHandler.init();
         pro.fazeclan.river.stupid_express.modifier.split_personality.SplitPersonalityHandler.init();
