@@ -21,8 +21,11 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.backpack.CustomCardRolePool;
+import io.wifi.starrailexpress.backpack.FactionCardCooldown;
 import io.wifi.starrailexpress.network.OpenBackpackScreenPayload;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -30,16 +33,20 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.Collection;
+import java.util.Map;
 
 /**
  * {@code /sre:backpack} —— 打开场外背包 GUI。沿用代码库冒号字面量命令约定（同 {@code sre:pass}）。
  * <p>
  * {@code /sre:backpack card <add|set|remove|get> <targets> <type> [count]} —— 管理场外背包阵营卡（OP）。
- * 全部走 {@link BackpackManager} 公开 API：{@code set} 通过差值调用 {@code addCard} 实现，不新增 Manager 方法。
+ * {@code /sre:backpack pool <set|reset|get> <targets> [limit]} —— 管理自定义卡每日个人职业池（OP）。
+ * {@code /sre:backpack cooldown <set|reset|default|get> <targets> [minutes]} —— 管理自定义卡成功后的职业冷却（OP）。
+ * 全部走 {@link BackpackManager} 公开 API；其中卡牌 {@code set} 通过差值调用 {@code addCard} 实现。
  */
 public final class BackpackCommand {
     private BackpackCommand() {
@@ -82,7 +89,24 @@ public final class BackpackCommand {
                                         .executes(BackpackCommand::resetPool)))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .executes(BackpackCommand::getPool)))));
+                                        .executes(BackpackCommand::getPool))))
+                .then(Commands.literal("cooldown")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .then(Commands.argument("minutes",
+                                                IntegerArgumentType.integer(0,
+                                                        FactionCardCooldown.MAX_CUSTOM_CARD_COOLDOWN_MINUTES))
+                                                .executes(BackpackCommand::setCooldown))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(BackpackCommand::resetCooldown)))
+                        .then(Commands.literal("default")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(BackpackCommand::defaultCooldown)))
+                        .then(Commands.literal("get")
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(BackpackCommand::getCooldown)))));
     }
 
     /** 构造 {@code <literal> <targets> <type> <count>} 这一支子命令。 */
@@ -251,6 +275,151 @@ public final class BackpackCommand {
                 source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.get.global",
                         name, effective, poolSize)
                         .withStyle(style -> style.withColor(0x00FF00)), false);
+            }
+            shown++;
+        }
+        return shown;
+    }
+
+    /** 修改目标玩家自定义卡成功兑现后的职业冷却分钟数（0 = 关闭该玩家冷却）。 */
+    private static int setCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        int minutes = IntegerArgumentType.getInteger(context, "minutes");
+        int affected = 0;
+        ServerPlayer last = null;
+        for (ServerPlayer player : targets) {
+            if (!ensureLoaded(source, player)) {
+                continue;
+            }
+            BackpackManager.setCustomCardCooldownMinutes(player, minutes);
+            affected++;
+            last = player;
+        }
+        if (affected == 0) {
+            return 0;
+        }
+        int finalAffected = affected;
+        if (minutes == 0) {
+            if (affected == 1) {
+                ServerPlayer only = last;
+                source.sendSuccess(() -> Component.translatable(
+                        "commands.sre.backpack.cooldown.set.disabled", only.getName().getString())
+                        .withStyle(style -> style.withColor(0x00FF00)), true);
+            } else {
+                source.sendSuccess(() -> Component.translatable(
+                        "commands.sre.backpack.cooldown.set.disabled.multiple", finalAffected)
+                        .withStyle(style -> style.withColor(0x00FF00)), true);
+            }
+        } else if (affected == 1) {
+            ServerPlayer only = last;
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.set", only.getName().getString(), minutes)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.set.multiple", finalAffected, minutes)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        }
+        return affected;
+    }
+
+    /** 重置目标玩家当前全部自定义卡职业冷却记录，不改变其冷却时长设置。 */
+    private static int resetCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        int affected = 0;
+        int totalCleared = 0;
+        ServerPlayer last = null;
+        for (ServerPlayer player : targets) {
+            if (!ensureLoaded(source, player)) {
+                continue;
+            }
+            totalCleared += BackpackManager.resetCustomCardCooldowns(player);
+            affected++;
+            last = player;
+        }
+        if (affected == 0) {
+            return 0;
+        }
+        int finalAffected = affected;
+        int finalCleared = totalCleared;
+        if (affected == 1) {
+            ServerPlayer only = last;
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.reset", only.getName().getString(), finalCleared)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.reset.multiple", finalAffected, finalCleared)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        }
+        return finalCleared;
+    }
+
+    /** 清除目标玩家的冷却时长覆盖，恢复为跟随全局配置（默认 35 分钟）。 */
+    private static int defaultCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        int affected = 0;
+        ServerPlayer last = null;
+        for (ServerPlayer player : targets) {
+            if (!ensureLoaded(source, player)) {
+                continue;
+            }
+            BackpackManager.resetCustomCardCooldownMinutes(player);
+            affected++;
+            last = player;
+        }
+        if (affected == 0) {
+            return 0;
+        }
+        int finalAffected = affected;
+        int effective = BackpackManager.effectiveCustomCardCooldownMinutes(last.getUUID());
+        if (affected == 1) {
+            ServerPlayer only = last;
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.default", only.getName().getString(), effective)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(
+                    "commands.sre.backpack.cooldown.default.multiple", finalAffected, effective)
+                    .withStyle(style -> style.withColor(0x00FF00)), true);
+        }
+        return finalAffected;
+    }
+
+    /** 查看目标玩家自定义卡职业冷却的生效时长来源与当前仍在冷却中的职业。 */
+    private static int getCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+        long now = System.currentTimeMillis();
+        int shown = 0;
+        for (ServerPlayer player : targets) {
+            if (!ensureLoaded(source, player)) {
+                continue;
+            }
+            String name = player.getName().getString();
+            Integer override = BackpackManager.customCardCooldownOverrideMinutes(player.getUUID());
+            int effective = BackpackManager.effectiveCustomCardCooldownMinutes(player.getUUID());
+            Map<ResourceLocation, Long> active = BackpackManager.activeCustomCardRoleCooldowns(player.getUUID(), now);
+            int activeCount = active.size();
+            if (override != null) {
+                source.sendSuccess(() -> Component.translatable(
+                        "commands.sre.backpack.cooldown.get.custom", name, effective, activeCount)
+                        .withStyle(style -> style.withColor(0x00FF00)), false);
+            } else {
+                source.sendSuccess(() -> Component.translatable(
+                        "commands.sre.backpack.cooldown.get.global", name, effective, activeCount)
+                        .withStyle(style -> style.withColor(0x00FF00)), false);
+            }
+            for (Map.Entry<ResourceLocation, Long> entry : active.entrySet()) {
+                SRERole role = TMMRoles.getRole(entry.getKey());
+                String roleName = role == null ? entry.getKey().toString() : role.getName().getString();
+                String remaining = FactionCardCooldown.formatRemaining(entry.getValue()).getString();
+                source.sendSuccess(() -> Component.translatable(
+                        "commands.sre.backpack.cooldown.get.role", name, roleName, remaining)
+                        .withStyle(style -> style.withColor(0xFFD966)), false);
             }
             shown++;
         }

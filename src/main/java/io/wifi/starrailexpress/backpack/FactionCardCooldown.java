@@ -18,16 +18,26 @@ package io.wifi.starrailexpress.backpack;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.progression.ProgressionState.FactionCardType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /**
- * 同种类阵营卡使用间隔（真实墙钟，跨对局）。间隔与开关来自 {@link SREConfig}。
+ * 阵营卡使用间隔（真实墙钟，跨对局）。
+ *
+ * <p>
+ * 固定阵营卡沿用卡种维度的「同种类使用间隔」，开关与分钟数来自 {@link SREConfig}。
+ * 自定义阵营卡不再使用卡种间隔，而是按玩家 + 目标职业记录：只有本局真正成功成为
+ * 该职业后才开始冷却（默认 {@value #DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES} 分钟），
+ * 分不到退卡不触发；每名玩家可单独覆盖时长。
  */
 public final class FactionCardCooldown {
     private FactionCardCooldown() {
     }
 
-    /** 自定义卡的最短使用间隔（分钟）：原配置小于该值时按该值计算。 */
-    public static final int CUSTOM_CARD_MIN_COOLDOWN_MINUTES = 15;
+    /** 自定义卡成功成为目标职业后的默认冷却（分钟）。 */
+    public static final int DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES = 35;
+
+    /** 单人覆盖时允许的最大自定义卡冷却（分钟），同时是配置项上限。 */
+    public static final int MAX_CUSTOM_CARD_COOLDOWN_MINUTES = 10080;
 
     public static long durationMs(boolean enabled, int minutes) {
         if (!enabled || minutes <= 0) {
@@ -36,16 +46,15 @@ public final class FactionCardCooldown {
         return minutes * 60_000L;
     }
 
-    /** 指定卡类型实际生效的冷却时长（毫秒）；自定义卡保底 {@value #CUSTOM_CARD_MIN_COOLDOWN_MINUTES} 分钟。 */
+    /**
+     * 固定阵营卡实际生效的同种类冷却时长（毫秒）。
+     * 自定义卡改走成功后按职业记录的冷却，这里始终返回 {@code 0}。
+     */
     public static long durationMs(FactionCardType type, boolean enabled, int minutes) {
-        if (!enabled) {
+        if (!enabled || type == FactionCardType.CUSTOM) {
             return 0L;
         }
-        int effectiveMinutes = minutes;
-        if (type == FactionCardType.CUSTOM) {
-            effectiveMinutes = Math.max(effectiveMinutes, CUSTOM_CARD_MIN_COOLDOWN_MINUTES);
-        }
-        return durationMs(true, effectiveMinutes);
+        return durationMs(true, minutes);
     }
 
     public static long remainingMs(long lastUsedAt, long now, boolean enabled, int minutes) {
@@ -73,6 +82,68 @@ public final class FactionCardCooldown {
 
     public static boolean isOnCooldown(BackpackState state, FactionCardType type) {
         return remainingMs(state, type) > 0L;
+    }
+
+    // ====================== 自定义卡：成功后按职业冷却 ======================
+
+    /** 玩家当前实际生效的自定义卡职业冷却分钟数（个人覆盖优先，其次全局配置）。 */
+    public static int effectiveCustomRoleCooldownMinutes(BackpackState state) {
+        return effectiveCustomRoleCooldownMinutes(state, SREConfig.instance().customCardRoleCooldownMinutes);
+    }
+
+    /** 纯计算重载：用于单元测试与外部传入配置值。 */
+    public static int effectiveCustomRoleCooldownMinutes(BackpackState state, int configuredMinutes) {
+        Integer override = state == null ? null : state.customCardCooldownMinutes;
+        int minutes = override != null ? override : configuredMinutes;
+        return Math.max(0, Math.min(MAX_CUSTOM_CARD_COOLDOWN_MINUTES, minutes));
+    }
+
+    /** 自定义卡职业冷却时长：分钟 → 毫秒；0 表示关闭。 */
+    public static long customRoleDurationMs(int minutes) {
+        int effective = Math.max(0, Math.min(MAX_CUSTOM_CARD_COOLDOWN_MINUTES, minutes));
+        return effective * 60_000L;
+    }
+
+    public static long customRoleRemainingMs(long lastSuccessAt, long now, int minutes) {
+        long duration = customRoleDurationMs(minutes);
+        if (duration <= 0L || lastSuccessAt <= 0L) {
+            return 0L;
+        }
+        return Math.max(0L, lastSuccessAt + duration - now);
+    }
+
+    /** 该玩家某个职业因自定义卡成功兑现而剩余的冷却毫秒数；未冷却返回 {@code 0}。 */
+    public static long remainingCustomRoleMs(BackpackState state, ResourceLocation roleId, long now) {
+        if (roleId == null) {
+            return 0L;
+        }
+        return remainingCustomRoleMs(state, roleId.toString(), now);
+    }
+
+    public static long remainingCustomRoleMs(BackpackState state, String roleId, long now) {
+        return remainingCustomRoleMs(state, roleId, now, SREConfig.instance().customCardRoleCooldownMinutes);
+    }
+
+    /** 纯计算重载：显式传入全局配置分钟数（未设置个人覆盖时使用）。 */
+    public static long remainingCustomRoleMs(BackpackState state, String roleId, long now,
+            int configuredMinutes) {
+        if (state == null || roleId == null || roleId.isBlank()) {
+            return 0L;
+        }
+        int minutes = effectiveCustomRoleCooldownMinutes(state, configuredMinutes);
+        return customRoleRemainingMs(state.customCardRoleLastUsedAt(roleId), now, minutes);
+    }
+
+    public static long remainingCustomRoleMs(BackpackState state, ResourceLocation roleId) {
+        return remainingCustomRoleMs(state, roleId, System.currentTimeMillis());
+    }
+
+    public static long remainingCustomRoleMs(BackpackState state, String roleId) {
+        return remainingCustomRoleMs(state, roleId, System.currentTimeMillis());
+    }
+
+    public static boolean isCustomRoleOnCooldown(BackpackState state, ResourceLocation roleId) {
+        return remainingCustomRoleMs(state, roleId) > 0L;
     }
 
     /** 向上取整到秒，冷却中至少显示 1 秒。 */

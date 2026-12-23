@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -17,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
+import org.agmas.noellesroles.component.GhostStateComponent;
 import org.agmas.noellesroles.content.block.scene.FogZoneBlock;
 import org.agmas.noellesroles.game.dragon.DragonData;
 import org.agmas.noellesroles.game.modes.biohazard.role.BiohazardRoles;
@@ -38,12 +40,13 @@ import org.agmas.noellesroles.role_data.neutral.AmonRoleData;
 import org.agmas.noellesroles.role_data.neutral.PelicanRoleData;
 import org.agmas.noellesroles.role_data.neutral.PhantomSpiritRoleData;
 import org.agmas.noellesroles.role_data.special.BetterVigilanteRoleData;
+import org.agmas.noellesroles.role_data.neutral.DaywalkerRoleData;
 import org.agmas.noellesroles.role_data.vigilante.GhostEyeDomain;
 import pro.fazeclan.river.stupid_express.constants.SERoles;
 import java.util.function.Function;
 
 /** 发包前用真实玩家校验权限和隐匿状态。远端只有坐标，不能依赖客户端还原目标身上的效果。 */
-final class InstinctAccess {
+public final class InstinctAccess {
     private InstinctAccess() {}
 
     private static boolean unrestricted(SREGameWorldComponent game, ServerPlayer viewer) {
@@ -93,10 +96,7 @@ final class InstinctAccess {
 
     /** 未跟踪玩家所在的区块客户端可能完全没有，遮挡必须由服务端判断。 */
     static boolean visible(ServerPlayer viewer, ServerPlayer target) {
-        if (target.isInvisibleTo(viewer) || target.hasEffect(MobEffects.INVISIBILITY)
-                || (RouletteDevilRole.isDevil(target) && !RouletteDevilRole.canSee(viewer, target))
-                || (target.hasEffect(ModEffects.WRAITH_DIMENSION) && !target.hasEffect(ModEffects.WRAITH_MANIFEST)
-                        && !WraithAssassinRoleData.canPerceiveWraith(viewer))) return false;
+        if (hiddenFromViewer(viewer, target)) return false;
         var from = viewer.getEyePosition();
         var to = target.getBoundingBox().getCenter();
         var ray = new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, viewer);
@@ -118,10 +118,37 @@ final class InstinctAccess {
         }, shapes -> Boolean.TRUE);
     }
 
+    /** 位置快照不携带药水或组件；两条远距通道都必须在真实目标上先检查，补画时再复核。 */
+    public static boolean hiddenFromRange(SREGameWorldComponent game, Player target) {
+        return target.isInvisible() || target.hasEffect(MobEffects.INVISIBILITY)
+                || target.hasEffect(ModEffects.GHOST_STATE) || GhostStateComponent.KEY.get(target).isGhostState()
+                || target.hasEffect(ModEffects.INSTINCT_CONCEAL)
+                // 幽灵亡命徒以隐身时长作为生命，续期和跟踪切换期间不能依赖药水标志。
+                || game.isRole(target, SpecialGameModeRoles.GHOST_LOOSE_END);
+    }
+
+    private static boolean hiddenFromViewer(ServerPlayer viewer, ServerPlayer target) {
+        return !target.broadcastToPlayer(viewer) || target.isInvisibleTo(viewer)
+                || (RouletteDevilRole.isDevil(target) && !RouletteDevilRole.canSee(viewer, target))
+                || (target.hasEffect(ModEffects.WRAITH_DIMENSION) && !target.hasEffect(ModEffects.WRAITH_MANIFEST)
+                        && !WraithAssassinRoleData.canPerceiveWraith(viewer));
+    }
+
+    /** 仅限制直觉，不把免疫直觉的普通可见玩家变成隐身玩家。 */
+    public static boolean hiddenFromInstinct(SREGameWorldComponent game, Player viewer, Player target) {
+        var other = game.getRole(target);
+        if (other == null) return true;
+        if (GameUtils.isPlayerSpectatingOrCreative(viewer)) return false;
+        if (other == ModRoles.GHOST || other == ModRoles.CANDLE_BEARER || other == ModRoles.PRANKSTER
+                || other == ModRoles.GAMBLER || (other == ModRoles.DAYWALKER
+                && viewer.distanceToSqr(target) > DaywalkerRoleData.XRAY_RANGE * DaywalkerRoleData.XRAY_RANGE)) return true;
+        return other.getToggledOnBeSeenInstinctType().getTrueInstinct(viewer, target, game.getRole(viewer), other).isNone();
+    }
+
     static boolean isTarget(SREGameWorldComponent game, ServerPlayer target) {
         return !GhostEyeDomain.contains(target) && target.isAlive() && !target.isSpectator() && !target.isCreative()
                 && game.getRole(target) != null
-                && !target.hasEffect(ModEffects.INSTINCT_CONCEAL) && !PelicanManager.isStashed(target)
+                && !hiddenFromRange(game, target) && !PelicanManager.isStashed(target)
                 && !MonokumaEventHandler.isMonokumaBearForm(target);
     }
 
@@ -130,11 +157,8 @@ final class InstinctAccess {
         var other = game.getRole(target);
         boolean infected = other == BiohazardRoles.BIO_INFECTED || other == BiohazardRoles.BIO_TERMINATOR;
         if (infected && (role == BiohazardRoles.BIO_HUMAN || role == BiohazardRoles.BIO_GHOST_HUNTER)) return false;
-        if (target.isInvisible() && (infected || other == BiohazardRoles.BIO_HUMAN
-                || other == BiohazardRoles.BIO_GHOST_HUNTER || other == ModRoles.SALTED_FISH)) return false;
+        if (hiddenFromViewer(viewer, target) || hiddenFromInstinct(game, viewer, target)) return false;
         if (GameUtils.isPlayerSpectatingOrCreative(viewer)) return true;
-        if (other.getToggledOnBeSeenInstinctType().isNone() || other == ModRoles.GHOST || other == ModRoles.CANDLE_BEARER
-                || other == ModRoles.PRANKSTER || other == ModRoles.GAMBLER) return false;
         if (game.getGameMode().identifier.equals(SREGameModes.HIDE_AND_SEEK_MODE.identifier)) {
             return viewer.hasEffect(MobEffects.GLOWING) || (game.isKillerTeam(target)
                     && (game.isKillerTeam(viewer) || viewer.hasEffect(ModEffects.SAFE_TIME)));

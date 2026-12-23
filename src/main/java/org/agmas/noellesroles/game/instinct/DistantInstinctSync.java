@@ -26,6 +26,7 @@ public final class DistantInstinctSync {
     private static final Map<ServerGamePacketListenerImpl, Boolean> subscriptions = new HashMap<>();
     private static final Set<ServerGamePacketListenerImpl> sightViewers = new HashSet<>();
     private static final Set<ServerLevel> invalidated = new HashSet<>();
+    private static final Map<ServerLevel, Set<ServerPlayer>> sentTargets = new HashMap<>();
     private static final InstinctPositions CLEAR = new InstinctPositions(0, List.of());
 
     private DistantInstinctSync() {}
@@ -50,6 +51,11 @@ public final class DistantInstinctSync {
             subscriptions.clear();
             sightViewers.clear();
             invalidated.clear();
+            sentTargets.clear();
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.UNLOAD.register((server, level) -> {
+            sentTargets.remove(level);
+            invalidated.remove(level);
         });
         ServerTickEvents.END_WORLD_TICK.register(DistantInstinctSync::tick);
     }
@@ -60,8 +66,14 @@ public final class DistantInstinctSync {
     }
 
     private static void tick(ServerLevel level) {
-        if (!invalidated.remove(level) && level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS != 0) return;
+        var previous = sentTargets.get(level);
+        boolean scheduled = invalidated.remove(level) || level.getServer().getTickCount() % InstinctRange.UPDATE_TICKS == 0;
+        if (!scheduled && previous == null) return;
         var game = SREGameWorldComponent.KEY.get(level);
+        // 仅复查已发出的目标。刚隐身时立即替换快照，不等下一次常规位置更新。
+        if (!scheduled && previous.stream().allMatch(target -> !target.isRemoved() && target.level() == level
+                && InstinctAccess.isTarget(game, target))) return;
+        sentTargets.remove(level);
         var config = SREConfig.instance();
         boolean enabled = config.widerEntityRange && !SRE.isLobby
                 && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
@@ -87,6 +99,7 @@ public final class DistantInstinctSync {
         }
         if (snapshots.isEmpty() && visible.isEmpty()) return;
 
+        Set<ServerPlayer> sent = new HashSet<>();
         // 每个目标只查询一次跟踪集合。低客户端视距也可能在服务端视距以内失去原版跟踪。
         for (ServerPlayer target : level.players()) {
             if (!InstinctAccess.isTarget(game, target)) continue;
@@ -96,15 +109,22 @@ public final class DistantInstinctSync {
                 ServerPlayer viewer = snapshot.getKey();
                 if (viewer == target || tracking.contains(viewer)
                         || !InstinctRange.contains(radius, viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
-                if (InstinctAccess.canSee(game, viewer, target)) snapshot.getValue().add(entry);
+                if (InstinctAccess.canSee(game, viewer, target)) {
+                    snapshot.getValue().add(entry);
+                    sent.add(target);
+                }
             }
             for (var snapshot : visible.entrySet()) {
                 ServerPlayer viewer = snapshot.getKey();
                 if (viewer == target || tracking.contains(viewer)
                         || !InstinctRange.contains(radius, viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
-                if (InstinctAccess.visible(viewer, target)) snapshot.getValue().add(entry);
+                if (InstinctAccess.visible(viewer, target)) {
+                    snapshot.getValue().add(entry);
+                    sent.add(target);
+                }
             }
         }
+        if (!sent.isEmpty()) sentTargets.put(level, sent);
         // 空快照也用于清除离开范围的目标，并授权本地补画已跟踪但被客户端裁剪的玩家。
         snapshots.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer, new InstinctPositions(radius, entries)));
         visible.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer,

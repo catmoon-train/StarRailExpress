@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.event.client.InstinctVisibility;
 import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -22,6 +23,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.client.utils.InstinctManager;
+import org.agmas.noellesroles.game.instinct.InstinctAccess;
 import org.agmas.noellesroles.game.instinct.InstinctPositions;
 import org.agmas.noellesroles.game.instinct.InstinctRange;
 import org.joml.Vector3f;
@@ -52,6 +54,9 @@ public final class DistantInstinctClient {
             clear();
         });
         ClientTickEvents.END_CLIENT_TICK.register(DistantInstinctClient::tick);
+        ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (world == level && entity instanceof Player) distant.remove(entity.getUUID());
+        });
         WorldRenderEvents.START.register(context -> outlined.clear());
         WorldRenderEvents.LAST.register(DistantInstinctClient::render);
     }
@@ -96,7 +101,7 @@ public final class DistantInstinctClient {
         age = 0;
         for (var entry : packet.entries()) {
             var info = client.player.connection.getPlayerInfo(entry.id());
-            if (info == null || entry.id().equals(client.player.getUUID())) continue;
+            if (info == null || entry.id().equals(client.player.getUUID()) || world.getEntities().get(entry.id()) != null) continue;
             // 仅提供现有直觉回调需要的玩家视图，不进世界、不更新装备、不参与碰撞或交互。
             Sample sample = distant.computeIfAbsent(entry.id(), id -> new Sample(new RemotePlayer(world, info.getProfile())));
             sample.update(entry.position());
@@ -160,6 +165,8 @@ public final class DistantInstinctClient {
 
     private static BufferBuilder draw(WorldRenderContext context, Minecraft client, BufferBuilder buffer,
                                       Player target, Vec3 pos, Sample remote) {
+        if (InstinctAccess.hiddenFromRange(SREClient.gameComponent, target) || target.isInvisibleTo(client.player)
+                || InstinctAccess.hiddenFromInstinct(SREClient.gameComponent, client.player, target)) return buffer;
         if (!InstinctRange.contains(radius, pos.x - client.player.getX(), pos.z - client.player.getZ())) return buffer;
         Vec3 camera = context.camera().getPosition();
         Vector3f center = context.positionMatrix().transformPosition((float) (pos.x - camera.x),
