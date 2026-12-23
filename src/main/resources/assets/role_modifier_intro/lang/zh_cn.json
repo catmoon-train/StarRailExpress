@@ -671,7 +671,7 @@
   "info.screen.modifier.dwarf": "修饰符\n## 核心机制\n1. 你的体型非常小，但是不会穿过一格高的方块",
   "info.screen.modifier.money_grubber": "修饰符\n## 被动与收益\n- 死亡后，击杀你的人会被扣除40%%的金币。",
   "info.screen.modifier.stingy": "修饰符\n## [icon:coin] 物品与商店\n- 每次从商店购买物品时，会返还商品价格20%%的金币。",
-  "info.screen.modifier.corrupted": "修饰符\n## 核心机制\n1. 死亡后，你的[尸体](term:corpse)直接变成[骷髅](role:skeleton)。",
+  "info.screen.modifier.corrupted": "修饰符\n## 核心机制\n1. 死亡后，你的[尸体](term:corpse)直接变成[骷髅](term:corpse)。",
   "info.screen.modifier.flexible": "修饰符\n## 技能与操作\n1. 你的潜行速度增加40%%。",
   "info.screen.modifier.anti_newton": "修饰符\n## 核心机制\n1. 你的重力减少20%%。",
   "info.screen.modifier.fake_steve_replaced": "修饰符\n## 核心机制\n1. 此修饰符无法自然获取\n2. 你的职业不变，但身体由[Fake Steve](role:fake_steve)接管。\n## 技能与操作\n1. 伪人时刻期间你直接操控自己的身体，不会自动行动，也不能使用原职业技能。\n2. 2分钟结束时，你会因到达不了那个地方而死亡。",
