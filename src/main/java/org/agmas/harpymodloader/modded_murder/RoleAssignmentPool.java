@@ -68,7 +68,12 @@ public class RoleAssignmentPool {
         return cardRequests.containsKey(role.identifier());
     }
 
-    private RoleAssignmentPool(String poolName, WeightedUtil<SRERole> roleWeights,
+    /** 地图必出职业在本局仍未兑现时可以按循环借位，兑现后恢复按本类名额抽取。 */
+    boolean hasPendingMapForce(SRERole role) {
+        return isMapForced(role) && !mapForcedPicked.contains(role.identifier());
+    }
+
+    RoleAssignmentPool(String poolName, WeightedUtil<SRERole> roleWeights,
             Map<ResourceLocation, Integer> roleCountMap,
             boolean allowUnlimitedRepeats) {
         this.poolName = poolName;

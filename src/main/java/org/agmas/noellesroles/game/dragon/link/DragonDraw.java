@@ -46,6 +46,11 @@ public final class DragonDraw {
     /** 在互斥补抽之后、关联职业展开之前调用；两边任意一方先抽到都可以触发。 */
     public static List<RoleInstance> balance(List<RoleInstance> roles, RoleAssignmentPool killers,
             RoleAssignmentPool neutrals) {
+        return balance(roles, killers, neutrals, false);
+    }
+
+    public static List<RoleInstance> balance(List<RoleInstance> roles, RoleAssignmentPool killers,
+            RoleAssignmentPool neutrals, boolean splitNeutrals) {
         int difference = 0;
         for (RoleInstance instance : roles) {
             if (instance.role() instanceof org.agmas.noellesroles.game.dragon.DragonRole role) {
@@ -64,7 +69,7 @@ public final class DragonDraw {
         for (int i = result.size() - 1; i >= 0 && remaining > 0; i--) {
             if (result.get(i).role() != excess) continue;
             remaining--;
-            int slot = destination == null ? -1 : findSlot(result, destination, missing);
+            int slot = destination == null ? -1 : findSlot(result, destination, missing, splitNeutrals);
             // 必须从本局实际池中扣掉另一方，不能绕过禁用、权重、强制互斥和数量上限。
             if (slot >= 0 && destination.selectRole(role -> role == missing) != null) {
                 result.set(slot, new RoleInstance(result.get(slot).uuid(), missing));
@@ -76,6 +81,8 @@ public final class DragonDraw {
             others.remove(i);
             SRERole replacement = source == null ? null : source.selectRole(role ->
                     role != excess && role != missing && role != ModRoles.LEADER && role.getOccupiedRoleCount() == 1
+                            && (extraBoy || !splitNeutrals || (role.isNeutralForKiller()
+                                    && !RoleAssignmentManager.hasCompanionRole(role)))
                             && !RoleAssignmentManager.conflictsWithExisting(role, others));
             if (replacement == null) replacement = extraBoy ? TMMRoles.KILLER : TMMRoles.CIVILIAN;
             result.set(i, new RoleInstance(result.get(i).uuid(), replacement));
@@ -83,12 +90,15 @@ public final class DragonDraw {
         return result;
     }
 
-    private static int findSlot(List<RoleInstance> roles, RoleAssignmentPool pool, SRERole missing) {
+    private static int findSlot(List<RoleInstance> roles, RoleAssignmentPool pool, SRERole missing,
+            boolean splitNeutrals) {
         List<SRERole> existing = roles.stream().map(RoleInstance::role).toList();
         boolean protectRecruit = existing.contains(ModRoles.LEADER)
                 && existing.stream().filter(LeaderFollowerEffects::isRecruitableRole).count() <= 1;
         for (int i = roles.size() - 1; i >= 0; i--) {
             SRERole role = existing.get(i);
+            // 恶龙是杀手方中立，配对时不应把其他两类的名额改成杀手方。
+            if (splitNeutrals && missing == ModRoles.EVIL_DRAGON && !role.isNeutralForKiller()) continue;
             if (role == ModRoles.DRAGON_BOY || role == ModRoles.EVIL_DRAGON || role.getOccupiedRoleCount() != 1
                     || (missing == ModRoles.DRAGON_BOY ? !role.isKiller() : !role.isNeutrals())
                     || pool.isCardRequested(role) || RoleAssignmentManager.hasCompanionRole(role)

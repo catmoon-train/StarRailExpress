@@ -544,6 +544,11 @@ public final class ForcedRolePlanner {
             for (int i = 1; i < group.size(); i++) {
                 companions.add(group.get(i));
             }
+            // 展开链用标识符去重来截断环；大局中立的直接自绑定还需要另一名玩家和一份名额。
+            if (context != null && NeutralSlots.enabled(context.playerCount())
+                    && poolTypeOf(role) == POOL_NEUTRAL && role.occupationRoles.contains(role)) {
+                companions.add(role);
+            }
         }
 
         List<SRERole> members = new ArrayList<>(primaries);

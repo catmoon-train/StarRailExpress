@@ -33,7 +33,9 @@
 | `potion:defense_vial`、`potion:noellesroles:wizard_potion` | 药水物品：显示该药水物品图标与名称，悬停物品说明，点击打开物品介绍 |
 | `potion:noellesroles:spellbreaker_potion`、`potion_item:adrenaline` | 仅按药水物品解析：显示该药水物品图标与名称，悬停物品说明，点击打开物品介绍；适合与状态效果重名时强制指定 |
 | `potion:speed`、`potion:minecraft:slowness` | 药水效果：显示药水瓶图标与效果名，悬停效果说明，点击打开效果介绍；先匹配药水物品，再匹配药水效果 |
-| `enchant:minecraft:riptide`、`enchant:loyalty` | 附魔书图标与附魔名，悬停显示原版附魔说明；没有独立介绍页，不跳转 |
+| `enchant:minecraft:riptide`、`enchantment:loyalty` | 附魔书图标与附魔名，悬停显示原版附魔说明；没有独立介绍页，不跳转 |
+| `entity:minecraft:zombie`、`mob:zombie` | 实体名称与刷怪蛋图标（无刷怪蛋时用标签图标），悬停显示实体名与可选说明；没有独立介绍页，不跳转 |
+| `attribute:minecraft:generic.max_health`、`attr:minecraft:generic.movement_speed` | 属性名称（指南针图标），悬停显示属性名与可选说明；没有独立介绍页，不跳转 |
 | `block:minecraft:white_bed`、`block:white_bed` | 方块对应的物品图标与名称；悬停/点击打开该方块物品介绍，没有对应物品时不解析 |
 | `faction:killer`、`team:killer`、`faction:civilian`、`faction:sheriff`、`faction:neutral` | 阵营彩色标签，悬停显示阵营说明，点击打开专有名词介绍；也支持 `faction:killer_faction` 等词条 ID |
 | `term:shield`、`mode:loose_ends`、`gamemode:loose_ends`、`game_mode:loose_ends` | 专有名词全文、游戏模式介绍 |
@@ -42,8 +44,8 @@
 | `icon:noellesroles:textures/item/riot_shield.png` | 资源包中存在的本地 PNG；纯图片没有对应介绍，悬停显示资源路径，不跳转 |
 | `key:skill`、`key:next_skill`、`key:intro`、`key:sneak` | 玩家当前绑定的按键，也可写 `key:key.noellesroles.ability`；按键本身不是链接 |
 
-- 示例：`[肾上腺素](potion:adrenaline)`、`[速度](potion:speed) 2`、`[黑暗](effect:minecraft:darkness)`、`[杀手阵营](faction:killer)`、`[空床](block:minecraft:white_bed)`、`[激流](enchant:minecraft:riptide) III`。
-- `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。`potion:` 先匹配已登记的药水物品，再匹配状态效果；需要强制指定时用 `potion_item:` 或 `potion_effect:`（别名 `effect_potion:`）。`enchant:` 缩写先按 `minecraft` 查找，再按路径匹配；`team:` 等同于 `faction:`，`gamemode:` / `game_mode:` 等同于 `mode:`。
+- 示例：`[肾上腺素](potion:adrenaline)`、`[速度](potion:speed) 2`、`[黑暗](effect:minecraft:darkness)`、`[杀手阵营](faction:killer)`、`[空床](block:minecraft:white_bed)`、`[激流](enchant:minecraft:riptide) III`、`[僵尸](entity:minecraft:zombie)`。
+- `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。`potion:` 先匹配已登记的药水物品，再匹配状态效果；需要强制指定时用 `potion_item:` 或 `potion_effect:`（别名 `effect_potion:`）。`enchant:` / `enchantment:` 缩写先按 `minecraft` 查找，再按路径匹配；`entity:` / `mob:` 与 `attribute:` / `attr:` 使用注册表 ID 或路径匹配；`team:` 等同于 `faction:`，`gamemode:` / `game_mode:` 等同于 `mode:`。
 - `[你的写法](role:evil_dragon)` 自定义显示文字；`![石矛](item:dragon_spear)` 只显示图标。ID 使用小写，重名时写完整 `命名空间:路径`。短物品名依次查找 `noellesroles`、`starrailexpress`、`trainmurdermystery`、`stupid_express`、`wathe`、`minecraft`，再查介绍物品列表和全部已注册物品；方块采用相同命名空间顺序并回退到注册表路径匹配。
 - 无法识别的引用保留原文。反引号中的内容不解析，也可以在引用前加反斜杠转义；不执行 URL、指令或 HTML。
 

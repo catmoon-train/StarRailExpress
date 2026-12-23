@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -201,7 +202,9 @@ public final class IntroLink {
             IntroMobEffect effect = effect(value);
             return effect == null ? null : potionEffect(effect);
         }
-        if (kind.equals("enchant")) return enchant(value, id, full);
+        if (kind.equals("enchant") || kind.equals("enchantment")) return enchant(value, id, full);
+        if (kind.equals("entity") || kind.equals("mob")) return entity(value, id, full);
+        if (kind.equals("attribute") || kind.equals("attr")) return attribute(value, id, full);
         Object target = switch (kind) {
             case "role" -> full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
             case "modifier", "mod" -> full ? HMLModifiers.getModifier(id) : HMLModifiers.getModifierByPath(value);
@@ -257,6 +260,42 @@ public final class IntroLink {
         String descKey = "enchantment." + key.getNamespace() + "." + key.getPath() + ".desc";
         Component detail = Language.getInstance().has(descKey) ? Component.translatable(descKey) : Component.empty();
         return badge(enchantment.description(), detail, 0xD8B4FF, Items.ENCHANTED_BOOK.getDefaultInstance());
+    }
+
+    private static IntroLink entity(String value, ResourceLocation id, boolean full) {
+        var entity = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        if (entity == null && !full) {
+            for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
+                if (entry.getKey().location().getPath().equals(value)) {
+                    entity = entry.getValue();
+                    break;
+                }
+            }
+        }
+        if (entity == null) return null;
+        ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(entity);
+        String descKey = "entity." + key.getNamespace() + "." + key.getPath() + ".desc";
+        Component detail = Language.getInstance().has(descKey) ? Component.translatable(descKey) : Component.empty();
+        SpawnEggItem egg = SpawnEggItem.byId(entity);
+        ItemStack icon = egg != null ? egg.getDefaultInstance() : Items.NAME_TAG.getDefaultInstance();
+        return badge(Component.translatable(entity.getDescriptionId()), detail, 0x9AD7C7, icon);
+    }
+
+    private static IntroLink attribute(String value, ResourceLocation id, boolean full) {
+        var attribute = BuiltInRegistries.ATTRIBUTE.getOptional(id).orElse(null);
+        if (attribute == null && !full) {
+            for (var entry : BuiltInRegistries.ATTRIBUTE.entrySet()) {
+                if (entry.getKey().location().getPath().equals(value)) {
+                    attribute = entry.getValue();
+                    break;
+                }
+            }
+        }
+        if (attribute == null) return null;
+        ResourceLocation key = BuiltInRegistries.ATTRIBUTE.getKey(attribute);
+        String descKey = "attribute." + key.getNamespace() + "." + key.getPath() + ".desc";
+        Component detail = Language.getInstance().has(descKey) ? Component.translatable(descKey) : Component.empty();
+        return badge(Component.translatable(attribute.getDescriptionId()), detail, 0xF0B27A, Items.COMPASS.getDefaultInstance());
     }
 
     private static Item block(String value, ResourceLocation id, boolean full) {
@@ -352,7 +391,7 @@ public final class IntroLink {
                 return new IntroLink(null, null, path);
             return null;
         }
-        for (String type : List.of("item", "block", "role", "modifier", "effect", "potion", "potion_effect", "enchant", "faction", "term", "mode")) {
+        for (String type : List.of("item", "block", "role", "modifier", "effect", "potion", "potion_effect", "enchant", "enchantment", "entity", "mob", "attribute", "attr", "faction", "term", "mode")) {
             IntroLink link = resolve(type + ":" + value, owner);
             if (link != null) return link;
         }
