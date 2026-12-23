@@ -277,7 +277,11 @@ public final class IntroDocument {
         List<FormattedCharSequence> result = new ArrayList<>();
         Component title = link.name().copy().withColor(link.color()).withStyle(ChatFormatting.BOLD);
         result.addAll(font.split(title, w));
-        if (link.entry() == null) return result;
+        if (link.entry() == null) {
+            Component detail = IntroMarkup.readable(link.description(), null);
+            if (!detail.getString().isBlank()) result.addAll(font.split(detail, w));
+            return result;
+        }
         if (link.skill() != null && !link.skill().isEmpty())
             result.addAll(font.split(RoleUtils.getRoleOrModifierOrItemName(link.entry()).copy().withStyle(ChatFormatting.GRAY), w));
         Component body = IntroMarkup.readable(link.description(), link.entry());

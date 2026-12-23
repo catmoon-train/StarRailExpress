@@ -14,6 +14,7 @@ import io.wifi.starrailexpress.index.TermIntroEntry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -35,16 +36,27 @@ public final class IntroLink {
     private final ResourceLocation texture;
     private final ItemStack stack;
     private final boolean potionStyle;
+    private final Component label;
+    private final Component detail;
+    private final Integer customColor;
 
     private IntroLink(Object entry, String skill, ResourceLocation texture) {
-        this(entry, skill, texture, false);
+        this(entry, skill, texture, false, null, null, null, null);
     }
 
     private IntroLink(Object entry, String skill, ResourceLocation texture, boolean potionStyle) {
+        this(entry, skill, texture, potionStyle, null, null, null, null);
+    }
+
+    private IntroLink(Object entry, String skill, ResourceLocation texture, boolean potionStyle,
+                      Component label, Component detail, Integer customColor, ItemStack iconOverride) {
         this.entry = entry;
         this.skill = skill;
         this.texture = texture;
         this.potionStyle = potionStyle;
+        this.label = label;
+        this.detail = detail;
+        this.customColor = customColor;
         ItemStack icon = switch (entry) {
             case null -> ItemStack.EMPTY;
             case Item item -> item.getDefaultInstance();
@@ -53,7 +65,7 @@ public final class IntroLink {
             case SREModifier modifier -> Items.NAME_TAG.getDefaultInstance();
             default -> skill == null ? ItemStack.EMPTY : Items.ENCHANTED_BOOK.getDefaultInstance();
         };
-        this.stack = potionStyle ? new ItemStack(Items.POTION) : icon;
+        this.stack = iconOverride != null ? iconOverride : potionStyle ? new ItemStack(Items.POTION) : icon;
     }
 
     public static IntroLink of(Object entry) {
@@ -68,6 +80,11 @@ public final class IntroLink {
         return new IntroLink(effect, null, null, true);
     }
 
+    /** 仅显示名称/说明的条目，例如没有独立介绍页的附魔。 */
+    public static IntroLink badge(Component label, Component detail, int color, ItemStack icon) {
+        return new IntroLink(null, null, null, false, label, detail, color, icon);
+    }
+
     public Object entry() {
         return entry;
     }
@@ -77,6 +94,7 @@ public final class IntroLink {
     }
 
     Component name() {
+        if (label != null) return label;
         if (entry == null) return Component.literal(texture.toString());
         if (skill == null) return RoleUtils.getRoleOrModifierOrItemName(entry);
         if (skill.isEmpty()) return RoleUtils.getRoleName((SRERole) entry).append(" · ")
@@ -85,6 +103,7 @@ public final class IntroLink {
     }
 
     Component description() {
+        if (detail != null) return detail;
         if (entry == null) return Component.empty();
         if (skill != null) {
             if (!skill.isEmpty() && Language.getInstance().has(skill + ".desc"))
@@ -123,6 +142,7 @@ public final class IntroLink {
     }
 
     int color() {
+        if (customColor != null) return customColor;
         if (skill != null) return 0x88DDF9;
         if (potionStyle) return 0xF5BA72;
         if (entry instanceof Item) return 0x90E4CF;
@@ -175,19 +195,23 @@ public final class IntroLink {
             SRERole role = full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
             return role != null && hasSkills(role) ? skill(role, "") : null;
         }
+        if (kind.equals("potion")) return potion(value, id, full);
+        if (kind.equals("potion_item")) return potionItem(value, id, full);
+        if (kind.equals("potion_effect") || kind.equals("effect_potion")) {
+            IntroMobEffect effect = effect(value);
+            return effect == null ? null : potionEffect(effect);
+        }
+        if (kind.equals("enchant")) return enchant(value, id, full);
         Object target = switch (kind) {
             case "role" -> full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
             case "modifier", "mod" -> full ? HMLModifiers.getModifier(id) : HMLModifiers.getModifierByPath(value);
             case "item" -> item(value, id, full);
             case "block" -> block(value, id, full);
-            case "effect", "buff", "debuff", "status" -> {
-                IntroMobEffect effect = effect(value);
-                yield effect == null ? null : of(effect);
-            }
-            case "potion" -> potion(value, id, full);
-            case "faction" -> faction(value);
+            case "effect", "buff", "debuff", "status" -> effect(value);
+            case "faction", "team" -> faction(value);
             case "term" -> TermIntroEntry.ALL.stream().filter(t -> matches(t.identifier(), value)).findFirst().orElse(null);
-            case "mode" -> GameModeIntroEntry.all().stream().filter(m -> matches(m.identifier(), value)).findFirst().orElse(null);
+            case "mode", "gamemode", "game_mode" ->
+                    GameModeIntroEntry.all().stream().filter(m -> matches(m.identifier(), value)).findFirst().orElse(null);
             default -> null;
         };
         return target == null ? null : of(target);
@@ -200,13 +224,39 @@ public final class IntroLink {
     }
 
     private static IntroLink potion(String value, ResourceLocation id, boolean full) {
+        IntroLink item = potionItem(value, id, full);
+        if (item != null) return item;
+        IntroMobEffect effect = effect(value);
+        return effect == null ? null : potionEffect(effect);
+    }
+
+    private static IntroLink potionItem(String value, ResourceLocation id, boolean full) {
         TMMDescEffects.ensureRegistered();
         for (Item potion : TMMDescEffects.introPotionItems) {
             ResourceLocation key = BuiltInRegistries.ITEM.getKey(potion);
             if (full ? key.equals(id) : matches(key, value)) return of(potion);
         }
-        IntroMobEffect effect = effect(value);
-        return effect == null ? null : potionEffect(effect);
+        return null;
+    }
+
+    private static IntroLink enchant(String value, ResourceLocation id, boolean full) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return null;
+        var registry = connection.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var enchantment = registry.get(id);
+        if (enchantment == null && !full) {
+            for (var entry : registry.entrySet()) {
+                if (entry.getKey().location().getPath().equals(value)) {
+                    enchantment = entry.getValue();
+                    break;
+                }
+            }
+        }
+        if (enchantment == null) return null;
+        ResourceLocation key = registry.getKey(enchantment);
+        String descKey = "enchantment." + key.getNamespace() + "." + key.getPath() + ".desc";
+        Component detail = Language.getInstance().has(descKey) ? Component.translatable(descKey) : Component.empty();
+        return badge(enchantment.description(), detail, 0xD8B4FF, Items.ENCHANTED_BOOK.getDefaultInstance());
     }
 
     private static Item block(String value, ResourceLocation id, boolean full) {
@@ -302,7 +352,7 @@ public final class IntroLink {
                 return new IntroLink(null, null, path);
             return null;
         }
-        for (String type : List.of("item", "block", "role", "modifier", "effect", "potion", "faction", "term")) {
+        for (String type : List.of("item", "block", "role", "modifier", "effect", "potion", "potion_effect", "enchant", "faction", "term", "mode")) {
             IntroLink link = resolve(type + ":" + value, owner);
             if (link != null) return link;
         }
