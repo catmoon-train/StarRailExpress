@@ -47,7 +47,7 @@
   "effect.noellesroles.jump_decrease.desc": "降低跳跃强度。等级越高跳得越矮。",
   "effect.noellesroles.inventory_baned.desc": "无法打开背包或操作物品栏。",
   "effect.noellesroles.eat_meat_food.desc": "限制进食逻辑，与食肉相关职业/机制配合。",
-  "effect.noellesroles.enter_dream.desc": "拥有该效果的玩家睡觉后回复50%的心情值，并获得对应等级的迅捷效果，触发一次后清除。",
+  "effect.noellesroles.enter_dream.desc": "拥有该效果的玩家睡觉后回复50%的心情值，并获得对应等级的[速度](effect:minecraft:speed)效果，触发一次后清除。",
   "effect.noellesroles.next_skill_baned.desc": "下一次技能会被封印。破法者药剂会给目标施加此效果。",
   "effect.noellesroles.tarot_assembly.desc": "塔罗集结标记。在特定坐标区域可改变死亡判定。",
   "effect.noellesroles.black_monitor.desc": "黑屏：客户端画面被遮挡，常与操控/禁锢效果一起出现。",
