@@ -258,8 +258,14 @@ public class GameConstants {
         public static ResourceLocation MANHOLE_SUFFOCATION = SRE.id("manhole_suffocation");
         public static ResourceLocation STALACTITE_IMPALE = SRE.id("stalactite_impale");
         public static ResourceLocation FLAMETHROWER_BURNED = SRE.id("flamethrower_burned");
-        public static ResourceLocation BOULDER_CRUSH = SRE.id("boulder_crush");
-        public static ResourceLocation LOG_CRUSH = SRE.id("log_crush");
+        /**
+         * 碾压：被滚石、滚木、DIO 的压路机、钢卷、滚动的雪球等滚动重物压过/撞死时的统一死因。
+         *
+         * <p>旧的 {@code boulder_crush} / {@code log_crush} / {@code steel_coil_crush} /
+         * {@code snowball_crush} 已全部废弃，所有碾压致死路径都必须落到这一个常量上。
+         * 列车碾压（{@link #FELL_OUT_OF_TRAIN}）不属于这一类，单独保留。
+         */
+        public static ResourceLocation CRUSH = SRE.id("crush");
         public static ResourceLocation INCINERATOR_PUSHED = SRE.id("incinerator_pushed");
         public static ResourceLocation ANCIENT_BITE = SRE.id("ancient_bite");
         public static ResourceLocation DROWNED = SRE.id("drowned");
@@ -384,8 +390,6 @@ public class GameConstants {
         public static ResourceLocation STAR = Noellesroles.id("star");
         /** 雪傀儡：靠近炉灶或身上着火，把虚拟生命耗尽而「融化」 */
         public static ResourceLocation MELT = Noellesroles.id("melt");
-        /** 雪傀儡推出的雪球把玩家的虚拟生命撞空 */
-        public static ResourceLocation SNOWBALL_CRUSH = Noellesroles.id("snowball_crush");
 
         // 钟摆（Pendulum）：分针命中处决死因
         public static ResourceLocation MINUTE_NEEDLE = Noellesroles.id("minute_needle");
@@ -395,7 +399,6 @@ public class GameConstants {
         public static ResourceLocation GHOST_PARASITE = Noellesroles.id("ghost_parasite");
 
         // 以下死因已在代码中实际写入尸体，补登记后才会出现在死因列表与命令建议中
-        public static ResourceLocation STEEL_COIL_CRUSH = Noellesroles.id("steel_coil_crush");
         public static ResourceLocation ENTITY_NULL_ERASE = Noellesroles.id("entity_null_erase");
         public static ResourceLocation HALLOWEEN_BLOOD_SAW = Noellesroles.id("halloween_blood_saw");
         public static ResourceLocation HALLOWEEN_FRIGHT_GUN = Noellesroles.id("halloween_fright_gun");

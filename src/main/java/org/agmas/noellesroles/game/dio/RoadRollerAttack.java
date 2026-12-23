@@ -240,7 +240,7 @@ public final class RoadRollerAttack {
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) continue;
             attack.hit.add(target.getUUID());
             Vec3 deathPos = target.position();
-            GameUtils.killPlayer(target, true, attack.player, GameConstants.DeathReasons.BOULDER_CRUSH);
+            GameUtils.killPlayer(target, true, attack.player, GameConstants.DeathReasons.CRUSH);
             if (!GameUtils.isPlayerAliveAndSurvival(target)) {
                 attack.level.playSound(null, deathPos.x, deathPos.y, deathPos.z,
                         SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.PLAYERS, 1.4F, 0.6F);

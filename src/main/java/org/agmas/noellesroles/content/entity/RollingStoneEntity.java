@@ -192,7 +192,7 @@ public class RollingStoneEntity extends Entity {
                 if (killer == p) {
                     killer = null;
                 }
-                GameUtils.forceKillPlayer(p, true, killer, GameConstants.DeathReasons.BOULDER_CRUSH);
+                GameUtils.forceKillPlayer(p, true, killer, GameConstants.DeathReasons.CRUSH);
             }
         }
 

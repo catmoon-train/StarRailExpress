@@ -511,9 +511,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The Adventurer is immune to environmental damage: suffocation, dripstone spikes, burning, rolling boulders, being pushed into incinerators, freezing, dehydration, starvation, drowning, identity loss, bites from ancient creatures.",
-            "zh_cn": "冒险家免疫环境伤害：窒息、滴水石锥穿刺、烤糊、滚石碾压、推入焚化炉、冻僵、渴死、饿死、淹死、迷失自我、被远古生物咬死。",
-            "zh_tw": "冒險家免疫環境傷害：窒息、滴水石錐穿刺、烤糊、滾石碾壓、推入焚化爐、凍僵、渴死、餓死、淹死、迷失自我、被遠古生物咬死。"
+            "en_us": "The Adventurer is immune to environmental damage: suffocation, dripstone spikes, burning, crushing, being pushed into incinerators, freezing, dehydration, starvation, drowning, identity loss, bites from ancient creatures.",
+            "zh_cn": "冒险家免疫环境伤害：窒息、滴水石锥穿刺、烤糊、碾压、推入焚化炉、冻僵、渴死、饿死、淹死、迷失自我、被远古生物咬死。",
+            "zh_tw": "冒險家免疫環境傷害：窒息、滴水石錐穿刺、烤糊、碾壓、推入焚化爐、凍僵、渴死、餓死、淹死、迷失自我、被遠古生物咬死。"
           },
           "point": [
             3.0,

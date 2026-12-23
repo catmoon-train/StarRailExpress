@@ -52,7 +52,7 @@ import java.util.function.Predicate;
  * <li>雪傀儡在雪/雪块上每移动 4 格，没有雪球就推出一颗，已有雪球就把它撑大 0.1；</li>
  * <li>不在雪/冰类方块上时每 3 秒缩小 0.1；</li>
  * <li>被雪傀儡「推出」后才会造成伤害：1 点原版伤害 + 尺寸×2.4 虚拟血量伤害
- * （死因 {@code snowball_crush}，击杀者为推球的雪傀儡）、尺寸×1.3 的击退、
+ * （死因 {@code crush}，击杀者为推球的雪傀儡）、尺寸×1.3 的击退、
  * 按尺寸占比给缓慢 I~III；</li>
  * <li>撞墙反弹并缩尺寸 1，随后摩擦减速直到停下。</li>
  * </ul>
@@ -637,10 +637,10 @@ public class SnowballRollEntity extends Entity {
             serverVictim.invulnerableTime = 0;
             serverVictim.hurt(level.damageSources().generic(), 1.0F);
 
-            // 虚拟血量：尺寸 × 2.4，归零时死因为「雪球碾压」，击杀者为推球的雪傀儡
+            // 虚拟血量：尺寸 × 2.4，归零时死因为「碾压」，击杀者为推球的雪傀儡
             int virtualDamage = Math.max(1, Math.round(size * 2.4F));
             DreamHealthComponent.KEY.get(serverVictim).hurt(launcher, virtualDamage,
-                    GameConstants.DeathReasons.SNOWBALL_CRUSH);
+                    GameConstants.DeathReasons.CRUSH);
 
             // 击退：尺寸 × 1.3（knockback 的 x/z 传反方向，才是被顺势撞飞）
             if (GameUtils.isPlayerAliveAndSurvival(serverVictim)) {

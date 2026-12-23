@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.disguise.EntityDisguise;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
+import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -32,7 +33,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
-import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
@@ -47,7 +47,7 @@ import java.util.List;
  * 金属怪 —— 杀手方中立职业。
  *
  * <p>开局自带一层普通护盾。两个技能由 V 键切换：一技能化身两格宽的钢卷滚动撞击，
- * 二技能在 2.5 秒内让撞击可以真的打死人（死因「钢卷碾压」）。
+ * 二技能在 2.5 秒内让撞击可以真的打死人（死因「碾压」）。
  *
  * <p>运动模型：变身后静止，按住前进键才起步并每 tick 加速；松键按摩擦减速直到停下；
  * 转向只由 A/D 键驱动，每 tick 平滑转过固定小角度，不再跟随鼠标视角；
@@ -58,8 +58,6 @@ import java.util.List;
  */
 public class MetalMonsterRole extends NormalRole {
 
-    /** 钢卷碾压死因。定义在自身包内，避免改动主模组常量表。 */
-    public static final ResourceLocation STEEL_COIL_CRUSH = Noellesroles.id("steel_coil_crush");
 
     /** 速度上限。 */
     public static final double MAX_SPEED = 3.0D;
@@ -443,7 +441,7 @@ public class MetalMonsterRole extends NormalRole {
             if (virtualDamage > 0) {
                 DreamHealthComponent health = DreamHealthComponent.KEY.get(serverVictim);
                 if (lethal) {
-                    health.hurt(attacker, virtualDamage, STEEL_COIL_CRUSH);
+                    health.hurt(attacker, virtualDamage, GameConstants.DeathReasons.CRUSH);
                 } else {
                     health.hurtWithoutKilling(attacker, virtualDamage);
                 }

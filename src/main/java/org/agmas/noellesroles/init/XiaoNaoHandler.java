@@ -220,7 +220,7 @@ public class XiaoNaoHandler {
                 || deathReason.getPath().equals("stalactite_impale")
                 || deathReason.getPath().equals("flamethrower_burned")
                 || deathReason.getPath().equals(GameConstants.DeathReasons.STAR.getPath())
-                || deathReason.getPath().equals("boulder_crush")
+                || deathReason.getPath().equals(GameConstants.DeathReasons.CRUSH.getPath())
                 || deathReason.getPath().equals("wizard_fire_arrow")
                 || deathReason.getPath().equals("wizard_fireball")
                 || deathReason.getPath().equals("undead_infection")

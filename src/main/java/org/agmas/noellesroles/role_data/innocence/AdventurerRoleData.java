@@ -58,7 +58,7 @@ public class AdventurerRoleData extends SimpleRoleData {
             GameConstants.DeathReasons.MANHOLE_SUFFOCATION,
             GameConstants.DeathReasons.STALACTITE_IMPALE,
             GameConstants.DeathReasons.FLAMETHROWER_BURNED,
-            GameConstants.DeathReasons.BOULDER_CRUSH,
+            GameConstants.DeathReasons.CRUSH,
             GameConstants.DeathReasons.INCINERATOR_PUSHED,
             GameConstants.DeathReasons.FROZEN,
             GameConstants.DeathReasons.THIRST,

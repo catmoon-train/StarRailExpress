@@ -13245,7 +13245,7 @@
      "平民阵营",
      "仅机关地图刷新。拥有 2 倍于平民的体力。",
      "可以跳入井盖，可以穿过迷雾。",
-     "冒险家免疫环境伤害：窒息、滴水石锥穿刺、烤糊、滚石碾压、推入焚化炉、冻僵、渴死、饿死、淹死、迷失自我、被远古生物咬死。",
+     "冒险家免疫环境伤害：窒息、滴水石锥穿刺、烤糊、碾压、推入焚化炉、冻僵、渴死、饿死、淹死、迷失自我、被远古生物咬死。",
      "按技能键可以在地图上标点，标点 3 分钟后消失，冷却 120 秒。",
      "游戏结束后标点自动消失。",
      "开局自带一本游记(游记对他人不可见)，对着目标蓄力会将目标放逐到游记里。",
@@ -13256,7 +13256,7 @@
      "Passenger team",
      "Only on mechanism maps. Has 2x Civilian stamina.",
      "Can jump into manholes and pass through mist.",
-     "The Adventurer is immune to environmental damage: suffocation, dripstone spikes, burning, rolling boulders, being pushed into incinerators, freezing, dehydration, starvation, drowning, identity loss, bites from ancient creatures.",
+     "The Adventurer is immune to environmental damage: suffocation, dripstone spikes, burning, crushing, being pushed into incinerators, freezing, dehydration, starvation, drowning, identity loss, bites from ancient creatures.",
      "Press the skill key to place a waypoint; it vanishes after 3 minutes. 120s cd.",
      "Waypoints vanish automatically after the game.",
      "You start with a Travel Journal (invisible to others); charging at a target banishes them into the journal.",
@@ -13267,7 +13267,7 @@
      "平民陣營",
      "僅機關地圖刷新。擁有 2 倍於平民的體力。",
      "可以跳入井蓋，可以穿過迷霧。",
-     "冒險家免疫環境傷害：窒息、滴水石錐穿刺、烤糊、滾石碾壓、推入焚化爐、凍僵、渴死、餓死、淹死、迷失自我、被遠古生物咬死。",
+     "冒險家免疫環境傷害：窒息、滴水石錐穿刺、烤糊、碾壓、推入焚化爐、凍僵、渴死、餓死、淹死、迷失自我、被遠古生物咬死。",
      "按技能鍵可以在地圖上標點，標點 3 分鐘後消失，冷卻 120 秒。",
      "遊戲結束後標點自動消失。",
      "開局自帶一本遊記(遊記對他人不可見)，對著目標蓄力會將目標放逐到遊記裏。",
@@ -15735,7 +15735,7 @@
      "被动·滚雪：在雪块 / 顶层雪上每移动 4 格，可以推出一颗大雪球(基础尺寸为0.5)；之后每在雪上推动4格都会让它的尺寸变大 0.1（上限 10）。",
      "雪球离开雪 / 冰类方块后每 3 秒缩小 0.1，缩到 0.5 以下即消失。",
      "技能【推出雪球】：把正在推的雪球猛地推出去。大雪球在撞到墙体后会使尺寸 -1 并反弹，雪球滚动期间可以被雪傀儡重新接住。",
-     "被推出的雪球命中玩家时：会造成 当前尺寸×2.4 点虚拟血量伤害（若玩家因滚动的雪球致死，则死因为「雪球碾压」）、尺寸×1.3 的击退系数，并按尺寸大小施加缓慢 I~III。",
+     "被推出的雪球命中玩家时：会造成 当前尺寸×2.4 点虚拟血量伤害（若玩家因滚动的雪球致死，则死因为「碾压」）、尺寸×1.3 的击退系数，并按尺寸大小施加缓慢 I~III。",
      "雪球每次被其它玩家撞击会使雪球尺寸缩小 0.5，只有雪傀儡能主动推动大雪球。",
      "大雪球能够阻挡玩家。"
     ],
@@ -15747,7 +15747,7 @@
      "Passive · Roll: every 4 blocks moved on snow blocks / top snow, you push out a big snowball; if you already have one, it grows by 0.1 instead (up to 10).",
      "Off snow / ice blocks the snowball shrinks by 0.1 every 3 seconds, and vanishes once below 0.5.",
      "Skill [Push Snowball]: shoves the snowball you are rolling. It shrinks by 1 and bounces off walls, and can be caught again.",
-     "A launched snowball that hits a player deals 1 vanilla damage + size×2.4 virtual damage (cause «Snowball Crush», killer credited to the rolling Snow Golem), size×1.3 knockback, and Slowness I~III based on size.",
+     "A launched snowball that hits a player deals 1 vanilla damage + size×2.4 virtual damage (cause «Crushed», killer credited to the rolling Snow Golem), size×1.3 knockback, and Slowness I~III based on size.",
      "The snowball rolls up single-block steps by itself; being bumped by another player shrinks it by 0.5. Anyone can push it, but only the Snow Golem can launch it.",
      "Snowballs block the way, but players cannot stand on top of them.",
      "You never get the «Warm Up» task."
@@ -15761,7 +15761,7 @@
      "被動·滾雪：在雪塊 / 頂層雪上每移動 4 格，可以推出一顆大雪球(基礎尺寸為0.5)；之後每在雪上推動4格都會讓它的尺寸變大 0.1（上限 10）。",
      "雪球離開雪 / 冰類方塊後每 3 秒縮小 0.1，縮到 0.5 以下即消失。",
      "技能【推出雪球】：把正在推的雪球猛地推出去。大雪球在撞到牆體後會使尺寸 -1 並反彈，雪球滾動期間可以被雪傀儡重新接住。",
-     "被推出的雪球命中玩家時：會造成 當前尺寸×2.4 點虛擬血量傷害（若玩家因滾動的雪球致死，則死因為「雪球碾壓」）、尺寸×1.3 的擊退係數，並按尺寸大小施加緩慢 I~III。",
+     "被推出的雪球命中玩家時：會造成 當前尺寸×2.4 點虛擬血量傷害（若玩家因滾動的雪球致死，則死因為「碾壓」）、尺寸×1.3 的擊退係數，並按尺寸大小施加緩慢 I~III。",
      "雪球每次被其他玩家撞擊會使雪球尺寸縮小 0.5，只有雪傀儡能主動推動大雪球。",
      "大雪球能夠阻擋玩家。"
     ]
@@ -17589,7 +17589,7 @@
      "撞击玩家会造成击退和虚拟血量伤害；速度低于1时不会扣虚拟血量，之后每快0.1就多造成1点伤害。这种伤害最多把虚拟血量削减至1，不会致死。",
      "速度达到1.5后可以撞开列车门以及原版的木门和铜门。",
      "钢卷形态中再次按下技能键即可变回原样，重置速度与状态，并进入30秒冷却。",
-     "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是钢卷碾压。",
+     "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是碾压。",
      "技能冷却120秒，开局冷却120秒。"
     ],
     "en_us": [
@@ -17602,7 +17602,7 @@
      "Hitting a player deals 1 vanilla damage, knockback and virtual health damage. Below speed 1 there is no virtual health damage; every 0.1 above that adds 1 damage. This damage never cuts virtual health below 1 on its own.",
      "At speed 1.5 you can smash open train doors as well as vanilla wooden and copper doors, without bouncing or losing speed.",
      "Press the skill key again while rolled up to return to normal, resetting your speed and state and starting a 30-second cooldown.",
-     "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason steel coil crush.",
+     "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason «Crushed».",
      "120-second cooldown, and it starts on a 120-second cooldown at the beginning of the round."
     ],
     "zh_tw": [
@@ -17615,7 +17615,7 @@
      "撞擊玩家會造成擊退和虛擬血量傷害；速度低於1時不會扣虛擬血量，之後每快0.1就多造成1點傷害。這種傷害最多把虛擬血量削減至1，不會致死。",
      "速度達到1.5後可以撞開列車門以及原版的木門和銅門。",
      "鋼卷形態中再次按下技能鍵即可變回原樣，重置速度與狀態，並進入30秒冷卻。",
-     "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是鋼卷碾壓。",
+     "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是碾壓。",
      "技能冷卻120秒，開局冷卻120秒。"
     ]
    },

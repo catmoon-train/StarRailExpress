@@ -258,8 +258,7 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
                 || reason.equals(GameConstants.DeathReasons.TOUCH_INCORRECT)
                 || reason.equals(GameConstants.DeathReasons.MANHOLE_SUFFOCATION)
                 || reason.equals(GameConstants.DeathReasons.STALACTITE_IMPALE)
-                || reason.equals(GameConstants.DeathReasons.BOULDER_CRUSH)
-                || reason.equals(GameConstants.DeathReasons.LOG_CRUSH)
+                || reason.equals(GameConstants.DeathReasons.CRUSH)
                 || reason.equals(GameConstants.DeathReasons.INCINERATOR_PUSHED);
     }
 

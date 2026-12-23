@@ -186,7 +186,7 @@ public final class SettlementComic {
         if (containsAny(path, "poison", "infection", "radiation", "allergist")) {
             return Template.VENOM_CHALICE;
         }
-        if (containsAny(path, "touch_incorrect", "hot_potato", "boulder_crush", "log_crush", "steel_coil_crush", "snowball_crush", "trap")) {
+        if (containsAny(path, "touch_incorrect", "hot_potato", "crush", "trap")) {
             return Template.TRAP_AMBUSH;
         }
         if (containsAny(path, "fell_out_of_train", "incinerator_pushed", "fall_damage", "drowned", "swim_in_lava", "frozen", "melt")) {

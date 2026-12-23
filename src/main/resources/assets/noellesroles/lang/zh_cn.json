@@ -6618,7 +6618,6 @@
   "message.noellesroles.snow_golem.no_snowball": "现在没有可以推出的雪球",
   "entity.noellesroles.snowball_roll": "大雪球",
   "death_reason.noellesroles.melt": "融化",
-  "death_reason.noellesroles.snowball_crush": "雪球碾压",
   "skill.noellesroles.central_control.dynamic_module": "动态模块",
   "skill.noellesroles.central_control.infrared_scanner": "红外线扫描仪",
   "skill.noellesroles.central_control.laser_module": "激光模块",

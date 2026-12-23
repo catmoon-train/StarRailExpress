@@ -537,9 +537,9 @@
                 "zh_tw": "撞擊玩家會造成擊退和虛擬血量傷害；速度低於1時不會扣虛擬血量，之後每快0.1就多造成1點傷害。這種傷害最多把虛擬血量削減至1，不會致死。"
               },
               {
-                "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason steel coil crush.",
-                "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是钢卷碾压。",
-                "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是鋼卷碾壓。"
+                "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason «Crushed».",
+                "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是碾压。",
+                "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是碾壓。"
               }
             ]
           }
@@ -660,9 +660,9 @@
                 "zh_tw": "鋼卷形態中再次按下技能鍵即可變回原樣，重置速度與狀態，並進入30秒冷卻。"
               },
               {
-                "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason steel coil crush.",
-                "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是钢卷碾压。",
-                "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是鋼卷碾壓。"
+                "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason «Crushed».",
+                "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是碾压。",
+                "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是碾壓。"
               }
             ],
             "color": 16753920
@@ -771,9 +771,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason steel coil crush.",
-            "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是钢卷碾压。",
-            "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是鋼卷碾壓。"
+            "en_us": "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason «Crushed».",
+            "zh_cn": "致命强化：接下来的2.5秒内，钢卷撞击可以把玩家的虚拟血量削到0并致死，死因是碾压。",
+            "zh_tw": "致命強化：接下來的2.5秒內，鋼卷撞擊可以把玩家的虛擬血量削到0並致死，死因是碾壓。"
           },
           "point": [
             4.0,

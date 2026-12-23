@@ -6448,7 +6448,6 @@
   "message.noellesroles.snow_golem.no_snowball": "You have no snowball to push right now",
   "entity.noellesroles.snowball_roll": "Big Snowball",
   "death_reason.noellesroles.melt": "Melted",
-  "death_reason.noellesroles.snowball_crush": "Snowball Crush",
   "skill.noellesroles.central_control.dynamic_module": "Dynamic Module",
   "skill.noellesroles.central_control.infrared_scanner": "Infrared Scanner",
   "skill.noellesroles.central_control.laser_module": "Laser Module",
