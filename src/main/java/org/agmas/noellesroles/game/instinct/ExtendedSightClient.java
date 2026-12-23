@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -47,6 +48,9 @@ public final class ExtendedSightClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (world != null && (world != client.level || !eligible(client) || ++age > 3 * InstinctRange.UPDATE_TICKS)) clear();
         });
+        ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (world == level && entity instanceof AbstractClientPlayer) distant.remove(entity.getUUID());
+        });
         WorldRenderEvents.START.register(context -> rendered.clear());
         WorldRenderEvents.AFTER_ENTITIES.register(ExtendedSightClient::render);
     }
@@ -80,7 +84,7 @@ public final class ExtendedSightClient {
         Set<UUID> current = new HashSet<>();
         for (var entry : packet.entries()) {
             var info = client.player.connection.getPlayerInfo(entry.id());
-            if (info == null || entry.id().equals(client.player.getUUID())) continue;
+            if (info == null || entry.id().equals(client.player.getUUID()) || world.getEntities().get(entry.id()) != null) continue;
             current.add(entry.id());
             RemotePlayer player = distant.computeIfAbsent(entry.id(), id -> {
                 var remote = new RemotePlayer(world, info.getProfile());
@@ -121,7 +125,8 @@ public final class ExtendedSightClient {
     }
 
     private static void draw(WorldRenderContext context, Minecraft client, AbstractClientPlayer player, float partial) {
-        if (player.isSpectator() || !player.isAlive() || player.isInvisibleTo(client.player)) return;
+        if (player.isSpectator() || !player.isAlive() || player.isInvisibleTo(client.player)
+                || InstinctAccess.hiddenFromRange(SREClient.gameComponent, player)) return;
         Vec3 pos = player.getPosition(partial);
         if (!InstinctRange.contains(radius, pos.x - client.player.getX(), pos.z - client.player.getZ())) return;
         Vec3 camera = context.camera().getPosition();
