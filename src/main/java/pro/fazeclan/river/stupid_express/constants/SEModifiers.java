@@ -128,7 +128,7 @@ public class SEModifiers {
             .setDefaultEnableChance(5000).setDefaultMax(2);
 
     /**
-     * 富二代：仅平民阵营刷新（20% 概率）；开局 2 分钟后按开局人数一次性获得金币
+     * 富二代：仅平民阵营刷新（10% 概率）；开局 2 分钟后按开局人数一次性获得金币
      * （每 10 人 200 金币，10 人 200 / 20 人 400 / 30 人 600 / 40 人 800 / 50 人 1000），
      * 完成任务不会使该笔奖励增长。
      */
@@ -139,7 +139,7 @@ public class SEModifiers {
             null,
             false,
             false))
-            .setDefaultEnableChance(2000).setDefaultMax(1)
+            .setDefaultEnableChance(1000).setDefaultMax(1)
             .setServerGameTickEvent(
                     pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler::serverTick);
 
