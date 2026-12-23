@@ -277,7 +277,14 @@ public class ModRolesInitialEventRegister {
                 player.addItem(TMMItems.KNIFE.getDefaultInstance().copy());
                 return;
             }
-            if (role == TMMRoles.VIGILANTE || role == ModRoles.SHERIFF) {
+            if (role.identifier().equals(TMMRoles.VIGILANTE.identifier())) {
+                if (!SREItemUtils.hasItem(player, TMMItems.REVOLVER)) {
+                    player.addItem(TMMItems.REVOLVER.getDefaultInstance().copy());
+                }
+                return;
+            }
+            if (role.identifier().equals(ModRoles.SHERIFF_ID)) {
+                // 警卫角色初始化：重置任务计数
                 return;
             }
             if (role.identifier().equals(ModRoles.ATTENDANT.identifier())) {

@@ -60,6 +60,9 @@ public class FoolRoleData extends SimpleRoleData {
     /** 异端效果结束的游戏时间（server tick） */
     public long hereticEndTick = 0;
 
+    /** 本局是否已经补发过开局处刑者手枪 */
+    public boolean starterGunGranted = false;
+
     // ==================== 庇护效果 ====================
     /** 庇护来源UUID（免疫来自该玩家的下一次伤害），null表示无庇护 */
     public UUID protectionSource = null;
@@ -168,6 +171,7 @@ public class FoolRoleData extends SimpleRoleData {
         tarotCooldownEndTick = 0;
         hereticTarget = null;
         hereticEndTick = 0;
+        starterGunGranted = false;
         protectionSource = null;
         inMeeting = false;
         meetingLevel = null;
