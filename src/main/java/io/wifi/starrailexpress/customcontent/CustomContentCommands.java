@@ -20,6 +20,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
@@ -59,7 +60,9 @@ import java.util.Locale;
  * 同形：
  * 物品参数支持原版组件语法（{@code [minecraft:custom_name="…",minecraft:unbreakable={}]}），
  * 不写目标玩家时发给自己；</li>
- * <li>{@code /sre:setblock <坐标> <id> [朝向]} —— 放置一个自定义方块。</li>
+ * <li>{@code /sre:setblock <坐标> <id> [朝向]} —— 放置一个自定义方块；</li>
+ * <li>{@code /sre:custom_item_durability [<玩家>] add|set <数值>} —— 修改主手手持的自定义列车物品的
+ * 剩余耐久（{@code add} 支持负数），结果钳制在 {@code [0, 物品最大耐久]}。</li>
  * </ul>
  *
  * <p>
@@ -109,6 +112,16 @@ public final class CustomContentCommands {
                                         })
                                         .executes(context -> setBlock(context,
                                                 StringArgumentType.getString(context, "facing")))))));
+
+        // 独立指令：调整手持自定义列车物品的剩余耐久（默认作用于执行者主手物品）
+        LiteralArgumentBuilder<CommandSourceStack> durability = Commands.literal("sre:custom_item_durability")
+                .requires(source -> source.hasPermission(2));
+        durability.then(durabilityAddBranch(null));
+        durability.then(durabilitySetBranch(null));
+        durability.then(Commands.argument("targets", EntityArgument.players())
+                .then(durabilityAddBranch("targets"))
+                .then(durabilitySetBranch("targets")));
+        dispatcher.register(durability);
     }
 
     // ==================== /sre:give ====================
@@ -171,6 +184,69 @@ public final class CustomContentCommands {
         SRE.LOGGER.info("[CustomContent] Gave {} {} x{} to {} player(s) by {}",
                 kind.name().toLowerCase(Locale.ROOT), id, count, finalGiven, source.getTextName());
         return finalGiven;
+    }
+
+    // ==================== /sre:custom_item_durability ====================
+
+    /** 耐久指令的 {@code add} 子项（{@code amount} 支持负数，负数即消耗耐久）。 */
+    private static LiteralArgumentBuilder<CommandSourceStack> durabilityAddBranch(@Nullable String targetsArg) {
+        return Commands.literal("add")
+                .then(Commands.argument("amount", IntegerArgumentType.integer())
+                        .executes(context -> modifyDurability(context, targetsArg, true,
+                                IntegerArgumentType.getInteger(context, "amount"))));
+    }
+
+    /** 耐久指令的 {@code set} 子项（直接设成指定剩余耐久，结果仍会钳制到上限）。 */
+    private static LiteralArgumentBuilder<CommandSourceStack> durabilitySetBranch(@Nullable String targetsArg) {
+        return Commands.literal("set")
+                .then(Commands.argument("value", IntegerArgumentType.integer())
+                        .executes(context -> modifyDurability(context, targetsArg, false,
+                                IntegerArgumentType.getInteger(context, "value"))));
+    }
+
+    /**
+     * 修改目标玩家<b>主手手持</b>的自定义列车物品的剩余耐久（不新发物品）。
+     *
+     * <p>
+     * {@code add} 支持负数（负数即消耗耐久），{@code set} 直接设成指定值；两种方式的结果都会
+     * 钳制在 {@code [0, 该物品的最大耐久]} 内，因此既不会改成负数、也不会超过上限。
+     * 剩余耐久降到 0 时物品堆仍保留（本指令不触发损坏）。
+     */
+    private static int modifyDurability(CommandContext<CommandSourceStack> context, @Nullable String targetsArg,
+            boolean add, int value) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        Collection<ServerPlayer> targets = targetsArg == null
+                ? List.of(source.getPlayerOrException())
+                : EntityArgument.getPlayers(context, targetsArg);
+
+        int changed = 0;
+        for (ServerPlayer target : targets) {
+            ItemStack stack = target.getMainHandItem();
+            CustomItemData data = stack.isEmpty() ? null : CustomItemLoader.getData(stack);
+            if (data == null) {
+                source.sendFailure(Component.translatable("sre.custom_content.error.held_not_custom_item",
+                        target.getGameProfile().getName()));
+                continue;
+            }
+            int max = CustomItemRuntime.maxDurability(data);
+            if (max <= 0) {
+                source.sendFailure(Component.translatable("sre.custom_content.error.no_durability", data.id));
+                continue;
+            }
+            int before = CustomItemRuntime.remainingDurability(stack, data);
+            // 用 long 计算再钳制，避免 amount 取到 int 极值时溢出
+            long wanted = add ? (long) before + value : (long) value;
+            int desired = (int) Math.clamp(wanted, 0L, (long) max);
+            int applied = CustomItemRuntime.setRemainingDurability(target, stack, data, desired);
+            String itemId = data.id;
+            source.sendSuccess(() -> Component.translatable("sre.custom_content.durability.success",
+                    target.getGameProfile().getName(), itemId, applied, max, before)
+                    .withStyle(style -> style.withColor(0x55FF55)), false);
+            changed++;
+        }
+        SRE.LOGGER.info("[CustomContent] Held item durability adjusted ({}{}) for {} player(s) by {}",
+                add ? "add " : "set ", value, changed, source.getTextName());
+        return changed;
     }
 
     /** 按类型构建基础物品栈（自定义列车物品 / 自定义方块物品）。 */

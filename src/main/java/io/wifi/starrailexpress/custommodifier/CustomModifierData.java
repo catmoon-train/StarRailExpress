@@ -39,8 +39,20 @@ public class CustomModifierData {
     @SerializedName("displayName")
     public String displayName = "";
 
+    /** 详细介绍：U 键介绍页「详细介绍」页签展示的正文（支持 {@code \n} 换行）。 */
     @SerializedName("description")
     public String description = "";
+
+    /**
+     * 简单介绍：U 键介绍页简介（「简单介绍」栏）与多数速览场景展示的文本（支持 {@code \n} 换行）。
+     * 留空时自动使用 {@link #description}（详细介绍）的文本。
+     */
+    @SerializedName("simpleDescription")
+    public String simpleDescription = "";
+
+    /** 故事：U 键介绍页「小故事」页签展示的背景故事（支持 {@code \n} 换行）。 */
+    @SerializedName("story")
+    public String story = "";
 
     /**
      * 自定义标签（可多个）。

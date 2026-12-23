@@ -156,8 +156,31 @@ public class CustomNormalRole extends ExtraEffectRole implements CustomWinnerRol
 
     }
 
+    /** 配置里的简单介绍（未填写时返回空串）。 */
+    private String configuredSimpleDescription() {
+        var id = this.identifier();
+        var cd = CustomRoleLoader.getCustomRoleData(id.getPath());
+        if (cd != null && cd.simpleDescription != null && !cd.simpleDescription.isBlank()) {
+            return fixNewlines(cd.simpleDescription);
+        }
+        if (FabricLoader.getInstance().getEnvironmentType().equals(EnvType.CLIENT)) {
+            cd = CustomRoleClientNetwork.getSyncedRole(id.getPath());
+            if (cd != null && cd.simpleDescription != null && !cd.simpleDescription.isBlank()) {
+                return fixNewlines(cd.simpleDescription);
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 简单介绍：填写了「简单介绍」就用它，没填则自动回退到「详细介绍」。
+     */
     @Override
     public Component getSimpleDescription() {
+        String simple = configuredSimpleDescription();
+        if (!simple.isBlank()) {
+            return Component.literal(simple);
+        }
         return getDescription();
     }
 

@@ -197,8 +197,13 @@ public class CustomModifierScreen extends CustomEditorScreen {
                 value -> data.englishId = value.toLowerCase());
         r = textRow(r, PREFIX + ".label.display_name", data.displayName, LIMIT_NAME,
                 PREFIX + ".hint.display_name", value -> data.displayName = value);
+        // 简单介绍：留空时介绍页自动改用下面的「详细介绍」
+        r = textRow(r, PREFIX + ".label.simple_description", data.simpleDescription, LIMIT_TEXT,
+                PREFIX + ".hint.simple_description", value -> data.simpleDescription = value);
         r = textRow(r, PREFIX + ".label.description", data.description, LIMIT_TEXT,
                 PREFIX + ".hint.description", value -> data.description = value);
+        r = textRow(r, PREFIX + ".label.story", data.story, LIMIT_COMMAND,
+                PREFIX + ".hint.story", value -> data.story = value);
 
         // 自定义标签：挂成运行时修饰符的 flags，介绍页就能按它筛选
         r = lines(r, PREFIX + ".label.tags", data.tags, LIMIT_ID, PREFIX + ".hint.tags", null,

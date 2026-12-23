@@ -425,7 +425,8 @@ public final class SreVisualInspectorBuilder {
         out.add(new TextRow(s0, "English ID", "englishId", () -> r.englishId, v -> { r.englishId = v.trim().toLowerCase(Locale.ROOT); changed(); }, null));
         out.add(new TextRow(s0, "Display Name", "displayName", () -> r.displayName, v -> { r.displayName = v; changed(); }, null));
         out.add(new TextRow(s0, "Goals", "goals", () -> r.goals, v -> { r.goals = v; changed(); }, null));
-        out.add(new TextRow(s0, "Description", "description", () -> r.description, v -> { r.description = v; changed(); }, null));
+        out.add(new TextRow(s0, "Simple Description", "simpleDescription", () -> r.simpleDescription, v -> { r.simpleDescription = v; changed(); }, null));
+        out.add(new TextRow(s0, "Detailed Description", "description", () -> r.description, v -> { r.description = v; changed(); }, null));
         out.add(new TextRow(s0, "Story (\\n multiline)", "story", () -> r.story, v -> { r.story = v; changed(); }, null));
         out.add(new ActionRow(s0, translate("role.story_editor", "Multi-line Story Editor"),
                 translate("action.edit_story", "Edit Story"), host::openRoleStoryEditor));

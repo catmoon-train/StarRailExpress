@@ -2241,14 +2241,22 @@ public class RoleIntroduceScreen extends Screen {
                         && customRole.hasStory()) {
                     return true;
                 }
+                if (selectedRole instanceof io.wifi.starrailexpress.custommodifier.CustomModifierEntry customModifier
+                        && customModifier.hasStory()) {
+                    return true;
+                }
                 String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
                 return Language.getInstance().has(key);
             }
 
             @Override
             protected void prepareLines() {
-                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole role && role.hasStory()) {
+                if (selectedRole instanceof io.wifi.starrailexpress.customrole.CustomNormalRole role
+                        && role.hasStory()) {
                     document.markdown(Component.literal(role.getRawStory()));
+                } else if (selectedRole instanceof io.wifi.starrailexpress.custommodifier.CustomModifierEntry modifier
+                        && modifier.hasStory()) {
+                    document.markdown(Component.literal(modifier.getRawStory()));
                 } else {
                     String key = "star.story." + getObjectType(selectedRole) + "." + getObjectPath(selectedRole);
                     document.markdown(Component.translatable(key));

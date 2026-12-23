@@ -1442,6 +1442,36 @@ public final class CustomItemRuntime {
         return true;
     }
 
+    /**
+     * 调整剩余耐久（指令 / 调试用）：把物品的剩余耐久直接设成 {@code remaining}，并钳制到
+     * {@code [0, 上限]} 内。
+     *
+     * <p>
+     * 与 {@link #consumeDurability} 不同：这里<b>不会损坏物品</b>（剩余耐久降到 0 时物品堆仍然保留），
+     * 也不播放碎裂音效 / 提示。上限实时读配置，已用次数写在
+     * {@link SREDataComponentTypes#CUSTOM_ITEM_DAMAGE} 组件上。
+     *
+     * @return 调整后的剩余耐久；物品没有配置耐久上限（或物品堆为空）时返回 {@code -1}
+     */
+    public static int setRemainingDurability(ServerPlayer player, ItemStack stack, CustomItemData data,
+            int remaining) {
+        int max = maxDurability(data);
+        if (max <= 0 || stack == null || stack.isEmpty()) {
+            return -1;
+        }
+        int clamped = Math.clamp(remaining, 0, max);
+        int used = max - clamped;
+        if (used <= 0) {
+            stack.remove(SREDataComponentTypes.CUSTOM_ITEM_DAMAGE);
+        } else {
+            stack.set(SREDataComponentTypes.CUSTOM_ITEM_DAMAGE, used);
+        }
+        if (player != null) {
+            player.containerMenu.broadcastChanges();
+        }
+        return clamped;
+    }
+
     /** 耐久耗尽：播放碎裂音效 + 提示使用提示 + 移除整个物品堆。 */
     private static void breakByDurability(ServerPlayer player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) {

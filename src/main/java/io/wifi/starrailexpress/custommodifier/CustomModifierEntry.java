@@ -119,13 +119,36 @@ public class CustomModifierEntry extends SREModifier {
         return identifier().toString();
     }
 
-    /** 配置里的介绍（未填写时返回空串）。 */
+    /** 配置里的详细介绍（未填写时返回空串）。 */
     private String configuredDescription() {
         CustomModifierData data = liveData();
         if (data != null && data.description != null && !data.description.isEmpty()) {
             return fixNewlines(data.description);
         }
         return "";
+    }
+
+    /** 配置里的简单介绍（未填写时返回空串）。 */
+    private String configuredSimpleDescription() {
+        CustomModifierData data = liveData();
+        if (data != null && data.simpleDescription != null && !data.simpleDescription.isBlank()) {
+            return fixNewlines(data.simpleDescription);
+        }
+        return "";
+    }
+
+    /** 配置里的故事（未填写时返回空串）。 */
+    public String getRawStory() {
+        CustomModifierData data = liveData();
+        if (data != null && data.story != null && !data.story.isBlank()) {
+            return fixNewlines(data.story);
+        }
+        return "";
+    }
+
+    /** 是否填写了故事（U 键介绍页「小故事」页签据此决定是否显示）。 */
+    public boolean hasStory() {
+        return !getRawStory().isBlank();
     }
 
     @Override
@@ -157,14 +180,18 @@ public class CustomModifierEntry extends SREModifier {
         return Component.literal(configuredDescription());
     }
 
+    /**
+     * 简单介绍：填写了「简单介绍」就用它，没填则自动回退到「详细介绍」。
+     */
     @Override
     public Component getSimpleDescription() {
-        return getDescription();
+        String simple = configuredSimpleDescription();
+        return Component.literal(simple.isBlank() ? configuredDescription() : simple);
     }
 
     @Override
     public boolean hasSimpleDescription() {
-        return !configuredDescription().isEmpty();
+        return !configuredSimpleDescription().isBlank() || !configuredDescription().isEmpty();
     }
 
     /** 允许配置里用 {@code \n} 写换行（与自定义职业一致）。 */

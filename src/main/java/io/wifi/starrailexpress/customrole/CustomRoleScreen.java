@@ -188,6 +188,10 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 PREFIX + ".hint.display_name", value -> data.displayName = value);
         r = textRow(r, PREFIX + ".label.goals", data.goals, LIMIT_TEXT, PREFIX + ".hint.goals",
                 value -> data.goals = value);
+        // 简单介绍：留空时介绍页自动改用下面的「详细介绍」
+        r = textRow(r, PREFIX + ".label.simple_description", data.simpleDescription, LIMIT_TEXT,
+                PREFIX + ".hint.simple_description", value -> data.simpleDescription = value);
+        // 详细介绍
         r = textRow(r, PREFIX + ".label.description", data.description, LIMIT_TEXT,
                 PREFIX + ".hint.description", value -> data.description = value);
         r = textRow(r, PREFIX + ".label.story", data.story, LIMIT_COMMAND,
@@ -944,6 +948,13 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 v -> { if (single) data.abilityCostItem = v; else skill.costItem = v; });
         r = moduleInt(r, "消耗数量", single ? data.abilityCostItemCount : skill.costItemCount,
                 v -> { if (single) data.abilityCostItemCount = v; else skill.costItemCount = v; });
+        // 释放次数限制：本局该技能最多能使用几次（-1 = 不限）；每个技能各自独立
+        r = moduleInt(r, "释放次数限制（-1不限）",
+                single ? data.abilityMaxUsesPerRound : skill.maxUsesPerRound,
+                v -> {
+                    int clamped = Math.max(-1, v);
+                    if (single) data.abilityMaxUsesPerRound = clamped; else skill.maxUsesPerRound = clamped;
+                });
         r = cluster(r, null, toggleCell("选取玩家目标", single ? data.abilityRequireTarget : skill.requireTarget,
                 v -> { if (single) data.abilityRequireTarget = v; else skill.requireTarget = v; }, false));
         return moduleRows(r, single ? data.abilityConditions : skill.conditions, single ? data.abilityRewards : skill.rewards);
