@@ -222,10 +222,27 @@ public final class FactionCardForcing {
         if (player == null) {
             return;
         }
+        Pending pending = pending(player.getUUID());
+        SRERole targetRole = pending == null || pending.targetRole() == null
+                ? null : TMMRoles.getRole(pending.targetRole());
+        markDelivered(player, targetRole);
+    }
+
+    /**
+     * 兑现成功：抹掉登记与两种加成，卡不再退回；自定义卡只有在真正成为角色后才给该职业
+     * 计入成功兑现冷却。
+     */
+    public static void markDelivered(ServerPlayer player, SRERole actualRole) {
+        if (player == null) {
+            return;
+        }
         UUID uuid = player.getUUID();
-        PENDING.remove(uuid);
+        Pending pending = PENDING.remove(uuid);
         PlayerRoleWeightManager.clearCardFactionBoost(uuid);
         PlayerRoleWeightManager.clearCardRoleBoost(uuid);
+        if (pending != null && pending.card() == FactionCardType.CUSTOM && actualRole != null) {
+            BackpackManager.recordCustomCardRoleSuccess(player, actualRole.identifier());
+        }
         BackpackManager.sendPendingCard(player);
     }
 
@@ -356,7 +373,7 @@ public final class FactionCardForcing {
             if (matchesDelivered(pending, actualRole) && (!pending.roleTargeted()
                     || (BackpackManager.isSelectableForCustomCard(actualRole)
                         && hasLegalRoleRelations(actualRole, game.getRoles().values())))) {
-                markDelivered(player);
+                markDelivered(player, actualRole);
             } else {
                 refund(uuid, pending.targetRoleType(), player, REFUND_MESSAGE_KEY);
             }

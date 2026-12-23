@@ -556,16 +556,25 @@ public class SREConfig implements ConfigData {
     public int dailyTaskCount = 6;
     @ConfigEntry.Category(value = "progression")
     public int weeklyTaskCount = 6;
-    /** 同种类阵营卡使用间隔开关。默认开启。 */
+    /** 固定阵营卡同种类使用间隔开关。默认开启。 */
     @ConfigEntry.Category(value = "progression")
     @ConfigSync(shouldSync = true)
     @Tooltip
     public boolean enableFactionCardTypeCooldown = true;
-    /** 同种类阵营卡再次使用所需间隔（分钟）。默认 45。 */
+    /** 固定阵营卡同种类使用间隔（分钟）。默认 45；0 表示关闭。 */
     @ConfigEntry.Category(value = "progression")
     @ConfigSync(shouldSync = true)
     @Tooltip
     public int factionCardTypeCooldownMinutes = 45;
+    /**
+     * 自定义阵营卡成功成为目标职业后的默认冷却（分钟）。默认 35；0 表示关闭。
+     * 仅在真正成为目标职业后开始计时，分不到退卡不触发。
+     */
+    @ConfigEntry.Category(value = "progression")
+    @ConfigSync(shouldSync = true)
+    @Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = 10080)
+    public int customCardRoleCooldownMinutes = 35;
     /**
      * 自定义阵营卡的每日个人职业池容量。默认 30。
      *

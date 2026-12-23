@@ -124,6 +124,16 @@ public final class ProgressionCommand {
             case ON_COOLDOWN -> Component.translatable("message.sre.progression.faction_card_on_cooldown",
                     Component.translatable(type.displayName),
                     FactionCardCooldown.formatRemaining(BackpackManager.remainingCooldownMs(player, type)));
+            case ROLE_ON_COOLDOWN -> {
+                ResourceLocation coolingRoleId = resolveRoleId(rawTarget);
+                SRERole coolingRole = coolingRoleId == null ? null : TMMRoles.getRole(coolingRoleId);
+                Component roleName = coolingRole == null
+                        ? Component.literal(rawTarget == null ? "" : rawTarget) : coolingRole.getName();
+                yield Component.translatable("message.sre.progression.custom_card_role_on_cooldown",
+                        roleName,
+                        FactionCardCooldown.formatRemaining(
+                                BackpackManager.remainingCustomCardRoleCooldownMs(player, coolingRoleId)));
+            }
             case ALREADY_ACTIVE -> Component.translatable("message.sre.progression.faction_card_already_active");
             case NEEDS_TARGET -> Component.translatable("message.sre.progression.faction_card_needs_target");
             case ROLE_NOT_IN_DAILY_POOL -> Component.translatable(
