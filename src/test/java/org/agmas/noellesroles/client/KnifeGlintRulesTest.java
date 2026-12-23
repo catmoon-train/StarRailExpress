@@ -46,4 +46,18 @@ class KnifeGlintRulesTest {
         assertTrue(context.contains("stack == player.getOffhandItem()"));
         assertTrue(context.indexOf("isRealHeldItem(held.player, stack)") < context.indexOf("getRole(held.player)"));
     }
+
+    @Test void syntheticPlayersLikeMorphlingDummyNeverGlow() throws Exception {
+        // 变形者假人借用真实玩家 UUID 取皮肤，绝不能继承那名玩家的平民/中立持刀光泽。
+        Path root = Path.of("src/main/java/org/agmas/noellesroles");
+        String context = Files.readString(root.resolve("client/KnifeGlintContext.java"));
+        String guard = "if (isSuppressed()) return Boolean.FALSE;";
+        assertTrue(context.contains("renderWithoutFactionGlint(Runnable action)"));
+        assertTrue(context.contains(guard));
+        assertTrue(context.contains("SUPPRESSED.remove()"));
+        assertTrue(context.indexOf(guard) < context.indexOf("getRole(held.player)"));
+        String renderer = Files.readString(
+                root.resolve("client/renderer/MorphlingKnifeDummyRenderer.java"));
+        assertTrue(renderer.contains("KnifeGlintContext.renderWithoutFactionGlint("));
+    }
 }

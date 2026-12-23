@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.content.entity.MorphlingKnifeDummyEntity;
+import org.agmas.noellesroles.client.KnifeGlintContext;
 
 import java.util.UUID;
 
@@ -69,8 +70,10 @@ public class MorphlingKnifeDummyRenderer extends EntityRenderer<MorphlingKnifeDu
             // 举刀：主手持匕首并摆出举刀姿态
             fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TMMItems.KNIFE));
             fakePlayer.startUsingItem(InteractionHand.MAIN_HAND);
-            instance.getEntityRenderDispatcher().render(fakePlayer, 0.0D, 0.0D, 0.0D, 0, tickDelta, matrices,
-                    vertexConsumers, light);
+            // 假人是借用真实玩家 UUID 取皮肤的合成玩家，不得继承其平民/中立的持刀阵营光泽。
+            KnifeGlintContext.renderWithoutFactionGlint(
+                    () -> instance.getEntityRenderDispatcher().render(fakePlayer, 0.0D, 0.0D, 0.0D, 0,
+                            tickDelta, matrices, vertexConsumers, light));
             return;
         }
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
