@@ -124,7 +124,12 @@ public record PlayerStatsBeforeRefugee(Vec3 pos, int money, ListTag inventory, V
         TrainVoicePlugin.resetPlayer(player.getUUID());
         var shopComponent = SREPlayerShopComponent.KEY.get(player);
         var moodComponent = SREPlayerMoodComponent.KEY.get(player);
-        shopComponent.balance = playerStats.money();
+        int restoredMoney = playerStats.money();
+        if (restoredMoney > shopComponent.balance
+                && pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+            restoredMoney = shopComponent.balance;
+        }
+        shopComponent.balance = restoredMoney;
         moodComponent.setMood(playerStats.mood());
         shopComponent.sync();
         moodComponent.sync();

@@ -342,7 +342,12 @@ public class DelayerRoleData extends SimpleRoleData {
         sp.teleportTo(anchorX, anchorY, anchorZ);
 
         SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(sp);
-        shop.balance = anchorBalance;
+        int restoredBalance = anchorBalance;
+        if (restoredBalance > shop.balance
+                && pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(sp)) {
+            restoredBalance = shop.balance;
+        }
+        shop.balance = restoredBalance;
         shop.sync();
 
         RoleUtils.removeAllEffects(sp);

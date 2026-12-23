@@ -94,12 +94,15 @@ public class BeeFamilyRole extends EggRole implements CustomWinnerRoleInterface 
                         // 给予金币
                         final var victimShopCca = SREPlayerShopComponent.KEY.get(victim);
                         final var reviveShopCca = SREPlayerShopComponent.KEY.get(serverRevive);
-                        reviveShopCca.balance += (victimShopCca.balance);
-                        if (reviveShopCca.balance < 100) {
-                            reviveShopCca.balance = 100;
+                        if (!pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler
+                                .blocksCoinGain(serverRevive)) {
+                            reviveShopCca.balance += (victimShopCca.balance);
+                            if (reviveShopCca.balance < 100) {
+                                reviveShopCca.balance = 100;
+                            }
+                            reviveShopCca.sync();
+                            victimShopCca.setBalance(0);
                         }
-                        reviveShopCca.sync();
-                        victimShopCca.setBalance(0);
                         GameUtils.revivePlayerToItsRoom(serverRevive);
                         RoleUtils.sendWelcomeAnnouncement(serverRevive);
                         if (!(beforeRole instanceof BeeFamilyRole))

@@ -296,9 +296,11 @@ public class ImitatorSkillRegistry {
                         .withStyle(ChatFormatting.GOLD), true);
 
                 // 每吸引一个玩家奖励10金币
-                SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
-                shop.balance += 10;
-                shop.sync();
+                if (!pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+                    SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
+                    shop.balance += 10;
+                    shop.sync();
+                }
             }
         }
 
@@ -614,6 +616,9 @@ public class ImitatorSkillRegistry {
      */
     private static void executeAccountant(ServerPlayer player) {
         final int income = 100;
+        if (pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+            return;
+        }
         SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
         shop.balance += income;
         shop.sync();

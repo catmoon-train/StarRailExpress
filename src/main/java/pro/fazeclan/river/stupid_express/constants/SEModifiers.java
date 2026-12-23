@@ -316,6 +316,7 @@ public class SEModifiers {
         assignModifierComponents();
         TwinChildrenHandler.init();
         pro.fazeclan.river.stupid_express.modifier.magnate.MagnatePassiveIncomeHandler.init();
+        pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.registerEvents();
         pro.fazeclan.river.stupid_express.modifier.cursed.CursedHandler.init();
         pro.fazeclan.river.stupid_express.modifier.knight.KnightHandler.init();
         pro.fazeclan.river.stupid_express.modifier.split_personality.SplitPersonalityHandler.init();

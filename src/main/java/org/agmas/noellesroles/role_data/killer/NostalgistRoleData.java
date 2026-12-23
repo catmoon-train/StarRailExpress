@@ -163,12 +163,15 @@ public class NostalgistRoleData extends SimpleRoleData {
             backWorldIncomeTimer = 0;
             int amount = NoellesRolesConfig.HANDLER.instance().nostalgistBackWorldIncomeAmount;
             SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
-            shop.balance += amount;
-            shop.sync();
-            serverPlayer.displayClientMessage(
-                    Component.translatable("message.noellesroles.nostalgist.income", amount)
-                            .withStyle(ChatFormatting.GOLD),
-                    true);
+            if (!pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler
+                    .blocksCoinGain(serverPlayer)) {
+                shop.balance += amount;
+                shop.sync();
+                serverPlayer.displayClientMessage(
+                        Component.translatable("message.noellesroles.nostalgist.income", amount)
+                                .withStyle(ChatFormatting.GOLD),
+                        true);
+            }
         }
     }
 
@@ -255,7 +258,8 @@ public class NostalgistRoleData extends SimpleRoleData {
         player.removeEffect(ModEffects.NO_COLLIDE);
         // 离开里世界奖励金币
         int reward = NoellesRolesConfig.HANDLER.instance().nostalgistCollapseReward;
-        if (reward > 0) {
+        if (reward > 0 && !pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler
+                .blocksCoinGain(player)) {
             SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
             shop.balance += reward;
             shop.sync();

@@ -252,11 +252,13 @@ public class ThiefRoleData extends SimpleRoleData {
         targetShop.sync();
 
         SREPlayerShopComponent thiefShop = SREPlayerShopComponent.KEY.get(player);
-        thiefShop.balance += stealAmount;
-        thiefShop.sync();
-        // 金币账本：小偷记「偷窃收入」，被偷者记「被小偷偷取」
-        org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(player,
-                org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.STEAL, stealAmount);
+        if (!pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+            thiefShop.balance += stealAmount;
+            thiefShop.sync();
+            // 金币账本：小偷记「偷窃收入」，被偷者记「被小偷偷取」
+            org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(player,
+                    org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.STEAL, stealAmount);
+        }
         org.agmas.noellesroles.game.economy.MoneyFlow.recordExpense(target,
                 org.agmas.noellesroles.game.economy.MoneyFlow.ExpenseType.STOLEN, stealAmount, null);
 
@@ -965,11 +967,13 @@ public class ThiefRoleData extends SimpleRoleData {
 
         // 给予50金币
         SREPlayerShopComponent thiefShop = SREPlayerShopComponent.KEY.get(player);
-        // 金币账本：卖物品得钱属于「其它收入」（不计入偷窃，避免会计误判）
-        org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(player,
-                org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.OTHER, 50);
-        thiefShop.balance += 50;
-        thiefShop.sync();
+        if (!pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler.blocksCoinGain(player)) {
+            // 金币账本：卖物品得钱属于「其它收入」（不计入偷窃，避免会计误判）
+            org.agmas.noellesroles.game.economy.MoneyFlow.recordIncome(player,
+                    org.agmas.noellesroles.game.economy.MoneyFlow.IncomeType.OTHER, 50);
+            thiefShop.balance += 50;
+            thiefShop.sync();
+        }
 
         // 获取物品名称
         Component itemName = heldItem.getDisplayName();
