@@ -58,5 +58,7 @@ public interface TMMDescItems {
       introItems.add(TMMItems.DRAWING_BOARD);
       introItems.add(SREBlocks.REMOTE_REDSTONE.asItem());
       introItems.add(SREBlocks.TRAIN_LIGHT.asItem());
+      introItems.add(TMMItems.SLEEPING_BAG);
+      introItems.add(TMMItems.DISCOUNT_COUPON);
    }
 }

@@ -92,7 +92,7 @@
   "term_intro.damage_immunity.name": "免伤",
   "term_intro.damage_immunity.desc": "保险/生死状能够为玩家抵挡死亡/指定死亡，此抵挡属于免伤。\n免伤一般拥有更高的触发优先级。",
   "term_intro.invincibility.name": "无敌",
-  "term_intro.invincibility.desc": "无敌效果会无条件抵挡所有非强制死亡的死亡原因。",
+  "term_intro.invincibility.desc": "[无敌](effect:noellesroles:invincible)效果会无条件抵挡所有非强制死亡的死亡原因。",
   "term_intro.domain.name": "领域",
   "term_intro.domain.desc": "[冒险家](role:adventurer)、[咒术师](role:warlock)、[愚者](role:the_fool)、[祈月者](role:pooler)的道具/技能能够使玩家进入自己的领域。\n处于领域内的玩家不会进入其它领域。\n领域独立存在于地图之外，游玩地图内的玩家无法看到处于领域区域内的玩家。\n拥有领域庇护效果的玩家不会被拉入[愚者](role:the_fool)以外的领域。",
   "term_intro.meeting.name": "会议",
