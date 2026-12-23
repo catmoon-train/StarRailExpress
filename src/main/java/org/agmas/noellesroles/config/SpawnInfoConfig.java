@@ -194,6 +194,12 @@ public class SpawnInfoConfig implements ConfigData {
     public RoleSpawnInfoEntries roleDetails = RoleSpawnInfoEntries.createDefaultRoleInfo();
     @ConfigEntry.Gui.Excluded
     public RoleSpawnInfoEntries modifierDetails = RoleSpawnInfoEntries.createDefaultModifierInfo();
+    /**
+     * 暴怒修饰符出现率从 40% 相对下调 45% 至 22% 的一次性迁移标记。
+     * 迁移后保留管理员后续在配置里手动修改的数值。
+     */
+    @ConfigEntry.Gui.Excluded
+    public boolean rageChanceReduced45PercentApplied = false;
     public static SpawnInfoConfig instance() {
         return HANDLER.instance();
     }

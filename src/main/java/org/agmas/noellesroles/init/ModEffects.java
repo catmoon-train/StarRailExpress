@@ -1023,7 +1023,7 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xC41E1E));
 
     /**
-     * 暴怒爆发：客户端红屏与锁视角标记，持续 5 秒。
+     * 暴怒爆发：客户端红屏与锁视角标记，持续 2.5 秒。
      */
     public static final Holder<MobEffect> RAGE_SURGE = register("rage_surge",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFF2020));

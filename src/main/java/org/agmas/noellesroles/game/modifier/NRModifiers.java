@@ -206,7 +206,7 @@ public class NRModifiers {
             false))
             .setServerGameTickEvent(RageModifier::serverTick)
             .setDefaultMax(2)
-            .setDefaultEnableChance(4000)
+            .setDefaultEnableChance(2200)
             .setAddedVersion("4.4");
 
     /** 怯懦修饰符：持续获得怯懦药水，附近有人死亡后一次性失控跑走 */

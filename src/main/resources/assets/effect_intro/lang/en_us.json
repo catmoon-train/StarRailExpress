@@ -159,7 +159,7 @@
   "effect.noellesroles.motor_dysfunction.desc": "Motor Dysfunction: has a chance to trip (swimming pose) while moving.",
   "effect.noellesroles.coward.desc": "Coward: fears when someone dies nearby; sits and shivers for the entire fear duration (at most once per 120 seconds per player).",
   "effect.noellesroles.fear.desc": "Fear: sits for the entire effect duration, while the screen and body shake slightly.",
-  "effect.noellesroles.rage.desc": "Rage: after someone dies nearby, screen turns red, speed +50%, and locks onto the nearest player for 5 seconds.",
+  "effect.noellesroles.rage.desc": "Rage: after someone dies nearby, screen turns red, speed +50%, and locks onto the nearest player for 2.5 seconds. 2-minute cooldown after triggering.",
   "effect.noellesroles.rage_surge.desc": "Rage Surge: red screen, speed boost, and locks onto the nearest player.",
   "effect.noellesroles.cowardice.desc": "Cowardice: after someone dies nearby, uncontrollably runs away along a path once.",
   "effect.noellesroles.third_person.desc": "Third Person: camera fixed to back third-person view.",
