@@ -1150,11 +1150,23 @@ public class RoleIntroduceScreen extends Screen {
                             contentX + (num_w - font.width(numText)) / 2,
                             y + (ITEM_H - font.lineHeight) / 2, 0xffffffff);
                     g.fill(contentX + num_w - 2, y + 2, contentX + num_w - 1, y + ITEM_H - 3, 0x20FFFFFF);
+                    // 职业名前显示所属阵营的阵营旗帜图标（修饰符 / 物品没有阵营，不画）
+                    int nameX = contentX + 6 + num_w;
+                    int nameY = y + (ITEM_H / 2 - font.lineHeight - 1);
+                    ResourceLocation factionFlag = obj instanceof SRERole teamRole
+                            ? HudMoodRenderer.getMoodTextureByTeam(teamRole)
+                            : null;
+                    if (factionFlag != null) {
+                        int flagSize = 10;
+                        g.blit(factionFlag, nameX, nameY + (font.lineHeight - flagSize) / 2, 0f, 0f,
+                                flagSize, flagSize, flagSize, flagSize);
+                        nameX += flagSize + 2;
+                    }
                     g.drawString(font,
                             Component.translatable("%s", name.copy().withColor(color))
                                     .withStyle(ChatFormatting.WHITE),
-                            contentX + 6 + num_w,
-                            y + (ITEM_H / 2 - font.lineHeight - 1), 0xffffffff);
+                            nameX,
+                            nameY, 0xffffffff);
                     g.drawString(font, idtext.copy()
                             .withStyle(ChatFormatting.DARK_GRAY),
                             contentX + 6 + num_w,
