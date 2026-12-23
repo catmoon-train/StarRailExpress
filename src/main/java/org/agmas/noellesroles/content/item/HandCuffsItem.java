@@ -111,7 +111,10 @@ public class HandCuffsItem extends SkinableItem {
                     }
 
                     if (!level.isClientSide && player.isShiftKeyDown() && level.getGameTime() % 20 == 0) {
-                        ExtraSlotComponent.hurtAndBreak(player, itemStack, 1, SLOT_HANDCUFFS);
+                        ExtraSlotComponent.hurtAndBreak(player, itemStack,
+                                org.agmas.noellesroles.utils.CuffEscapeRule.durabilityDamagePerSecond(
+                                        player, level.getGameTime()),
+                                SLOT_HANDCUFFS);
                     }
                 }
             }

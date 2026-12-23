@@ -62,6 +62,7 @@ import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesJiaoZhengGlowS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
@@ -1444,16 +1445,11 @@ public class RivalBladesRole extends CustomWinnerRole {
         sendFactionScreen(winner, true);
     }
 
-    /** 击败宿敌后使用「角争」技能：使场上所有存活玩家发光 5 秒。 */
+    /** 击败宿敌后使用「角争」技能：让施法者本人在 5 秒内看见场上所有存活玩家发光（其他玩家不可见）。 */
     public static boolean activateJiaoZheng(ServerPlayer caster) {
-        ServerLevel level = caster.serverLevel();
-        for (ServerPlayer target : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(target)) {
-                target.addEffect(new MobEffectInstance(
-                        MobEffects.GLOWING, RivalBladesRules.JIAO_ZHENG_GLOW_TICKS, 0, false, false, false));
-            }
-        }
-        level.playSound(null, caster.getX(), caster.getY() + 1.0, caster.getZ(),
+        ServerPlayNetworking.send(caster,
+                new RivalBladesJiaoZhengGlowS2CPacket(RivalBladesRules.JIAO_ZHENG_GLOW_TICKS));
+        caster.serverLevel().playSound(null, caster.getX(), caster.getY() + 1.0, caster.getZ(),
                 SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.3F, 1.15F);
         caster.displayClientMessage(Component.translatable("message.noellesroles.rival_blades.jiao_zheng_used")
                 .withStyle(ChatFormatting.GOLD), true);

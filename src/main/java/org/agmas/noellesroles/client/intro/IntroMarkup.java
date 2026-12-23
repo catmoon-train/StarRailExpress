@@ -27,7 +27,7 @@ public final class IntroMarkup {
 
     record Line(Kind kind, String prefix, List<Span> spans) {}
 
-    private static final String REF = "(?:role|modifier|mod|item|skill|effect|term|mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
+    private static final String REF = "(?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
     private static final Pattern BLOCK = Pattern.compile("^(?:(#{1,6})[ \\t]+|>(?:[ \\t]|$)|([*+-]|[0-9]{1,6}[.)])[ \\t]+)");
     private static final Pattern RULE = Pattern.compile("(?:-{3,}|\\*{3,}|_{3,})[ \\t]*");
     private static final Pattern INLINE = Pattern.compile(

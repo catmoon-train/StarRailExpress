@@ -127,6 +127,22 @@ public class SEModifiers {
             false))
             .setDefaultEnableChance(5000).setDefaultMax(2);
 
+    /**
+     * 富二代：仅平民阵营刷新（20% 概率）；开局 2 分钟后按开局人数一次性获得金币
+     * （每 10 人 200 金币，10 人 200 / 20 人 400 / 30 人 600 / 40 人 800 / 50 人 1000），
+     * 完成任务不会使该笔奖励增长。
+     */
+    public static SREModifier RICH_HEIR = HMLModifiers.registerModifier(new SREModifier(
+            StupidExpress.id("rich_heir"),
+            new Color(255, 179, 0).getRGB(),
+            null,
+            null,
+            false,
+            false))
+            .setDefaultEnableChance(2000).setDefaultMax(1)
+            .setServerGameTickEvent(
+                    pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler::serverTick);
+
     public static SREModifier TASKMASTER = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("taskmaster"),
             new Color(255, 51, 153).getRGB(),
@@ -285,6 +301,8 @@ public class SEModifiers {
         }
         SPLIT_PERSONALITY.civilianOnly = true;
         VIGOROUS.civilianOnly = true;
+        // 富二代：仅平民阵营（不含警长阵营）刷新，20% 概率；开局 2 分钟后一次性发放金币。
+        RICH_HEIR.setCanOnlyBeAppliedToTeam(RoleTeam.CIVILIAN);
         // 双生之子：不会出现在杀手阵营身上（杀手与杀手方中立都不分配）。
         // 一次自然分配会由 TwinChildrenHandler 补齐同阵营的第二名玩家，故这里只需挡住第一名。
         TWIN_CHILDREN.setCannotAppliedToTeam(RoleTeam.KILLER, RoleTeam.NEUTRAL_KILLER);
@@ -305,6 +323,8 @@ public class SEModifiers {
         pro.fazeclan.river.stupid_express.modifier.paranoid.ParanoidHandler.init();
 
         ResetPlayerEvent.EVENT.register(player -> {
+            pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler
+                    .resetPlayer(player.getUUID());
             InControlCCA.KEY.get(player).stopSplitPersonalityControl();
             if (player instanceof ServerPlayer sp && sp.isSpectator()) {
                 sp.setCamera(sp);
@@ -770,6 +790,7 @@ public class SEModifiers {
         TALL.setAddedVersion("3.1");
         FEATHER.setAddedVersion("3.1");
         MAGNATE.setAddedVersion("3.1");
+        RICH_HEIR.setAddedVersion("4.5");
         TASKMASTER.setAddedVersion("3.1");
         JEB_.setAddedVersion("4.0");
         DINNERBONE.setAddedVersion("4.4");

@@ -648,6 +648,9 @@ public class ModPackets {
         PayloadTypeRegistry.playS2C().register(
                 org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                org.agmas.noellesroles.packet.RivalBladesJiaoZhengGlowS2CPacket.ID,
+                org.agmas.noellesroles.packet.RivalBladesJiaoZhengGlowS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.ID,
                 org.agmas.noellesroles.packet.RivalBladesChooseFactionC2SPacket.CODEC);
