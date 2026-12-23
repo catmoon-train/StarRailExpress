@@ -1767,7 +1767,9 @@ public final class CustomItemRuntime {
                 yield last != null && last.distanceTo(holder.position()) > 0.05D;
             }
         };
-        return consume && consumeDurability(holder, cuff, data, 1);
+        return consume && consumeDurability(holder, cuff, data,
+                org.agmas.noellesroles.utils.CuffEscapeRule.durabilityDamagePerSecond(
+                        holder, holder.level().getGameTime()));
     }
 
     /** 药水效果列表（null 安全）。 */

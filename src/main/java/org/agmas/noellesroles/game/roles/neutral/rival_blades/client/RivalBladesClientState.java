@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.neutral.rival_blades.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
+import io.wifi.starrailexpress.client.SREClient;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
@@ -28,6 +29,9 @@ public final class RivalBladesClientState {
     private static final Map<UUID, SwingAnim> SWINGS = new HashMap<>();
 
     private static @Nullable RivalBladeClashStateS2CPacket clashState = null;
+    /** 「角争」本地发光截止的客户端世界刻；仅本地施法者客户端生效。 */
+    private static long jiaoZhengGlowUntilGameTime = -1L;
+    private static boolean jiaoZhengGlowWasActive = false;
     private static long shakeEndMillis = 0L;
     private static float shakeIntensity = 0.0F;
     /** 震屏总时长：让衰减按各自事件的长度归一化，短促打击与长震场不会互相「稀释」。 */
@@ -149,6 +153,35 @@ public final class RivalBladesClientState {
         localParryUntilMillis = 0L;
         ROLLS.clear();
         localRoll = null;
+        jiaoZhengGlowUntilGameTime = -1L;
+        jiaoZhengGlowWasActive = false;
+    }
+
+    /** 收到「角争」仅自己可见的发光通知：以客户端世界刻计算持续时长。 */
+    public static void applyJiaoZhengGlow(int durationTicks) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || durationTicks <= 0) {
+            jiaoZhengGlowUntilGameTime = -1L;
+        } else {
+            jiaoZhengGlowUntilGameTime = client.level.getGameTime() + durationTicks;
+        }
+        jiaoZhengGlowWasActive = isJiaoZhengGlowActive();
+        SREClient.cachedHighLightMap.clear();
+    }
+
+    public static boolean isJiaoZhengGlowActive() {
+        Minecraft client = Minecraft.getInstance();
+        return client.level != null && client.player != null
+                && client.level.getGameTime() <= jiaoZhengGlowUntilGameTime;
+    }
+
+    /** 发光状态切换时清一次轮廓缓存，避免残留或延迟显示。 */
+    public static void tickJiaoZhengGlow() {
+        boolean active = isJiaoZhengGlowActive();
+        if (active != jiaoZhengGlowWasActive) {
+            jiaoZhengGlowWasActive = active;
+            SREClient.cachedHighLightMap.clear();
+        }
     }
 
     public static void applySync(RivalBladesSyncS2CPacket packet) {

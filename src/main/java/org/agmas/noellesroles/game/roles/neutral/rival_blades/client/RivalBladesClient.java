@@ -25,6 +25,7 @@ import org.agmas.noellesroles.game.modes.rival_blades_tournament.RivalBladesTour
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRules;
 import org.agmas.noellesroles.packet.RivalBladeClashStateS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladeCombatFxS2CPacket;
+import org.agmas.noellesroles.packet.RivalBladesJiaoZhengGlowS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesOpenFactionS2CPacket;
 import org.agmas.noellesroles.packet.RivalBladesSyncS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
@@ -85,6 +86,12 @@ public final class RivalBladesClient {
         ClientPlayNetworking.registerGlobalReceiver(RivalBladesOpenFactionS2CPacket.ID,
                 (payload, context) -> context.client().execute(() -> handleOpenFaction(payload)));
 
+        // 「角争」发光仅由施法者本人客户端渲染
+        ClientPlayNetworking.registerGlobalReceiver(RivalBladesJiaoZhengGlowS2CPacket.ID,
+                (payload, context) -> context.client()
+                        .execute(() -> RivalBladesClientState.applyJiaoZhengGlow(payload.durationTicks())));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> RivalBladesClientState.tickJiaoZhengGlow());
+
         // 本能覆盖：存活对决期间无法透视任何人；胜出后只有跟随杀手阵营才解锁本能。
         // 阵亡后本地 RoleData 仍停留在 DUELING，必须放行才能走通用的旁观者本能逻辑。
         ClientGameplayEvents.INSTINCT_OVERRIDE.register(player -> {
@@ -137,6 +144,14 @@ public final class RivalBladesClient {
                     return TrueFalseAndCustomResult.custom(
                             e.side() == 1 ? RivalBladesRules.COLOR_AZURE : RivalBladesRules.COLOR_CRIMSON);
                 }
+            }
+            return TrueFalseAndCustomResult.pass();
+        });
+
+        CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, instinctEnabled) -> {
+            if (RivalBladesClientState.isJiaoZhengGlowActive() && target instanceof Player tp
+                    && tp != self && tp.isAlive() && !tp.isSpectator()) {
+                return TrueFalseAndCustomResult.custom(RivalBladesRules.COLOR_GOLD);
             }
             return TrueFalseAndCustomResult.pass();
         });

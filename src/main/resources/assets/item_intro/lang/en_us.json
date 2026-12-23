@@ -151,7 +151,7 @@
   "item.noellesroles.foodstuff.desc": "Ingredients, the Chef's exclusive item.",
   "item.noellesroles.pan.desc": "A frying pan used to cook food, the Chef's exclusive item.",
   "item.noellesroles.once_revolver.desc": "A revolver that can only be fired once.",
-  "item.noellesroles.handcuffs.desc": "Handcuffs. Right-click to cuff a player; a cuffed player can break free by continuously sneaking.",
+  "item.noellesroles.handcuffs.desc": "Handcuffs. Right-click to cuff a player; a cuffed player can break free by continuously sneaking. While in Psycho state, handcuff escape speed is increased by 75%%.",
   "item.noellesroles.patroller_revolver.desc": "The Patroller's special pistol, with an extremely short firing cooldown.",
   "item.noellesroles.singer_music_disc.desc": "The Singer's exclusive item.",
   "item.noellesroles.night_vision_glasses.desc": "Night vision goggles. Provides Night Vision when worn.",
