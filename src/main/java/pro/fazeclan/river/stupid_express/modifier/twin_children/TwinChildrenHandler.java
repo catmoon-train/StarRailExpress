@@ -31,6 +31,7 @@ import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
+import org.agmas.harpymodloader.modifiers.ModifierChainHelper;
 import org.agmas.harpymodloader.modifiers.ModifierOpposingHelper;
 import org.jetbrains.annotations.Nullable;
 import pro.fazeclan.river.stupid_express.StupidExpress;
@@ -93,11 +94,8 @@ public final class TwinChildrenHandler {
     }
 
     public static void init() {
-        ModifierAssigned.EVENT.register((player, modifier) -> {
-            if (modifier.equals(SEModifiers.TWIN_CHILDREN) && player instanceof ServerPlayer serverPlayer) {
-                assign(serverPlayer);
-            }
-        });
+        // 双生之子：连锁型修饰符 —— 配对由本处理器完成，候选人筛选统一走 ModifierChainHelper
+        SEModifiers.TWIN_CHILDREN.setChainModifier(true).setChainHandler(TwinChildrenHandler::assign);
         ModifierRemoved.EVENT.register((player, modifier) -> {
             if (modifier.equals(SEModifiers.TWIN_CHILDREN) && player instanceof ServerPlayer serverPlayer) {
                 removePair(serverPlayer, true);
@@ -255,22 +253,13 @@ public final class TwinChildrenHandler {
             return;
         }
 
-        ArrayList<ServerPlayer> candidates = new ArrayList<>(level.players());
-        Collections.shuffle(candidates);
-        ServerPlayer second = candidates.stream()
-                .filter(candidate -> !candidate.equals(first))
-                .filter(TwinChildrenHandler::isAlivePlayer)
-                .filter(candidate -> !PAIRS.containsKey(candidate.getUUID()))
-                .filter(candidate -> !WorldModifierComponent.KEY.get(level)
-                        .isModifier(candidate, SEModifiers.TWIN_CHILDREN))
-                // 同伴也必须满足职业/阵营互斥，例如返魂义警虽是好人阵营但不能成为双生之子
-                .filter(candidate -> RoleUtils.isModifierApplicable(
-                        SEModifiers.TWIN_CHILDREN, game.getRole(candidate)))
-                // 同伴也绝不能落在杀手阵营身上：factionOf 把「有杀手能力 / 与杀手一同胜利」的角色
-                // 统统算作 KILLER 桶（含真人杀手），仅凭同桶相等仍可能把杀手配成双生子，故单独排除
-                .filter(candidate -> !isKillerFaction(game.getRole(candidate)))
-                .filter(candidate -> factionOf(game.getRole(candidate)) == factionOf(firstRole))
-                .findFirst().orElse(null);
+        // 同伴候选人统一走连锁配对工具（存活 + 职业/阵营适用性 + 未持有本修饰符 + 修饰符互斥）
+        ServerPlayer second = ModifierChainHelper.findPartner(first, SEModifiers.TWIN_CHILDREN, candidate ->
+                !PAIRS.containsKey(candidate.getUUID())
+                        // 同伴也绝不能落在杀手阵营身上：factionOf 把「有杀手能力 / 与杀手一同胜利」的角色
+                        // 统统算作 KILLER 桶（含真人杀手），仅凭同桶相等仍可能把杀手配成双生子，故单独排除
+                        && !isKillerFaction(game.getRole(candidate))
+                        && factionOf(game.getRole(candidate)) == factionOf(firstRole));
 
         if (second == null) {
             rejectAssignment(first);

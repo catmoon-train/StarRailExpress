@@ -357,10 +357,11 @@ public class RoleUtils extends MCItemsUtils {
     /**
      * 通用适配判断：修饰符能否应用在目标职业上。
      *
-     * <p>同时覆盖原版标记与自定义修饰符的字段：平民专属（{@code civilianOnly}）、
-     * 杀手专属（{@code killerOnly}）、按职业黑/白名单（{@code cannotBeAppliedTo} /
-     * {@code canOnlyBeAppliedTo}）以及按阵营黑/白名单
-     * （{@code cannotBeAppliedToTeams} / {@code canOnlyBeAppliedToTeams}）。</p>
+     * <p>
+     * 判定口径统一在 {@link SREModifier#isApplicableTo(SRERole)}（同一份实现，不再在这里另写一份）：
+     * 职业白/黑名单（{@code cannotBeAppliedTo} / {@code canOnlyBeAppliedTo}）、平民专属 / 杀手专属 /
+     * 警长除外，以及按权威阵营（{@link io.wifi.starrailexpress.api.RoleTeam}）的黑白名单
+     * （{@code cannotBeAppliedToTeams} / {@code canOnlyBeAppliedToTeams}）。
      *
      * @param modifier 修饰符，{@code null} 时返回 false
      * @param role     目标职业，{@code null} 时返回 false
@@ -369,29 +370,7 @@ public class RoleUtils extends MCItemsUtils {
         if (modifier == null || role == null) {
             return false;
         }
-        // 显式职业白名单（含「白名单填了却解析不出职业」的 fail-closed 处理）：统一走 SREModifier 的判定，
-        // 别在这里再写一份口径，免得与绑定职业补发 / 强制修饰符的判定跑偏
-        if (!modifier.allowsRoleByExplicitWhitelist(role)) {
-            return false;
-        }
-        // 修饰符的阵营判断统一走真实阵营（RoleTeam，不看隐藏身份）；
-        // killerOnly 只给真实杀手阵营，不含杀手方中立。
-        if (modifier.civilianOnly && !RoleTeam.isInnocentCamp(role)) {
-            return false;
-        }
-        if (modifier.killerOnly && !RoleTeam.isKiller(role)) {
-            return false;
-        }
-        // 「警长除外」：随机分配（SREMurderGameMode#canAssignModifierToPlayer）里本来就判了，
-        // 这里也要判，否则换职业 / 换阵营后的清理（removeInapplicableModifiers）会把这个修饰符
-        // 留在警长身上，等于限制被绕过
-        if (modifier.notVigilante && RoleTeam.isSheriff(role)) {
-            return false;
-        }
-        if (modifier.cannotBeAppliedTo != null && modifier.cannotBeAppliedTo.contains(role)) {
-            return false;
-        }
-        return modifier.isTeamApplicable(role);
+        return modifier.isApplicableTo(role);
     }
 
     /**

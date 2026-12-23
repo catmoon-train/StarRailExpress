@@ -28,6 +28,7 @@ import org.agmas.harpymodloader.events.ModdedRoleRemoved;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierOpposingHelper;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.item.LetterItem;
 import org.agmas.noellesroles.init.ModItems;
@@ -208,9 +209,8 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
             if (modComp.isModifier(uuid, mod))
                 continue;
             Set<SREModifier> current = modComp.getModifiers(uuid);
-            boolean conflicts = current.stream().anyMatch(
-                    e -> e == mod || mod.opposingModifiers.contains(e) || e.opposingModifiers.contains(mod));
-            if (conflicts)
+            // 互斥判定统一走 ModifierOpposingHelper（与随机分配阶段同一口径：双向判定）
+            if (ModifierOpposingHelper.hasOpposingModifier(mod, current))
                 continue;
             modComp.addModifier(uuid, mod, false);
             ModifierAssigned.EVENT.invoker().assignModifier(player, mod);
