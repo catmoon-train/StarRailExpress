@@ -629,6 +629,35 @@ boolean positive = modifier.isModifierType(ModifierType.POSITIVE);
 
 自定义修饰符在工具的「基础」页用按钮切换该类型（默认中性），对应 JSON 字段 `modifierType`（写 `POSITIVE` / `NEUTRAL` / `NEGATIVE` / `ROLE_CHANGE` / `MARKER` 或对应小写 key）。
 
+#### 修饰符的统一声明 API（六项能力）
+
+所有修饰符（内置与自定义）都用 `SREModifier` 上的同一组方法声明，判定 / 生效集中在
+`SREModifier`、`ModifierOpposingHelper`、`ModifierBindingHelper`、`ModifierChainHelper` 四个入口：
+
+| 能力 | 声明方法 | 判定 / 生效入口 |
+| --- | --- | --- |
+| ① 生成阵营（可填多个） | `setCanOnlyBeAppliedToTeam(RoleTeam...)` / `setCannotAppliedToTeam(RoleTeam...)`（黑名单优先）；旧的 `killerOnly` / `civilianOnly` / `setCannotAppliedToVigilante(true)` 归同一口径 | `isTeamApplicable` / `isApplicableTo`，按权威阵营 `RoleTeam` 判定，隐藏身份不参与 |
+| ② 职业绑定（这些职业必然获得本修饰符） | `addBoundRole(SRERole...)` | `HMLModifiers#getModifiersBoundToRole`，随机分配阶段强制补发（绕过数量 / 概率 / 玩家上限，但仍过适用性判定） |
+| ③ 职业互斥（这些职业必定不会获得） | `addCannotBeAppliedToRole(SRERole...)` / `removeCannotBeAppliedToRole(...)`；职业白名单 `addCanOnlyBeAppliedToRole(SRERole...)` | `isApplicableTo(role)`：随机分配、强制修饰符、连锁配对、换职业清理都走它 |
+| ④ 修饰符绑定（必定一并获得） | `addBoundModifier(SREModifier...)`（单向）/ `addBothBoundModifier(...)`（双向）/ `removeBoundModifier(...)` | `ModifierBindingHelper` 监听 `ModifierAssigned`，绑定链传递展开且防环；被绑定方仍要过自己的阵营 / 职业限制，与本修饰符互斥的绑定作废 |
+| ⑤ 修饰符互斥（必定不会同时出现） | `addTwoWayOpposingModifier(SREModifier...)` / `addOpposingModifier(SREModifier...)` | 生成阶段 `canAssignModifierToPlayer` 跳互斥玩家；运行时 `ModifierOpposingHelper` 兜底（后到者优先） |
+| ⑥ 连锁型（再随机给另一名玩家同一个修饰符） | `setChainModifier(true)`；需要额外组件 / 状态时 `setChainHandler(Consumer<ServerPlayer>)` | `ModifierChainHelper` 监听 `ModifierAssigned`：候选人须存活、过 `isApplicableTo`（阵营 / 职业）、未持有本修饰符、不与其身上的修饰符互斥；找不到合格玩家则移除发起者的本修饰符 |
+
+```java
+public static final SREModifier MY_MODIFIER = HMLModifiers.registerModifier(
+    new SREModifier(MY_MODIFIER_ID, 0xFF5500, null, null, false, false)
+        .setCanOnlyBeAppliedToTeam(RoleTeam.CIVILIAN, RoleTeam.SHERIFF) // ① 只给平民 / 警长
+        .addBoundRole(ModRoles.MY_ROLE)                                 // ② 该职业必定获得
+        .addCannotBeAppliedToRole(ModRoles.RETURN_VIGILANTE)            // ③ 该职业必定不会获得
+        .addBoundModifier(SEModifiers.NIGHT_OWL)                         // ④ 获得本修饰符时必定同时获得夜猫子
+        .addTwoWayOpposingModifier(SEModifiers.TALL)                    // ⑤ 与「高大」互斥
+        .setChainModifier(true)                                         // ⑥ 连锁型：还会随机分给另一名玩家
+);
+```
+
+- 连锁型的三件内置修饰符（恋人 / 双重人格 / 双生之子）也是用这套 API 声明的：`setChainModifier(true)` + `setChainHandler(...)` 注册各自的配对处理器，候选人筛选统一调 `ModifierChainHelper#findPartner(owner, modifier, extraFilter, requireNotHolding)`。
+- 连锁型修饰符的「另一名玩家」同样受 ①③⑤ 约束（阵营限制、职业互斥、修饰符互斥），不需要在配对处理器里另写一份判定。
+
 #### 查询方法 / Getters
 
 ```java

@@ -458,29 +458,15 @@ public class SREMurderGameMode extends GameMode {
         if (isPlaceholderRole(role)) {
             return isUnrestrictedByRole(modifier);
         }
-        if (modifier.canOnlyBeAppliedTo != null && !modifier.canOnlyBeAppliedTo.isEmpty() && role != null
-                && !modifier.canOnlyBeAppliedTo.contains(role)) {
-            return false;
+        // 职业 / 阵营限制统一走 SREModifier#isApplicableTo（与强制修饰符、连锁配对、换职业清理同一口径）
+        if (role == null) {
+            // 职业未知（尚未落定 / 无职业）：只判与职业无关的限制，保持原有宽松行为
+            return modifier.isTeamApplicable(null)
+                    && !(modifier.killerOnly && !RoleTeam.isKiller(null))
+                    && !(modifier.civilianOnly && !RoleTeam.isInnocentCamp(null))
+                    && !(modifier.notVigilante && RoleTeam.isSheriff(null));
         }
-        if (modifier.cannotBeAppliedTo != null && role != null && modifier.cannotBeAppliedTo.contains(role)) {
-            return false;
-        }
-        // 按阵营限制（setCannotAppliedToTeam 黑名单 / setCanOnlyBeAppliedToTeam 白名单）
-        if (!modifier.isTeamApplicable(role)) {
-            return false;
-        }
-        // killerOnly 只给真实杀手阵营（RoleTeam.KILLER），不含杀手方中立；
-        // 其余阵营判断也走真实阵营（RoleTeam），隐藏身份不参与修饰符适用性判定。
-        if (modifier.killerOnly && !RoleTeam.isKiller(role)) {
-            return false;
-        }
-        if (modifier.civilianOnly && !RoleTeam.isInnocentCamp(role)) {
-            return false;
-        }
-        if (modifier.notVigilante && RoleTeam.isSheriff(role)) {
-            return false;
-        }
-        return true;
+        return modifier.isApplicableTo(role);
     }
 
     /** 占位职业：职业选择阶段尚未落定的玩家（见 {@code SpecialGameModeRoles#CUSTOM_PENDING}）。 */

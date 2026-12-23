@@ -82,6 +82,24 @@ public class SREModifier extends SREAbstractInfoClass {
      */
     public final HashSet<SREModifier> opposingModifiers = new HashSet<>();
     /**
+     * 绑定修饰符：本修饰符被分配 / 获得时，这些修饰符<b>必定</b>一并获得（单向，见 {@link #addBoundModifier}）。
+     *
+     * <p>
+     * 与 {@link #opposingModifiers}（互斥）方向相反，实际补发与传递闭包由 {@link ModifierBindingHelper} 负责：
+     * 绑定方不会绕过被绑定方自己的阵营 / 职业限制，两者互斥时绑定作废（不会互相顶掉）。
+     */
+    public final HashSet<SREModifier> boundModifiers = new HashSet<>();
+    /**
+     * 连锁型修饰符：类似恋人 / 双重人格 / 双生之子 —— 被分配时还会把<b>同一个</b>修饰符随机分给
+     * 另一名符合「阵营 + 职业 + 互斥」判断的玩家（见 {@link #setChainModifier} 与 {@link ModifierChainHelper}）。
+     */
+    public boolean chainModifier = false;
+    /**
+     * 连锁型修饰符的专用配对处理器（恋人 / 双重人格 / 双生之子这类需要额外状态或组件的场合）。
+     * 为 {@code null} 时由 {@link ModifierChainHelper} 走通用随机配对。
+     */
+    private Consumer<ServerPlayer> chainHandler = null;
+    /**
      * 按阵营整体排除：这些阵营的职业不会获得此修饰符。
      * 与 {@link #cannotBeAppliedTo}（按具体职业排除）叠加生效，见 {@link #setCannotAppliedToTeam}。
      */
@@ -584,6 +602,239 @@ public class SREModifier extends SREAbstractInfoClass {
     /** 是否为指定修饰符类型，{@code null} 返回 {@code false}。 */
     public boolean isModifierType(ModifierType type) {
         return type != null && getModifierType() == type;
+    }
+
+    // ==================== 统一适用性判定（阵营 / 职业） ====================
+
+    /**
+     * 修饰符能否应用在该职业上（阵营与职业限制的<b>唯一</b>判定口径）。
+     *
+     * <p>
+     * 依次判定：显式职业白名单（含「填了却解析不出职业」的 fail-closed 处理）→ 职业黑名单
+     * （{@link #cannotBeAppliedTo}，即 {@link #addCannotBeAppliedToRole} 的「职业互斥」）→
+     * 平民专属 / 杀手专属 / 警长除外 → {@link #isTeamApplicable}（{@link #cannotBeAppliedToTeams} /
+     * {@link #canOnlyBeAppliedToTeams}，按权威阵营 {@link RoleTeam} 判定，隐藏身份不参与）。
+     *
+     * <p>
+     * 随机分配（{@code SREMurderGameMode}）、强制修饰符（{@code ForcedModifierPlanner}）、
+     * 链表重构 / 连锁配对（{@link ModifierChainHelper}）与换职业清理（{@code RoleUtils}）都走它。
+     *
+     * @param role 目标职业；{@code null} 时返回 {@code false}
+     */
+    public boolean isApplicableTo(SRERole role) {
+        if (role == null) {
+            return false;
+        }
+        if (!allowsRoleByExplicitWhitelist(role)) {
+            return false;
+        }
+        if (this.cannotBeAppliedTo != null && this.cannotBeAppliedTo.contains(role)) {
+            return false;
+        }
+        // 阵营判定统一走真实阵营（RoleTeam，不看隐藏身份）；killerOnly 只给真实杀手阵营
+        if (this.civilianOnly && !RoleTeam.isInnocentCamp(role)) {
+            return false;
+        }
+        if (this.killerOnly && !RoleTeam.isKiller(role)) {
+            return false;
+        }
+        if (this.notVigilante && RoleTeam.isSheriff(role)) {
+            return false;
+        }
+        return isTeamApplicable(role);
+    }
+
+    // ==================== 职业白 / 黑名单（职业互斥） ====================
+
+    /**
+     * 职业互斥：这些职业<b>必定不会</b>获得本修饰符（可多次调用叠加）。
+     *
+     * <p>
+     * 与 {@link #cannotBeAppliedTo} 对应，但用职业对象而不是集合直接操作。连锁型修饰符
+     * （恋人 / 双生之子 / 双重人格等）的另一名玩家同样按本限制筛选。
+     *
+     * @param roles 互斥职业，{@code null} 会被忽略
+     * @return this
+     */
+    public SREModifier addCannotBeAppliedToRole(SRERole... roles) {
+        if (roles != null) {
+            for (SRERole role : roles) {
+                if (role == null) {
+                    continue;
+                }
+                if (this.cannotBeAppliedTo == null) {
+                    this.cannotBeAppliedTo = new HashSet<>();
+                }
+                this.cannotBeAppliedTo.add(role);
+            }
+        }
+        return this;
+    }
+
+    /** 取消 {@link #addCannotBeAppliedToRole} 添加的职业互斥。 */
+    public SREModifier removeCannotBeAppliedToRole(SRERole... roles) {
+        if (roles != null && this.cannotBeAppliedTo != null) {
+            for (SRERole role : roles) {
+                if (role != null) {
+                    this.cannotBeAppliedTo.remove(role);
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * 职业白名单：只有这些职业才可能获得本修饰符（可多次调用叠加）。
+     *
+     * @param roles 允许的职业，{@code null} 会被忽略
+     * @return this
+     */
+    public SREModifier addCanOnlyBeAppliedToRole(SRERole... roles) {
+        if (roles != null) {
+            for (SRERole role : roles) {
+                if (role == null) {
+                    continue;
+                }
+                if (this.canOnlyBeAppliedTo == null) {
+                    this.canOnlyBeAppliedTo = new HashSet<>();
+                }
+                this.canOnlyBeAppliedTo.add(role);
+            }
+        }
+        return this;
+    }
+
+    /** 取消 {@link #addCanOnlyBeAppliedToRole} 添加的职业白名单。 */
+    public SREModifier removeCanOnlyBeAppliedToRole(SRERole... roles) {
+        if (roles != null && this.canOnlyBeAppliedTo != null) {
+            for (SRERole role : roles) {
+                if (role != null) {
+                    this.canOnlyBeAppliedTo.remove(role);
+                }
+            }
+        }
+        return this;
+    }
+
+    // ==================== 修饰符绑定（本修饰符 → 必定一并获得） ====================
+
+    /**
+     * 修饰符绑定：获得本修饰符时<b>必定</b>一并获得这些修饰符（单向，可多次调用叠加）。
+     *
+     * <p>
+     * 与互斥声明一样由统一的运行时监听补发（{@link ModifierBindingHelper}）：绑定方不会绕过被绑定方
+     * 自己的阵营 / 职业限制，绑定链会传递展开且防环；若被绑定方与本修饰符互斥，则这条绑定作废。
+     *
+     * @param modifiers 被绑定的修饰符，{@code null} 与自身会被忽略
+     * @return this
+     */
+    public SREModifier addBoundModifier(SREModifier... modifiers) {
+        if (modifiers != null) {
+            for (SREModifier modifier : modifiers) {
+                if (modifier != null && modifier != this) {
+                    this.boundModifiers.add(modifier);
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * 双向修饰符绑定：双方获得任意一方时都会带上另一方。
+     *
+     * @param modifiers 绑定的修饰符，{@code null} 与自身会被忽略
+     * @return this
+     */
+    public SREModifier addBothBoundModifier(SREModifier... modifiers) {
+        if (modifiers != null) {
+            for (SREModifier modifier : modifiers) {
+                if (modifier == null || modifier == this) {
+                    continue;
+                }
+                this.boundModifiers.add(modifier);
+                modifier.boundModifiers.add(this);
+            }
+        }
+        return this;
+    }
+
+    /** 取消 {@link #addBoundModifier} 添加的绑定（单向，只清本实例这一侧）。 */
+    public SREModifier removeBoundModifier(SREModifier... modifiers) {
+        if (modifiers != null) {
+            for (SREModifier modifier : modifiers) {
+                if (modifier != null) {
+                    this.boundModifiers.remove(modifier);
+                }
+            }
+        }
+        return this;
+    }
+
+    /** 获取绑定的修饰符（只读；按 identifier 去重，避免重载后的重复展示）。 */
+    public Set<SREModifier> getBoundModifiers() {
+        Set<SREModifier> result = new HashSet<>();
+        Set<ResourceLocation> seen = new HashSet<>();
+        for (SREModifier m : this.boundModifiers) {
+            if (m != null && m.identifier() != null && seen.add(m.identifier())) {
+                result.add(m);
+            }
+        }
+        return Collections.unmodifiableSet(result);
+    }
+
+    /** 是否绑定了给定修饰符（{@code null} 返回 {@code false}）。 */
+    public boolean isBoundModifier(SREModifier other) {
+        return other != null && this.boundModifiers.contains(other);
+    }
+
+    // ==================== 连锁型修饰符 ====================
+
+    /**
+     * 设置本修饰符是否为连锁型修饰符：被分配时还会把<b>同一个</b>修饰符随机分给另一名符合
+     * 「阵营 + 职业 + 互斥」判断的玩家（没有合格伙伴时会把发起者身上的本修饰符移除）。
+     *
+     * <p>
+     * 恋人 / 双重人格 / 双生之子这类需要额外组件或状态的连锁，用
+     * {@link #setChainHandler(Consumer)} 注册专用配对处理器；其余连锁修饰符走
+     * {@link ModifierChainHelper} 的通用随机配对。
+     *
+     * @param chain 是否为连锁型修饰符
+     * @return this
+     */
+    public SREModifier setChainModifier(boolean chain) {
+        this.chainModifier = chain;
+        return this;
+    }
+
+    /** 是否为连锁型修饰符（默认 {@code false}）。 */
+    public boolean isChainModifier() {
+        return this.chainModifier;
+    }
+
+    /**
+     * 注册连锁型修饰符的专用配对处理器；注册后自动视为连锁型修饰符。
+     *
+     * @param handler 配对处理器（参数为刚获得本修饰符的玩家）；{@code null} 表示改回通用配对
+     * @return this
+     */
+    public SREModifier setChainHandler(Consumer<ServerPlayer> handler) {
+        this.chainHandler = handler;
+        if (handler != null) {
+            this.chainModifier = true;
+        }
+        return this;
+    }
+
+    /** 是否注册了专用连锁配对处理器。 */
+    public boolean hasChainHandler() {
+        return this.chainHandler != null;
+    }
+
+    /** 执行已注册的专用连锁配对处理器（未注册时什么都不做）。 */
+    public void runChainHandler(ServerPlayer player) {
+        if (this.chainHandler != null) {
+            this.chainHandler.accept(player);
+        }
     }
 
     public SREModifier(ResourceLocation identifier, int color, Collection<SRERole> cannotBeAppliedTo,

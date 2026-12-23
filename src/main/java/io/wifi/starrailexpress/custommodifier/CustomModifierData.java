@@ -95,6 +95,26 @@ public class CustomModifierData {
     @SerializedName("modifierType")
     public String modifierType = "NEUTRAL";
 
+    /**
+     * 连锁型修饰符：类似恋人 / 双重人格 / 双生之子 —— 被分配时还会把<b>同一个</b>修饰符随机分给
+     * 另一名符合「阵营 + 职业 + 互斥」判断的玩家（见 {@code SREModifier#setChainModifier}）。
+     *
+     * <p>
+     * 找不到合格伙伴时会移除本修饰符（不留单只）。
+     */
+    @SerializedName("chainModifier")
+    public boolean chainModifier = false;
+
+    /**
+     * 修饰符绑定（修饰符 id 列表，逗号分隔）：获得本修饰符时<b>必定</b>一并获得这些修饰符
+     * （见 {@code SREModifier#addBoundModifier}）。
+     *
+     * <p>
+     * 被绑定的修饰符同样要满足它自己的阵营 / 职业限制；与本修饰符互斥的绑定会作废。
+     */
+    @SerializedName("boundModifiers")
+    public List<String> boundModifiers = new ArrayList<>();
+
     // ==================== 关联设置（仅作用于介绍页面） ====================
     /** 双向关联职业（职业 id）。 */
     @SerializedName("bothRelatedRoles")

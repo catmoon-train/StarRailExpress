@@ -227,6 +227,10 @@ public class CustomModifierScreen extends CustomEditorScreen {
         // 「仅标记使用」会把后面两个页签藏起来，属于结构性变化，必须重建
         r = toggle(r, PREFIX + ".label.marker_only", data.markerOnly, value -> data.markerOnly = value, true);
         r = note(r, PREFIX + ".hint.marker_only", SREPanelStyle.MUTED);
+        // 连锁型修饰符：被分配时还会把同一个修饰符随机分给另一名符合阵营 / 职业 / 互斥判断的玩家
+        r = toggle(r, PREFIX + ".label.chain_modifier", data.chainModifier,
+                value -> data.chainModifier = value);
+        r = note(r, PREFIX + ".hint.chain_modifier", SREPanelStyle.MUTED);
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -268,6 +272,11 @@ public class CustomModifierScreen extends CustomEditorScreen {
                 PREFIX + ".hint.modifier_list");
         r = listRow(r, PREFIX + ".label.opposing_modifiers", data.opposingModifiers,
                 PREFIX + ".hint.modifier_list");
+
+        // 修饰符绑定：获得本修饰符时必定一并获得这些修饰符（逗号分隔，写法与互斥修饰符一致）
+        r = listRow(r, PREFIX + ".label.bound_modifiers", data.boundModifiers,
+                PREFIX + ".hint.modifier_list");
+        r = note(r, PREFIX + ".hint.bound_modifiers", SREPanelStyle.BLUE);
     }
 
     // ══════════════════════════════════════════════════════════════════

@@ -95,6 +95,10 @@ public class HMLModifiers {
     public static void init() {
         // 修饰符互斥（SREModifier#addTwoWayOpposingModifier）的运行时兜底
         ModifierOpposingHelper.init();
+        // 修饰符绑定（SREModifier#addBoundModifier）的运行时补发
+        ModifierBindingHelper.init();
+        // 连锁型修饰符（SREModifier#setChainModifier）的统一配对
+        ModifierChainHelper.init();
     }
 
     public static SREModifier register(SREModifier modifier) {

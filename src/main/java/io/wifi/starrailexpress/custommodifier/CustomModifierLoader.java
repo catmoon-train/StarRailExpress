@@ -184,6 +184,8 @@ public final class CustomModifierLoader {
                     // 互斥列表同样要清，否则重载后旧实例残留在 opposingModifiers 里，
                     // 既会造成互斥判定失效（按实例比较），也会让介绍页出现重复条目
                     other.opposingModifiers.remove(modifier);
+                    // 绑定列表同理：重载后旧实例残留在 boundModifiers 里会带出已删除的修饰符
+                    other.boundModifiers.remove(modifier);
                 }
                 // 走注册表接口，保证 MODIFIERS_BY_ID / MODIFIERS_BY_PATH 索引与列表同步，
                 // 否则重载后同名自定义修饰符会被判成重复而注册失败
@@ -261,6 +263,8 @@ public final class CustomModifierLoader {
         modifier.setHidden(data.hidden);
         // 修饰符类型：默认中性（留空 / 写错都回退到中性）
         modifier.setModifierType(ModifierType.parse(data.modifierType));
+        // 连锁型修饰符：被分配时还会把同一个修饰符随机分给另一名符合阵营 / 职业 / 互斥判断的玩家
+        modifier.setChainModifier(data.chainModifier);
         // 作者自定义标签：挂成 flags，介绍页的分类筛选与 inner.* 语义都跟着生效
         FlagUtils.applyCustomFlags(modifier, data.tags);
 
@@ -424,6 +428,18 @@ public final class CustomModifierLoader {
             SREModifier other = findModifier(id);
             if (other != null && other != modifier)
                 modifier.addOpposingModifier(other);
+        }
+        // 修饰符绑定：获得本修饰符时必定一并获得这些修饰符（单向，补发由 ModifierBindingHelper 统一负责）
+        for (String id : safe(data.boundModifiers)) {
+            SREModifier other = findModifier(id);
+            if (other == null) {
+                SRE.LOGGER.warn("[CustomModifier] boundModifiers of '{}' references unknown modifier '{}' (ignored)",
+                        data.englishId, id);
+                continue;
+            }
+            if (other != modifier) {
+                modifier.addBoundModifier(other);
+            }
         }
     }
 
