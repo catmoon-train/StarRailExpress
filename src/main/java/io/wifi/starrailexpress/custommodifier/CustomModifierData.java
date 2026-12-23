@@ -85,6 +85,16 @@ public class CustomModifierData {
     @SerializedName("markerOnly")
     public boolean markerOnly = false;
 
+    /**
+     * 修饰符类型（{@link org.agmas.harpymodloader.modifiers.ModifierType} 的枚举名或 key）：
+     * 正面 / 中性 / 负面 / 转职 / 标记。
+     *
+     * <p>
+     * 留空或写错都按中性（{@code NEUTRAL}）处理；U 键介绍页的「修饰符类型」栏直接显示它。
+     */
+    @SerializedName("modifierType")
+    public String modifierType = "NEUTRAL";
+
     // ==================== 关联设置（仅作用于介绍页面） ====================
     /** 双向关联职业（职业 id）。 */
     @SerializedName("bothRelatedRoles")

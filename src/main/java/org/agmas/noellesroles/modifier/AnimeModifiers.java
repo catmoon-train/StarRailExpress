@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.EggModifier;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.content.effects.TimeStopEffect;
 import org.agmas.noellesroles.init.ModEffects;
@@ -43,7 +44,7 @@ public class AnimeModifiers {
 
     public static final ResourceLocation RE0_486_ID = id("re0_486");
     public static SREModifier RE0_486 = HMLModifiers
-            .register(new EggModifier(RE0_486_ID, new Color(243, 207, 180).getRGB(), null, null, false, false),
+            .register(new EggModifier(RE0_486_ID, new Color(243, 207, 180).getRGB(), null, null, false, false).setModifierType(ModifierType.POSITIVE),
                     "anime")
             .setHidden(true)
             .setDefaultEnableChance(200)

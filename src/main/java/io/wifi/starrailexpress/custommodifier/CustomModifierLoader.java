@@ -30,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.utils.FlagUtils;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -258,6 +259,8 @@ public final class CustomModifierLoader {
 
         // 基础
         modifier.setHidden(data.hidden);
+        // 修饰符类型：默认中性（留空 / 写错都回退到中性）
+        modifier.setModifierType(ModifierType.parse(data.modifierType));
         // 作者自定义标签：挂成 flags，介绍页的分类筛选与 inner.* 语义都跟着生效
         FlagUtils.applyCustomFlags(modifier, data.tags);
 

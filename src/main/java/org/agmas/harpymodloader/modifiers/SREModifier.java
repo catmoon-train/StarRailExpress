@@ -109,6 +109,13 @@ public class SREModifier extends SREAbstractInfoClass {
     public int defaultMaxPlayerCount = -1;
     public boolean isOtherModeRole = false;
     public ArrayList<String> defaultSpawnMaps = new ArrayList<>();
+    /**
+     * 修饰符类型：正面 / 中性 / 负面 / 转职 / 标记，默认 {@link ModifierType#NEUTRAL}（中性）。
+     *
+     * <p>
+     * 只用于展示（U 键介绍页的「修饰符类型」栏）与标识，不影响生成、分配与生效逻辑。见 {@link #setModifierType}。
+     */
+    private ModifierType modifierType = ModifierType.DEFAULT;
 
     @Override
     public SREModifier setAddedVersion(String versionName) {
@@ -545,6 +552,38 @@ public class SREModifier extends SREAbstractInfoClass {
         else
             this.removeFlag("inner.hidden");
         return this;
+    }
+
+    /**
+     * 设置修饰符类型：
+     * <ul>
+     * <li>{@link ModifierType#POSITIVE} 正面修饰符：对玩家有益</li>
+     * <li>{@link ModifierType#NEUTRAL} 中性修饰符：对玩家不好不坏，或兼有益与有害（默认）</li>
+     * <li>{@link ModifierType#NEGATIVE} 负面修饰符：对玩家有害</li>
+     * <li>{@link ModifierType#ROLE_CHANGE} 转职修饰符：其修饰符效果会导致玩家职业发生转变</li>
+     * <li>{@link ModifierType#MARKER} 标记修饰符：仅用于代码作标记与判定</li>
+     * </ul>
+     *
+     * <p>
+     * 不调用本方法时默认为中性（{@link ModifierType#DEFAULT}）。类型只用于标识与展示
+     * （U 键介绍页「修饰符类型」栏），不参与修饰符的生成、分配与生效逻辑。
+     *
+     * @param type 修饰符类型，{@code null} 按中性处理
+     * @return this
+     */
+    public SREModifier setModifierType(ModifierType type) {
+        this.modifierType = type == null ? ModifierType.DEFAULT : type;
+        return this;
+    }
+
+    /** 获取修饰符类型（未设置时为中性 {@link ModifierType#NEUTRAL}）。 */
+    public ModifierType getModifierType() {
+        return this.modifierType == null ? ModifierType.DEFAULT : this.modifierType;
+    }
+
+    /** 是否为指定修饰符类型，{@code null} 返回 {@code false}。 */
+    public boolean isModifierType(ModifierType type) {
+        return type != null && getModifierType() == type;
     }
 
     public SREModifier(ResourceLocation identifier, int color, Collection<SRERole> cannotBeAppliedTo,

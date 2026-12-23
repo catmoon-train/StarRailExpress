@@ -590,7 +590,44 @@ SREModifier setServerGameTickEvent(Consumer<ServerPlayer> event) // 服务端每
 SREModifier setClientGameTickEvent(Consumer<Player> event)       // 客户端每 Tick 回调
 void setCannotBeAppliedTo(ArrayList<SRERole> list)               // 设置排除职业列表
 void setCanOnlyBeAppliedTo(ArrayList<SRERole> list)              // 设置白名单职业列表
+SREModifier setModifierType(ModifierType type)                   // 设置修饰符类型（正面/中性/负面/转职/标记，见下）
 ```
+
+#### 修饰符类型 / Modifier Type
+
+**枚举 / Enum:** `org.agmas.harpymodloader.modifiers.ModifierType`
+
+每个修饰符都用 `setModifierType(...)` 声明它对拥有者（玩家）的性质；**不声明时默认为中性**（`ModifierType.DEFAULT = NEUTRAL`）。
+类型只做标识与展示（U 键职业介绍页的「修饰符类型」栏会显示对应名称），不影响修饰符的生成、分配与生效逻辑。
+
+| 枚举值 | 中文 | 含义 |
+| --- | --- | --- |
+| `POSITIVE` | 正面修饰符 | 对玩家有益（如 `tiny` 矮小、`strong` 强壮） |
+| `NEUTRAL` | 中性修饰符（默认） | 对玩家不好不坏，或兼有益与有害（如 `lovers` 恋人、`vegetarian` 素食主义者） |
+| `NEGATIVE` | 负面修饰符 | 对玩家有害（如 `tall` 高大、`frail` 体弱） |
+| `ROLE_CHANGE` | 转职修饰符 | 修饰符效果会导致玩家职业发生转变（如 `refugee` 难民、`black_white` 黑白） |
+| `MARKER` | 标记修饰符 | 仅用于代码作标记与判定（如 `lost_way` 迷途、`abnormal` 异常） |
+
+```java
+// 注册时就声明（链式）
+public static final SREModifier MY_MODIFIER = HMLModifiers.registerModifier(
+    new SREModifier(MY_MODIFIER_ID, 0xFF5500, null, null, false, false)
+        .setModifierType(ModifierType.POSITIVE)   // 正面修饰符；不写 = 中性
+        .setDefaultMax(2)
+);
+
+// 已有修饰符补声明
+NRModifiers.LOST_WAY.setModifierType(ModifierType.MARKER);
+
+// 查询
+ModifierType type = modifier.getModifierType();             // 未声明时为 NEUTRAL
+boolean positive = modifier.isModifierType(ModifierType.POSITIVE);
+```
+
+其他工具方法：`ModifierType#getDisplayName()`（带中文回退的显示名）、`ModifierType#next()`（按「正面 → 中性 → 负面 → 转职 → 标记」循环，自定义修饰符工具的切换按钮用它）、
+`ModifierType#parse(String)`（解析配置里的类型名：枚举名或 key 均可，忽略大小写；留空 / 无法识别回退中性）。
+
+自定义修饰符在工具的「基础」页用按钮切换该类型（默认中性），对应 JSON 字段 `modifierType`（写 `POSITIVE` / `NEUTRAL` / `NEGATIVE` / `ROLE_CHANGE` / `MARKER` 或对应小写 key）。
 
 #### 查询方法 / Getters
 
@@ -599,6 +636,8 @@ ResourceLocation identifier()                // 获取 ID
 int color()                                  // 获取颜色
 ArrayList<SRERole> cannotBeAppliedTo()       // 获取排除职业列表
 ArrayList<SRERole> canOnlyBeAppliedTo()      // 获取白名单职业列表
+ModifierType getModifierType()               // 获取修饰符类型（未声明时为 NEUTRAL）
+
 MutableComponent getName()                   // 获取翻译名称（无颜色）
 MutableComponent getName(boolean withColor)  // 获取翻译名称（可带颜色）
 ```

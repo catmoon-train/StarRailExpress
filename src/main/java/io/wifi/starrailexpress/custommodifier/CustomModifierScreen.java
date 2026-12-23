@@ -26,6 +26,7 @@ import io.wifi.starrailexpress.custommodifier.CustomModifierData.EffectData;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -216,6 +217,11 @@ public class CustomModifierScreen extends CustomEditorScreen {
                         value -> data.colorG = parseInt(value, data.colorG)),
                 fixedBox(String.valueOf(data.colorB), LIMIT_NUMBER, 60, Component.literal("B"),
                         value -> data.colorB = parseInt(value, data.colorB)));
+
+        // 修饰符类型：按钮循环切换 正面 → 中性 → 负面 → 转职 → 标记（默认中性）
+        r = stateButton(r, PREFIX + ".label.modifier_type",
+                () -> ModifierType.parse(data.modifierType).getDisplayName(),
+                () -> data.modifierType = ModifierType.parse(data.modifierType).next().name(), false);
 
         r = toggle(r, PREFIX + ".label.hidden", data.hidden, value -> data.hidden = value);
         // 「仅标记使用」会把后面两个页签藏起来，属于结构性变化，必须重建

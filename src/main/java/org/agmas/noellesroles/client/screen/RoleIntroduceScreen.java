@@ -2163,6 +2163,9 @@ public class RoleIntroduceScreen extends Screen {
                     document.text(minPlayersLine.withStyle(ChatFormatting.YELLOW));
                     document.text(buildRoleSpawnChanceLine(role).withStyle(ChatFormatting.YELLOW));
                 } else if (selectedRole instanceof SREModifier mod) {
+                    // 修饰符类型：由修饰符自己声明（SREModifier#setModifierType），未声明时为中性
+                    document.section("screen.roleintroduce.detail.modifier_type");
+                    document.text(mod.getModifierType().getDisplayName());
                     document.section("screen.roleintroduce.detail.spawn_info");
                     document.text(buildModifierSpawnChanceLine(mod).withStyle(ChatFormatting.YELLOW));
                 } else if (selectedRole instanceof Item item) {

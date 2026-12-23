@@ -44,6 +44,7 @@ import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.init.ModEffects;
@@ -80,7 +81,7 @@ public class SEModifiers {
             Set.of(THLostForestRoles.KAGUYA, THLostForestRoles.MOKOU),
             null,
             false,
-            false)).setCanSetSpawnInfoInConfig(false);
+            false).setModifierType(ModifierType.NEUTRAL)).setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier REFUGEE = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("refugee"),
@@ -88,7 +89,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.ROLE_CHANGE))
             .setDefaultEnableChance(1000)
             .setDefaultEnableNeededPlayerCount(16)
             .setHidden(true)
@@ -100,7 +101,7 @@ public class SEModifiers {
             Set.of(THMiscRoles.IBUKI_SUIKA),
             null,
             false,
-            false)).setCanSetSpawnInfoInConfig(false);
+            false).setModifierType(ModifierType.POSITIVE)).setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier TALL = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("tall"),
@@ -108,7 +109,7 @@ public class SEModifiers {
             Set.of(THMiscRoles.IBUKI_SUIKA),
             null,
             false,
-            false)).setCanSetSpawnInfoInConfig(false);
+            false).setModifierType(ModifierType.NEGATIVE)).setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier FEATHER = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("feather"),
@@ -116,7 +117,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false)).setCanSetSpawnInfoInConfig(false);
+            false).setModifierType(ModifierType.POSITIVE)).setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier MAGNATE = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("magnate"),
@@ -124,7 +125,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(5000).setDefaultMax(2);
 
     /**
@@ -138,7 +139,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000).setDefaultMax(1)
             .setServerGameTickEvent(
                     pro.fazeclan.river.stupid_express.modifier.rich_heir.RichHeirHandler::serverTick);
@@ -149,7 +150,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false)).setCanSetSpawnInfoInConfig(false);
+            false).setModifierType(ModifierType.POSITIVE)).setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier JEB_ = HMLModifiers.registerModifier(new SREModifier(
             StupidExpress.id("jeb_"),
@@ -157,7 +158,7 @@ public class SEModifiers {
             List.of(ModRoles.MORPHLING),
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.NEGATIVE))
             .setDefaultMax(1)
             .setDefaultEnableChance(3000);
 
@@ -167,7 +168,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultMax(1)
             .setDefaultEnableChance(4000);
     public static SREModifier ALLERGIST = HMLModifiers.registerModifier(new SREModifier(
@@ -176,7 +177,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.NEGATIVE))
             .setDefaultEnableChance(2000).setDefaultMax(1);
 
     public static SREModifier CURSED = HMLModifiers.registerModifier(new SREModifier(
@@ -185,7 +186,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.NEGATIVE))
             .setDefaultEnableChance(3000)
             .setDefaultEnableNeededPlayerCount(12).setDefaultMax(1);
 
@@ -195,7 +196,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setCanSetSpawnInfoInConfig(false);
 
     public static SREModifier KNIGHT = HMLModifiers.registerModifier(new SREModifier(
@@ -204,7 +205,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000)
             .setDefaultEnableNeededPlayerCount(12).setDefaultMax(1);
 
@@ -214,7 +215,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            true))
+            true).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(600)
             .setDefaultEnableNeededPlayerCount(12)
             .setDefaultMax(1);
@@ -226,7 +227,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(8000).setDefaultMax(2);
 
     // 新增修饰符：不屈（一次性免疫被平民误杀；对杀手阵营攻击免疫）
@@ -236,7 +237,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(8000).setDefaultMax(2).setHidden(true);
 
     public static SREModifier BLACK_WHITE = HMLModifiers.registerModifier(new SREModifier(
@@ -245,7 +246,7 @@ public class SEModifiers {
             null,
             new HashSet<>(List.of(ModRoles.SHERIFF, TMMRoles.VIGILANTE)),
             false,
-            true))
+            true).setModifierType(ModifierType.ROLE_CHANGE))
             .setDefaultMax(1)
             .setDefaultEnableChance(1000)
             .setDefaultEnableNeededPlayerCount(10).setHidden(true);
@@ -260,7 +261,7 @@ public class SEModifiers {
             null,
             null,
             false,
-            false))
+            false).setModifierType(ModifierType.NEGATIVE))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     /** 双生之子：两名同阵营玩家以半身大小叠在一起行动；任一方完成任务时同伴当前任务一并完成。 */
@@ -270,7 +271,7 @@ public class SEModifiers {
             Set.of(THLostForestRoles.MOKOU),
             null,
             false,
-            true))
+            true).setModifierType(ModifierType.NEUTRAL))
             // 一次自然分配会由处理器补齐第二名玩家，因此 max=1 表示一对。
             .setDefaultEnableChance(3000).setDefaultMax(1)
             .setServerGameTickEvent(TwinChildrenHandler::serverTick)

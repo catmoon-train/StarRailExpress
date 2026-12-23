@@ -50,6 +50,7 @@ import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
@@ -97,14 +98,14 @@ public class TraitorAndModifiers {
     public static SREModifier SNEAKY = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("sneaky"),
             new Color(75, 0, 130).getRGB(), // 深紫色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(800);
 
     // 黄油手 - 手枪冷却随机变化
     public static SREModifier BUTTER_FINGERS = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("butter_fingers"),
             new Color(255, 215, 0).getRGB(), // 金色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1500);
 
     // 强壮 - 35%击退抗性
@@ -114,84 +115,84 @@ public class TraitorAndModifiers {
     public static SREModifier STRONG = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("strong"),
             new Color(139, 69, 19).getRGB(), // 棕色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(8000);
 
     // 夜猫子 - 免疫黑暗效果
     public static SREModifier NIGHT_OWL = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("night_owl"),
             new Color(25, 25, 112).getRGB(), // 暗蓝色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1500);
 
     // 慷慨 - 每1.5分钟给予最近玩家25金币
     public static SREModifier GENEROUS = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("generous"),
             new Color(255, 182, 193).getRGB(), // 粉色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000);
 
     // 勇敢 - 关灯时恢复50%理智
     public static SREModifier BRAVE = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("brave"),
             new Color(255, 165, 0).getRGB(), // 橙色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1500);
 
     // 工作狂 - 任务刷新快50%
     public static SREModifier WORKAHOLIC = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("workaholic"),
             new Color(128, 128, 128).getRGB(), // 灰色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(2000);
 
     // 大胃王 - 每1.5分钟获得苹果，吃食物任务恢复75% san和25金币
     public static SREModifier BIG_EATER = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("big_eater"),
             new Color(255, 99, 71).getRGB(), // 番茄红
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000);
 
     // 狂躁症 - 任务乱码，无法完成，附近完成任务恢复san
     public static SREModifier MANIC = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("manic"),
             new Color(220, 20, 60).getRGB(), // 深红色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.NEGATIVE))
             .setDefaultEnableChance(500);
 
     // 回光返照 - 被击杀时获得3秒特殊效果后死亡
     public static SREModifier LAST_GASP = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("last_gasp"),
             new Color(192, 192, 192).getRGB(), // 银色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(500);
 
     // 起义军 - 被同阵营误杀时变为叛徒
     public static SREModifier REBEL = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("rebel"),
             new Color(0, 100, 0).getRGB(), // 暗绿色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.ROLE_CHANGE))
             .setDefaultEnableChance(2500).setHidden(true);
 
     // 晕血症 - 看到死亡获得缓慢和反胃
     public static SREModifier HEMOPHOBIA = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("hemophobia"),
             new Color(139, 0, 0).getRGB(), // 暗红色
-            null, null, false, true))
+            null, null, false, true).setModifierType(ModifierType.NEGATIVE))
             .setDefaultEnableChance(500);
 
     // 敛财 - 死后扣除击杀者40%金币
     public static SREModifier MONEY_GRUBBER = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("money_grubber"),
             new Color(184, 134, 11).getRGB(), // 暗金色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(500);
 
     // 素食主义者 - 肉类获得负面效果，其他食物获得正面效果
     public static SREModifier VEGETARIAN = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("vegetarian"),
             new Color(34, 139, 34).getRGB(), // 森林绿
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(2000);
 
     // 侏儒 - 尺寸缩小33%（固定缩放为0.67）
@@ -201,28 +202,28 @@ public class TraitorAndModifiers {
     public static SREModifier DWARF = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("dwarf"),
             new Color(205, 133, 63).getRGB(), // 秘鲁色
-            Set.of(THMiscRoles.IBUKI_SUIKA), null, false, false))
+            Set.of(THMiscRoles.IBUKI_SUIKA), null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(300);
 
     // 绝境信徒 - 唯一杀手时获得金币和药水效果
     public static SREModifier DESPERATE_FAITH = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("desperate_faith"),
             new Color(128, 0, 128).getRGB(), // 紫色
-            null, null, true, false))
+            null, null, true, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1800);
 
     // 吝啬 - 商店购买返还20%金币
     public static SREModifier STINGY = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("stingy"),
             new Color(85, 107, 47).getRGB(), // 暗橄榄绿
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000);
 
     // 腐化 - 死亡后尸体直接变骷髅
     public static SREModifier CORRUPTED = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("corrupted"),
             new Color(47, 79, 79).getRGB(), // 深石板灰
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000);
 
     // 柔韧 - 潜行速度提升40%
@@ -232,7 +233,7 @@ public class TraitorAndModifiers {
     public static SREModifier FLEXIBLE = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("flexible"),
             new Color(0, 255, 255).getRGB(), // 青色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(4000);
 
     // 反牛顿 - 重力减少20%
@@ -242,56 +243,56 @@ public class TraitorAndModifiers {
     public static SREModifier ANTI_NEWTON = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("anti_newton"),
             new Color(135, 206, 250).getRGB(), // 天蓝色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(3000);
 
     // 饥肠辘辘 - 进食任务刷新概率提高75%
     public static SREModifier STARVING = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("starving"),
             new Color(230, 126, 34).getRGB(), // 橙色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 口干舌燥 - 喝东西任务刷新概率提高75%
     public static SREModifier PARCHED = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("parched"),
             new Color(52, 152, 219).getRGB(), // 天蓝
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 内急难耐 - 上厕所任务刷新概率提高75%
     public static SREModifier NATURE_CALLS = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("nature_calls"),
             new Color(241, 196, 15).getRGB(), // 明黄
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 汗流浃背 - 锻炼任务刷新概率提高75%
     public static SREModifier SWEATING = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("sweating"),
             new Color(46, 204, 113).getRGB(), // 翠绿
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 冥思苦想 - 蹲下思考任务刷新概率提高75%
     public static SREModifier DEEP_THOUGHT = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("deep_thought"),
             new Color(155, 89, 182).getRGB(), // 紫晶
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 昏昏欲睡 - 睡觉任务刷新概率提高75%
     public static SREModifier SLEEPY = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("sleepy"),
             new Color(92, 107, 192).getRGB(), // 靛蓝
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
             .setDefaultEnableChance(1000).setDefaultMax(1);
 
     // 怨灵 - 隐藏修饰符：死亡后附身击杀者，语音和聊天仅目标可见，目标死后回归死亡频道，复活脱离
     public static SREModifier VENGEFUL_SPIRIT = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("vengeful_spirit"),
             new Color(110, 45, 145).getRGB(), // 暗紫
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(800)
             .setHidden(true);
 
@@ -299,14 +300,14 @@ public class TraitorAndModifiers {
     public static SREModifier GLUTTONY = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("gluttony"),
             new Color(211, 84, 0).getRGB(), // 焦橙
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000);
 
     // 一步到胃 - 右键瞬间食用食物
     public static SREModifier INSTANT_EAT = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("instant_eat"),
             new Color(231, 76, 60).getRGB(), // 朱红
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(300);
 
     // ==================== 运行时数据存储 ====================

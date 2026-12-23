@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
+import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 
 import java.util.Map;
@@ -57,7 +58,7 @@ public final class ShopModifiers {
     public static final SREModifier VETERAN_SLEEPER = HMLModifiers.registerModifier(new SREModifier(
             SRE.id("veteran_sleeper"),
             0x3E7CB1, // 钢青色：被子/夜色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000)
             .setDefaultMax(1)
             .setAddedVersion("4.5");
@@ -66,7 +67,7 @@ public final class ShopModifiers {
     public static final SREModifier DISCOUNT_MASTER = HMLModifiers.registerModifier(new SREModifier(
             SRE.id("discount_master"),
             0xFFC845, // 金色：折扣券的配色
-            null, null, false, false))
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
             .setDefaultEnableChance(1000)
             .setDefaultMax(1)
             .setAddedVersion("4.5");
