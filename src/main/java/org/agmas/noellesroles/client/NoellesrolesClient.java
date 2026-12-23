@@ -722,6 +722,7 @@ public class NoellesrolesClient implements ClientModInitializer {
             TaskBlockOverlayRenderer.flushLines();
         });
         RoleInstinctRegister.registerInstinctEvents();
+        GhostEyeFog.register();
         DistantInstinctClient.register();
         org.agmas.noellesroles.game.instinct.ExtendedSightClient.register();
         BeeFamilyClientManager.registerEvents();
