@@ -159,7 +159,7 @@
   "effect.noellesroles.motor_dysfunction.desc": "運動障礙：移動時有概率摔倒（游泳姿態）。",
   "effect.noellesroles.coward.desc": "膽小鬼：面前有人死亡時會害怕，整段害怕期間坐下併發抖（同一玩家 120 秒最多觸發一次）。",
   "effect.noellesroles.fear.desc": "害怕：整段效果期間坐下，同時螢幕和身體輕微發抖。",
-  "effect.noellesroles.rage.desc": "暴怒：旁邊有人死亡後螢幕變紅、速度提升50%，並鎖定最近的玩家5秒。",
+  "effect.noellesroles.rage.desc": "暴怒：旁邊有人死亡後螢幕變紅、速度提升50%，並鎖定最近的玩家2.5秒。觸發後冷卻2分鐘。",
   "effect.noellesroles.rage_surge.desc": "暴怒爆發：紅屏、加速並鎖定最近玩家。",
   "effect.noellesroles.cowardice.desc": "怯懦：旁邊有人死亡後會一次性失控沿路徑跑走。",
   "effect.noellesroles.third_person.desc": "第三人稱：視角固定為第三人稱背面。",

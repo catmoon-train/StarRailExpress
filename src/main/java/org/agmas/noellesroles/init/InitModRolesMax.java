@@ -42,6 +42,7 @@ import org.agmas.harpymodloader.modifiers.TouhouModifier;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.config.SpawnInfoConfig;
 import org.agmas.noellesroles.config.SpawnInfoConfig.SpawnInfo;
+import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.TraitorAndModifiers;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
@@ -666,6 +667,7 @@ public class InitModRolesMax {
      */
     private static void applyRoleChanceFromConfig() {
         SpawnInfoConfig config = SpawnInfoConfig.instance();
+        migrateRageChanceOnce(config);
 
         for (var entry : HMLModifiers.MODIFIERS) {
             SpawnInfo spinfo = config.modifierDetails.getSpawnInfo(entry);
@@ -692,6 +694,22 @@ public class InitModRolesMax {
                 role.spawnInfo.enableChance = 7500;
             }
         }
+    }
+
+    /**
+     * 暴怒出现率由 40%（4000/10000）相对下调 45% 至 22%（2200/10000）的一次性迁移。
+     * 只迁移仍保存旧默认值 4000 的配置，之后写入标记，避免覆盖管理员后续手动设置的数值。
+     */
+    private static void migrateRageChanceOnce(SpawnInfoConfig config) {
+        if (config.rageChanceReduced45PercentApplied) {
+            return;
+        }
+        SpawnInfo rage = config.modifierDetails.getSpawnInfo(NRModifiers.RAGE);
+        if (rage != null && rage.enableChance == 4000) {
+            rage.enableChance = 2200;
+        }
+        config.rageChanceReduced45PercentApplied = true;
+        SpawnInfoConfig.HANDLER.save();
     }
 
     public static void initModifiersCount(int players) {

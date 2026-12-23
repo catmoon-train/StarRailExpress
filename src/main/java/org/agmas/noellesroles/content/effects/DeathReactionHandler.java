@@ -42,12 +42,16 @@ public final class DeathReactionHandler {
     public static final double FRONT_RANGE = 24.0D;
     public static final double FRONT_COSINE = 0.4D;
     public static final double NEARBY_RANGE = 16.0D;
-    public static final int RAGE_SURGE_TICKS = 100;
+    public static final int RAGE_SURGE_TICKS = 50;
     public static final int RAGE_SPEED_AMPLIFIER = 1;
+    /** 暴怒：触发一次爆发后的冷却（120 秒）。 */
+    public static final int RAGE_COOLDOWN_TICKS = 120 * 20;
     /** 胆小鬼：触发一次害怕后的冷却（120 秒）。 */
     public static final int COWARD_FEAR_COOLDOWN_TICKS = 120 * 20;
 
     private static final Map<UUID, UUID> RAGE_LOCK = new ConcurrentHashMap<>();
+    /** 暴怒：每名玩家下一次可以触发爆发的游戏刻。 */
+    private static final Map<UUID, Long> RAGE_READY_AT = new ConcurrentHashMap<>();
     /** 胆小鬼：每名玩家下一次可以触发害怕的游戏刻。 */
     private static final Map<UUID, Long> COWARD_FEAR_READY_AT = new ConcurrentHashMap<>();
     private static boolean registered;
@@ -69,6 +73,7 @@ public final class DeathReactionHandler {
 
     public static void clear() {
         RAGE_LOCK.clear();
+        RAGE_READY_AT.clear();
         COWARD_FEAR_READY_AT.clear();
         CowardiceFakeSteveControl.clear();
     }
@@ -87,7 +92,7 @@ public final class DeathReactionHandler {
                 applyFear(observer);
             }
             boolean nearby = observer.distanceToSqr(victim) <= NEARBY_RANGE * NEARBY_RANGE;
-            if (nearby && observer.hasEffect(ModEffects.RAGE)) {
+            if (nearby && observer.hasEffect(ModEffects.RAGE) && tryTriggerRageSurge(observer)) {
                 applyRageSurge(observer);
             }
             if (nearby && observer.hasEffect(ModEffects.COWARDICE)) {
@@ -101,6 +106,28 @@ public final class DeathReactionHandler {
             CowardiceFakeSteveControl.tick(player);
             tickRageLook(player);
         }
+    }
+
+    /**
+     * 暴怒触发爆发的冷却：同一名玩家 120 秒内最多被附近有人死亡触发一次。
+     *
+     * <p>
+     * 计时使用游戏内经过的刻数（时停与会议期间会暂停），与胆小鬼冷却口径一致。
+     *
+     * @return 冷却已结束时返回 {@code true}，否则返回 {@code false}；返回 {@code true} 时立即写入下一次可用时刻
+     */
+    private static boolean tryTriggerRageSurge(ServerPlayer player) {
+        long ticks = GameUtils.getTicksFromGameStart(player.level());
+        if (ticks <= 0L) {
+            // 游戏时钟尚未开始：不做冷却记账，直接放行
+            return true;
+        }
+        Long readyAt = RAGE_READY_AT.get(player.getUUID());
+        if (readyAt != null && ticks < readyAt) {
+            return false;
+        }
+        RAGE_READY_AT.put(player.getUUID(), ticks + RAGE_COOLDOWN_TICKS);
+        return true;
     }
 
     /**
