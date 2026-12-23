@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
@@ -33,12 +34,18 @@ public final class IntroLink {
     private final String skill;
     private final ResourceLocation texture;
     private final ItemStack stack;
+    private final boolean potionStyle;
 
     private IntroLink(Object entry, String skill, ResourceLocation texture) {
+        this(entry, skill, texture, false);
+    }
+
+    private IntroLink(Object entry, String skill, ResourceLocation texture, boolean potionStyle) {
         this.entry = entry;
         this.skill = skill;
         this.texture = texture;
-        this.stack = switch (entry) {
+        this.potionStyle = potionStyle;
+        ItemStack icon = switch (entry) {
             case null -> ItemStack.EMPTY;
             case Item item -> item.getDefaultInstance();
             case GameModeIntroEntry mode -> mode.group().icon.getDefaultInstance();
@@ -46,6 +53,7 @@ public final class IntroLink {
             case SREModifier modifier -> Items.NAME_TAG.getDefaultInstance();
             default -> skill == null ? ItemStack.EMPTY : Items.ENCHANTED_BOOK.getDefaultInstance();
         };
+        this.stack = potionStyle ? new ItemStack(Items.POTION) : icon;
     }
 
     public static IntroLink of(Object entry) {
@@ -54,6 +62,10 @@ public final class IntroLink {
 
     public static IntroLink skill(SRERole owner, String nameKey) {
         return new IntroLink(owner, nameKey, null);
+    }
+
+    public static IntroLink potionEffect(IntroMobEffect effect) {
+        return new IntroLink(effect, null, null, true);
     }
 
     public Object entry() {
@@ -112,9 +124,18 @@ public final class IntroLink {
 
     int color() {
         if (skill != null) return 0x88DDF9;
+        if (potionStyle) return 0xF5BA72;
         if (entry instanceof Item) return 0x90E4CF;
         if (entry instanceof SREModifier) return 0xDCB6FF;
-        if (entry instanceof TermIntroEntry || entry == null) return 0xF0C878;
+        if (entry instanceof TermIntroEntry term) {
+            return switch (term.id()) {
+                case "civilian_faction" -> 0x9AD77F;
+                case "sheriff_faction" -> 0x76C7E8;
+                case "killer_faction" -> 0xED8D86;
+                default -> 0xF0C878;
+            };
+        }
+        if (entry == null) return 0xF0C878;
         // 保留阵营/药水色调，深色职业在深底上也能读清。
         return ((RoleUtils.getRoleOrModifierColor(entry) & 0xFEFEFE) >>> 1) + 0x7F7F7F;
     }
@@ -122,7 +143,7 @@ public final class IntroLink {
     void drawIcon(GuiGraphics g, int x, int y, int size) {
         if (texture != null) {
             g.blit(texture, x, y, 0f, 0f, size, size, size, size);
-        } else if (entry instanceof IntroMobEffect effect) {
+        } else if (!potionStyle && entry instanceof IntroMobEffect effect) {
             g.blit(x, y, 0, size, size, Minecraft.getInstance().getMobEffectTextures().get(effect.holder));
         } else if (!stack.isEmpty()) {
             g.pose().pushPose();
@@ -158,10 +179,13 @@ public final class IntroLink {
             case "role" -> full ? TMMRoles.getRole(id) : TMMRoles.getRoleByPath(value);
             case "modifier", "mod" -> full ? HMLModifiers.getModifier(id) : HMLModifiers.getModifierByPath(value);
             case "item" -> item(value, id, full);
-            case "effect" -> {
-                TMMDescEffects.ensureRegistered();
-                yield TMMDescEffects.introEffects.stream().filter(e -> matches(e.id(), value)).findFirst().orElse(null);
+            case "block" -> block(value, id, full);
+            case "effect", "buff", "debuff", "status" -> {
+                IntroMobEffect effect = effect(value);
+                yield effect == null ? null : of(effect);
             }
+            case "potion" -> potion(value, id, full);
+            case "faction" -> faction(value);
             case "term" -> TermIntroEntry.ALL.stream().filter(t -> matches(t.identifier(), value)).findFirst().orElse(null);
             case "mode" -> GameModeIntroEntry.all().stream().filter(m -> matches(m.identifier(), value)).findFirst().orElse(null);
             default -> null;
@@ -169,9 +193,63 @@ public final class IntroLink {
         return target == null ? null : of(target);
     }
 
+    private static IntroMobEffect effect(String value) {
+        TMMDescEffects.ensureRegistered();
+        return TMMDescEffects.introEffects.stream()
+                .filter(e -> matches(e.id(), value)).findFirst().orElse(null);
+    }
+
+    private static IntroLink potion(String value, ResourceLocation id, boolean full) {
+        TMMDescEffects.ensureRegistered();
+        for (Item potion : TMMDescEffects.introPotionItems) {
+            ResourceLocation key = BuiltInRegistries.ITEM.getKey(potion);
+            if (full ? key.equals(id) : matches(key, value)) return of(potion);
+        }
+        IntroMobEffect effect = effect(value);
+        return effect == null ? null : potionEffect(effect);
+    }
+
+    private static Item block(String value, ResourceLocation id, boolean full) {
+        Block block = null;
+        if (full) {
+            block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+        } else {
+            for (String namespace : List.of("noellesroles", "starrailexpress", "trainmurdermystery",
+                    "stupid_express", "wathe", "minecraft")) {
+                block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(namespace, value))
+                        .orElse(null);
+                if (block != null) break;
+            }
+            if (block == null) {
+                for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
+                    if (entry.getKey().location().getPath().equals(value)) {
+                        block = entry.getValue();
+                        break;
+                    }
+                }
+            }
+        }
+        if (block == null) return null;
+        Item item = block.asItem();
+        return item == null || item == Items.AIR ? null : item;
+    }
+
+    private static TermIntroEntry faction(String value) {
+        String path = value.contains(":") ? value.substring(value.lastIndexOf(':') + 1) : value;
+        String id = switch (path) {
+            case "civilian", "innocent", "passenger" -> "civilian_faction";
+            case "sheriff", "vigilante" -> "sheriff_faction";
+            case "killer" -> "killer_faction";
+            case "neutral" -> "neutral_faction";
+            default -> path;
+        };
+        return TermIntroEntry.ALL.stream().filter(t -> t.id().equals(id)).findFirst().orElse(null);
+    }
+
     private static boolean matches(ResourceLocation id, String value) {
         return id.getPath().equals(value) || id.toString().equals(value);
     }
+
 
     private static IntroLink findSkill(SRERole role, String value) {
         for (var def : RoleSkill.getDefinitions(role))
@@ -224,7 +302,7 @@ public final class IntroLink {
                 return new IntroLink(null, null, path);
             return null;
         }
-        for (String type : List.of("item", "role", "modifier", "effect", "term")) {
+        for (String type : List.of("item", "block", "role", "modifier", "effect", "potion", "faction", "term")) {
             IntroLink link = resolve(type + ":" + value, owner);
             if (link != null) return link;
         }

@@ -28,16 +28,21 @@
 | `modifier:lovers`、`mod:lovers` | 修饰符 |
 | `skill:dragon_summon` | 按主动或被动技能的注册 ID 找到所属职业，切换到技能页并高亮对应标题 |
 | `skill:dragon_boy` | 未匹配到同名技能时，将 ID 当作职业 ID，打开该职业的技能页 |
-| `effect:minecraft:speed` | 药水效果图标、名称和说明 |
+| `effect:minecraft:speed`、`buff:speed`、`debuff:slowness`、`status:nausea` | 状态效果图标、名称和说明，点击打开效果介绍 |
+| `potion:defense_vial`、`potion:noellesroles:wizard_potion` | 药水物品：显示该药水物品图标与名称，悬停物品说明，点击打开物品介绍 |
+| `potion:speed`、`potion:minecraft:slowness` | 药水效果：显示药水瓶图标与效果名，悬停效果说明，点击打开效果介绍；先匹配药水物品，再匹配药水效果 |
+| `block:minecraft:white_bed`、`block:white_bed` | 方块对应的物品图标与名称；悬停/点击打开该方块物品介绍，没有对应物品时不解析 |
+| `faction:killer`、`faction:civilian`、`faction:sheriff`、`faction:neutral` | 阵营彩色标签，悬停显示阵营说明，点击打开专有名词介绍；也支持 `faction:killer_faction` 等词条 ID |
 | `term:shield`、`mode:loose_ends` | 专有名词全文、游戏模式介绍 |
 | `icon:coin`、`icon:heart`、`icon:shield` | 只显示图标，链接到金币、虚拟血量、护盾词条；也有 `stamina`、`thirst`、`warmth`、`pollution` |
-| `icon:item:revolver`、`icon:role:dragon_boy` | 只显示对应条目的图标，保留悬停和跳转；物品也可简写为 `icon:revolver` |
+| `icon:item:revolver`、`icon:role:dragon_boy`、`icon:potion:speed` | 只显示对应条目的图标，保留悬停和跳转；物品也可简写为 `icon:revolver` |
 | `icon:noellesroles:textures/item/riot_shield.png` | 资源包中存在的本地 PNG；纯图片没有对应介绍，悬停显示资源路径，不跳转 |
 | `key:skill`、`key:next_skill`、`key:intro`、`key:sneak` | 玩家当前绑定的按键，也可写 `key:key.noellesroles.ability`；按键本身不是链接 |
 
+- 示例：`[肾上腺素](potion:adrenaline)`、`[速度](potion:speed) 2`、`[黑暗](effect:minecraft:darkness)`、`[杀手阵营](faction:killer)`、`[空床](block:minecraft:white_bed)`。
 - `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。
-- `[你的写法](role:evil_dragon)` 自定义显示文字；`![石矛](item:dragon_spear)` 只显示图标。ID 使用小写，重名时写完整 `命名空间:路径`。短物品名依次查找 `noellesroles`、`starrailexpress`、`wathe`、`minecraft`，再查介绍物品列表。
-- 无法识别的引用保留原文。反引号中的内容不解析，或用反斜杠转义，如 `\item:revolver`（JSON 内写 `\\item:revolver`）。不执行 URL、指令或 HTML。
+- `[你的写法](role:evil_dragon)` 自定义显示文字；`![石矛](item:dragon_spear)` 只显示图标。ID 使用小写，重名时写完整 `命名空间:路径`。短物品名依次查找 `noellesroles`、`starrailexpress`、`trainmurdermystery`、`stupid_express`、`wathe`、`minecraft`，再查介绍物品列表和全部已注册物品；方块采用相同命名空间顺序并回退到注册表路径匹配。
+- 无法识别的引用保留原文。反引号中的内容不解析，也可以在引用前加反斜杠转义；不执行 URL、指令或 HTML。
 
 ## 排版
 
