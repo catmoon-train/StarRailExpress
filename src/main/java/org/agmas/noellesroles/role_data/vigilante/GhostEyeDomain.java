@@ -3,6 +3,7 @@ package org.agmas.noellesroles.role_data.vigilante;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.PacketTracker;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -16,8 +17,10 @@ import net.minecraft.world.effect.MobEffects;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.instinct.DistantInstinctSync;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.packet.GhostEyeCenterS2CPacket;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -27,7 +30,9 @@ import java.util.Set;
 /** 诡域按施放者隔离。只有服务端维护成员，跟踪关系不依赖客户端距离或其他玩家的药水同步。 */
 public final class GhostEyeDomain {
     public static final int MARK_LEVEL = 7;
-    static final int RADIUS = 8;
+    public static final int RADIUS = 13;
+    // 视野迷雾从 3 × 等级参数处开始，须比最远的对侧边界（直径）更远。
+    private static final int FAR_FOG_AMPLIFIER = 2 * RADIUS / 3 + 1;
     private static final Map<ServerPlayer, GhostEyeDomain> MEMBERSHIP = new IdentityHashMap<>();
 
     private final ServerPlayer owner;
@@ -79,7 +84,10 @@ public final class GhostEyeDomain {
                 || SREGameWorldComponent.KEY.get(owner.level()).getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE)
             return false;
         GhostEyeDomain domain = new GhostEyeDomain(owner, duration);
+        domain.captureAtCast();
         domain.tick();
+        domain.refreshTracking(domain.members.keySet());
+        PacketTracker.sendToClients(domain.members.keySet(), new GhostEyeCenterS2CPacket(owner.getId()));
         return contains(owner);
     }
 
@@ -92,6 +100,16 @@ public final class GhostEyeDomain {
         return player.isAlive() && !player.isRemoved() && !player.isSpectator() && GameUtils.isPlayerAliveAndSurvival(player);
     }
 
+    /** 只在展开瞬间收人。之后杨间移动或有人走进球内，都不会改变内外归属。 */
+    private void captureAtCast() {
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(owner) > RADIUS * RADIUS || !eligible(player)) continue;
+            if (player != owner && (ModEffects.hasDomainSanctuary(player) || ModEffects.isInAnyDomain(player))) continue;
+            MEMBERSHIP.put(player, this);
+            members.put(player, new Member());
+        }
+    }
+
     private void tick() {
         int remaining = (int) (endsAt - level.getGameTime());
         var game = SREGameWorldComponent.KEY.get(level);
@@ -102,14 +120,6 @@ public final class GhostEyeDomain {
         }
 
         List<ServerPlayer> changed = new ArrayList<>();
-        // 先一次性确定所有权，再重算双向跟踪，避免同一批进域的玩家相互消失又重生。
-        for (ServerPlayer player : level.players()) {
-            if (contains(player) || player.distanceToSqr(owner) > RADIUS * RADIUS || !eligible(player)) continue;
-            if (player != owner && (ModEffects.hasDomainSanctuary(player) || ModEffects.isInAnyDomain(player))) continue;
-            MEMBERSHIP.put(player, this);
-            members.put(player, new Member());
-            changed.add(player);
-        }
         for (var it = members.entrySet().iterator(); it.hasNext();) {
             var entry = it.next();
             ServerPlayer player = entry.getKey();
@@ -128,7 +138,10 @@ public final class GhostEyeDomain {
             // 原版黑暗在剩余时间小于混合期时就开始淡出，短药水每刻续期反而不会变暗。
             member.ensure(player, MobEffects.DARKNESS, 0, remaining + 25);
             member.ensure(player, MobEffects.BLINDNESS, 0, remaining + 25);
-            member.ensure(player, ModEffects.VISION_FOG, 0, remaining + 2);
+            // 普通失明雾会先截断远侧边界。相机雾只作远景兜底，实际雾面由客户端以杨间为球心绘制。
+            if (!player.hasEffect(ModEffects.VISION_FOG)) {
+                member.ensure(player, ModEffects.VISION_FOG, FAR_FOG_AMPLIFIER, remaining + 2);
+            }
             member.trail.confine(player, owner.position());
         }
         refreshTracking(changed);
@@ -145,7 +158,7 @@ public final class GhostEyeDomain {
         refreshTracking(leaving);
     }
 
-    private void refreshTracking(List<ServerPlayer> changed) {
+    private void refreshTracking(Collection<ServerPlayer> changed) {
         if (changed.isEmpty()) return;
         for (ServerPlayer player : changed) {
             if (player.level() == level && !player.isRemoved()) level.getChunkSource().move(player);

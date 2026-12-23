@@ -54,6 +54,7 @@ public class ModPackets {
 
     public static void registerPackets() {
         org.agmas.noellesroles.game.instinct.DistantInstinctSync.register();
+        PayloadTypeRegistry.playS2C().register(GhostEyeCenterS2CPacket.ID, GhostEyeCenterS2CPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(RivalWeaponSelectC2SPacket.ID, RivalWeaponSelectC2SPacket.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RivalWeaponSelectC2SPacket.ID,
                 (payload, context) -> context.server().execute(() ->

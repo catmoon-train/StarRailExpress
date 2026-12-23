@@ -127,14 +127,19 @@
             "label": "ponder.starrailexpress.label.skill",
             "lines": [
               {
-                "en_us": "Uncanny Domain: Press the ability key to open a domain with an 8-block radius for 6 seconds, with a 70-second cooldown.",
-                "zh_cn": "诡域：按技能键展开半径8格的诡域，持续6秒，冷却70秒。",
-                "zh_tw": "詭域：按技能鍵展開半徑8格的詭域，持續6秒，冷卻70秒。"
+                "en_us": "Uncanny Domain: Press the ability key to open a domain with a 13-block radius for 6 seconds, with a 70-second cooldown.",
+                "zh_cn": "诡域：按技能键展开半径13格的诡域，持续6秒，冷却70秒。",
+                "zh_tw": "詭域：按技能鍵展開半徑13格的詭域，持續6秒，冷卻70秒。"
               },
               {
-                "en_us": "The domain follows you and traps players it sweeps over.",
-                "zh_cn": "诡域随你移动，沿途被笼罩的人也会被困住。",
-                "zh_tw": "詭域隨你移動，沿途被籠罩的人也會被困住。"
+                "en_us": "The domain follows you but only traps players within range when you cast it.",
+                "zh_cn": "诡域随你移动，只困住展开瞬间在范围内的玩家。",
+                "zh_tw": "詭域隨你移動，只困住展開瞬間在範圍內的玩家。"
+              },
+              {
+                "en_us": "Everyone inside can see the red mist marking the boundary.",
+                "zh_cn": "域内所有人都能通过红雾辨认边界。",
+                "zh_tw": "域內所有人都能透過紅霧辨認邊界。"
               },
               {
                 "en_us": "Your instinct reveals the outlines of everyone else inside for the entire duration.",
