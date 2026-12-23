@@ -24,13 +24,17 @@ final class DomainSurface {
     }
 
     private static final class Grid {
-        final double[] x, sin, cos;
+        final double[] x, height, sin, cos;
 
         Grid(int columns, int rows) {
             x = new double[columns + 1];
             sin = new double[rows + 1];
             cos = new double[rows + 1];
-            for (int i = 0; i <= columns; i++) x[i] = -Math.cos(Math.PI * i / columns);
+            height = new double[columns + 1];
+            for (int i = 0; i <= columns; i++) {
+                x[i] = -Math.cos(Math.PI * i / columns);
+                height[i] = Math.sqrt(1 - x[i] * x[i]);
+            }
             for (int j = 0; j <= rows; j++) {
                 sin[j] = Math.sin(Math.PI * j / rows);
                 cos[j] = Math.cos(Math.PI * j / rows);
@@ -44,6 +48,7 @@ final class DomainSurface {
         } else {
             RenderSystem.setShader(() -> shader);
             shader.safeGetUniform("Eye").set((float) f.eye().x, (float) f.eye().y, (float) f.eye().z);
+            shader.safeGetUniform("Boundary").set((float) f.cut(), (float) f.motion(), (float) f.stress());
         }
         for (int side = -1; side <= 1; side += 2) {
             if (side * f.cut() >= 1) continue;
@@ -72,15 +77,26 @@ final class DomainSurface {
         int rows = sky ? grid.sin.length - 1 : f.collapse() > 0 ? 16 : 1;
         double cut = debris ? f.brokenCut() : f.cut();
         double stress = debris ? 1 : side == f.weak() ? f.stress() : 0;
+        boolean stable = !debris && f.opening() >= 1 && f.collapse() <= 0 && (!sky || stress <= .24);
+        int solid = f.quiet() ? 0xffdadbe2 : 0xffffffff;
         for (int i = 0; i < grid.x.length - 1; i++) {
             // 只切当前列，其他列不随份额改变而缩放、滑动或重排。
             double x0 = side < 0 ? grid.x[i] : Math.max(grid.x[i], cut);
             double x1 = side > 0 ? grid.x[i + 1] : Math.min(grid.x[i + 1], cut);
             if (x1 <= x0) continue;
-            double h0 = Math.sqrt(1 - x0 * x0), h1 = Math.sqrt(1 - x1 * x1);
+            double h0 = x0 == grid.x[i] ? grid.height[i] : Math.sqrt(1 - x0 * x0);
+            double h1 = x1 == grid.x[i+1] ? grid.height[i+1] : Math.sqrt(1 - x1 * x1);
             for (int j = 0; j < rows; j++) {
                 double y0 = sky ? grid.sin[j] : 0, y1 = sky ? grid.sin[j + 1] : 0;
                 double z0 = sky ? -grid.cos[j] : 1 - 2.0 * j / rows, z1 = sky ? -grid.cos[j + 1] : 1 - 2.0 * (j + 1) / rows;
+                // 稳定态不需要逐片求随机数、剥落距离与透明度。
+                if (stable) {
+                    vertex(buf, x0, y0 * h0, z0 * h0, 1, 0, solid);
+                    vertex(buf, x1, y0 * h1, z0 * h1, 1, 0, solid);
+                    vertex(buf, x1, y1 * h1, z1 * h1, 1, 0, solid);
+                    vertex(buf, x0, y1 * h0, z1 * h0, 1, 0, solid);
+                    continue;
+                }
                 double y = (y0 + y1) * (h0 + h1) * .25;
                 double seed = hash(i * 83 + j + 1);
                 double alpha = smooth(f.opening() * 1.65 - (sky ? .55 * y : .25 * h0) - .1 * seed);

@@ -31,10 +31,19 @@ final class ShinjukuActorMesh {
     }
 
     ShinjukuActorMesh(Tile front, Tile side, Tile back, Section... sections) {
+        this(front, side, back, true, sections);
+    }
+
+    /** 发根、指根等嵌入相邻网格的底面不参与绘制，保留末端封口。 */
+    static ShinjukuActorMesh rooted(Tile tile, Section... sections) {
+        return new ShinjukuActorMesh(tile, tile, tile, false, sections);
+    }
+
+    private ShinjukuActorMesh(Tile front, Tile side, Tile back, boolean bottom, Section... sections) {
         List<Vertex> mesh = new ArrayList<>();
         float base = sections[0].y, height = sections[sections.length - 1].y - base;
         Vector3f[] lower = sections[0].points();
-        cap(mesh, lower, side, false);
+        if (bottom) cap(mesh, lower, side, false);
         for (int j = 1; j < sections.length; j++) {
             Vector3f[] upper = sections[j].points();
             float v0 = 1 - (lower[0].y - base) / height, v1 = 1 - (upper[0].y - base) / height;

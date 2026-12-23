@@ -5,6 +5,8 @@ uniform sampler2D Sampler1;
 uniform vec3 Eye;
 // 阵营、是否穹顶、场内秒数、动态亮度系数
 uniform vec4 Surface;
+// 权威分界、推进方向与强度、破域压力。
+uniform vec3 Boundary;
 in vec3 localPos;
 in vec2 uv;
 in vec4 tint;
@@ -33,10 +35,12 @@ vec3 water(vec3 dir, float time) {
     vec2 slope = vec2(ripple, wave.y*.42 + wave.z*.36) * (.009 + .027*Surface.w);
     vec3 base = texture(Sampler0, uv + slope*.043).rgb;
     vec3 wet = mirror(dir, slope);
-    float fresnel = pow(1.0 - abs(dir.y), 3.0);
+    float fresnel = pow(max(0.0, 1.0 - abs(dir.y)), 3.0);
     float light = smoothstep(.66, 1.11, ripple) * Surface.w;
     vec3 glint = vec3(.38, .09, .055) * (light + .28*wave.z*wave.z*exp(-5.0*radial));
-    return mix(base*.84, wet, .16 + .53*fresnel) + glint * (.27 + wet.r);
+    float crest = sin(88.0 * radial - 6.2*time + wave.z*.4);
+    float swell = smoothstep(.91, 1., crest) * exp(-4.5*radial) * Surface.w;
+    return mix(base*.84, wet, .16 + .53*fresnel) + glint * (.27 + wet.r) + vec3(.34,.056,.021)*swell;
 }
 
 vec3 voidSky(float time) {
@@ -44,14 +48,17 @@ vec3 voidSky(float time) {
     vec3 p = normalize(localPos);
     float r = distance(p, hole);
     float theta = atan(p.y*.8772685 - p.x*.48, p.z);
-    float twist = .016 * sin(1.3*time + r*6.0) * smoothstep(.14, .52, r);
-    vec2 warped = uv + vec2(uv.y-.5, .5-uv.x) * twist;
+    // 扭曲围绕奇点而非纹理中心，黑核与吸积环保持同心。
+    vec2 delta = uv - projectSky(hole);
+    float twist = .052 * sin(1.3*time + r*6.0) * smoothstep(.14,.28,r) * exp(-2.2*r) * Surface.w;
+    vec2 warped = uv + vec2(delta.y, -delta.x) * twist;
     vec3 field = texture(Sampler0, warped).rgb;
     float spiral = sin(6.0*theta + r*8.0 + time*1.8);
     float filament = pow(.5 + .5*sin(29.0*theta + r*38.0 + time*5.0), 5.0);
     float ring = exp(-abs(r-.143)*134.0);
     float streams = filament*exp(-r*3.3)*smoothstep(.15,.26,r);
-    return field*(1.0 + .073*Surface.w*spiral) + vec3(.27,.75,1.0)*Surface.w*(.51*ring + .24*streams);
+    float halo = exp(-24.0*abs(r-.165));
+    return field*(1.0 + .073*Surface.w*spiral) + vec3(.27,.75,1.0)*Surface.w*(.51*ring + .24*streams + .13*halo);
 }
 
 void main() {
@@ -75,6 +82,15 @@ void main() {
         float flow = sin(38.0*length(localPos.xz-vec2(.88,0.0)) + time*3.6);
         color += (.08 + .18*veins) * mirror(dir, vec2(0.0));
         color += vec3(.04,.22,.33)*veins*(.5 + .5*flow*Surface.w);
+    }
+    if (abs(Boundary.x) < 1.0) {
+        float distanceToEdge = abs(localPos.x - Boundary.x);
+        float energy = abs(Boundary.y) + .55*Boundary.z;
+        float band = exp(-distanceToEdge * (34.0 - 11.0*energy));
+        float flow = sin(49.0*localPos.z + 27.0*localPos.y - time*5.0);
+        vec3 edge = shrine ? vec3(1.,.18,.065) : vec3(.09,.58,1.);
+        float front = max(0.0, -Surface.x*Boundary.y);
+        color += edge * band * (.17 + Surface.w*(.12 + .07*flow + .31*front + .24*Boundary.z));
     }
     fragColor = vec4(color*tint.rgb, tint.a);
 }

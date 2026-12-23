@@ -38,6 +38,7 @@ public final class ShinjukuDomainRenderer {
                 registry.register(ResourceLocation.fromNamespaceAndPath("noellesroles", "shinjuku_domain"),
                         DefaultVertexFormat.POSITION_TEX_COLOR, program -> {
                             if (GL20.glGetProgrami(program.getId(), GL20.GL_LINK_STATUS) != 0
+                                    && program.getUniform("Boundary") != null
                                     && program.getUniform("Surface") != null && program.getUniform("Eye") != null) {
                                 shader = program;
                             } else {

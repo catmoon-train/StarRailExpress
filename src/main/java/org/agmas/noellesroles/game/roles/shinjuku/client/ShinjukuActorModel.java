@@ -26,9 +26,13 @@ final class ShinjukuActorModel {
             BLINK = face(128, 192), EVOLVED_BLINK = face(192, 192),
             CROWN = new ShinjukuActorMesh(ROOT, new Section(4.9f, 6, 5.6f),
                     new Section(5.9f, 6.7f, 6.3f), new Section(6.6f, 4.9f, 4.5f)),
-            LOCK = new ShinjukuActorMesh(HAIR, new Section(0, 1, 1), new Section(.48f, .8f, .65f, .08f),
+            LOCK = ShinjukuActorMesh.rooted(HAIR, new Section(0, 1, 1), new Section(.48f, .8f, .65f, .08f),
                     new Section(1, .035f, .035f, .32f)),
             EAR = column(SKIN, .72f), NECK = column(SKIN, 1),
+            SHOULDER = new ShinjukuActorMesh(new Tile(64, 192, 32, 64),
+                    new Section(-.55f, .52f, .5f), new Section(-.08f, 1, 1),
+                    new Section(.29f, .91f, .89f), new Section(.55f, .42f, .48f)),
+            LAPEL = column(new Tile(0, 128, 24, 47), .78f),
             COAT = torso(new Tile(0, 64, 64, 64), CLOTH, new Tile(64, 64, 64, 64)),
             INCARNATE = torso(new Tile(128, 64, 64, 64), SKIN, new Tile(0, 192, 64, 64)),
             COLLAR = column(new Tile(192, 64, 64, 32), .92f), BELT = column(new Tile(192, 96, 64, 32), 1.04f),
@@ -40,15 +44,17 @@ final class ShinjukuActorModel {
                     new Section(-.6f, 3.32f, 4.72f, -.7f), new Section(.78f, 2.9f, 3, 0)),
             PALM = new ShinjukuActorMesh(SKIN, SKIN, new Tile(160, 128, 32, 32),
                     new Section(-.32f, 1.6f, 1.45f), new Section(.75f, 2.2f, 1.28f), new Section(1.86f, 2.32f, 1.06f)),
-            FINGER = column(DIGIT, .94f), TIP = new ShinjukuActorMesh(DIGIT, DIGIT, new Tile(208, 128, 16, 32),
+            FINGER = ShinjukuActorMesh.rooted(DIGIT, new Section(-.5f, .94f, .94f), new Section(.5f, 1, 1)),
+            TIP = new ShinjukuActorMesh(DIGIT, DIGIT, new Tile(208, 128, 16, 32),
                     new Section(-.5f, 1, 1), new Section(.31f, .93f, .91f), new Section(.5f, .61f, .62f)),
             RIM = column(GOLD, 1), BEAD = new ShinjukuActorMesh(GOLD, new Section(-.5f, .48f, .48f),
                     new Section(0, 1, 1), new Section(.5f, .48f, .48f));
 
     private static ShinjukuActorMesh face(int u, int v) {
         return new ShinjukuActorMesh(new Tile(u, v, 64, 64), new Tile(64, 0, 32, 64), ROOT,
-                new Section(0, 3.8f, 4.1f, -.68f), new Section(1.25f, 5.72f, 5.74f),
-                new Section(4.8f, 6.1f, 5.95f), new Section(6, 5.7f, 5.5f));
+                new Section(0, 3.2f, 3.9f, -.8f), new Section(.78f, 4.93f, 5.3f, -.24f),
+                new Section(2.36f, 6.05f, 5.99f), new Section(4.65f, 6.29f, 5.95f),
+                new Section(6, 5.82f, 5.5f));
     }
 
     private static ShinjukuActorMesh torso(Tile front, Tile side, Tile back) {
@@ -116,6 +122,9 @@ final class ShinjukuActorModel {
         if (!sukuna) {
             part(COLLAR, 0, 9.72f, -.05f, 5.95f, 2.68f, 5.72f);
             part(TRIM, 0, 11, -.05f, 6, .24f, 5.83f);
+            // 斜襟高领的包边和立扣随躯干一起转动。
+            bone(TRIM, new Vector3f(-2.2f, 10.74f, -2.94f), new Vector3f(.7f, 8.82f, -2.55f), .19f);
+            part(BEAD, -1.67f, 10.14f, -2.98f, .41f, .41f, .24f);
         } else if (!pose.four) {
             for (int s = -1; s <= 1; s += 2) {
                 stack.pushPose();
@@ -128,6 +137,11 @@ final class ShinjukuActorModel {
         }
         part(BELT, 0, .35f, 0, 7.23f, 2.05f, 4.62f);
         part(KNOT, -1.65f, .42f, -2.37f, 1.4f, 1, .76f);
+        if (sukuna && !pose.four) {
+            // 两片衣襟顺胸口收拢，外层比内层稍高，防止互相穿插闪烁。
+            bone(LAPEL, new Vector3f(-2.32f, 9.38f, -1.95f), new Vector3f(.22f, 5.86f, -2.13f), .48f);
+            bone(TRIM, new Vector3f(2.18f, 9.45f, -2.19f), new Vector3f(-1.6f, 1.53f, -2.18f), .31f);
+        }
         stack.pushPose();
         stack.translate(-1.65f, .3f, -2.45f);
         stack.mulPose(Axis.ZP.rotationDegrees(-15 - 8 * pose.stride));
@@ -149,16 +163,24 @@ final class ShinjukuActorModel {
             lock(2.77f * s, 5, -1.4f, 1.35f, 2.9f, -155, 9 * s);
             lock(2.44f * s, 4.9f, 1.7f, 2, 3.65f, 148, 14 * s);
         }
-        // 前额白发垂下，宿傩发束向后扬起，留出额头咒纹和受肉后的半面。
-        for (int i = -2; i <= 2; i++) {
-            float bend = 2 * pose.breath + 12 * pose.dash + 5 * pose.flinch;
-            lock(i * 1.1f, 5.4f, -2.18f, 1.97f, 3.1f - .17f * i,
-                    (sukuna ? 18 : -23) + bend, -i * 13 + 7);
-            lock(i * 1.17f, 5.6f, .2f, 2.1f, 3.17f + .2f * (i % 2), 27 + bend, -i * 21 - 5);
-            lock(i * 1.12f, 4.8f, 2.1f, 2.1f, 2.76f, 56 + bend, -i * 24);
-            if (!sukuna || Math.abs(i) == 2) {
-                lock(i * 1.2f, 5.84f, -2.95f, 1.4f, 1.84f + .32f * (i % 3), -169, 16 - i * 7);
+        // 发根、额前碎发、后枕分层；偏分和错开的发梢避免正面呈一排等高锯齿。
+        float bend = 1.7f * pose.breath + 12 * pose.dash + 5 * pose.flinch;
+        for (int i = -3; i <= 3; i++) {
+            float outside = Math.abs(i) / 3f;
+            float sweep = (i % 2 == 0 ? 1 : -1) * (sukuna ? 5 : 11);
+            float height = 3.54f - .98f * outside + .024f * sweep;
+            lock(i * .83f, 5.38f, -1.95f, 1.85f, height,
+                    (sukuna ? 28 : -12) + sweep + bend, -i * 13 + (sukuna ? -3 : 12));
+            lock(i * .85f, 5.55f, .12f, 1.83f, height + .42f,
+                    23 + bend - sweep, -i * 17 - 9);
+            if (!sukuna || Math.abs(i) == 3) {
+                float fringe = 1.17f + outside * 1.28f + (i == -1 ? .85f : 0);
+                lock(i * .89f, 5.95f, -2.86f, 1.26f, fringe, -164 + sweep * .45f, 18 - i * 6);
             }
+        }
+        for (int i = -2; i <= 2; i++) {
+            lock(i * 1.12f, 4.8f, 2.1f, 2.1f, 2.76f, 56 + bend, -i * 24);
+            lock(i * 1.14f, 4.2f, 2.34f, 1.75f, 2.25f, 123 + bend, i * 14);
         }
     }
 
@@ -245,6 +267,10 @@ final class ShinjukuActorModel {
         Vector3f elbow = joint(shoulder, wrist, pole, hand.lower ? 4.85f : 5.3f);
         if (hand.elbow > 0) elbow.lerp(new Vector3f(side * 6.3f, .75f, -5.3f), hand.elbow);
         bone(pose.four ? BICEPS : SLEEVE, shoulder, elbow, hand.lower ? 2.8f : 3.32f);
+        if (pose.four) {
+            float size = hand.lower ? 2.95f : 3.62f;
+            part(SHOULDER, shoulder.x - side * .43f, shoulder.y, shoulder.z, size, size, size);
+        }
         bone(FOREARM, elbow, wrist, hand.lower ? 2.41f : 2.75f);
         palm(hand, wrist, hand.lower ? .93f : 1);
     }
@@ -283,7 +309,20 @@ final class ShinjukuActorModel {
         Vector3f wrist = new Vector3f(x, y, -depth);
         Vector3f elbow = new Vector3f(h.side * (h.lower ? 12 : 9.25f), -9.5f, -3.8f);
         if (h.elbow > 0) elbow.lerp(new Vector3f(-2.2f, -3, -13), h.elbow);
-        bone(FOREARM, elbow, wrist, h.lower ? 2.52f : 3.02f);
+        float width = h.lower ? 2.52f : 3.02f;
+        bone(FOREARM, elbow, wrist, width);
+        // 贴合前臂锥度的双咒环 / 袖口折边，不随手指弯曲。
+        Vector3f axis = new Vector3f(wrist).sub(elbow);
+        if (axis.lengthSquared() > .001f) {
+            stack.pushPose();
+            stack.translate(wrist.x, wrist.y, wrist.z);
+            stack.mulPose(new Quaternionf().rotationTo(0, -1, 0, axis.x, axis.y, axis.z));
+            float taper = .65f + .41f * 1.55f / ((axis.length() + .93f) * .63f);
+            float band = width * (taper + .05f);
+            part(TRIM, 0, 1.05f, 0, band, sukuna ? .29f : .52f, band);
+            if (sukuna) part(TRIM, 0, 1.72f, 0, band + .15f, .15f, band + .15f);
+            stack.popPose();
+        }
         if (h.elbow > 0) bone(pose.four ? BICEPS : SLEEVE, new Vector3f(-10, -11, -3.8f), elbow, 3.34f);
         palm(h, wrist, h.lower ? .92f : 1.13f);
     }
@@ -329,14 +368,17 @@ final class ShinjukuActorModel {
         };
         float length = switch (i) { case 0 -> 1.96f; case 1 -> 2.2f; case 2 -> 2; default -> 1.59f; };
         stack.pushPose();
-        stack.translate(side * (i - 1.5f) * .58f, 1.73f, .03f);
+        stack.translate(side * (i - 1.5f) * .58f, i == 3 ? 1.58f : 1.73f, .03f);
         stack.mulPose(Axis.ZP.rotationDegrees(side * spread));
         float cross = sign == CROSS && i < 2 ? (i == 0 ? 13 : -12) : 0;
         stack.mulPose(Axis.XP.rotationDegrees(cross - 78 * curl));
-        part(FINGER, 0, .25f * length, 0, .56f, .58f * length, .6f);
-        stack.translate(0, .5f * length, 0);
-        stack.mulPose(Axis.XP.rotationDegrees(-95 * curl));
-        part(TIP, 0, .24f * length, 0, .53f, .57f * length, .55f);
+        part(FINGER, 0, .224f * length, 0, .58f, .54f * length, .61f);
+        stack.translate(0, .44f * length, 0);
+        stack.mulPose(Axis.XP.rotationDegrees(-76 * curl));
+        part(FINGER, 0, .15f * length, 0, .52f, .39f * length, .54f);
+        stack.translate(0, .3f * length, 0);
+        stack.mulPose(Axis.XP.rotationDegrees(-6 - 39 * curl));
+        part(TIP, 0, .13f * length, 0, .47f, .34f * length, .49f);
         stack.popPose();
     }
 

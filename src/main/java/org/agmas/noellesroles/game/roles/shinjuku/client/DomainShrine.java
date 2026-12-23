@@ -14,6 +14,8 @@ final class DomainShrine {
             BLOOD = 0xb51b21, INK = 0x180811, SLATE = 0x31101b;
     private static final List<Face> FACES = new ArrayList<>();
     private record Face(Vec3 a, Vec3 b, Vec3 c, int color) {}
+    private static final Vec3[] POINTS, REFLECTION;
+    private static final int[] INDICES;
 
     static {
         // 由背板向正面铺设，内景不写深度，玩家永远可见。
@@ -57,6 +59,17 @@ final class DomainShrine {
             spike(new Vec3(-.8, .405, sign * .081), new Vec3(-.77, .45, sign * .133), .011);
         }
         spike(new Vec3(-.666, .268, 0), new Vec3(-.666, .197, 0), .024);
+        // 同一屋脊上的端点被多组瓦片共享，倒影每帧只投影一次。
+        var index = new java.util.LinkedHashMap<Vec3, Integer>();
+        INDICES = new int[FACES.size() * 3];
+        int cursor = 0;
+        for (Face face : FACES) {
+            for (Vec3 point : new Vec3[]{face.a, face.b, face.c}) {
+                INDICES[cursor++] = index.computeIfAbsent(point, ignored -> index.size());
+            }
+        }
+        POINTS = index.keySet().toArray(Vec3[]::new);
+        REFLECTION = new Vec3[POINTS.length];
     }
 
     private static void panel(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
@@ -105,12 +118,15 @@ final class DomainShrine {
         double alpha = f.alpha() * smooth((f.eye().x + .63) * 4) * smooth((f.cut() + .68) * 8);
         if (alpha <= 0) return;
         // 真实的水下模型会被地图方块挡住，故把倒影沿视线投回水面。
-        if (f.eye().y > .002) {
+        if (f.eye().y > .002 && !f.low()) {
+            for (int i = 0; i < POINTS.length; i++) REFLECTION[i] = reflect(POINTS[i], f);
+            int cursor = 0;
             for (Face face : FACES) {
-                Vec3 a = reflect(face.a, f), b = reflect(face.b, f), c = reflect(face.c, f);
+                Vec3 a = REFLECTION[INDICES[cursor++]], b = REFLECTION[INDICES[cursor++]], c = REFLECTION[INDICES[cursor++]];
                 if (Math.max(a.x, Math.max(b.x, c.x)) > f.cut()) continue;
                 int rgb = face.color == IVORY || face.color == BONE ? 0xf79d75 : 0x23020a;
-                mesh.tri(a, b, c, tint(rgb, .32 * alpha));
+                double fade = .36 - .24 * face.a.y;
+                mesh.tri(a, b, c, tint(rgb, fade * alpha));
             }
         }
         for (Face face : FACES) {
@@ -123,6 +139,7 @@ final class DomainShrine {
         double t = f.eye().y / (f.eye().y + point.y);
         double x = f.eye().x + (point.x - f.eye().x) * t;
         double z = f.eye().z + (point.z - f.eye().z) * t;
-        return new Vec3(x + Math.sin(x * 138 + z * 15 + f.time() * .11) * .003, .0003, z);
+        double wave = Math.sin(x * 138 + z * 15 + f.time() * .11);
+        return new Vec3(x + wave * .003, .0003, z + wave * .0016);
     }
 }
