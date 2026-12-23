@@ -76,6 +76,8 @@ public class NavigatorRole extends NormalRole {
     public static final int SKILL_COOLDOWN_SECONDS = 80;
     public static final int LANTERN_PRICE = 120;
     public static final int TRANSFORM_KILLER_THRESHOLD = 2;
+    /** 迷途船长觉醒为迷航者时的金币下限：不足此数一律补足。 */
+    public static final int AWAKEN_MIN_BALANCE = 130;
 
     private static boolean eventsRegistered = false;
 
@@ -557,11 +559,12 @@ public class NavigatorRole extends NormalRole {
                 ReplayEventLog.player(killerConductor), ReplayEventLog.player(lostWayVictim));
     }
 
+    /** 觉醒为迷航者时补足金币：不足 130 金币补到 130，配置的初始金币更高时依旧补到初始金币。 */
     private static void ensureKillerStartingBalance(ServerPlayer player) {
         SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(player);
-        int startMoney = RoundOverrides.startingMoney();
-        if (shop.balance < startMoney) {
-            shop.setBalance(startMoney);
+        int target = Math.max(RoundOverrides.startingMoney(), AWAKEN_MIN_BALANCE);
+        if (shop.balance < target) {
+            shop.setBalance(target);
         }
     }
 }

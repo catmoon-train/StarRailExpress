@@ -372,6 +372,10 @@ public class SEModifiers {
 
     public static void assignModifierComponents() {
         ModifierRemoved.EVENT.register((player, modifier) -> {
+            // 恋人是连锁型修饰符：任一方失去恋人时整对一起解散（转职 / 双持等模式按职业清理修饰符时同样生效）
+            if (modifier != null && modifier.equals(LOVERS) && player instanceof ServerPlayer sp) {
+                removeLoversPair(sp);
+            }
             if (modifier.equals(SPLIT_PERSONALITY)) {
                 InControlCCA.KEY.get(player).stopSplitPersonalityControl();
                 var a = SplitPersonalityComponent.KEY.get(player);
@@ -716,26 +720,35 @@ public class SEModifiers {
         }
     }
 
-    /** 解散整对恋人；先记下对方再移除，避免绑定清空后取不到 UUID。 */
+    /**
+     * 解散整对恋人；先重置双方组件再移除修饰符，避免移除事件重入时重复放大。
+     *
+     * <p>
+     * 连锁型语义：任一方失去「恋人」时另一方同样失去（转职模式、双持模式的按职业清理都会触发这里）。
+     */
     private static void removeLoversPair(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
         var component = LoversComponent.KEY.get(player);
         UUID otherUuid = component == null ? null : component.getLover();
-        RoleUtils.removeModifier(player, LOVERS);
+        // 先清组件：移除修饰符会触发 ModifierRemoved 再进本方法，此时读到的恋人已为空，递归到此为止
         if (component != null) {
             component.reset();
+        }
+        var wmc = WorldModifierComponent.getInstance(player);
+        if (wmc != null && wmc.isModifier(player, LOVERS)) {
+            RoleUtils.removeModifier(player, LOVERS);
         }
         if (otherUuid == null || player.getServer() == null) {
             return;
         }
         ServerPlayer other = player.getServer().getPlayerList().getPlayer(otherUuid);
-        if (other == null || !WorldModifierComponent.KEY.get(other.serverLevel()).isModifier(other, LOVERS)) {
+        if (other == null) {
             return;
         }
-        RoleUtils.removeModifier(other, LOVERS);
-        var otherComponent = LoversComponent.KEY.get(other);
-        if (otherComponent != null) {
-            otherComponent.reset();
-        }
+        // 伙伴走同一套流程（先重置再移除，递归安全）
+        removeLoversPair(other);
     }
 
     static {

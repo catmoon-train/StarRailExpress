@@ -58,6 +58,7 @@ import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.harpymodloader.modifiers.ModifierOpposingHelper;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.init.ModEffects;
@@ -491,9 +492,8 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
                     continue;
                 if (role != null && !RoleUtils.isModifierApplicable(mod, role))
                     continue;
-                boolean conflicts = existing.stream().anyMatch(
-                        e -> e == mod || mod.opposingModifiers.contains(e) || e.opposingModifiers.contains(mod));
-                if (!conflicts) {
+                // 互斥判定统一走 ModifierOpposingHelper（与随机分配阶段同一口径：双向判定）
+                if (!ModifierOpposingHelper.hasOpposingModifier(mod, existing)) {
                     candidates.add(mod);
                 }
             }
@@ -503,9 +503,7 @@ public class SRERoleRotationGameMode extends SREMurderGameMode {
                 if (applied >= count)
                     break;
                 Set<SREModifier> current = modifierComp.getModifiers(player.getUUID());
-                boolean conflicts = current.stream().anyMatch(
-                        e -> e == mod || mod.opposingModifiers.contains(e) || e.opposingModifiers.contains(mod));
-                if (conflicts)
+                if (ModifierOpposingHelper.hasOpposingModifier(mod, current))
                     continue;
                 modifierComp.addHiddenModifier(player.getUUID(), mod, false);
                 ModifierAssigned.EVENT.invoker().assignModifier(player, mod);
