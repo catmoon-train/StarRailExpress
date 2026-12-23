@@ -35,6 +35,8 @@ import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.events.ModdedRoleAssigned;
 import org.agmas.harpymodloader.events.ModdedRoleRemoved;
 import org.agmas.harpymodloader.events.ModifierRemoved;
+import org.agmas.harpymodloader.modded_murder.NeutralRoleDraw;
+import org.agmas.harpymodloader.modded_murder.NeutralSlots;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -70,6 +72,7 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
     private long nextTransformationTime = -1;
     // 特殊职业扫描倒计时
     private int specialRoleCheckTimer = 0;
+    private int roundParticipants;
 
     public SREClassChangeGameMode(net.minecraft.resources.ResourceLocation identifier) {
         super(identifier, 10, 6);
@@ -83,6 +86,7 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
     @Override
     public void initializeGame(ServerLevel serverWorld, SREGameWorldComponent gameWorldComponent,
             List<ServerPlayer> players) {
+        roundParticipants = players.size();
         // 复用谋杀模式的初始化和角色分配
         super.initializeGame(serverWorld, gameWorldComponent, players);
 
@@ -309,7 +313,18 @@ public class SREClassChangeGameMode extends SREMurderGameMode {
         // 分配警长
         List<SRERole> assignedVigilantes = vigilantePool.selectRoles(remainingVigilantes);
         // 分配中立
-        List<SRERole> assignedNeutrals = neutralPool.selectRoles(remainingNeutrals);
+        List<SRERole> assignedNeutrals;
+        if (NeutralSlots.enabled(roundParticipants) && remainingNeutrals > 0) {
+            // 变换仍按存活中立数开池，门槛按实际开局人数判断。此模式没有后续统一绑定展开。
+            List<SRERole> existing = new ArrayList<>(assignedKillers);
+            existing.addAll(assignedVigilantes);
+            int room = transformablePlayers.size() - NeutralRoleDraw.playerCount(existing);
+            assignedNeutrals = new NeutralRoleDraw(remainingNeutrals, List.of()).select(neutralPool, existing, room);
+            existing.addAll(assignedNeutrals);
+            existing.stream().flatMap(NeutralRoleDraw::companions).forEach(assignedNeutrals::add);
+        } else {
+            assignedNeutrals = neutralPool.selectRoles(remainingNeutrals);
+        }
 
         // 计算平民数量
         int specialCount = assignedKillers.size() + assignedVigilantes.size() + assignedNeutrals.size();

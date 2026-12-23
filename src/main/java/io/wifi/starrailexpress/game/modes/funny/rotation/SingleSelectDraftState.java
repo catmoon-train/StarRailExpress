@@ -23,6 +23,7 @@ import org.agmas.harpymodloader.commands.RoleCountManager;
 import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo;
 import org.agmas.harpymodloader.modded_murder.ForceTeamInfo.ForceTeamType;
+import org.agmas.harpymodloader.modded_murder.NeutralSlots;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.agmas.harpymodloader.modded_murder.ForcedRolePlanner;
@@ -170,7 +171,7 @@ public class SingleSelectDraftState {
 
         List<RoleInstance> baseRoles = SREMurderGameMode.getAllRoles(killerCount, vigilanteCount, neutralsCount,
                 totalPlayers + 5, forcedSet.memberCount(), killerPool, neutralsPool, vigilantePool, civilianPool,
-                true, forcedSet);
+                true, forcedSet, 10, totalPlayers);
 
         for (RoleInstance inst : baseRoles) {
             if (inst.role() != null) {
@@ -648,7 +649,9 @@ public class SingleSelectDraftState {
 
         int neededKillers = Math.max(0, targetKillers - selectedKillers);
         int neededVigilantes = Math.max(0, targetVigilantes - selectedVigilantes);
-        int neededNeutrals = Math.max(0, targetNeutrals - selectedNeutrals);
+        // 大局三类配额已经在建池时扣完：剩下的是待落位的实例，不能用人数反推名额。
+        int neededNeutrals = NeutralSlots.enabled(totalPlayers) ? remainingNeutrals.size()
+                : Math.max(0, targetNeutrals - selectedNeutrals);
         int neededSpecialCivilians = remainingSpecialCivilians.size();
 
         int totalNeeded = neededKillers + neededVigilantes + neededNeutrals + neededSpecialCivilians;
