@@ -13,6 +13,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.harpymodloader.Harpymodloader;
 
 import java.util.*;
@@ -20,6 +23,8 @@ import java.util.*;
 public class SREWhiteElephantGameMode extends AbstractInteractiveDraftGameMode {
 
     private WhiteElephantState state;
+    /** 上一次轮到的玩家，用于只在「轮到自己」的瞬间播一次提示音。 */
+    private UUID lastActivePlayer;
 
     public SREWhiteElephantGameMode(ResourceLocation identifier) {
         super(identifier);
@@ -79,6 +84,7 @@ public class SREWhiteElephantGameMode extends AbstractInteractiveDraftGameMode {
         List<UUID> uuids = players.stream().map(ServerPlayer::getUUID).toList();
         this.state = new WhiteElephantState(uuids, pool, reserved, WhiteElephantState.DEFAULT_MAX_STEALS,
                 world.getGameTime());
+        lastActivePlayer = null;
         this.isInDraftPhase = true;
         this.draftTimeout = world.getGameTime() + DRAFT_SAFE_TIME;
         broadcastSync(world);
@@ -104,6 +110,7 @@ public class SREWhiteElephantGameMode extends AbstractInteractiveDraftGameMode {
     private void broadcastSync(ServerLevel world) {
         if (state == null)
             return;
+        notifyTurnSound(world);
         // 白象抢牌全程匿名：任何客户端都收不到其他玩家的姓名与 UUID，
         // 行动者与槽位归属只回给本人，用于判断是否轮到自己、哪些职业是自己的。
         UUID active = state.getActivePlayer();
@@ -132,6 +139,22 @@ public class SREWhiteElephantGameMode extends AbstractInteractiveDraftGameMode {
                     slotEntries,
                     List.of());
             ServerPlayNetworking.send(p, packet);
+        }
+    }
+
+    /**
+     * 「轮到自己」提示音：白象抢牌轮到新的玩家行动时，给该玩家播一次 VILLAGER_YES
+     * （与职业轮选 / 志愿海选保持一致）。
+     */
+    private void notifyTurnSound(ServerLevel world) {
+        if (state == null)
+            return;
+        UUID active = state.getActivePlayer();
+        if (active == null || active.equals(lastActivePlayer))
+            return;
+        lastActivePlayer = active;
+        if (world.getPlayerByUUID(active) instanceof ServerPlayer player) {
+            RoleUtils.playSound(player, SoundEvents.VILLAGER_YES, SoundSource.MASTER, 1.0f, 1.0f);
         }
     }
 
