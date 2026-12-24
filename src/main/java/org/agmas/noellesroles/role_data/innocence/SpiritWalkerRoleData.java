@@ -6,8 +6,10 @@ import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
+import io.wifi.starrailexpress.event.MeetingParticipantEvent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.exmo.sre.meeting.MeetingApi;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -304,6 +306,17 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             }
             return !isEnvironmentalDeath(deathReason);
         });
+        // 开会时立即退出灵魂状态并返回本体。
+        // 会议流程（MeetingManager#startMeeting）先过滤参会者、再记录每位参会者的返回坐标，
+        // 因此必须在这个阶段就把灵界行者收回本体：会议结束时会把人送回本体位置，
+        // 否则记录的返回坐标会是灵魂所在位置，本体被直接传送到灵魂那边。
+        MeetingParticipantEvent.ALLOW_PARTICIPANT.register(player -> {
+            SpiritWalkerRoleData data = RoleData.getNullable(SpiritWalkerRoleData.class, player);
+            if (data != null && data.isSoulOut()) {
+                data.returnToBody(player, false);
+            }
+            return true;
+        });
     }
 
     /** 事件注册只做一次。 */
@@ -322,6 +335,12 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         if (!gameWorld.isRunning() || !gameWorld.isRole(serverPlayer, ModRoles.SPIRIT_WALKER)
                 || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
             cleanup(serverPlayer);
+            return;
+        }
+        // 会议期间不能处于灵魂态：开会瞬间已由 ALLOW_PARTICIPANT 把灵界行者收回本体，
+        // 这里兜底处理「离体与开会撞在同一 tick」的情况，避免灵魂被带进会议。
+        if (MeetingApi.isMeetingActive()) {
+            returnToBody(serverPlayer, false);
             return;
         }
         long now = GameUtils.getTicksFromGameStart(level);
