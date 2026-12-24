@@ -28,7 +28,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.init.events.BreachMapHooks;
@@ -181,7 +180,7 @@ public class OutsideSoundManager {
         float volume = clampVolume(SREClient.areaComponent.areasSettings.outdoorSoundVolume);
         SoundInstance instance = new MyBackgroundAmbientLoop(
                 client.player,
-                SoundEvent.createVariableRangeEvent(loc),
+                NRSounds.of(loc),
                 SoundSource.MASTER,
                 volume,
                 t -> soundAlivePredicate(false),
@@ -203,7 +202,7 @@ public class OutsideSoundManager {
         float volume = clampVolume(SREClient.areaComponent.areasSettings.indoorSoundVolume);
         SoundInstance instance = new MyBackgroundAmbientLoop(
                 client.player,
-                SoundEvent.createVariableRangeEvent(loc),
+                NRSounds.of(loc),
                 SoundSource.MASTER,
                 volume,
                 t -> soundAlivePredicate(true),

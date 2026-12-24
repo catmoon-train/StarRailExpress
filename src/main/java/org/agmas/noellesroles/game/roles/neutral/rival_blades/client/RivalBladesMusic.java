@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.RivalBladesRoleData;
 import org.jetbrains.annotations.Nullable;
@@ -106,7 +107,7 @@ public final class RivalBladesMusic {
             return event;
         }
         if (client.getSoundManager().getSoundEvent(TRACK) != null) {
-            return SoundEvent.createVariableRangeEvent(TRACK);
+            return NRSounds.of(TRACK);
         }
         return null;
     }

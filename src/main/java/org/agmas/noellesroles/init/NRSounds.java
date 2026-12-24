@@ -16,8 +16,16 @@
 package org.agmas.noellesroles.init;
 
 import dev.doctor4t.ratatouille.util.registrar.SoundEventRegistrar;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import org.agmas.noellesroles.Noellesroles;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class NRSounds {
     public static final SoundEventRegistrar registrar = new SoundEventRegistrar(Noellesroles.MOD_ID);
@@ -117,7 +125,95 @@ public class NRSounds {
     // 导演开幕时刻主题曲 / 音响曲目「导演」
     public static final SoundEvent MUSIC_DIRECTOR = registrar.create("noellesroles.director");
 
+    // ==================== 新宿决战音效 ====================
+    // 音频资源位于前置资源库 SRELib（assets/noellesroles/sounds/shinjuku），事件名与其 sounds.json 对应
+    private static final Map<String, SoundEvent> SHINJUKU_SOUNDS = new LinkedHashMap<>();
+
+    /** 登记一条新宿决战音效，并按短名（swing / impact / cut ...）建立索引。 */
+    private static SoundEvent shinjuku(String key) {
+        SoundEvent event = registrar.create("shinjuku." + key);
+        SHINJUKU_SOUNDS.put(key, event);
+        return event;
+    }
+
+    public static final SoundEvent SHINJUKU_LEAF = shinjuku("leaf");
+    public static final SoundEvent SHINJUKU_IMPACT = shinjuku("impact");
+    public static final SoundEvent SHINJUKU_SWING = shinjuku("swing");
+    public static final SoundEvent SHINJUKU_RUSH = shinjuku("rush");
+    public static final SoundEvent SHINJUKU_HEAVY = shinjuku("heavy");
+    public static final SoundEvent SHINJUKU_GUARD = shinjuku("guard");
+    public static final SoundEvent SHINJUKU_BLACK = shinjuku("black");
+    public static final SoundEvent SHINJUKU_CLEAVE = shinjuku("cleave");
+    public static final SoundEvent SHINJUKU_WORLD = shinjuku("world");
+    public static final SoundEvent SHINJUKU_FIRE = shinjuku("fire");
+    public static final SoundEvent SHINJUKU_BLUE = shinjuku("blue");
+    public static final SoundEvent SHINJUKU_RED = shinjuku("red");
+    public static final SoundEvent SHINJUKU_BURST = shinjuku("burst");
+    public static final SoundEvent SHINJUKU_FALL = shinjuku("fall");
+    public static final SoundEvent SHINJUKU_CUT = shinjuku("cut");
+    public static final SoundEvent SHINJUKU_SHRINE = shinjuku("shrine");
+    public static final SoundEvent SHINJUKU_VOID = shinjuku("void");
+    public static final SoundEvent SHINJUKU_FRACTURE = shinjuku("fracture");
+    public static final SoundEvent SHINJUKU_PURPLE = shinjuku("purple");
+
+    /** 按短名取新宿决战音效；未登记的音效返回 null，调用方直接跳过播放。 */
+    public static SoundEvent shinjukuSound(String key) {
+        return SHINJUKU_SOUNDS.get(key);
+    }
+
+    // ==================== 载具音效 ====================
+    // 音频资源位于前置资源库 SRELib，名称与 vehicle.* 事件一一对应
+    private static final List<String> VEHICLE_SOUND_NAMES = List.of(
+            "engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
+            "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land",
+            "puncture", "indicator", "patrol_engine", "jeep_engine", "van_engine", "bus_engine", "tank_engine",
+            "aether_engine", "bastion_engine", "gunship_engine", "boat_engine", "motorcycle_engine", "bicycle_chain",
+            "bike_bell", "boat_horn", "launcher", "gunship_cannon");
+    private static final Map<String, SoundEvent> VEHICLE_SOUNDS = new LinkedHashMap<>();
+
+    static {
+        for (String name : VEHICLE_SOUND_NAMES) {
+            VEHICLE_SOUNDS.put(name, registrar.create("vehicle." + name));
+        }
+    }
+
+    /** 载具音效名称表（与 {@link #vehicleSound(String)} 接受的名称一致）。 */
+    public static List<String> vehicleSoundNames() {
+        return VEHICLE_SOUND_NAMES;
+    }
+
+    /** 按名称取载具音效（engine / start / siren ...）。 */
+    public static SoundEvent vehicleSound(String name) {
+        return VEHICLE_SOUNDS.get(name);
+    }
+
+    // ==================== 万圣节环境音乐 ====================
+    // 音频资源位于前置资源库 SRELib（assets/halloween）
+    public static final ResourceLocation HALLOWEEN_TOWN_MUSIC_ID =
+            ResourceLocation.fromNamespaceAndPath("halloween", "music.town");
+    public static final SoundEvent HALLOWEEN_TOWN_MUSIC =
+            SoundEvent.createVariableRangeEvent(HALLOWEEN_TOWN_MUSIC_ID);
+
+    // ==================== 资源库与外部命名空间音效 ====================
+    private static final Map<ResourceLocation, SoundEvent> DYNAMIC_SOUNDS = new ConcurrentHashMap<>();
+
+    /**
+     * 取得（必要时创建）指定资源位置的音效事件。
+     * <p>用于命名空间不是 noellesroles、或音效 id 由配置/玩家数据决定的音效
+     * （breach 战地音效、外部唱片、场景环境音、自定义玩偶音效等）。</p>
+     */
+    public static SoundEvent of(ResourceLocation id) {
+        return DYNAMIC_SOUNDS.computeIfAbsent(id, SoundEvent::createVariableRangeEvent);
+    }
+
+    /** {@link #of(ResourceLocation)} 的「命名空间 + 路径」简写。 */
+    public static SoundEvent of(String namespace, String name) {
+        return of(ResourceLocation.fromNamespaceAndPath(namespace, name));
+    }
+
     public static void initialize() {
         registrar.registerEntries();
+        // 万圣节背景音乐使用 halloween 命名空间，不在 registrar 的命名空间内，单独登记
+        Registry.register(BuiltInRegistries.SOUND_EVENT, HALLOWEEN_TOWN_MUSIC_ID, HALLOWEEN_TOWN_MUSIC);
     }
 }

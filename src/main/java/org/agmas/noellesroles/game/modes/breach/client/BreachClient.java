@@ -13,7 +13,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import org.agmas.noellesroles.init.NRSounds;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
@@ -171,7 +171,7 @@ public final class BreachClient {
         GunTracerRenderer.clearBreach();
     }
     static SoundEvent sound(String name) {
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("breach", name));
+        return NRSounds.of("breach", name);
     }
     public static void handling(String name) {
         cue(Minecraft.getInstance(), name);

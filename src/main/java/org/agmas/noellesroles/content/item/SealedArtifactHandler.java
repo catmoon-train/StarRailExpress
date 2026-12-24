@@ -32,7 +32,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -58,6 +57,7 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.init.NRSounds;
 
 import java.util.List;
 import java.util.Set;
@@ -646,7 +646,7 @@ public final class SealedArtifactHandler {
                         .withStyle(ChatFormatting.AQUA),
                 true);
         ResourceLocation compassClick = ResourceLocation.withDefaultNamespace("item.compass.click");
-        player.playNotifySound(SoundEvent.createVariableRangeEvent(compassClick),
+        player.playNotifySound(NRSounds.of(compassClick),
                 SoundSource.PLAYERS, 0.5f, 1.6f);
         player.getCooldowns().addCooldown(item, 10);
         return InteractionResultHolder.success(stack);

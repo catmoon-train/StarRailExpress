@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Fx;
+import org.agmas.noellesroles.init.NRSounds;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -69,8 +70,7 @@ final class ShinjukuEffects {
                 var level = Minecraft.getInstance().level;
                 if (level == null) return;
                 boolean cut = fx.kind() == ShinjukuNet.TRAIN_CUT;
-                var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
-                        org.agmas.noellesroles.Noellesroles.id(cut ? "shinjuku.cut" : "shinjuku.red"));
+                var sound = cut ? NRSounds.SHINJUKU_CUT : NRSounds.SHINJUKU_RED;
                 Vec3 p = fx.from();
                 level.playLocalSound(p.x,p.y,p.z,sound,net.minecraft.sounds.SoundSource.PLAYERS,cut?1.05f:1.9f,1,false);
             }

@@ -12,8 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvent;
-import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.*;
 
@@ -44,7 +43,8 @@ public final class ShinjukuClient {
         return o.hideLightningFlash().get() || o.screenEffectScale().get() < .5 || SREClientConfig.screenShakeDisabled();
     }
     static void sound(String key, float pitch, float volume) {
-        var event = SoundEvent.createVariableRangeEvent(Noellesroles.id("shinjuku." + key));
+        var event = NRSounds.shinjukuSound(key);
+        if (event == null) return;
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
     }
     public static void register() {
