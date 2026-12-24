@@ -88,7 +88,8 @@ public final class RivalBladesArenaViewer {
     public interface Broadcast {
         boolean canWatch(ServerPlayer player);
         void prepareViewer(ItemStack stack);
-        void startWatching(ServerPlayer player);
+        void startWatching(ServerPlayer player, int angle, boolean entering);
+        CustomPacketPayload forAngle(CustomPacketPayload payload, int angle);
         void stopWatching(ServerPlayer player);
     }
 
@@ -104,7 +105,7 @@ public final class RivalBladesArenaViewer {
             ServerPlayer viewer = entry.getKey();
             Session session = entry.getValue();
             if (session.arena.feed == feed && !viewer.hasDisconnected() && viewer.serverLevel() == session.level)
-                ServerPlayNetworking.send(viewer, payload);
+                ServerPlayNetworking.send(viewer, feed.forAngle(payload, session.angle));
         }
     }
 
@@ -192,19 +193,20 @@ public final class RivalBladesArenaViewer {
             chunkMap.sre$applyChunkTrackingView(player, arena.chunks);
         } else {
             if (session.arena != arena || now < session.nextSwitch) return true;
-            session.angle = Math.floorMod(session.angle + (previous ? -1 : 1), YAW.length);
+            session.angle = nextAngle(session.angle, previous);
         }
         session.nextSwitch = now + 4;
         int edge = arena.size - 3;
         int x = session.angle == 0 || session.angle == 3 ? 2 : edge;
         int z = session.angle < 2 ? 2 : edge;
         BlockPos cameraPos = arena.feed == null ? arena.origin.offset(x, arena.height - 2, z)
-                : arena.origin.offset(arena.size / 2, 10, arena.size / 2 - 21);
+                : broadcastCamera(arena.origin, arena.size, session.angle);
+        // 启用远端画面之前先绑定演员；否则首帧可能直接画出玩家皮肤。
+        if (arena.feed != null) arena.feed.startWatching(player, session.angle, entering);
         // 机位包只发给请求者本人，并写明归属玩家：客户端会校验「这是不是我的包」，
         // 这样即便将来有人把机位包广播出去，也只可能影响本人。
         ServerPlayNetworking.send(player, new SecurityCameraModePayload(true, cameraPos, arena.origin,
-                arena.feed == null ? YAW[session.angle] : 0, session.angle, true, player.getUUID()));
-        if (entering && arena.feed != null) arena.feed.startWatching(player);
+                arena.feed == null ? YAW[session.angle] : broadcastYaw(session.angle), session.angle, true, player.getUUID()));
         return true;
     }
 
@@ -213,7 +215,6 @@ public final class RivalBladesArenaViewer {
         Session session = SESSIONS.remove(player);
         if (session == null) return false;
         if (player.hasDisconnected()) return true;
-        if (session.arena.feed != null) session.arena.feed.stopWatching(player);
         if (player.serverLevel() == session.level) {
             var chunkMap = chunkMap(session.level);
             // 先在客户端缓存仍指向斗场时卸载斗场，再恢复本体周围的区块和实体。
@@ -223,6 +224,7 @@ public final class RivalBladesArenaViewer {
         }
         ServerPlayNetworking.send(player, new SecurityCameraModePayload(false, BlockPos.ZERO, BlockPos.ZERO,
                 0, -1, true, player.getUUID()));
+        if (session.arena.feed != null) session.arena.feed.stopWatching(player);
         return true;
     }
 
@@ -288,6 +290,25 @@ public final class RivalBladesArenaViewer {
             }
         }
         return original;
+    }
+
+    static int nextAngle(int angle, boolean previous) {
+        return Math.floorMod(angle + (previous ? -1 : 1), YAW.length);
+    }
+
+    // 跟拍数据与远端实体到达之前，也必须能看到四个不同的固定视角。沿街道取景，不把相机埋进四角楼房。
+    static BlockPos broadcastCamera(BlockPos origin, int size, int angle) {
+        BlockPos center = origin.offset(size / 2, 0, size / 2);
+        return switch (angle) {
+            case 1 -> center.offset(-19, 7, 0);
+            case 2 -> center.offset(19, 7, 0);
+            case 3 -> center.offset(0, 14, -27);
+            default -> center.offset(0, 10, 21);
+        };
+    }
+
+    static float broadcastYaw(int angle) {
+        return switch (angle) { case 1 -> -90; case 2 -> 90; case 3 -> 0; default -> 180; };
     }
 
     static List<ChunkPos> cameraChunks(BlockPos origin) {

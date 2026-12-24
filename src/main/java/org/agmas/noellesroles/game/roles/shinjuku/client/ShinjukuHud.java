@@ -35,9 +35,11 @@ final class ShinjukuHud {
         if (guide <= 0 || body == null || mc.level == null || mc.player == null || mc.player.isSpectator()
                 || io.wifi.starrailexpress.client.SecurityCameraClientState.isInSecurityMode()) return null;
         var entity = mc.level.getEntity(bodyEntity);
-        if (entity == null) return body;
-        return entity instanceof io.wifi.starrailexpress.content.entity.PlayerBodyEntity corpse
-                && !corpse.getComponent().isFakeBody && !corpse.isNonInteractable() ? corpse.position() : null;
+        if (entity == null || entity.isRemoved()) return body;
+        if (!(entity instanceof io.wifi.starrailexpress.content.entity.PlayerBodyEntity corpse)
+                || corpse.getComponent().isFakeBody || corpse.isNonInteractable()) return null;
+        // 刚退出观战时远端实体可能尚未卸载，不能让战场残留坐标覆盖服务端的列车坐标。
+        return corpse.distanceToSqr(body) > 16 ? body : corpse.position();
     }
 
     static boolean guided(int id) { return guide > 0 && id == bodyEntity && guidedBody() != null; }
@@ -215,7 +217,7 @@ final class ShinjukuHud {
             // 共用终端的退出提示在下方保留，顶部改为新宿实时计分板。
             g.pose().pushPose();
             g.pose().translate(0, 0, 250);
-            int angle = io.wifi.starrailexpress.client.SecurityCameraClientState.getArenaAngle();
+            int angle = ShinjukuClient.view().angle();
             g.fill(x-100, 4, x+100, 48, INK);
             center(g, text("viewer.live", angle+1), x, 8, PAPER);
             g.pose().translate(0, 14, 0);

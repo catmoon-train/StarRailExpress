@@ -186,6 +186,15 @@ public final class ShinjukuArena {
         teleport(p, safe, p.getYRot(), p.getXRot());
     }
 
+    /** 死亡镜头和遗体出生高度都读取败者当前位置，必须先返车，不能等遗体入场再跨区搬运。 */
+    ShinjukuCorridor.Landing returnForDeath(ServerPlayer p) {
+        ReturnPos saved = entrants.remove(p.getUUID());
+        lastGround.remove(p.getUUID());
+        var landing = ShinjukuCorridor.locate(level, p, saved == null ? null : saved.pos());
+        teleport(p, landing.feet(), saved == null ? p.getYRot() : saved.yaw(), 0);
+        return landing;
+    }
+
     public void leave(ServerPlayer p) {
         lastGround.remove(p.getUUID());
         ReturnPos saved = entrants.remove(p.getUUID());

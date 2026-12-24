@@ -66,7 +66,7 @@ public final class ShinjukuDuel {
     private ShinjukuArena arena;
     private boolean incarnate, reviving, suspended, intro, ended, waiting;
     private int adapted, reconnect, guide, retry;
-    private UUID dying;
+    private ShinjukuCorridor.Landing dying;
     private Runnable damageTicket;
 
     private ShinjukuDuel(ServerLevel level, ServerPlayer a, ServerPlayer b) {
@@ -95,7 +95,8 @@ public final class ShinjukuDuel {
         if (!locked(victim) && !locked(killer)) return true;
         if (!(victim instanceof ServerPlayer p)) return false;
         var d = MATCHES.get(p.serverLevel());
-        return d != null && force && REASON.equals(reason) && p.getUUID().equals(d.dying) && killer != p && d.member(killer);
+        return d != null && force && REASON.equals(reason) && d.dying != null && p.getUUID().equals(d.dying.owner())
+                && killer != p && d.member(killer);
     }
     public static boolean allowDamage(Player victim, Player attacker, ResourceLocation reason, Runnable onZero) {
         if (!locked(victim) && !locked(attacker)) return true;
@@ -331,8 +332,10 @@ public final class ShinjukuDuel {
         if (!fight.over() || !fight.executionComplete()) return;
         var victim = rules.loser() == 1 ? a : b;
         var attacker = victim == a ? b : a;
-        dying = victim.getUUID();
         try {
+            // 先关掉跟拍，再将败者送回列车。死亡镜头、死亡记录和真实遗体都从列车开始。
+            RivalBladesArenaViewer.closeBroadcast(level, fight);
+            dying = arena.returnForDeath(victim);
             // 唯一放行的死亡：双方虚拟生命已经结算完毕，不允许外部武器走此路径。
             GameUtils.forceKillPlayer(victim, true, attacker, REASON);
             // 只公布胜方职业，不广播参战者的昵称、实体编号或房间坐标。
@@ -411,9 +414,17 @@ public final class ShinjukuDuel {
         if (body.isRemoved() || body.getComponent().isFakeBody || !victim.getUUID().equals(body.getPlayerUuid())) return;
         boolean isGojo = victim.getUUID().equals(gojo) && (game.isRole(victim, ModRoles.GOJO)
                 || ModRoles.GOJO.identifier().equals(body.getComponent().playerRole));
-        // 域内产生的遗体一律送回游玩区：决斗进行中按五条 / 宿傩各自的落点送回，
-        // 轮次间隙（fight 已清空）只要遗体落在街区占位里也照样送走，不留等收场删除。
-        if (fight != null || arena != null && arena.covers(body.position())) {
+        if (dying != null && dying.owner().equals(victim.getUUID())) {
+            // 引擎默认向视线前方偏移一格，狭窄走廊会插进门板。仅校正本次死亡产生的实体。
+            Vec3 pos = dying.feet();
+            body.moveTo(pos.x, pos.y, pos.z, body.getYRot(), body.getXRot());
+            body.setDeltaMovement(Vec3.ZERO);
+            body.fallDistance = 0;
+            if (isGojo) dying.pryRoom(level, victim);
+        } else if (arena != null && arena.covers(body.position())) {
+            // 域内产生的遗体一律送回游玩区：轮次间隙或其它路径死在街区占位里时同样送走，
+            // 不留等收场删除（与愚者开会区「域内不出现尸体」同一口径）。
+            // 本次结算的败者已在 returnForDeath 里回到列车，走上面的精确落点分支。
             Vec3 pos = ShinjukuCorridor.find(level, victim, isGojo);
             body.teleportTo(pos.x, pos.y, pos.z);
         } else if (isGojo) {
