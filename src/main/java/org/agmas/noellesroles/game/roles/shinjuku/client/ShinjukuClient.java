@@ -1,11 +1,13 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.event.client.OnGameFinishedClient;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -25,6 +27,7 @@ public final class ShinjukuClient {
     private static int waitingForCamera;
     private static int selected, held = -1, previousSlot;
     private static boolean block;
+    private static InputConstants.Key dashKey;
     private ShinjukuClient() {}
     public static State state() { return state; }
     /** 渲染可读转播快照；按键、背包和本能始终只读本人的 state。 */
@@ -126,19 +129,28 @@ public final class ShinjukuClient {
         clearView();
         if (state != null && p != null) p.getInventory().selected = previousSlot;
         state = null; held = -1; block = false;
+        dashKey = null;
         ShinjukuEffects.clear(); ShinjukuHud.endFight();
     }
     private static void reset() { release(); ShinjukuHud.reset(); }
     private static void send(int action, int slot) {
         if (state != null) ClientPlayNetworking.send(new Input(state.round(), action, slot));
     }
-    public static void keys(Minecraft mc) {
-        if (state == null || mc.player == null) return;
+    /** 在丢弃权限过滤之前读按键边沿；不放开物品丢弃，也不让长按重复消费充能。 */
+    public static boolean dashClick(InputConstants.Key key) {
+        if (state == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || mc.player.isSpectator()) return false;
         var o = mc.options;
-        while (o.keyDrop.consumeClick()) {
-            if (state.time() >= 0 && !state.finishing()) send(ShinjukuNet.DASH, ShinjukuNet.direction(
-                    o.keyUp.isDown(), o.keyDown.isDown(), o.keyLeft.isDown(), o.keyRight.isDown()));
-        }
+        if (o.keyDrop.isUnbound() || !key.equals(KeyBindingHelper.getBoundKeyOf(o.keyDrop))) return false;
+        if (key.equals(dashKey)) return true;
+        dashKey = key;
+        if (state.time() >= 0 && !state.finishing()) send(ShinjukuNet.DASH, ShinjukuNet.direction(
+                o.keyUp.isDown(), o.keyDown.isDown(), o.keyLeft.isDown(), o.keyRight.isDown()));
+        return true;
+    }
+    public static void dashRelease(InputConstants.Key key) {
+        if (key.equals(dashKey)) dashKey = null;
     }
     private static void updateSlot(Minecraft mc) {
         var inv = mc.player.getInventory();
@@ -165,6 +177,7 @@ public final class ShinjukuClient {
     private static void tick(Minecraft mc) {
         if (mc.player == null || mc.level == null) { reset(); return; }
         if (feed != null && feedLevel != mc.level) clearView();
+        if (mc.screen != null || !mc.isWindowActive()) dashKey = null;
         if (mc.isPaused()) return;
         ShinjukuHud.tick(mc); ShinjukuEffects.tick();
         if (feed != null) {

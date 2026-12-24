@@ -10,18 +10,34 @@ import net.minecraft.world.effect.MobEffects;
 
 /** 只同步本人的回场形态与身份锁；换职不能刷新整场的死亡资格。 */
 public final class ShinjukuData extends SimpleRoleData {
+    public static final int STEP_TICKS = 12 * 20;
     boolean locked, evolved;
     int adaptation;
     long stepReady;
+    private boolean wasSpectating;
     private MobEffectInstance vision;
 
     public ShinjukuData(RoleDataContext ctx) { super(ctx); }
 
-    public long stepRemaining() { return Math.max(0, stepReady - player.level().getGameTime()); }
+    public long stepRemaining() {
+        // 从旁观恢复到下一次角色更新之间，也不能抢先使用列车位移。
+        return wasSpectating ? STEP_TICKS : Math.max(0, stepReady - player.level().getGameTime());
+    }
+
+    void startStepCooldown() {
+        wasSpectating = false;
+        stepReady = Math.max(stepReady, player.level().getGameTime() + STEP_TICKS);
+        sync();
+    }
 
     /** 两个职业从赋职到返车都有夜视；不接管其他来源的夜视。 */
     @Override public void serverTick() {
+        if (player.isSpectator()) {
+            wasSpectating = true;
+            return;
+        }
         if (!GameUtils.isPlayerAliveAndSurvival(player)) return;
+        if (wasSpectating) startStepCooldown();
         var current = player.getEffect(MobEffects.NIGHT_VISION);
         if (current != null && (current != vision || current.isInfiniteDuration() || current.getDuration() > 260)) return;
         var next = new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, false, false, false);

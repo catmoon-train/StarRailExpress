@@ -27,14 +27,16 @@ class ShinjukuRoundRulesTest {
         assertFalse(r.claim(true, true, false));
     }
 
-    @Test void incarnationWaitsThirtySecondsAndCannotExtendTimeout() {
+    @Test void incarnationWaitsThirtyFiveSecondsAndCannotExtendTimeout() {
         var r = new ShinjukuRoundRules();
         assertTrue(r.fall());
         assertFalse(r.fall());
         assertTrue(r.delayAllKilled(true, true));
         assertFalse(r.delayAllKilled(false, true));
         assertFalse(r.delayAllKilled(true, false));
-        for (int i = 0; i < 599; i++) assertFalse(r.advance());
+        assertEquals(700, r.remaining());
+        for (int i = 0; i < 699; i++) assertFalse(r.advance());
+        assertEquals(1, r.remaining());
         assertTrue(r.advance());
         assertFalse(r.advance());
         assertFalse(r.delayAllKilled(true, true));
@@ -50,7 +52,8 @@ class ShinjukuRoundRulesTest {
         assertTrue(r.awaitingFall());
         assertTrue(r.fall());
         assertFalse(r.awaitingFall());
-        for (int i = 0; i < 600; i++) r.advance();
+        for (int i = 0; i < ShinjukuNet.REBIRTH_TICKS; i++) r.advance();
+        assertEquals(0, r.remaining());
         // 自身复活用完后是真正死亡，不再算待复活
         assertFalse(r.awaitingFall());
         assertFalse(r.fall());

@@ -69,7 +69,9 @@ public final class ShinjukuDomainRenderer {
         if (s.time() != packetTime || phase != s.phase()) sampleTick = Math.floor(now);
         double dt = Math.max(0, now - lastFrame);
         double partial = Math.min(3, Math.max(0, now - sampleTick));
-        double age = (s.phase() == 2 ? 240 : s.phase() == 3 ? 60 : 100) - s.remaining() + partial;
+        double age = (s.phase() == DomainClashRules.CLASH ? DomainClashRules.CLASH_TICKS
+                : s.phase() == DomainClashRules.SURE ? DomainClashRules.SURE_TICKS : DomainClashRules.BURN_TICKS)
+                - s.remaining() + partial;
         double cut = s.phase() == 3 ? (s.owner() == 1 ? 1 : -1) : DomainClashRules.chord(s.share());
         if (phase != s.phase()) {
             crushed = phase == 2 && s.phase() == 3;

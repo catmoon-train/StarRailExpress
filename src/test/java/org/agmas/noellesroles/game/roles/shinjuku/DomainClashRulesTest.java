@@ -33,8 +33,10 @@ class DomainClashRulesTest {
         for (int i = 0; i < 40; i++) d.tick(20, 80);
         assertEquals(DomainClashRules.SURE, d.phase);
         assertEquals(2, d.owner);
-        assertEquals(60, d.remaining);
-        for (int i = 0; i < 60; i++) d.tick(20, 80);
+        assertEquals(90, d.remaining);
+        for (int i = 0; i < 89; i++) d.tick(20, 80);
+        assertEquals(DomainClashRules.SURE, d.phase);
+        d.tick(20, 80);
         assertEquals(DomainClashRules.BURN, d.phase);
         assertFalse(d.open(1, 5, 200));
         for (int i = 0; i < 100; i++) d.tick(20, 80);
@@ -47,12 +49,15 @@ class DomainClashRulesTest {
         for (int i = 0; i < 25; i++) d.tick(80, 40);
         assertEquals(12, d.radius);
         assertEquals(DomainClashRules.SURE, d.phase);
+        assertEquals(90, d.remaining);
         assertFalse(d.open(1, 8, 200));
         d = new DomainClashRules();
         d.open(2, 1, 200);
         d.open(1, 1, 200);
         assertEquals(15, d.radius);
-        for (int i = 0; i < 240; i++) d.tick(80, 40);
+        for (int i = 0; i < 269; i++) d.tick(80, 40);
+        assertEquals(DomainClashRules.CLASH, d.phase);
+        d.tick(80, 40);
         assertEquals(DomainClashRules.BURN, d.phase);
         assertEquals(0, d.owner);
     }

@@ -3,6 +3,8 @@ package org.agmas.noellesroles.game.roles.shinjuku;
 /** 双方共用一个结界时钟。方向 1 是宿傩，2 是五条；不依赖客户端帧率。 */
 public final class DomainClashRules {
     public static final int IDLE = 0, SIGN = 1, CLASH = 2, SURE = 3, BURN = 4;
+    public static final int CLASH_TICKS = 270, SURE_TICKS = 90, BURN_TICKS = 100;
+    static final int VOID_BIND_TICKS = 14;
     int phase, owner, remaining, pressure;
     double radius = 15, share = .5;
     private int pressing;
@@ -25,7 +27,7 @@ public final class DomainClashRules {
         if (energy < 200 || (side != 1 && side != 2)) return false;
         if (phase == SIGN && owner != side) {
             radius = 15;
-            set(CLASH, 0, 240);
+            set(CLASH, 0, CLASH_TICKS);
         } else if (phase == IDLE && distance <= (side == 1 ? 15 : 12)) {
             radius = side == 1 ? 15 : 12;
             set(SIGN, side, 25);
@@ -54,14 +56,14 @@ public final class DomainClashRules {
             pressure = side == 0 ? 0 : side == pressing ? pressure + 1 : 1;
             pressing = side;
             if (pressure >= 40) {
-                set(SURE, side, 60);
+                set(SURE, side, SURE_TICKS);
                 return;
             }
         }
         if (--remaining > 0) return;
         switch (phase) {
-            case SIGN -> set(SURE, owner, 60);
-            case CLASH, SURE -> set(BURN, 0, 100);
+            case SIGN -> set(SURE, owner, SURE_TICKS);
+            case CLASH, SURE -> set(BURN, 0, BURN_TICKS);
             case BURN -> set(IDLE, 0, 0);
         }
     }
