@@ -2,6 +2,7 @@ package org.agmas.noellesroles.game.roles.shinjuku;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,11 @@ public final class ShinjukuArena {
     private static final TicketType<UUID> TICKET = TicketType.create("sre_shinjuku", Comparator.<UUID>naturalOrder());
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final BlockState[] PALETTE = Arrays.stream(Tile.values()).map(ShinjukuArena::state).toArray(BlockState[]::new);
+
+    /** 登记过的落点带（最小角）：主落点与负 Z 备用落点，坐标见 {@link ProceduralMapPlacement}。 */
+    private static final BlockPos[] BANDS = {
+            ProceduralMapPlacement.SHINJUKU_ARENA_ORIGIN, ProceduralMapPlacement.SHINJUKU_ARENA_SOUTH_ORIGIN
+    };
     private final ServerLevel level;
     private final BlockPos floor;
     private final Vec3 center;
@@ -59,6 +65,8 @@ public final class ShinjukuArena {
         level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS + 1, arena.ticket);
         boolean built = false;
         try {
+            // 开局清场：与收场同一口径，先清掉同坐标上一局残留的尸体与掉落物，再搭场。
+            arena.clearLeftovers();
             built = arena.write(false);
             return built ? arena : null;
         } finally {
@@ -66,24 +74,24 @@ public final class ShinjukuArena {
         }
     }
 
+    /**
+     * 落点只取 {@link ProceduralMapPlacement} 登记过的坐标带（很远的负 X、Z 避开 ±5000），
+     * 不再按游玩区中心推导；世界边界或既有建筑挡住时换备用带，两条带都不可用就本次不开场。
+     */
     private static @Nullable BlockPos findFloor(ServerLevel level) {
         int y = Math.floorDiv(level.getMaxBuildHeight() - HEIGHT, 16) * 16;
         if (y < level.getMinBuildHeight()) return null;
         var areas = AreasWorldComponent.KEY.get(level);
-        AABB map = areas.getPlayArea();
-        if (map == null) map = new AABB(level.getSharedSpawnPos());
-        for (int distance : new int[]{640, 320, 128}) {
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                int x = aligned(map.getCenter().x + side.getStepX() * (map.getXsize() / 2 + distance));
-                int z = aligned(map.getCenter().z + side.getStepZ() * (map.getZsize() / 2 + distance));
-                BlockPos origin = new BlockPos(x, y, z);
-                int margin = EXTENT + 1;
-                if (!level.getWorldBorder().isWithinBounds(origin.offset(-margin, 0, -margin))
-                        || !level.getWorldBorder().isWithinBounds(origin.offset(margin, 0, margin))
-                        || near(origin, map) || near(origin, areas.getReadyArea()) || near(origin, areas.getSceneArea())
-                        || near(origin, areas.getResetPasteArea()) || near(origin, areas.getResetTemplateArea())) continue;
-                if (empty(level, origin)) return origin;
-            }
+        for (BlockPos corner : BANDS) {
+            ProceduralMapPlacement.requireValidBox(corner, EXTENT * 2 + 1, EXTENT * 2 + 1, "新宿决战场");
+            BlockPos floor = new BlockPos(corner.getX() + EXTENT, y, corner.getZ() + EXTENT);
+            int margin = EXTENT + 1;
+            if (!level.getWorldBorder().isWithinBounds(floor.offset(-margin, 0, -margin))
+                    || !level.getWorldBorder().isWithinBounds(floor.offset(margin, 0, margin))) continue;
+            // 兜底：登记带若与其它区域相交（正常不会发生），换带而不是覆盖。
+            if (near(floor, areas.getPlayArea()) || near(floor, areas.getReadyArea()) || near(floor, areas.getSceneArea())
+                    || near(floor, areas.getResetPasteArea()) || near(floor, areas.getResetTemplateArea())) continue;
+            if (empty(level, floor)) return floor;
         }
         return null;
     }
@@ -92,7 +100,7 @@ public final class ShinjukuArena {
         return box != null && nearMap(pos.getX(), pos.getZ(), box.minX, box.minZ, box.maxX, box.maxZ);
     }
 
-    /** 先验完整空区，绝不靠清山、填海或覆盖地图造场。段对齐后只需检查 50 个段的非空气计数。 */
+    /** 先验整块空区，绝不靠清山、填海或覆盖地图造场。段对齐后只需检查 50 个段的非空气计数；残留实体由开局清场移除。 */
     private static boolean empty(ServerLevel level, BlockPos origin) {
         ChunkPos middle = new ChunkPos(origin);
         int bottom = level.getSectionIndex(origin.getY());
@@ -102,8 +110,7 @@ public final class ShinjukuArena {
                 if (!chunk.getSection(section).hasOnlyAir()) return false;
             }
         }
-        return level.getEntitiesOfClass(Entity.class, new AABB(origin).inflate(EXTENT + 1, 0, EXTENT + 1)
-                .expandTowards(0, HEIGHT - 1, 0)).isEmpty();
+        return true;
     }
 
     /** 每个位置只写最终状态；空白处不写，方块变化由原版按区块段批量同步。 */
@@ -133,6 +140,25 @@ public final class ShinjukuArena {
 
     public boolean contains(Vec3 pos) {
         return !closed && inside(pos.x - center.x, pos.y - center.y, pos.z - center.z);
+    }
+
+    /** 该位置是否在本场街区的完整占位内（含楼体与天际线），供统一领域判定与观战钳制使用。 */
+    public boolean covers(Vec3 pos) {
+        return !closed && bounds.contains(pos);
+    }
+
+    /**
+     * 域内尸体自动清除区：登记坐标带里的整块街区（外扩两格），与愚者开会区、游记放逐区同一口径。
+     *
+     * <p>供 {@code PlayerBodyEntity#tick()} 与 {@code BodyCleanupZones} 共用。新宿街区只可能出现在
+     * 登记带内，因此不必等一场决斗结束才判断；判定改动时必须与上述两处同步。</p>
+     */
+    public static boolean inCorpseCleanupZone(double x, double z) {
+        for (BlockPos corner : BANDS) {
+            if (x > corner.getX() - 2 && x < corner.getX() + EXTENT * 2 + 3
+                    && z > corner.getZ() - 2 && z < corner.getZ() + EXTENT * 2 + 3) return true;
+        }
+        return false;
     }
 
     public void enter(ServerPlayer p, boolean sukuna) {
@@ -240,12 +266,24 @@ public final class ShinjukuArena {
         entrants.clear();
         lastGround.clear();
         try {
-            for (Entity entity : level.getEntitiesOfClass(Entity.class, bounds, EntityClearUtils::shouldClearOnReset)) {
-                if (bounds.contains(entity.position())) entity.discard();
-            }
+            clearLeftovers();
             write(true);
         } finally {
             level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS + 1, ticket);
+        }
+    }
+
+    /**
+     * 清掉场地范围内残留的实体：域内不保留尸体（与愚者开会区同一口径），掉落物与投掷物一并移除。
+     *
+     * <p>开局搭场前与收场拆场前各调用一次。判定复用全局清场口径
+     * {@link EntityClearUtils#shouldClearOnReset}，只会命中上一局残留实体，不会动到玩家本体；
+     * 判定范围外扩两格，避免贴墙或落在场地边缘的尸体与掉落物漏掉。</p>
+     */
+    private void clearLeftovers() {
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, bounds.inflate(2.0D),
+                EntityClearUtils::shouldClearOnReset)) {
+            if (!entity.isRemoved()) entity.discard();
         }
     }
 

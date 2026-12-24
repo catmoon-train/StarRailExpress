@@ -46,8 +46,11 @@ import net.minecraft.world.phys.*;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.cca.C4BackComponent;
 import org.agmas.noellesroles.content.entity.MechanicalBirdEntity;
+import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.init.NRSounds;
+import org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -110,6 +113,53 @@ public final class C4Detonation {
             stack.shrink(1);
         }
         return true;
+    }
+
+    /**
+     * 把 C4 贴在玩家傀儡（{@link PuppeteerBodyEntity}）身上。
+     *
+     * <p>
+     * 与贴在小鸟上一致：生成一个骑乘在傀儡身上的 C4 物品实体并登记为投掷电荷，
+     * 由玩家用遥控器激活后在傀儡所在位置引爆；爆炸会摧毁傀儡本体，
+     * 从而按本体死亡规则击杀傀儡的主人（击杀者记为引爆者）。
+     * </p>
+     */
+    public static boolean plantOnPuppet(ItemStack stack, Player user, PuppeteerBodyEntity body) {
+        if (!(user instanceof ServerPlayer serverUser) || !(serverUser.level() instanceof ServerLevel level))
+            return false;
+        if (stack == null || stack.isEmpty() || !isPuppetAttachable(body))
+            return false;
+        // 一个傀儡身上只允许贴一个 C4（与玩家身上的规则一致）。
+        if (hasChargeOnHost(body.getUUID()))
+            return false;
+
+        ItemStack thrownStack = stack.copyWithCount(1);
+        ItemEntity entity = new ItemEntity(level, body.getX(), body.getY() + puppetStickHeight(body), body.getZ(),
+                thrownStack, 0.0D, 0.0D, 0.0D);
+        entity.setThrower(serverUser);
+        entity.setPickUpDelay(32767);
+        entity.setUnlimitedLifetime();
+        level.addFreshEntity(entity);
+        registerThrownCharge(entity, serverUser.getUUID());
+        ThrownCharge charge = thrownCharges.get(entity.getUUID());
+        if (charge != null) {
+            thrownCharges.put(entity.getUUID(), attachToPuppet(entity, body, charge));
+        }
+        if (!serverUser.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        return true;
+    }
+
+    /** 某个实体（小鸟 / 玩家傀儡 / 载具）身上是否已经贴着一个 C4。 */
+    private static boolean hasChargeOnHost(UUID hostId) {
+        if (hostId == null)
+            return false;
+        for (ThrownCharge charge : List.copyOf(thrownCharges.values())) {
+            if (hostId.equals(charge.stuckToEntity()))
+                return true;
+        }
+        return false;
     }
 
     public static boolean isDefusableBlockCharge(ItemEntity entity) {
@@ -373,8 +423,29 @@ public final class C4Detonation {
     private static boolean canThrownC4AttachTo(ThrownCharge charge, Entity target) {
         return target instanceof ServerPlayer player
                 && !player.getUUID().equals(charge.owner())
-                && !player.isSpectator()
-                && player.canBeHitByProjectile();
+                && canPlayerCarryC4(player);
+    }
+
+    /**
+     * 玩家能否被贴上 C4（手动贴 / 投掷黏附共用）。
+     *
+     * <p>
+     * 灵魂离体状态的灵界行者不能黏上 C4：灵魂不是实体意义上的身体，
+     * C4 在离体时应当脱落并改贴在留在原地的玩家傀儡上。
+     * </p>
+     */
+    public static boolean canPlayerCarryC4(@Nullable Player player) {
+        if (player == null || player.isSpectator() || !player.canBeHitByProjectile())
+            return false;
+        return !isSoulStatePlayer(player);
+    }
+
+    /** 是否为灵魂离体状态（灵体）的灵界行者。 */
+    public static boolean isSoulStatePlayer(@Nullable Player player) {
+        if (player == null)
+            return false;
+        SpiritWalkerRoleData data = SpiritWalkerRoleData.of(player);
+        return data != null && data.isSoulOut();
     }
 
     private static ItemEntity thrownChargeEntity(ServerLevel level, UUID entityId) {
@@ -413,6 +484,10 @@ public final class C4Detonation {
         ThrownCharge attachedToBird = tryAttachToBird(level, entity, charge);
         if (attachedToBird != null) {
             return attachedToBird;
+        }
+        ThrownCharge attachedToPuppet = tryAttachToPuppet(level, entity, charge);
+        if (attachedToPuppet != null) {
+            return attachedToPuppet;
         }
         Vec3 previous = charge.previousPos() != null ? charge.previousPos() : entity.position();
         Vec3 current = entity.position();
@@ -505,6 +580,22 @@ public final class C4Detonation {
             detachFromHost(entity);
             return charge.releasedFromHost(entity.position());
         }
+        if (host instanceof PuppeteerBodyEntity body) {
+            if (!isPuppetAttachable(body)) {
+                detachFromHost(entity);
+                return charge.released(entity.position());
+            }
+            if (!entity.isPassenger() || entity.getVehicle() != body) {
+                if (!entity.startRiding(body, true)) {
+                    entity.setPos(body.getX(), body.getY() + puppetStickHeight(body), body.getZ());
+                    entity.hasImpulse = true;
+                }
+            }
+            entity.setDeltaMovement(Vec3.ZERO);
+            entity.setNoGravity(true);
+            entity.setPickUpDelay(32767);
+            return charge.withPreviousPos(entity.position());
+        }
         if (!(host instanceof MechanicalBirdEntity bird) || !isBirdAttachable(bird)) {
             detachFromHost(entity);
             return charge.released(entity.position());
@@ -519,6 +610,74 @@ public final class C4Detonation {
         entity.setNoGravity(true);
         entity.setPickUpDelay(32767);
         return charge.withPreviousPos(entity.position());
+    }
+
+    /** 投出的 C4 命中玩家傀儡时黏在傀儡身上（之后随傀儡移动，爆炸时击杀傀儡主人）。 */
+    private static ThrownCharge tryAttachToPuppet(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
+        PuppeteerBodyEntity body = findAttachablePuppet(level, entity, charge);
+        if (body == null) {
+            return null;
+        }
+        return attachToPuppet(entity, body, charge);
+    }
+
+    private static PuppeteerBodyEntity findAttachablePuppet(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
+        Vec3 previous = charge.previousPos() != null ? charge.previousPos() : entity.position();
+        Vec3 current = entity.position();
+        Vec3 delta = current.subtract(previous);
+        if (delta.lengthSqr() > 1.0E-7D) {
+            EntityHitResult hit = ProjectileUtil.getEntityHitResult(
+                    entity,
+                    previous,
+                    current,
+                    entity.getBoundingBox().expandTowards(delta).inflate(0.7D),
+                    C4Detonation::isPuppetAttachable,
+                    delta.lengthSqr() + 1.0D);
+            if (hit != null && hit.getEntity() instanceof PuppeteerBodyEntity body) {
+                return body;
+            }
+        }
+        AABB search = entity.getBoundingBox().inflate(0.7D);
+        PuppeteerBodyEntity nearest = null;
+        double nearestDist = Double.MAX_VALUE;
+        for (PuppeteerBodyEntity body : level.getEntitiesOfClass(PuppeteerBodyEntity.class, search,
+                C4Detonation::isPuppetAttachable)) {
+            double dist = entity.distanceToSqr(body);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = body;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * 是否为可贴附 C4 的玩家傀儡。
+     *
+     * <p>
+     * 克隆替身 / 布袋鬼本体复用同一个实体类型，但不属于「玩家傀儡本体」，
+     * C4 既不吸附上去，也不会因为它们被炸到而击杀主人。
+     * </p>
+     */
+    private static boolean isPuppetAttachable(@Nullable Entity target) {
+        return target instanceof PuppeteerBodyEntity body
+                && !body.isRemoved()
+                && body.isAlive()
+                && !body.isCloneSubstitute();
+    }
+
+    private static ThrownCharge attachToPuppet(ItemEntity entity, PuppeteerBodyEntity body, ThrownCharge charge) {
+        prepareAttachedItem(entity);
+        if (!entity.startRiding(body, true)) {
+            entity.setPos(body.getX(), body.getY() + puppetStickHeight(body), body.getZ());
+        }
+        entity.level().playSound(null, body.getX(), body.getY(), body.getZ(),
+                SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.8F, 1.3F);
+        return charge.stuckTo(body.getUUID(), entity.position());
+    }
+
+    private static double puppetStickHeight(PuppeteerBodyEntity body) {
+        return body.getBbHeight() * 0.65D;
     }
 
     private static void prepareAttachedItem(ItemEntity entity) {
@@ -542,7 +701,11 @@ public final class C4Detonation {
     }
 
     private static UUID stuckHostId(ItemEntity entity) {
-        return entity.getVehicle() instanceof MechanicalBirdEntity bird ? bird.getUUID() : null;
+        Entity vehicle = entity.getVehicle();
+        if (vehicle instanceof MechanicalBirdEntity bird) {
+            return bird.getUUID();
+        }
+        return vehicle instanceof PuppeteerBodyEntity body && !body.isCloneSubstitute() ? body.getUUID() : null;
     }
 
     private static BlockHitResult findSurfaceHit(ServerLevel level, ItemEntity entity, Vec3 previous, Vec3 current) {
@@ -730,6 +893,25 @@ public final class C4Detonation {
                     attacker instanceof Player p ? p : null,
                     Noellesroles.id("c4_explosion"));
         }
+
+        // 玩家傀儡本体（傀儡师 / 渡鸦 / 灵界行者留在地上的本体）：爆炸会摧毁本体，
+        // 并按「本体死亡」的统一规则击杀傀儡的主人（击杀者记为引爆者）。
+        // 克隆替身 / 布袋鬼本体不属于玩家傀儡本体，不参与该结算。
+        for (PuppeteerBodyEntity body : level.getEntitiesOfClass(PuppeteerBodyEntity.class,
+                new AABB(blastCenter, blastCenter).inflate(BLAST_RADIUS), C4Detonation::isPuppetAttachable)) {
+            if (body.distanceToSqr(blastCenter) > BLAST_RADIUS * BLAST_RADIUS)
+                continue;
+            if (!hasExplosionLineOfSight(level, blastCenter, body))
+                continue;
+            Player owner = body.getOwner();
+            // 主人已经被本次爆炸的玩家结算杀死（例如本体和主人一起被炸到），
+            // 本体只做销毁，不能对同一个受害者再走一次死亡结算。
+            if (owner != null && !GameUtils.isPlayerAliveAndSurvival(owner)) {
+                body.discard();
+                continue;
+            }
+            destroyPuppetBody(body, attacker);
+        }
     }
 
     /**
@@ -739,14 +921,38 @@ public final class C4Detonation {
      * 任一畅通即判定可见。如需更精确的空间遮挡率，可改用
      * {@link GrenadeEntity#computeSpatialVisibility}。
      */
-    private static boolean hasExplosionLineOfSight(ServerLevel level, Vec3 blastCenter, ServerPlayer victim) {
+    private static boolean hasExplosionLineOfSight(ServerLevel level, Vec3 blastCenter, Entity victim) {
         if (GrenadeEntity.hasExplosionLineOfSight(level, blastCenter, victim))
             return true;
         Vec3 center = blastCenter.add(0.0D, 0.35D, 0.0D);
-        Vec3 eye = victim.getEyePosition();
+        Vec3 eye = victim instanceof LivingEntity living
+                ? living.getEyePosition()
+                : victim.position().add(0.0D, victim.getBbHeight() * 0.85D, 0.0D);
         Vec3 body = victim.position().add(0.0D, victim.getBbHeight() * 0.5D, 0.0D);
         return canPierceAtMostOneWallBlock(level, center, eye, victim)
                 || canPierceAtMostOneWallBlock(level, center, body, victim);
+    }
+
+    /**
+     * 爆炸摧毁一个玩家傀儡本体：走本体死亡的统一结算，按本体死亡规则击杀其主人。
+     *
+     * <p>
+     * 有明确引爆者时优先走 {@link PuppeteerBodyEntity#playerHurt(Player)}（击杀者能正确记到引爆者头上）；
+     * 引爆者不在线 / 无归属时退回普通致命伤害，仍然只按本体死亡结算，不会把「未知」死因带进尸体。
+     * </p>
+     */
+    private static void destroyPuppetBody(PuppeteerBodyEntity body, @Nullable Player attacker) {
+        if (!isPuppetAttachable(body))
+            return;
+        if (attacker != null) {
+            body.playerHurt(attacker);
+        }
+        if (!body.isRemoved()) {
+            body.hurt(body.damageSources().generic(), Float.MAX_VALUE);
+        }
+        if (!body.isRemoved()) {
+            body.discard();
+        }
     }
 
     private static boolean canPierceAtMostOneWallBlock(ServerLevel level, Vec3 from, Vec3 to, Entity context) {
@@ -859,6 +1065,92 @@ public final class C4Detonation {
             return null;
         Vec3 normal = Vec3.atLowerCornerOf(nearestSide.getNormal());
         return new SurfaceStick(nearestHit.add(normal.scale(SURFACE_OFFSET)), nearestSide);
+    }
+
+    // ------------------------------------------------------------------
+    // 灵界行者：灵魂离体 / 回归本体时，C4 在「玩家 ↔ 玩家傀儡」之间转移
+    // ------------------------------------------------------------------
+
+    /**
+     * 灵界行者灵魂离体：把背在玩家身上的 C4 卸下，自动贴到留在原地的玩家傀儡身上。
+     *
+     * <p>
+     * 引爆倒计时、放置时刻与放置者原样保留（C4 只是换了依附对象，不会重新计时）。
+     * 灵体状态不能携带 / 黏附 C4，所以贴在傀儡上的 C4 是骑乘在傀儡身上的物品实体。
+     * </p>
+     *
+     * @param player   灵魂离体的灵界行者
+     * @param puppetId 留在原地的玩家傀儡实体 UUID
+     */
+    public static void moveCarrierChargeToPuppet(ServerPlayer player, @Nullable UUID puppetId) {
+        if (player == null || puppetId == null || !(player.level() instanceof ServerLevel level))
+            return;
+        C4BackComponent comp = C4BackComponent.KEY.getNullable(level);
+        if (comp == null || !comp.hasC4(player.getUUID()))
+            return;
+        if (!(level.getEntity(puppetId) instanceof PuppeteerBodyEntity body) || !isPuppetAttachable(body))
+            return;
+
+        Long detonationAt = comp.getCarriers().get(player.getUUID());
+        if (detonationAt == null)
+            return;
+        long plantedAt = SRE.getTicksFromGameStart() - comp.ticksSincePlant(player.getUUID());
+        UUID planter = comp.getPlanter(player.getUUID());
+
+        double x = body.getX();
+        double y = body.getY() + puppetStickHeight(body);
+        double z = body.getZ();
+        ItemEntity chargeEntity = new ItemEntity(level, x, y, z, ModItems.C4.getDefaultInstance(), 0.0D, 0.0D, 0.0D);
+        prepareAttachedItem(chargeEntity);
+        chargeEntity.setUnlimitedLifetime();
+        level.addFreshEntity(chargeEntity);
+        if (!chargeEntity.startRiding(body, true)) {
+            chargeEntity.setPos(x, y, z);
+        }
+        // 放置者缺省时按「携带者本人」处理，与 dropCarrierCharge 保持一致。
+        UUID owner = planter != null ? planter : player.getUUID();
+        thrownCharges.put(chargeEntity.getUUID(),
+                new ThrownCharge(owner, plantedAt, detonationAt, chargeEntity.position(), true, plantedAt,
+                        false, chargeEntity.position(), body.getUUID()));
+        comp.removeC4(player.getUUID());
+        level.playSound(null, x, y, z, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.8F, 1.3F);
+    }
+
+    /**
+     * 灵界行者回归本体：把贴在玩家傀儡身上的已激活 C4 重新贴回玩家身上。
+     *
+     * <p>
+     * 引爆倒计时与放置者原样保留，等于 C4 只是跟着本体回到了玩家背上；
+     * 尚未激活（等待遥控引爆）的 C4 保持贴在傀儡上不动。
+     * </p>
+     */
+    public static void movePuppetChargeToCarrier(ServerPlayer player, @Nullable UUID puppetId) {
+        if (player == null || puppetId == null || !(player.level() instanceof ServerLevel level))
+            return;
+        C4BackComponent comp = C4BackComponent.KEY.getNullable(level);
+        if (comp == null || comp.hasC4(player.getUUID()))
+            return;
+        for (Map.Entry<UUID, ThrownCharge> entry : List.copyOf(thrownCharges.entrySet())) {
+            ThrownCharge charge = entry.getValue();
+            if (!puppetId.equals(charge.stuckToEntity()) || !charge.isArmed())
+                continue;
+            ItemEntity entity = thrownChargeEntity(level, entry.getKey());
+            if (entity == null) {
+                thrownCharges.remove(entry.getKey());
+                continue;
+            }
+            if (!comp.restoreC4(player.getUUID(), charge.detonationAt(), charge.placedAt(), charge.owner()))
+                continue;
+            thrownCharges.remove(entry.getKey());
+            if (entity.isPassenger()) {
+                entity.stopRiding();
+            }
+            entity.discard();
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.PLAYERS, 0.8F, 1.3F);
+            player.displayClientMessage(Component.translatable("c4.you_have_c4"), true);
+            return;
+        }
     }
 
     private static void clearThrownCharges() {

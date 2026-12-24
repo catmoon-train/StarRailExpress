@@ -70,6 +70,36 @@ class ProceduralMapPlacementTest {
                 "诡门酒店与结算舞台不允许重叠");
     }
 
+    /** 新宿决战场的半宽（{@code ShinjukuArena} 的 {@code EXTENT}，占地 77×77）。 */
+    private static final int SHINJUKU_HALF = 38;
+    private static final int SHINJUKU_SIZE = SHINJUKU_HALF * 2 + 1;
+
+    @Test
+    void shinjukuArenaBandsFollowTheRuleAndNeverOverlapOtherMaps() {
+        BlockPos north = ProceduralMapPlacement.SHINJUKU_ARENA_ORIGIN;
+        BlockPos south = ProceduralMapPlacement.SHINJUKU_ARENA_SOUTH_ORIGIN;
+        assertTrue(ProceduralMapPlacement.isValidBox(north, SHINJUKU_SIZE, SHINJUKU_SIZE),
+                "新宿决战场主落点必须落在很远的负 X 且 Z 避开 ±5000");
+        assertTrue(ProceduralMapPlacement.isValidBox(south, SHINJUKU_SIZE, SHINJUKU_SIZE),
+                "新宿决战场备用落点同样必须满足落点规范");
+        assertFalse(ProceduralMapPlacement.boxesOverlap(north, SHINJUKU_SIZE, SHINJUKU_SIZE,
+                        south, SHINJUKU_SIZE, SHINJUKU_SIZE),
+                "新宿决战场主落点与备用落点不允许重叠");
+
+        BlockPos wheelchair = ProceduralMapPlacement.WHEELCHAIR_WAR_ORIGIN;
+        BlockPos hotel = ProceduralMapPlacement.DOOR_HOTEL_ORIGIN.offset(-HOTEL_HALF_WIDTH, 0, 0);
+        BlockPos stage = ProceduralMapPlacement.SETTLEMENT_STAGE_CENTER.offset(-STAGE_HALF_WIDTH, 0, -STAGE_DEPTH / 2);
+        for (BlockPos band : new BlockPos[]{north, south}) {
+            assertFalse(ProceduralMapPlacement.boxesOverlap(band, SHINJUKU_SIZE, SHINJUKU_SIZE, wheelchair,
+                    ProceduralMazeGenerator.DEFAULT_SIZE_X, ProceduralMazeGenerator.DEFAULT_SIZE_Z),
+                    "新宿决战场与轮椅大战迷宫不允许重叠");
+            assertFalse(ProceduralMapPlacement.boxesOverlap(band, SHINJUKU_SIZE, SHINJUKU_SIZE, hotel,
+                    HOTEL_HALF_WIDTH * 2 + 1, HOTEL_DEPTH), "新宿决战场与诡门酒店不允许重叠");
+            assertFalse(ProceduralMapPlacement.boxesOverlap(band, SHINJUKU_SIZE, SHINJUKU_SIZE, stage,
+                    STAGE_HALF_WIDTH * 2 + 1, STAGE_DEPTH), "新宿决战场与结算舞台不允许重叠");
+        }
+    }
+
     @Test
     void normalPlayAreaOriginsAreRejected() {
         // 正 X、Z 在 0 附近就是普通游玩地图所在区域，程序化地图绝不允许落在这里

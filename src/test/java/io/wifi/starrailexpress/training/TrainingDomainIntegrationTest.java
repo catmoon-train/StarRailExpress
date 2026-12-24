@@ -35,7 +35,7 @@ class TrainingDomainIntegrationTest {
         assertTrue(hooks.contains("level.getEntity(camera.getId()) == camera"));
         for (String venue : new String[]{"RivalBladesArena.contains(level, pos)",
                 "RouletteDevilSessions.containsActiveRoom(level, pos)", "WarlockDomainManager.containsActiveDomain(level, pos)",
-                "TarotAssemblyManager.containsActiveMeeting(level, pos)"}) {
+                "TarotAssemblyManager.containsActiveMeeting(level, pos)", "ShinjukuDuel.containsActive(level, pos)"}) {
             assertTrue(hooks.contains(venue), venue);
         }
     }
@@ -66,6 +66,35 @@ class TrainingDomainIntegrationTest {
         String membership = effects.substring(effects.indexOf("public static boolean isInAnyDomain("),
                 effects.indexOf("public static boolean isInBackworldOrWraithDimension("));
         assertTrue(membership.contains("RivalBladesArena.inDomain(uuid)"));
+    }
+
+    /**
+     * 新宿决战场必须作为独立领域接入：用 8 级（9 级）领域标记、进入挂标记 / 离场只清自己那一级，
+     * 通用领域判定与观战钳制的场地名单都能认出它，域内尸体按愚者开会区那套坐标清尸口径自动清除，
+     * 落点也必须走程序化地图规范。
+     */
+    @Test void shinjukuDuelUsesOwnDomainMarkLevelAndCorpseZone() throws Exception {
+        String duel = source("org/agmas/noellesroles/game/roles/shinjuku/ShinjukuDuel.java");
+        assertTrue(duel.contains("private static final int MARK = 8"));
+        assertTrue(duel.contains("new MobEffectInstance(ModEffects.DOMAIN_MARK, -1, MARK,"));
+        assertTrue(duel.contains("ModEffects.getDomainMarkLevel(p) == MARK) p.removeEffect(ModEffects.DOMAIN_MARK)"));
+        assertTrue(duel.contains("hasDomainSanctuary(a) || ModEffects.hasDomainSanctuary(b)"));
+        assertTrue(duel.contains("public static boolean containsActive(ServerLevel level, Vec3 pos)"));
+        assertTrue(duel.contains("arena.covers(body.position())"));
+        String arena = source("org/agmas/noellesroles/game/roles/shinjuku/ShinjukuArena.java");
+        assertTrue(arena.contains("public static boolean inCorpseCleanupZone(double x, double z)"));
+        assertTrue(arena.contains("ProceduralMapPlacement.requireValidBox(corner, EXTENT * 2 + 1, EXTENT * 2 + 1, \"新宿决战场\")"));
+        assertTrue(arena.contains("arena.clearLeftovers();"));
+        String effects = source("org/agmas/noellesroles/init/ModEffects.java");
+        String membership = effects.substring(effects.indexOf("public static boolean isInAnyDomain("),
+                effects.indexOf("public static boolean isInBackworldOrWraithDimension("));
+        assertTrue(membership.contains("ShinjukuDuel.locked(player)"));
+        String hooks = source("org/agmas/noellesroles/init/events/GameUtilityRoleHooks.java");
+        assertTrue(hooks.contains("ShinjukuDuel.containsActive(level, pos)"));
+        String zones = source("org/agmas/noellesroles/utils/BodyCleanupZones.java");
+        assertTrue(zones.contains("ShinjukuArena.inCorpseCleanupZone(x, z)"));
+        String body = source("io/wifi/starrailexpress/content/entity/PlayerBodyEntity.java");
+        assertTrue(body.contains("ShinjukuArena.inCorpseCleanupZone(this.getX(), this.getZ())"));
     }
 
     @Test void trainingDoesNotReclaimDomainPositionOrReviveParticipants() throws Exception {

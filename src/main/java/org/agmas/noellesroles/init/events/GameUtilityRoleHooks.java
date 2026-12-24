@@ -21,6 +21,7 @@ import org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA;
 import org.agmas.noellesroles.game.roles.killer.warlock.WarlockDomainManager;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArena;
 import org.agmas.noellesroles.game.roles.neutral.roulette_devil.RouletteDevilSessions;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.innocence.AdventurerRoleData;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
@@ -90,7 +91,8 @@ public final class GameUtilityRoleHooks {
         return RivalBladesArena.contains(level, pos)
                 || RouletteDevilSessions.containsActiveRoom(level, pos)
                 || WarlockDomainManager.containsActiveDomain(level, pos)
-                || TarotAssemblyManager.containsActiveMeeting(level, pos);
+                || TarotAssemblyManager.containsActiveMeeting(level, pos)
+                || ShinjukuDuel.containsActive(level, pos);
     }
 
     /**

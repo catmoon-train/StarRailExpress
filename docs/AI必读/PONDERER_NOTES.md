@@ -476,7 +476,7 @@ InvalidInjectionException: non-static callback method ... targets a static metho
 
 职业的介绍里出现「领域技」时，用这一步把教程场景切换成对应领域。
 领域等级与服务端 `ModEffects.DOMAIN_MARK` 的 amplifier 一一对应（见 `ModEffects` 注释），
-一个领域只占一个等级，0~5 已全部分配。
+一个领域只占一个等级，0~8 已全部分配（6 = 对立双刃竞技场、7 = 诡域、8 = 新宿决战，这三个暂无教程场景）。
 
 | `domain` | 等级 | 场景 | 服务端原实现 |
 | --- | --- | --- | --- |
@@ -506,7 +506,8 @@ InvalidInjectionException: non-static callback method ... targets a static metho
 - 领域里如果有玩家模型，继续用 `role_player`（`pos` 按领域坐标重写），
   它的本能透视边框照常生效。
 - 目前只做了适配与六个领域场景，**具体职业的领域技段落尚未编写**。
-  新增领域时：先给 `ModEffects.DOMAIN_MARK` 分配不小于 6 的新等级，
+  新增领域时：先给 `ModEffects.DOMAIN_MARK` 分配不小于 9 的新等级（0~8 已被占用：
+  愚者开会 / 灰髓之境 / 格罗赛尔游记 / 吞月 / 水中镜 / 秘密黑室 / 对立双刃竞技场 / 诡域 / 新宿决战），
   再在 `PonderDomains` 加枚举项、在 `PonderDomainScenes` 加同名分支。
 - 冒险家游记在原项目里是配置坐标处的一张现成地图，没有构建器，
   这里的「旅途营地」是按领域语义重建的代表性场景，后续如需更贴近原图可继续补充。

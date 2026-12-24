@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
+import org.agmas.noellesroles.game.c4.C4Detonation;
 import org.agmas.noellesroles.game.roles.innocence.spirit_walker.SpiritWalkerRole;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModEntities;
@@ -126,6 +127,9 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         bodyYaw = serverPlayer.getYRot();
         bodyPitch = serverPlayer.getXRot();
         createBodyEntity(serverPlayer);
+        // 灵魂离体瞬间：背在身上的 C4 直接脱落，并自动依附到留在原地的玩家傀儡身上
+        // （灵体状态既不能携带也不能黏附 C4；回归本体时再由 returnToBody 贴回玩家身上）。
+        C4Detonation.moveCarrierChargeToPuppet(serverPlayer, bodyEntityUuid);
 
         soulOut = true;
         soulEndTick = GameUtils.getTicksFromGameStart(level) + SpiritWalkerRole.SOUL_DURATION_TICKS;
@@ -166,6 +170,9 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         if (!soulOut) {
             return false;
         }
+        // 回归本体：贴在玩家傀儡身上的已激活 C4 重新贴回玩家身上（倒计时与放置者原样保留）。
+        // 必须在丢弃傀儡本体之前处理，否则傀儡消失时会把 C4 直接甩到地上。
+        C4Detonation.movePuppetChargeToCarrier(serverPlayer, bodyEntityUuid);
         discardBodyEntity(serverPlayer);
         removeSoulEffects(serverPlayer);
 

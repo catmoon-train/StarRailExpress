@@ -51,6 +51,7 @@ import net.minecraft.world.scores.PlayerTeam;
 
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuArena;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.Nullable;
 
@@ -415,6 +416,9 @@ public class PlayerBodyEntity extends LivingEntity {
         if (this.getZ() > TarotAssemblyManager.MEETING_Z - 100 && this.getZ() < TarotAssemblyManager.MEETING_Z + 100
                 && this.getX() > TarotAssemblyManager.MEETING_X - 100
                 && this.getX() < TarotAssemblyManager.MEETING_X + 100) {
+            this.discard();
+        } else if (ShinjukuArena.inCorpseCleanupZone(this.getX(), this.getZ())) {
+            // 新宿决战场：域内不出现尸体，与愚者开会区同一口径。判定需与 BodyCleanupZones 同步。
             this.discard();
         } else {
             NoellesRolesConfig config = NoellesRolesConfig.HANDLER.instance();

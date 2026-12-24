@@ -83,6 +83,12 @@ public final class ShinjukuDuel {
         }
         return p.level().isClientSide && ModEffects.getDomainMarkLevel(p) == MARK;
     }
+
+    /** 统一领域判定用（观战钳制与领域场地名单）：该位置是否正处于本局新宿决战场占位内。 */
+    public static boolean containsActive(ServerLevel level, Vec3 pos) {
+        var d = MATCHES.get(level);
+        return d != null && !d.ended && d.arena != null && d.arena.covers(pos);
+    }
     private boolean member(Player p) { return p != null && (sukuna.equals(p.getUUID()) || gojo.equals(p.getUUID())); }
     private static boolean external(Player p, Entity target) { return locked(p) || target instanceof Player other && locked(other); }
     private static boolean allowKill(Player victim, boolean body, Player killer, ResourceLocation reason, boolean force) {
@@ -224,6 +230,8 @@ public final class ShinjukuDuel {
     }
     private void start(ServerPlayer a, ServerPlayer b) {
         if (ended || rules.count() >= 3 || fight != null || retry > 0) return;
+        // 规范：持有「领域庇护」的玩家无法被拉入除愚者会议以外的任何领域，等庇护解除后再开。
+        if (ModEffects.hasDomainSanctuary(a) || ModEffects.hasDomainSanctuary(b)) return;
         if (arena == null) arena = ShinjukuArena.open(level);
         if (arena == null) {
             waiting = true;
@@ -403,7 +411,9 @@ public final class ShinjukuDuel {
         if (body.isRemoved() || body.getComponent().isFakeBody || !victim.getUUID().equals(body.getPlayerUuid())) return;
         boolean isGojo = victim.getUUID().equals(gojo) && (game.isRole(victim, ModRoles.GOJO)
                 || ModRoles.GOJO.identifier().equals(body.getComponent().playerRole));
-        if (fight != null) {
+        // 域内产生的遗体一律送回游玩区：决斗进行中按五条 / 宿傩各自的落点送回，
+        // 轮次间隙（fight 已清空）只要遗体落在街区占位里也照样送走，不留等收场删除。
+        if (fight != null || arena != null && arena.covers(body.position())) {
             Vec3 pos = ShinjukuCorridor.find(level, victim, isGojo);
             body.teleportTo(pos.x, pos.y, pos.z);
         } else if (isGojo) {

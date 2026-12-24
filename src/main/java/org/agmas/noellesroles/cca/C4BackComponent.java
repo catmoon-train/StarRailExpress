@@ -95,6 +95,29 @@ public class C4BackComponent implements AutoSyncedComponent {
         return true;
     }
 
+    /**
+     * 还原一个已有计时信息的 C4（灵界行者回归本体时，把贴在玩家傀儡上的 C4 重新贴回玩家身上）。
+     *
+     * <p>
+     * 引爆时刻与放置时刻原样保留，不重新开始倒计时；放置者为 {@code null} 时不记录放置者。
+     * </p>
+     *
+     * @param uuid         携带者（玩家）UUID
+     * @param detonationAt 引爆时刻（世界 tick）
+     * @param plantedTick  C4 最初的放置时刻（世界 tick）
+     * @param planter      C4 放置者 UUID，可为 {@code null}
+     * @return 是否写入成功（该玩家身上已有 C4 时返回 {@code false}）
+     */
+    public boolean restoreC4(UUID uuid, long detonationAt, long plantedTick, UUID planter) {
+        if (uuid == null || carriers.containsKey(uuid)) return false;
+        long now = SRE.getTicksFromGameStart();
+        carriers.put(uuid, detonationAt);
+        plantedAt.put(uuid, Math.min(plantedTick, now));
+        if (planter != null) planters.put(uuid, planter);
+        KEY.sync(this.level);
+        return true;
+    }
+
     /** 获取C4放置者UUID，如果不存在返回null */
     public UUID getPlanter(UUID carrierUuid) {
         return planters.get(carrierUuid);

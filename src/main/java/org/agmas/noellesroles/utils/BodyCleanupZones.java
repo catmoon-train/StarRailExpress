@@ -19,16 +19,17 @@ import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import net.minecraft.world.entity.Entity;
 import org.agmas.noellesroles.config.NoellesRolesConfig;
 import org.agmas.noellesroles.game.roles.innocence.fool.TarotAssemblyManager;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuArena;
 
 /**
  * 尸体自动清除区判定。
  *
- * <p>{@link PlayerBodyEntity#tick()} 会在塔罗会会议区与游记放逐区内无条件 discard 尸体。
+ * <p>{@link PlayerBodyEntity#tick()} 会在塔罗会会议区、新宿决战场与游记放逐区内无条件 discard 尸体。
  * 跟随本体移动的假尸体（咸鱼晒咸鱼、亡语杀手的伪装尸体）一旦被同步进这些区域就会被清除，
  * 且清除后不会再生成（回到原地时伪装已经消失）。所以假尸体在同步位置前必须先用本判定挡住，
  * 让尸体留在区域外。
  *
- * <p>判定条件需与 {@link PlayerBodyEntity#tick()} 中的两处检查保持一致，
+ * <p>判定条件需与 {@link PlayerBodyEntity#tick()} 中的三处检查保持一致，
  * 改动其一必须同步改动另一处。
  */
 public final class BodyCleanupZones {
@@ -38,6 +39,10 @@ public final class BodyCleanupZones {
     public static boolean isInside(double x, double z) {
         if (x > TarotAssemblyManager.MEETING_X - 100 && x < TarotAssemblyManager.MEETING_X + 100
                 && z > TarotAssemblyManager.MEETING_Z - 100 && z < TarotAssemblyManager.MEETING_Z + 100) {
+            return true;
+        }
+        // 新宿决战场：登记坐标带内的整块街区，与 PlayerBodyEntity#tick() 的检查同一口径。
+        if (ShinjukuArena.inCorpseCleanupZone(x, z)) {
             return true;
         }
         NoellesRolesConfig config = NoellesRolesConfig.HANDLER.instance();

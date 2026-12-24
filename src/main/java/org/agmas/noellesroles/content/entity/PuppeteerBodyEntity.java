@@ -28,6 +28,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -529,6 +530,20 @@ public class PuppeteerBodyEntity extends LivingEntity {
     @Override
     public boolean isPickable() {
         return true; // 可以被击中
+    }
+
+    /**
+     * 骑乘在本体上的物品实体（贴在玩家傀儡身上的 C4）固定在怀里高度，
+     * 与小鸟（{@link org.agmas.noellesroles.content.entity.MechanicalBirdEntity}）一致的处理方式。
+     */
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction callback) {
+        if (passenger instanceof net.minecraft.world.entity.item.ItemEntity) {
+            callback.accept(passenger, getX(), getY() + getBbHeight() * 0.65D, getZ());
+            passenger.setYRot(getYRot());
+            return;
+        }
+        super.positionRider(passenger, callback);
     }
 
     @Override
