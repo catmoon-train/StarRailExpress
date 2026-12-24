@@ -11,9 +11,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -243,11 +245,19 @@ public class DarkPickScreen extends Screen implements MenuAccess<DarkPickMenu> {
         return cell < visibleSlots.size() ? visibleSlots.get(cell) : -1;
     }
 
+    /** 选择职业时的界面点击音效（与职业轮选 / 志愿海选界面保持一致）。 */
+    private void playClickSound() {
+        if (minecraft != null) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         int slot = slotAt(mouseX, mouseY);
         if (button == 0 && slot >= 0 && view.choices().get(slot).selectable()) {
+            playClickSound();
             ClientPlayNetworking.send(new DarkPickMenu.Pick(menu.containerId, view.turn().id(), slot));
             return true;
         }

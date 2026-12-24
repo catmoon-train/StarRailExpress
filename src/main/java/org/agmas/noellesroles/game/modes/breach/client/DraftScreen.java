@@ -3,8 +3,10 @@ package org.agmas.noellesroles.game.modes.breach.client;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.game.modes.breach.BreachNet;
+import net.minecraft.sounds.SoundEvents;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Agent;
 import org.agmas.noellesroles.game.modes.breach.BreachNet.Action;
 import org.lwjgl.glfw.GLFW;
@@ -39,11 +41,21 @@ final class DraftScreen extends Screen {
         if ((x - 18) % 62 >= 58 || (y - 64) % 83 >= 77) return -1;
         return col + 5 * row;
     }
+    /** 选角界面点击音效（与职业轮选 / 志愿海选界面保持一致）。 */
+    private void playClickSound() {
+        if (minecraft != null) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        }
+    }
     private void choose(int id) {
         if (!active() || state.getBoolean("locked") || id < 0 || taken.get(id)) return;
         if (id == AGENTS.length) {
-            if (!taken.get(Agent.DRAFT.indexOf(AGENTS[selected]))) send(Action.LOCK, selected);
+            if (!taken.get(Agent.DRAFT.indexOf(AGENTS[selected]))) {
+                playClickSound();
+                send(Action.LOCK, selected);
+            }
         } else {
+            playClickSound();
             selected = Agent.DRAFT.get(id).ordinal();
             send(Action.SELECT, selected);
         }

@@ -13,6 +13,9 @@ import io.wifi.starrailexpress.network.packet.PassThePackSyncS2CPacket;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import org.agmas.noellesroles.utils.RoleUtils;
 import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.Harpymodloader;
 
@@ -21,6 +24,8 @@ import java.util.*;
 public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
 
     private PassThePackState state;
+    /** 每个分组上一次轮到的人，用于只在「轮到自己」的瞬间播一次提示音。 */
+    private final Map<Integer, UUID> lastActiveByGroup = new HashMap<>();
 
     public SREPassThePackGameMode(ResourceLocation identifier) {
         super(identifier);
@@ -77,6 +82,7 @@ public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
 
         List<UUID> uuids = players.stream().map(ServerPlayer::getUUID).toList();
         this.state = new PassThePackState(uuids, pool, reserved, world.getGameTime());
+        lastActiveByGroup.clear();
         this.isInDraftPhase = true;
         this.draftTimeout = world.getGameTime() + DRAFT_SAFE_TIME;
         broadcastSync(world);
@@ -104,6 +110,7 @@ public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
     private void broadcastSync(ServerLevel world) {
         if (state == null)
             return;
+        notifyTurnChanges(world);
         for (ServerPlayer p : world.players()) {
             UUID id = p.getUUID();
             PassThePackState.PackGroup group = state.getGroupOf(id);
@@ -126,6 +133,25 @@ public class SREPassThePackGameMode extends AbstractInteractiveDraftGameMode {
                     state.getCompletedCount(),
                     state.getTotalPlayers(),
                     List.of()));
+        }
+    }
+
+    /**
+     * 「轮到自己」提示音：某组轮到新的玩家从职业包里挑牌时，给该玩家播一次 VILLAGER_YES
+     * （与职业轮选 / 志愿海选保持一致）。
+     */
+    private void notifyTurnChanges(ServerLevel world) {
+        if (state == null)
+            return;
+        List<PassThePackState.PackGroup> groups = state.getGroups();
+        for (int i = 0; i < groups.size(); i++) {
+            UUID active = groups.get(i).activePlayer();
+            if (active == null || active.equals(lastActiveByGroup.get(i)))
+                continue;
+            lastActiveByGroup.put(i, active);
+            if (world.getPlayerByUUID(active) instanceof ServerPlayer player) {
+                RoleUtils.playSound(player, SoundEvents.VILLAGER_YES, SoundSource.MASTER, 1.0f, 1.0f);
+            }
         }
     }
 
