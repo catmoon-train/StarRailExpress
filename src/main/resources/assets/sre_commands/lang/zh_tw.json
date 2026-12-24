@@ -255,5 +255,5 @@
   "sre.reload.name": "一鍵重載自定義內容",
   "sre.reload.desc": "不帶子命令時重載全部自定義內容（列車物品 / 方塊 / 職業 / 修飾符）；也可以只重載其中一類。",
   "sre_commands.biohazard.name": "生化狂潮管理指令",
-  "sre_commands.biohazard.desc": "檢視生化對局狀態、發放進化三選一、強制觸發列車危機、增加怒氣或發放專用槍械。"
+  "sre_commands.biohazard.desc": "查看生化對局狀態、發放進化三選一、強制觸發列車危機、增加怒氣或發放專用槍械。"
 }
