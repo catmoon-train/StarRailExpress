@@ -21,19 +21,39 @@ final class ShinjukuEffects {
     private static final int BLOOD = 0xff2449, ELECTRIC = 0x41e6ff, VIOLET = 0xb038ff, BONE = 0xfff1cf;
     private static final List<Trace> LIVE = new ArrayList<>();
     private static int clock;
-    private record Trace(Fx fx, int start) {}
+    private record Trace(Fx fx, int start) {
+        int lifetime() {
+            return fx.ticks() + switch (fx.kind()) {
+                case 9 -> 8;
+                case 10 -> 6;
+                case 14 -> 9;
+                default -> 0;
+            };
+        }
+    }
     private final DomainMesh mesh = new DomainMesh();
     private final boolean low = ShinjukuClient.lowFx(), soft = ShinjukuClient.reduceFlash();
     private final Vec3 eye;
     private final double t;
-    private ShinjukuEffects(Vec3 eye, double t) { this.eye = eye; this.t = t; }
+    private final TechniqueMesh techniques;
+    private ShinjukuEffects(Vec3 eye, double t) {
+        this.eye = eye; this.t = t;
+        techniques = new TechniqueMesh(mesh, t, low, soft);
+    }
     static void register() { WorldRenderEvents.AFTER_TRANSLUCENT.register(ShinjukuEffects::render); }
     static void clear() { LIVE.clear(); }
-    static void tick() { clock++; LIVE.removeIf(e -> clock - e.start >= e.fx.ticks()); }
+    static void tick() { clock++; LIVE.removeIf(e -> clock - e.start >= e.lifetime()); }
+    private static int baseKind(int kind) {
+        return kind >= ShinjukuNet.CHARGED_BLUE && kind <= ShinjukuNet.CHARGED_PURPLE
+                ? 16 + kind - ShinjukuNet.CHARGED_BLUE : kind;
+    }
     static void add(Fx fx) {
-        switch (fx.kind()) {
+        switch (baseKind(fx.kind())) {
             case 5, ShinjukuNet.BREAK, ShinjukuNet.COLLAPSE -> ShinjukuClient.sound("fracture", fx.kind()==5?1.32f:.84f, .8f);
-            case 7,9,10,14 -> ShinjukuClient.sound("cut",fx.kind()==14?.6f:1.13f,fx.kind()==7?.27f:.52f);
+            case 7,9,10,14 -> ShinjukuClient.sound("cut",fx.kind()==14?.6f:1.13f,fx.kind()==7?.24f:.58f);
+            case ShinjukuNet.CUT_HIT -> ShinjukuClient.sound("impact",1.38f,.62f);
+            case ShinjukuNet.HEAVY_HIT, ShinjukuNet.PURPLE_NOVA, ShinjukuNet.FIRE_END -> ShinjukuClient.sound("impact",.71f,.85f);
+            case ShinjukuNet.BLOCKED, ShinjukuNet.DEFLECT -> ShinjukuClient.sound("cut",1.75f,.38f);
             case 20 -> {
                 var actor = ShinjukuClient.actor(fx.actor());
                 ShinjukuClient.sound(actor != null && actor.sukuna()?"shrine":"void",1,.85f);
@@ -43,17 +63,24 @@ final class ShinjukuEffects {
             case 12,13,22,ShinjukuNet.IMPACT,ShinjukuNet.CLASH -> ShinjukuClient.sound("impact", fx.kind()==22?1.6f:.94f,.57f);
         }
         if (fx.kind()==ShinjukuNet.CLASH || fx.kind()==ShinjukuNet.COLLAPSE) LIVE.clear();
-        if (fx.kind()==ShinjukuNet.MERGE) LIVE.removeIf(e -> e.fx.kind()==ShinjukuNet.GATHER || e.fx.kind()==17);
-        if (fx.kind()==ShinjukuNet.BURST || fx.kind()==ShinjukuNet.ARROW)
-            LIVE.removeIf(e -> e.fx.actor()==fx.actor() && e.fx.kind()>=13 && e.fx.kind()<=18 && e.fx.kind()!=15);
-        if (fx.kind()>=30 && fx.kind()<=35 || fx.kind()==ShinjukuNet.COLLAPSE || fx.ticks()<=0) return;
+        int stop = switch (fx.kind()) {
+            case ShinjukuNet.ARROW, ShinjukuNet.FIRE_END -> 13;
+            case ShinjukuNet.GATHER -> 16;
+            case ShinjukuNet.MERGE, ShinjukuNet.RED_END -> 17;
+            case ShinjukuNet.PURPLE_END -> 18;
+            case ShinjukuNet.BLUE_END -> ShinjukuNet.GATHER;
+            default -> -1;
+        };
+        if (stop >= 0) LIVE.removeIf(e -> e.fx.actor() == fx.actor() && (baseKind(e.fx.kind()) == stop
+                || fx.kind() == ShinjukuNet.MERGE && e.fx.kind() == ShinjukuNet.GATHER));
+        if (fx.kind() >= 30 && fx.kind() <= 33 || fx.kind()==ShinjukuNet.COLLAPSE || fx.ticks()<=0) return;
         if (LIVE.size() >= 48) LIVE.removeFirst();
         LIVE.add(new Trace(fx,clock));
     }
     private static void render(WorldRenderContext c) {
         var s = ShinjukuClient.state();
         boolean border = s != null && s.safe() < 34 && (s.phase() < 2 || s.phase() == 4);
-        if (LIVE.isEmpty() && !border) return;
+        if (LIVE.isEmpty() && (s == null || s.time() < 0)) return;
         var projection = RenderSystem.getProjectionMatrix();
         var sort = RenderSystem.getVertexSorting();
         try (SettlementRenderState ignored = new SettlementRenderState()) {
@@ -72,11 +99,31 @@ final class ShinjukuEffects {
                         scene.ray(base,base.add(0,1+.7*Math.sin(i+scene.t*.12),0),.035,0x88ff5522);
                     }
                 }
-                for (Trace trace : LIVE) scene.draw(trace.fx, clamp((scene.t-trace.start)/trace.fx.ticks()));
+                if (s != null && s.time() >= 0) {
+                    scene.aura(c, s.red());
+                    scene.aura(c, s.blue());
+                }
+                for (Trace trace : LIVE) scene.draw(trace.fx, Math.max(0, scene.t - trace.start));
                 scene.mesh.flush();
             } finally {
                 RenderSystem.setProjectionMatrix(projection,sort);
                 RenderSystem.getModelViewStack().popMatrix(); RenderSystem.applyModelViewMatrix();
+            }
+        }
+    }
+    private void aura(WorldRenderContext c, ShinjukuNet.Actor actor) {
+        var entity = c.world().getEntity(actor.id());
+        if (entity == null || entity.isSpectator()) return;
+        Vec3 at = entity.getPosition((float)(t-clock)).subtract(eye);
+        boolean self = entity == c.camera().getEntity() && !c.camera().isDetached();
+        techniques.aura(at, actor, self);
+        if (actor.pose() == 11 || actor.pose() == 15 || actor.pose() == 6) {
+            double r = actor.pose() == 15 ? 1.13 : .79;
+            int color = actor.sukuna() ? BLOOD : ELECTRIC;
+            for (int i=0; i<3; i++) {
+                Vec3 axis=radial(X,Z,i*1.05+t*.065);
+                ring(at.add(0,self?.34:1,0), axis, radial(axis.cross(UP),UP,self?.12:.93),
+                        r,.023,tint(color, self?.37:.72));
             }
         }
     }
@@ -126,24 +173,50 @@ final class ShinjukuEffects {
             } else ray(start,end,.014+.05*(1-k),tint(i%3==0?BONE:color,1-k));
         }
     }
-    private void draw(Fx fx,double k) {
+    private void draw(Fx fx,double age) {
+        double k=clamp(age/fx.ticks());
         Vec3 a=fx.from().subtract(eye), b=fx.to().subtract(eye), d=b.subtract(a).normalize();
         Vec3 side=tangent(d),up=side.cross(d), p=a.lerp(b,k);
-        int kind=fx.kind();
+        int kind=baseKind(fx.kind());
+        boolean charged = kind != fx.kind();
         var actor=ShinjukuClient.actor(fx.actor());
         int color=actor!=null && actor.sukuna()?BLOOD:ELECTRIC;
         switch(kind) {
-            case 1,2,3,4,22,ShinjukuNet.IMPACT -> {
-                Vec3 at = kind==22?a:b;
-                sparks(at,k,kind==22?1.9:1,color,false);
-                ring(at,side,up,.15+.87*k,.045,tint(BONE,1-k));
+            case 1,2,3,4 -> {
+                Vec3 axis = radial(side, up, kind % 2 == 1 ? .64 : -.64);
+                Vec3 start = a.lerp(b, .42).add(axis.scale(.56 * (1-k)));
+                ray(start,b,.15*(1-k),tint(color,.78*(1-k)));
+                ring(b,side,up,(kind==4?1.5:.7)*Math.sqrt(k),.062,tint(color,1-k));
             }
-            case 5 -> { sparks(b,k,4.2,BLOOD,true);ring(b,side,up,3*k,.13,tint(0x0b0510,1-k)); }
+            case 22, ShinjukuNet.BLOCKED, ShinjukuNet.DEFLECT -> {
+                Vec3 at = kind == ShinjukuNet.BLOCKED ? b : a;
+                int hue = kind == 22 ? 0xffca55 : kind == ShinjukuNet.DEFLECT ? ELECTRIC : 0xe0edff;
+                sparks(at,k,kind==22?2.1:1.22,hue,false);
+                for(int i=0;i<3;i++) ring(at,side,up,.15+.87*k+i*.12,.036,tint(hue,1-k));
+            }
+            case ShinjukuNet.IMPACT, ShinjukuNet.HEAVY_HIT, ShinjukuNet.CUT_HIT -> {
+                boolean heavy = fx.ticks()>=9;
+                // 受击包带的是受击者编号；火花使用攻击方颜色。
+                int hue = actor != null && actor.sukuna() ? ELECTRIC : BLOOD;
+                sparks(b,k,heavy?2.85:1.34,hue,heavy);
+                ring(b,side,up,.18+(heavy?1.75:1.07)*Math.sqrt(k),.057,tint(BONE,1-k));
+                if (kind==ShinjukuNet.CUT_HIT && b.lengthSqr()>1.1) techniques.wound(b,d,k,heavy);
+            }
+            case 5 -> {
+                sparks(b,k,4.4,BLOOD,true);
+                ring(b,side,up,3*k,.16,tint(0x0b0510,1-k));
+                ring(b,side,up,3*k+.16,.05,tint(BLOOD,1-k));
+            }
             case 7 -> {
-                for(int i=0;i<9;i++) {
-                    Vec3 shift=side.scale((hash(488+i)-.5)*.8).add(0,hash(i+4)*1.8,0);
-                    ray(a.lerp(b,k*.7).add(shift),b.add(shift),.03,tint(color,(1-k)*.64));
+                Vec3 end = a.lerp(b, smooth(k*1.7));
+                for(int i=0;i<(low?6:14);i++) {
+                    Vec3 shift=side.scale((hash(488+i)-.5)*1.33).add(0,.12+hash(i+4)*1.52,0);
+                    Vec3 tip=end.add(shift);
+                    Vec3 tail=a.lerp(end,clamp(k*1.2-.27)).add(shift.scale(.79));
+                    ray(tail,tip,.092,tint(color,(1-k)*.69));
+                    ray(tail,tip,.018,tint(BONE,(1-k)*.84));
                 }
+                ring(a.add(0,.08,0),X,Z,1.44*Math.sqrt(k),.05,tint(color,1-k));
             }
             case 8,15,19,20 -> {
                 var level=Minecraft.getInstance().level;
@@ -155,66 +228,90 @@ final class ShinjukuEffects {
                     double h=(k*2+i*.23)%1;
                     ring(at.add(0,h*2,0),X,Z,(kind==20?2.45:.95)*(1-h*.4),.024,tint(color,Math.sin(h*Math.PI)*.65));
                 }
-                if(kind==19) orb(at.add(0,1.18,0).add(point.look.scale(.89)),.05+.28*k,actor.sukuna()?0xff7025:actor.held()==3?VIOLET:actor.held()==2?BLOOD:ELECTRIC,.78);
-            }
-            case 9,10,14 -> {
-                if(kind==14) {
-                    double floor=ShinjukuClient.state().center().y-eye.y+.06;
-                    Vec3 start=new Vec3(a.x,floor,a.z), end=new Vec3(b.x,floor,b.z);
-                    ray(start,end,.19,0xa0ff1740);ray(start,end,.045,0xfffcf5bd);
-                    for(int sign:new int[]{-1,1}) {
-                        Vec3 shift=side.scale(sign*.68);
-                        ray(start.add(shift),end.add(shift),.032,0xfaff2749);
+                if (kind==19) {
+                    Vec3 core=at.add(0,1.28,0).add(point.look.scale(.95));
+                    if (actor.sukuna()) {
+                        orb(core,.07+.23*k,actor.held()==4?BLOOD:0xff8022,.89);
+                        ray(core,core.add(point.look.scale(1.54*k)),.085,tint(BONE,k));
+                    } else techniques.sphere(core,point.look,15+actor.held(),.08+.21*k,.82,false);
+                } else if (kind==8) {
+                    for (int j=0;j<8;j++) {
+                        double phase=(j*.143+k)%1;
+                        Vec3 cross=at.add(radial(X,Z,j*2.4+t*.08).scale(.6)).add(0,phase*2.1,0);
+                        ray(cross.add(0,-.13,0),cross.add(0,.13,0),.036,tint(0x97ffdb,1-phase));
+                        ray(cross.add(-.1,0,0),cross.add(.1,0,0),.036,tint(0x97ffdb,1-phase));
                     }
-                    double size=.016+Math.pow(k,8)*1.9;
-                    mesh.quad(a.add(0,size,0),b.add(0,size,0),b.add(0,-size,0),a.add(0,-size,0),0xe405030b);
-                    ray(a,b,.055,0xfffffbdb);
-                } else {
-                    int n=kind==9?1:7;
-                    for(int i=0;i<n;i++) {
-                        Vec3 tilt=radial(side,up,(i%2==0?1:-1)*.84);
-                        Vec3 c=a.lerp(b,Math.min(1,k*1.2)).add(up.scale((i-n/2)*.37));
-                        Vec3 l=c.add(tilt.scale(-2)), r=c.add(tilt.scale(2));
-                        Vec3 back=c.subtract(d.scale(1.6));
-                        mesh.tri(l,r,back,tint(0x130714,.66));
-                        ray(l,r,.12,0xdfff1239);ray(l,r,.047,0xfffff8e9);
+                } else if(kind==20) {
+                    ring(at.add(0,.07,0),X,Z,2.8+4.5*smooth(k),.1,tint(color,1-k));
+                    for(int j=0;j<12;j++) {
+                        Vec3 foot=at.add(radial(X,Z,j*Math.PI/6).scale(2.8+4.5*smooth(k)));
+                        ray(foot,foot.add(0,1+5*k,0),.077,tint(color,1-k));
                     }
-                    ray(a,p,.032,0xc0fe8e85);
                 }
+            }
+            case 9,10,ShinjukuNet.TRAIN_CUT -> techniques.slash(a,b,age,kind==ShinjukuNet.TRAIN_CUT?2:fx.ticks(),
+                    kind==10,kind==ShinjukuNet.TRAIN_CUT);
+            case 14 -> {
+                var s=ShinjukuClient.state();
+                if (s!=null) techniques.worldCut(a,b,s.center().y-eye.y+.065,age,fx.ticks());
+            }
+            case ShinjukuNet.CLASH,ShinjukuNet.BREAK -> {
+                var s=ShinjukuClient.state();
+                if(s==null) break;
+                double radius=s.radius()*smooth(k);
+                ring(a.add(0,.08,0),X,Z,radius,.13,tint(color,1-k));
+                if(kind==ShinjukuNet.BREAK) sparks(a.add(0,2,0),k,s.radius(),color,true);
             }
             case 12 -> shikigami(b,k,d);
             case 13 -> {
+                techniques.wake(a,p,d,13,.65,true);
+                for(int wing : new int[]{-1,1}) {
+                    Vec3 tip=p.add(d.scale(.64)), base=p.subtract(d.scale(1.35));
+                    mesh.tri(tip,base.add(side.scale(.55*wing)),p.subtract(d.scale(.74)),0xeeff821e);
+                    ray(tip,base.add(side.scale(.55*wing)),.065,0xfffff1af);
+                }
                 for(int i=0;i<8;i++) {
                     Vec3 start=p.subtract(d.scale(3.2)).add(radial(side,up,t*.36+i*.79).scale(.31));
                     ray(start,p,.09,tint(i%2==0?0xff4a0b:0xffbd30,.9));
                 }
                 ray(p.subtract(d.scale(2.4)),p.add(d.scale(.3)),.14,0xffffffb9);orb(p,.25,0xff6a00,1);
             }
-            case 16,17,18 -> {
-                color=kind==16?0x008cff:kind==17?BLOOD:VIOLET;
-                double r=kind==18?1.08:.42;
-                for(int i=0;i<(low?2:5);i++) {
-                    Vec3 prev=p;
-                    for(int j=1;j<=10;j++) {
-                        Vec3 next=p.subtract(d.scale(j*r*.62)).add(radial(side,up,j*.6+i*1.3+t*.19).scale(r*(1-.055*j)));
-                        ray(prev,next,.07,tint(color,.86-j*.07));prev=next;
-                    }
-                }
-                orb(p,r,color,1);
-                if(kind==18) { sparks(p,.56,2.7,0xf7a7ff,true);ray(a,p,.24,0x6ad47bff); }
+            case 16,17,18,ShinjukuNet.TRAIN_RED -> {
+                boolean train=kind==ShinjukuNet.TRAIN_RED;
+                int ball=train?17:kind;
+                double r=train?.3:(kind==18?.89:.46)*(charged?1.25:1);
+                if (train) p=a.lerp(b,clamp(age/3));
+                techniques.wake(a,p,d,ball,r,charged);
+                techniques.sphere(p,d,ball,r,train?1-smooth((age-3)/4):1,charged);
+                if (kind==18) sparks(p,.49,charged?3.26:2.1,VIOLET,true);
+                if (train && age>3) sparks(b,(age-3)/4,1.35,BLOOD,false);
             }
-            case ShinjukuNet.GATHER -> { orb(b,.49+.08*Math.sin(t*.6),0x169aff,1);ring(b,X,Z,4*(1-k),.031,0xbd8aefff); }
+            case ShinjukuNet.GATHER -> {
+                techniques.sphere(b,UP,16,.57+.06*Math.sin(t*.55),1,true);
+                for(int j=0;j<3;j++) {
+                    double u=(t*.053+j/3.0)%1;
+                    ring(b,X,Z,4.5*(1-u),.054,tint(ELECTRIC,.57*Math.sin(u*Math.PI)));
+                }
+            }
             case ShinjukuNet.MERGE -> {
                 Vec3 apart=radial(X,Z,k*8).scale(1.95*(1-k));
-                orb(b.add(apart),.45,BLOOD,1);orb(b.subtract(apart),.45,ELECTRIC,1);
-                orb(b,.92*k,VIOLET,k);ring(b.add(0,-.8,0),X,Z,6.5,.1,0xc7ef92ff);
+                techniques.sphere(b.add(apart),d,17,.5,1-k,false);
+                techniques.sphere(b.subtract(apart),d,16,.5,1-k,false);
+                techniques.sphere(b,d,18,1.02*k,k,true);
+                ring(b.add(0,-.8,0),X,Z,6.5,.1,0xc7ef92ff);
             }
-            case ShinjukuNet.ARROW,ShinjukuNet.BURST -> {
-                boolean fire=kind==ShinjukuNet.ARROW;
-                color=fire?0xff6821:fx.ticks()==18?VIOLET:color;
-                double radius=fire?15:fx.ticks()==18?6.5:2;
-                sparks(b,k,radius,color,false);
-                for(int i=0;i<4;i++) ring(b.add(0,.4*i,0),X,Z,radius*Math.sqrt(k)*(1-i*.08),.25,tint(color,.78*(1-k)));
+            case ShinjukuNet.ARROW, ShinjukuNet.BURST, ShinjukuNet.BLUE_END, ShinjukuNet.RED_END,
+                    ShinjukuNet.PURPLE_END, ShinjukuNet.PURPLE_NOVA, ShinjukuNet.FIRE_END -> {
+                boolean fire=kind==ShinjukuNet.ARROW, inward=kind==ShinjukuNet.BLUE_END;
+                boolean nova=kind==ShinjukuNet.PURPLE_NOVA;
+                boolean purple=nova || kind==ShinjukuNet.PURPLE_END;
+                color=fire || kind==ShinjukuNet.FIRE_END ? 0xff6821 : purple ? VIOLET : inward ? ELECTRIC : BLOOD;
+                double radius=fire?15:nova?6.5:inward?5:purple?4:2.8;
+                double u=inward?1-k:k;
+                sparks(b,u,radius,color,purple);
+                if(purple) techniques.sphere(b,d,18,1.3*(1-k),1-k,true);
+                for(int i=0;i<4;i++) ring(b.add(0,.26*i,0),X,Z,radius*Math.sqrt(u)*(1-i*.08),.17,tint(color,.78*(1-k)));
+                if(d.lengthSqr()>.01) ring(b,side,up,radius*.72*Math.sqrt(u),.084,tint(BONE,1-k));
                 if(fire) for(int i=0;i<32;i++) {
                     Vec3 start=b.add(radial(X,Z,i*Math.PI/16).scale(13*Math.sqrt(k)));
                     mesh.tri(start,start.add(X),start.add(0,Math.sin(k*Math.PI)*(3+7*hash(i)),0),tint(i%2==0?0xff5511:0xffcd39,.64*(1-k)));
@@ -236,6 +333,13 @@ final class ShinjukuEffects {
         Vec3 floor=b.add(0,-.94,0), waist=floor.subtract(facing.scale(1.85)).add(0,1.7*smooth(k*3),0);
         Vec3 skull=waist.add(0,1.5,0).add(facing.scale(.55*k));
         ring(floor,X,Z,2.8,.09,0xedffbe5a); ring(floor,X,Z,2.8*(1-k),.04,0xd5fffcda);
+        for (int i=0;i<8;i++) {
+            Vec3 spoke=radial(X,Z,i*Math.PI/4+k*.6);
+            Vec3 end=floor.add(spoke.scale(2.73));
+            ray(floor.add(spoke.scale(1.95)),end,.044,tint(0xffba46,1-k));
+            mesh.tri(end,end.add(spoke.cross(UP).scale(.22)),end.add(0,1.55*smooth(k*2),0),
+                    tint(0x9a351c,.8),tint(0xffb44c,.76),0xffec9b);
+        }
         Vec3 wheel=skull.add(0,.85,0);
         ring(wheel,side,UP,.79,.08,0xffd9a64c);
         for(int i=0;i<8;i++) {
@@ -252,7 +356,19 @@ final class ShinjukuEffects {
             Vec3 arm=radial(facing,UP,swing),elbow=shoulder.add(arm.scale(.9)).add(side.scale(.3*sign));
             Vec3 hand=elbow.add(arm.scale(1.08));
             ray(shoulder,elbow,.37,0xffd2c8bc);ray(elbow,hand,.32,0xfffff4d5);
-            if(sign>0) mesh.tri(hand.add(side.scale(.2)),hand.subtract(side.scale(.2)),hand.add(arm.scale(1.65)),0xffeefffe);
+            if(sign>0) {
+                Vec3 point = hand.add(arm.scale(1.65));
+                mesh.tri(hand.add(side.scale(.2)),hand.subtract(side.scale(.2)),point,0xffeefffe);
+                if (k>.55) {
+                    Vec3 last=point;
+                    for (int j=1;j<=10;j++) {
+                        Vec3 next=shoulder.add(side.scale(.3)).add(radial(facing,UP,swing+j*.155).scale(3.63));
+                        ray(last,next,.22,tint(0xffa12a,.35*(1-j*.09)));
+                        ray(last,next,.066,tint(BONE,1-j*.09));
+                        last=next;
+                    }
+                }
+            }
             for(int i=0;i<3;i++) ray(skull.add(0,-i*.12,0),skull.add(side.scale(sign*(.96-i*.15))).add(0,.58-i*.3,0),.14,0xfffcf6e8);
         }
     }

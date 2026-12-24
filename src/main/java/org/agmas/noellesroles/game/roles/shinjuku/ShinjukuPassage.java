@@ -25,6 +25,30 @@ final class ShinjukuPassage {
         return key.equals("Room " + room);
     }
 
+    /** 从遗体到房间锚点只能经同层可走格连通，门格即使已经打开也视为房界。 */
+    static boolean sharesRoom(int x, int z, Floor floor) {
+        if (Math.abs(x) > 12 || Math.abs(z) > 12) return false;
+        var start = new Spot(0, 0, floor.height(0, 0));
+        if (!Double.isFinite(start.y)) return false;
+        var queue = new ArrayDeque<Spot>();
+        var visited = new HashSet<Spot>();
+        queue.add(start);
+        visited.add(start);
+        while (!queue.isEmpty()) {
+            Spot at = queue.removeFirst();
+            if (at.normal == x && at.lateral == z) return true;
+            for (int[] step : STEPS) {
+                int a = at.normal + step[0], b = at.lateral + step[1];
+                if (Math.abs(a) > 12 || Math.abs(b) > 12) continue;
+                double y = floor.height(a, b);
+                if (!Double.isFinite(y) || Math.abs(y - at.y) > .6) continue;
+                Spot next = new Spot(a, b, y);
+                if (visited.add(next)) queue.addLast(next);
+            }
+        }
+        return false;
+    }
+
     static Spot outside(double roomOffset, Floor floor) {
         for (int normal : new int[]{1, -1}) {
             if (roomOffset * normal > 0) continue;

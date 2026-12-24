@@ -1,0 +1,55 @@
+package org.agmas.noellesroles.game.roles.shinjuku;
+
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ShinjukuMotionTest {
+    @Test void aimingAtFeetNeverBurrowsOrCutsShortTheStreetShot() {
+        Vec3 eye = new Vec3(-8, 291.62, 12);
+        for (int kind : new int[]{16, 17, 18}) for (double range : new double[]{20, 40, 100}) {
+            for (double pitch : new double[]{.03, .5, 1.0}) {
+                Vec3 look = new Vec3(0, -pitch, Math.sqrt(1-pitch*pitch));
+                Vec3 end = ShinjukuMotion.orbEnd(eye, look, 0, range, 290, kind);
+                assertTrue(end.y >= 291.1 && end.y < eye.y);
+                assertEquals(range, end.distanceTo(eye), 1e-6);
+                assertTrue(end.z > eye.z);
+            }
+        }
+    }
+
+    @Test void highGroundRetainsDownwardAimAndRisingShotsAreUnchanged() {
+        Vec3 from = new Vec3(0, 11.6, 0);
+        Vec3 end = ShinjukuMotion.orbEnd(from, new Vec3(.6, -.8, 0), -90, 40, 0, 16);
+        assertEquals(8.7, end.x, 1e-5);
+        assertEquals(1.12, end.y, 1e-5);
+        var up = new Vec3(0, .6, .8);
+        assertEquals(from.add(up.scale(20)), ShinjukuMotion.orbEnd(from, up, 0, 20, 0, 17));
+    }
+
+    @Test void movementIsHorizontalNormalizedAndBounded() {
+        Vec3 right = ShinjukuMotion.direction(0, ShinjukuNet.direction(false,false,false,true));
+        assertEquals(-1, right.x, 1e-7);
+        Vec3 pos = new Vec3(-13, 4, 0);
+        assertEquals(1, ShinjukuMotion.room(pos,right,14), 1e-7);
+        assertEquals(27, ShinjukuMotion.room(pos,right.reverse(),14),1e-7);
+        for (int i=8; i<=16; i++) {
+            Vec3 d = ShinjukuMotion.direction(75, i);
+            assertEquals(1, d.length(), 1e-7); assertEquals(0,d.y,1e-7);
+        }
+    }
+
+    @Test void bothFightersHaveTwoStepsButCannotChainForever() {
+        for (boolean sukuna : new boolean[]{true,false}) {
+            var steps = new ShinjukuMotion.Steps(sukuna);
+            int interval = sukuna ? 15 : 10, refill = sukuna ? 54 : 46;
+            assertTrue(steps.spend(0));
+            assertFalse(steps.spend(interval-1));
+            assertTrue(steps.spend(interval));
+            assertFalse(steps.spend(2*interval));
+            steps.tick(refill-1); assertEquals(0,steps.charges());
+            steps.tick(refill); assertEquals(1,steps.charges());
+            steps.tick(2*refill); assertEquals(2,steps.charges());
+        }
+    }
+}

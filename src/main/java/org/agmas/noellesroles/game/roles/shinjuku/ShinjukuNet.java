@@ -14,7 +14,15 @@ public final class ShinjukuNet {
     public static final int PRESS = 0, RELEASE = 1, BLOCK = 2, UNBLOCK = 3, DASH = 4, CANCEL = 5;
     public static final int END = 0, INTRO = 30, REMATCH = 31, REBIRTH = 32, INHERIT = 33,
             CLASH = 34, BREAK = 35, IMPACT = 36, BURST = 37, MERGE = 38, ARROW = 39,
-            GUIDE = 40, COLLAPSE = 41, STOP_GUIDE = 42, REBORN = 43, GATHER = 44;
+            GUIDE = 40, COLLAPSE = 41, STOP_GUIDE = 42, REBORN = 43, GATHER = 44,
+            BLOCKED = 45, DEFLECT = 46, HEAVY_HIT = 47, CUT_HIT = 48, BLUE_END = 49,
+            RED_END = 50, PURPLE_END = 51, FIRE_END = 52, TRAIN_CUT = 53, TRAIN_RED = 54,
+            CHARGED_BLUE = 55, CHARGED_RED = 56, CHARGED_PURPLE = 57, PURPLE_NOVA = 58;
+
+    /** 冲刺借用输入包的槽位字节携带九宫格方向，不接受任意速度或世界坐标。 */
+    public static int direction(boolean forward, boolean back, boolean left, boolean right) {
+        return 12 + 3 * Boolean.compare(forward, back) + Boolean.compare(right, left);
+    }
 
     public record Input(int round, int action, int slot) implements CustomPacketPayload {
         public static final Type<Input> ID = new Type<>(Noellesroles.id("shinjuku_input"));

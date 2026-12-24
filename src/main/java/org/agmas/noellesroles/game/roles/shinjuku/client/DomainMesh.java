@@ -31,9 +31,13 @@ final class DomainMesh {
 
     void tri(Vec3 a, Vec3 b, Vec3 c, int color) {
         if ((color >>> 24) == 0) return;
-        out.addVertex((float) a.x, (float) a.y, (float) a.z).setColor(color);
-        out.addVertex((float) b.x, (float) b.y, (float) b.z).setColor(color);
-        out.addVertex((float) c.x, (float) c.y, (float) c.z).setColor(color);
+        tri(a,b,c,color,color,color);
+    }
+
+    void tri(Vec3 a, Vec3 b, Vec3 c, int ca, int cb, int cc) {
+        out.addVertex((float) a.x, (float) a.y, (float) a.z).setColor(ca);
+        out.addVertex((float) b.x, (float) b.y, (float) b.z).setColor(cb);
+        out.addVertex((float) c.x, (float) c.y, (float) c.z).setColor(cc);
     }
 
     void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {

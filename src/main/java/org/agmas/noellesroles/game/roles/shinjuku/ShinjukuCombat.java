@@ -4,6 +4,8 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
@@ -32,14 +34,23 @@ final class ShinjukuCombat {
         final int side;
         final boolean evolved;
         final int[] ready = new int[6];
-        int energy = 120, hp = HEALTH, dashes = 2, recharge, nextDash, pose, since, until;
+        final ShinjukuMotion.Steps steps;
+        int energy = 120, hp = HEALTH, pose, since, until;
         int held = -1, began, need, combo, chainUntil, lock, stunned, protectedUntil, streak, lastHit = -100;
         int guard, guardReady, counter, adapted, fire, lastGain = -100, lastPress = -10, lastBlock = -10;
         boolean amplify, extraPunch;
-        Vec3 anchor, lastPos, movement = Vec3.ZERO;
+        Vec3 anchor, stride = Vec3.ZERO, strikeAim;
+        int strideTicks, strikeTick, strikeKind;
+        double strideLeft;
+
+        void interruptMovement() {
+            strideTicks = 0;
+            strikeAim = null;
+        }
 
         Fighter(ServerPlayer p, int side, boolean evolved, int adapted) {
             this.p = p; this.side = side; this.evolved = evolved; this.adapted = adapted;
+            steps = new ShinjukuMotion.Steps(side == 1);
             anchor = p.position();
         }
         boolean red() { return side == 1; }
@@ -54,7 +65,7 @@ final class ShinjukuCombat {
             for (int i = 0; i < 6; i++) cd[i] = Math.max(0, ready[i] - Math.max(t, 0));
             int current = until > t ? pose : guard > 0 ? (amplify ? 11 : 6) : infinity() ? 15 : held == 5 ? 8 : held >= 0 ? 19 : 0;
             return new Actor(p.getId(), red(), evolved, Integer.bitCount(adapted), current, Math.max(0, t - since),
-                    hp, energy, held, held < 0 ? 0 : t - began, need, Math.max(0, counter - Math.max(0, t)), dashes,
+                    hp, energy, held, held < 0 ? 0 : t - began, need, Math.max(0, counter - Math.max(0, t)), steps.charges(),
                     fire | (stunned > t && t >= 0 ? 4 : 0) | (amplify ? 8 : 0), cd);
         }
     }
@@ -96,6 +107,7 @@ final class ShinjukuCombat {
         if (!canAct(f) || !domain.open(f.side, f.p.distanceTo(rival(f).p), f.energy)) return false;
         f.energy -= 200;
         f.stop();
+        f.interruptMovement();
         pose(f, 20, 20);
         fx(f, 20, f.p.getEyePosition(), rival(f).p.position(), 25);
         if (domain.inside()) enterDomain();
@@ -104,6 +116,7 @@ final class ShinjukuCombat {
     }
     private void enterDomain() {
         shots.clear(); well = null;
+        red.interruptMovement(); blue.interruptMovement();
         Vec3 dir = blue.p.position().subtract(red.p.position()).multiply(1, 0, 1);
         axis = dir.lengthSqr() < .001 ? new Vec3(1, 0, 0) : dir.normalize();
         double span = Math.clamp(dir.length() * .5, 1.5, domain.radius - 3);
@@ -134,6 +147,7 @@ final class ShinjukuCombat {
             fx(domain.owner == 1 ? red : blue, ShinjukuNet.BREAK, arena.center(), axis, 18);
         } else if (domain.phase == DomainClashRules.BURN) {
             red.stop(); blue.stop(); shots.clear(); well = null;
+            red.interruptMovement(); blue.interruptMovement();
             fx(red, ShinjukuNet.COLLAPSE, arena.center(), axis, 16);
         }
     }
@@ -141,7 +155,8 @@ final class ShinjukuCombat {
     void input(ServerPlayer player, Input msg) {
         Fighter f = fighter(player);
         int slot = msg.slot();
-        if (f == null || msg.round() != round || slot >= 6 || slot < 0 || time < 0) return;
+        if (f == null || msg.round() != round || time < 0 || slot < 0) return;
+        if (msg.action() == ShinjukuNet.DASH ? slot > 16 : slot >= 6) return;
         if (msg.action() == ShinjukuNet.CANCEL) {
             if (f.infinity()) f.ready[4] = time + 80;
             f.stop(); return;
@@ -153,18 +168,14 @@ final class ShinjukuCombat {
         }
         boolean burn = domain.phase == DomainClashRules.BURN;
         if (msg.action() == ShinjukuNet.DASH) {
-            if (!f.red() && !burn && f.dashes > 0 && time >= f.nextDash) {
-                if (f.dashes-- == 2) f.recharge = time + 55;
-                if (f.infinity()) f.ready[4] = time + 80;
-                f.nextDash = time + 10; f.stop(); f.lock = time; f.ready[0] = time;
-                Vec3 velocity = player.getDeltaMovement().multiply(1, 0, 1);
-                Vec3 direction = velocity.lengthSqr() > .005 ? velocity.normalize() : player.getLookAngle().multiply(1,.35,1).normalize();
-                // 客户端移动包不总是包含水平速度，优先使用实际移动差值。
-                if (f.movement.lengthSqr() > .003) direction = f.movement.normalize();
-                Vec3 start = player.position();
-                dash(player, direction, 4.7);
-                fx(f, 7, start, player.position(), 7); pose(f, 7, 7);
-            }
+            if (burn || !f.steps.ready(time) || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
+            Vec3 direction = ShinjukuMotion.direction(player.getYRot(), slot);
+            if (!stride(f, direction, f.red() ? 4.1 : 4.8, 5)) return;
+            f.steps.spend(time);
+            if (f.infinity()) f.ready[4] = time + 80;
+            f.stop(); f.strikeAim = null;
+            f.lock = time; f.ready[0] = time;
+            pose(f, 7, 7);
             return;
         }
         if (msg.action() == ShinjukuNet.BLOCK) {
@@ -205,6 +216,45 @@ final class ShinjukuCombat {
         fx(f, f.infinity() ? 15 : slot == 5 ? 8 : 19, player.getEyePosition(), player.position(), f.need);
     }
 
+    /** 由短脉冲驱动普通碰撞移动，决斗中不以传送代替冲刺。 */
+    private boolean stride(Fighter f, Vec3 dir, double distance, int ticks) {
+        ServerPlayer p = f.p;
+        Vec3 offset = p.position().subtract(arena.center());
+        double cap = domain.inside() ? Math.sqrt(Math.max(0, domain.radius * domain.radius
+                - Math.pow(offset.y + 1.8, 2))) - .65 : ShinjukuLayout.RADIUS - .45;
+        if (cap <= 0) return false;
+        double reach = Math.min(distance, ShinjukuMotion.room(offset, dir, cap));
+        double open = 0;
+        for (double n = .15; n < reach + .15; n += .15) {
+            double step = Math.min(n, reach);
+            if (!p.level().noCollision(p, p.getBoundingBox().move(dir.scale(step)))) break;
+            open = step;
+        }
+        if (open < .35) return false;
+        f.stride = dir; f.strideLeft = open; f.strideTicks = ticks;
+        fx(f, 7, p.position(), p.position().add(dir.scale(open)), ticks + 4);
+        return true;
+    }
+
+    private void advanceStride(Fighter f) {
+        if (f.strideTicks <= 0) return;
+        ServerPlayer p = f.p;
+        double speed = f.strideLeft / f.strideTicks;
+        if (f.strideTicks == 1) speed *= .45;
+        else if (f.strideTicks == 2) speed *= .82;
+        Vec3 push = f.stride.scale(speed);
+        if (!arena.contains(p.position().add(push)) || !p.level().noCollision(p, p.getBoundingBox().expandTowards(push))) {
+            f.strideTicks = 0;
+            push = Vec3.ZERO;
+        } else {
+            f.strideTicks--;
+            f.strideLeft -= speed;
+        }
+        p.setDeltaMovement(push.x, Math.min(0, p.getDeltaMovement().y), push.z);
+        p.hurtMarked = true;
+    }
+
+    // 列车短步沿用原来的较短距离和独立冷却，不携带决斗追击。
     static void dash(ServerPlayer p, Vec3 dir, double distance) {
         Vec3 target = p.position();
         for (double d = .2; d <= distance; d += .2) {
@@ -227,7 +277,19 @@ final class ShinjukuCombat {
         int kind = black ? 5 : step + 1;
         pose(f, kind, 6);
         Vec3 look = f.p.getLookAngle();
-        if (step == 2) dash(f.p, look.multiply(1, 0, 1).normalize(), 1.8);
+        double gap = f.p.distanceTo(rival(f).p);
+        if (!black && (step == 0 || step == 2) && gap > 2.6 && gap <= (step == 2 ? 6.1 : 5.1)
+                && f.strideTicks == 0 && look.dot(chest(rival(f)).subtract(f.p.getEyePosition()).normalize()) > .82
+                && stride(f, ShinjukuMotion.forward(f.p.getYRot()), Math.min(gap - 2.2, step == 2 ? 2.4 : 1.4), 3)) {
+            f.strikeAim = look; f.strikeKind = kind; f.strikeTick = time + 3;
+            return;
+        }
+        strike(f, kind, look);
+    }
+
+    private void strike(Fighter f, int kind, Vec3 look) {
+        boolean black = kind == 5;
+        int step = kind - 1;
         Vec3 start = f.p.getEyePosition(), end = clip(f.p, start, start.add(look.scale(3.5)));
         if (!intersects(rival(f), start, end, .38)) return;
         int damage = black ? 10 : step == 3 ? 5 : step == 2 ? 3 : 2;
@@ -247,6 +309,15 @@ final class ShinjukuCombat {
         int range = switch (kind) { case 9, 13 -> 50; case 10 -> 20; case 14, 18 -> 100; default -> charged ? 40 : 20; };
         Vec3 from = f.p.getEyePosition(), dir = f.p.getLookAngle();
         Vec3 to = from.add(dir.scale(range));
+        if (!f.red() && dir.y < 0) {
+            // 抬起同层低瞄，不把从天台向下层的射线改成平射。校正后重新检测墙壁。
+            double floor = arena.center().y;
+            var aimed = f.p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, f.p));
+            if (aimed.getType() == HitResult.Type.BLOCK && aimed.getDirection() == Direction.UP
+                    && aimed.getLocation().y <= f.p.getY() + .55) floor = Math.max(floor, aimed.getLocation().y);
+            to = ShinjukuMotion.orbEnd(from, dir, f.p.getYRot(), range, floor, kind);
+            dir = to.subtract(from).normalize();
+        }
         if (kind != 14 && kind != 18) to = clip(f.p, from, to);
         // 穿透仅限当前战区，飞行物从不查询沿线其他玩家。
         double bound = domain.inside() ? domain.radius : 37;
@@ -261,7 +332,8 @@ final class ShinjukuCombat {
             default -> Math.max(3, (int)Math.ceil(from.distanceTo(to) / (kind == 16 ? 1.25 : 2.2)));
         };
         pose(f, kind, 10);
-        fx(f, kind, from, to, flight);
+        int visual = charged && !f.red() ? ShinjukuNet.CHARGED_BLUE + slot - 1 : kind;
+        fx(f, visual, from, to, flight);
         shots.add(new Shot(f, kind, from, to, time, flight, charged));
     }
 
@@ -283,7 +355,7 @@ final class ShinjukuCombat {
         if (s.kind == 12 || s.kind == ShinjukuNet.MERGE) {
             if (end) {
                 boolean merge = s.kind == ShinjukuNet.MERGE;
-                fx(f, ShinjukuNet.BURST, s.from, s.to, merge ? 18 : 8);
+                fx(f, merge ? ShinjukuNet.PURPLE_NOVA : ShinjukuNet.BURST, s.from, s.to, merge ? 18 : 10);
                 if (chest(enemy).distanceTo(s.to) < (merge ? 6.5 : 2.8)) hit(f, merge ? 28 : 12, s.kind, direction.scale(.9), !merge, false);
             }
             return end;
@@ -325,7 +397,12 @@ final class ShinjukuCombat {
             hit(f, amount, s.kind, direction.scale(s.kind == 17 ? 1.6 : .5), furnace || s.kind == 18 && s.charged, furnace);
         }
         if (s.kind == 18 || s.kind == 13) arena.scar(s.from, b);
-        fx(f, furnace ? ShinjukuNet.ARROW : ShinjukuNet.BURST, s.from, b, furnace ? 20 : 8);
+        int burst = furnace ? ShinjukuNet.ARROW : switch (s.kind) {
+            case 13 -> ShinjukuNet.FIRE_END;
+            case 17 -> ShinjukuNet.RED_END;
+            default -> ShinjukuNet.PURPLE_END;
+        };
+        fx(f, burst, s.from, b, furnace ? 20 : s.kind == 18 ? 14 : 10);
         return true;
     }
     private void pull(Fighter f, Vec3 p) {
@@ -348,8 +425,14 @@ final class ShinjukuCombat {
     private boolean hit(Fighter source, int amount, int kind, Vec3 push, boolean pierce, boolean sure) {
         if (over()) return false;
         Fighter f = rival(source);
-        if (!sure && (time < f.protectedUntil || (!pierce && f.infinity()))) return false;
-        if (!sure && !pierce && f.guard > 0 && !f.amplify && f.p.getLookAngle().dot(source.p.position().subtract(f.p.position())) >= 0) {
+        if (!sure && time < f.protectedUntil) return false;
+        if (!sure && !pierce && f.infinity()) {
+            fx(f, ShinjukuNet.DEFLECT, chest(f), chest(source), 8);
+            return false;
+        }
+        boolean blocked = !sure && !pierce && f.guard > 0 && !f.amplify
+                && f.p.getLookAngle().dot(source.p.position().subtract(f.p.position())) >= 0;
+        if (blocked) {
             if (time - (f.guard - 1) < 4) {
                 f.counter = time + 12; f.lock = time; f.ready[0] = time;
                 f.gain(12); f.guard = 0; pose(f, 22, 6);
@@ -359,6 +442,7 @@ final class ShinjukuCombat {
             amount = Math.max(1, amount / 3);
             if (time - f.lastGain >= 8) { f.gain(4); f.lastGain = time; }
         }
+        f.interruptMovement();
         if (source.evolved && !source.red() && kind > 5) amount = Math.max(1, Math.round(amount * .85f));
         if (!source.red() && kind >= 16) adapt(kind == 16 ? 1 : kind == 17 ? 2 : 4);
         if (amount >= 5 || f.held == 3 && !f.red()) f.stop();
@@ -368,7 +452,9 @@ final class ShinjukuCombat {
         else if (!sure && f.guard == 0) immobilize(f, Math.max(1, (amount >= 5 ? 5 : 3) - f.streak));
         if (time - source.lastGain >= 8) { source.gain(kind <= 5 ? 9 : 7); source.lastGain = time; f.gain(5); }
         pose(f, 21, 4);
-        fx(f, ShinjukuNet.IMPACT, chest(source), chest(f), 4);
+        int impact = blocked ? ShinjukuNet.BLOCKED : kind == 9 || kind == 10 || kind == 14 || kind == 23
+                ? ShinjukuNet.CUT_HIT : amount >= 5 ? ShinjukuNet.HEAVY_HIT : ShinjukuNet.IMPACT;
+        fx(f, impact, chest(source), chest(f), amount >= 10 ? 12 : amount >= 5 ? 9 : 6);
         if (push.lengthSqr() > 0) { f.p.setDeltaMovement(push.add(0, .1, 0)); f.p.hurtMarked = true; }
         damage(f, amount);
         return true;
@@ -383,8 +469,12 @@ final class ShinjukuCombat {
     private void tickFighter(Fighter f) {
         ServerPlayer p = f.p;
         arena.rescue(p, f.red());
-        f.movement = p.position().subtract(f.lastPos == null ? p.position() : f.lastPos).multiply(1, 0, 1);
-        f.lastPos = p.position();
+        advanceStride(f);
+        if (f.strikeAim != null && time >= f.strikeTick) {
+            Vec3 look = f.strikeAim; f.strikeAim = null;
+            if (canAct(f)) strike(f, f.strikeKind, look);
+            if (over()) return;
+        }
         if (f.red() && domain.phase == DomainClashRules.SURE && domain.owner == 2 && domain.remaining > 46
                 && p.distanceToSqr(f.anchor) > .01) move(p, f.anchor);
         if (domain.inside()) {
@@ -396,7 +486,7 @@ final class ShinjukuCombat {
         }
         if (over()) return;
         if (time % 20 == 0 && p.distanceTo(rival(f).p) <= 6 && domain.phase == 0) f.gain(2);
-        if (f.dashes < 2 && time >= f.recharge) { f.dashes++; f.recharge = time + 55; }
+        f.steps.tick(time);
         if (f.guard > 0 && time - f.guard > 60) f.stop();
         if (f.held < 0) return;
         int age = time - f.began;
@@ -425,7 +515,7 @@ final class ShinjukuCombat {
                 double d = chest(red).distanceTo(well);
                 if (time >= wellEnds) {
                     if (d < 5) hit(blue, wellDamage, 16, Vec3.ZERO, false, false);
-                    fx(blue, ShinjukuNet.BURST, well, well, 9); well = null;
+                    fx(blue, ShinjukuNet.BLUE_END, well, well, 12); well = null;
                 } else if (d < 5) pull(red, well);
             }
             if (!over()) domainTick();

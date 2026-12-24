@@ -36,4 +36,15 @@ class ShinjukuPassageTest {
         });
         assertEquals(new Spot(1, 1, 64), found);
     }
+
+    @Test
+    void onlyRoomOnSameSideOfDoorCanBePried() {
+        Floor corridor = (x,z) -> x==1 ? Double.NaN : 67;
+        assertFalse(sharesRoom(3, 0, corridor));
+        assertTrue(sharesRoom(-3, 0, corridor));
+        assertTrue(sharesRoom(3, 0, (x,z) -> x==1 && z!=2 ? Double.NaN : 67));
+        assertFalse(sharesRoom(3, 0, (x,z) -> x>=1 ? 68 : 67));
+        assertFalse(sharesRoom(13, 0, (x,z) -> 67));
+        assertFalse(sharesRoom(0, 0, (x,z) -> Double.NaN));
+    }
 }

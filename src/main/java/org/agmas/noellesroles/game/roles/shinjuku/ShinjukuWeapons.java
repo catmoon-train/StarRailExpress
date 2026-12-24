@@ -20,12 +20,11 @@ import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.traindummy.TrainDummyCombat;
 import io.wifi.starrailexpress.traindummy.TrainDummyEntity;
 import io.wifi.starrailexpress.training.TrainingRules;
-import io.wifi.starrailexpress.util.ParticleFx;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.exmo.sre.npc.entity.SreNpcEntity;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -54,7 +53,6 @@ import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.noellesroles.vehicle.VehicleCombat;
 import org.agmas.noellesroles.vehicle.VehicleEntity;
 import org.agmas.noellesroles.vehicle.VehicleGunfire;
-import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -63,7 +61,6 @@ import java.util.UUID;
 /** 仅供返车后使用的单体术式。两种物品只在服务端取目标，不接收客户端提供的命中实体。 */
 public final class ShinjukuWeapons {
     private static final double RED_RANGE = 20.0D;
-    private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1, 0.02F, 0.09F), 1.15F);
     private static final Set<UUID> DISARMED = new HashSet<>();
     private static final ThreadLocal<ServerPlayer> CHECKING_ATTACK = new ThreadLocal<>();
 
@@ -220,8 +217,7 @@ public final class ShinjukuWeapons {
         player.swing(InteractionHand.MAIN_HAND);
         var level = player.serverLevel();
         Vec3 end = contact.getLocation();
-        ParticleFx.segment(level, RED, player.getEyePosition(), end, 16, 0.015D, 0.01D);
-        ParticleFx.sphere(level, ParticleTypes.SWEEP_ATTACK, end, 1, 0.0D, 0.0D);
+        showTechnique(player, ShinjukuNet.TRAIN_CUT, player.getEyePosition(), end);
         level.playSound(null, end.x, end.y, end.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.5F);
         level.playSound(null, end.x, end.y, end.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.6F, 1.8F);
     }
@@ -280,10 +276,15 @@ public final class ShinjukuWeapons {
         var level = player.serverLevel();
         Vec3 origin = player.getEyePosition().add(player.getLookAngle().scale(0.5D));
         Vec3 end = shot.point() == null ? trace.getLocation() : shot.point();
-        ParticleFx.sphere(level, RED, origin, 14, 0.18D, 0.02D);
-        ParticleFx.segment(level, RED, origin, end, 32, 0.025D, 0.01D);
-        ParticleFx.sphere(level, ParticleTypes.CRIT, end, 9, 0.3D, 0.08D);
+        showTechnique(player, ShinjukuNet.TRAIN_RED, origin, end);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.5F, 1.65F);
+    }
+
+    private static void showTechnique(ServerPlayer player, int kind, Vec3 from, Vec3 to) {
+        var event = new ShinjukuNet.Fx(kind, player.getId(), from, to, 7);
+        for (ServerPlayer viewer : PlayerLookup.around(player.serverLevel(), from, 32)) {
+            if (!ShinjukuDuel.locked(viewer)) ServerPlayNetworking.send(viewer, event);
+        }
     }
 
     private static void disarm(ServerPlayer player) {

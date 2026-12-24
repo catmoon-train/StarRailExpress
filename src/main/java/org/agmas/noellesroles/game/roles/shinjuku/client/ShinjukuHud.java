@@ -1,7 +1,6 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
 import io.wifi.starrailexpress.api.data.RoleData;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuData;
 import io.wifi.starrailexpress.SREClientConfig;
@@ -9,7 +8,6 @@ import io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator;
 import io.wifi.starrailexpress.client.gui.RoundTextRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -17,15 +15,16 @@ import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.game.roles.shinjuku.DomainClashRules;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.*;
-import org.joml.Matrix4f;
 
 /** 漫画仅作转场；对决中部留给瞄准，伤害与压制时间全部读取裁判快照。 */
 final class ShinjukuHud {
     private static final int PAPER = 0xfff5efdf, INK = 0xff100f18, RED = 0xfffb3856, BLUE = 0xff42dbff;
-    private static final ResourceLocation LEFT = image("page0"), RIGHT = image("page1"), CITY = image("city"),
-            EYES_R = image("red"), EYES_B = image("blue");
+    private static final ResourceLocation EYES_R = image("red"), EYES_B = image("blue");
     private static final ResourceLocation VESSEL = image("vessel"), INCARNATE = image("incarnate");
     private static int intro, guide, rebirth, banner, cut, cutKind, form;
+    private static int hit, hurt, chain, chainTicks, chainDamage, pending, guard, guardColor;
+    private static float trailRed, trailBlue;
+    private static Vec3 incoming;
     private static Vec3 body;
     private static boolean red, queued;
     private static final String[] SUKUNA = {"melee", "cut", "cleave", "fire", "world", "heal"};
@@ -35,8 +34,37 @@ final class ShinjukuHud {
     private static void center(GuiGraphics g, String s, int x, int y, int color) {
         g.drawCenteredString(Minecraft.getInstance().font, s, x, y, color);
     }
+    // 连击按服务器确认的命中次数累计，数值只取虚拟生命差值；缩圈、挥空和无下限不冒伤害字。
+    static void track(State old, State next, int self) {
+        if (old == null || old.round() != next.round()) {
+            endFight();
+            trailRed = next.red().hp(); trailBlue = next.blue().hp();
+            return;
+        }
+        boolean redSide = self == next.red().id();
+        int lost = redSide ? old.blue().hp()-next.blue().hp() : old.red().hp()-next.red().hp();
+        if (lost > 0 && pending > 0) {
+            if (chainTicks <= 0) chain = chainDamage = 0;
+            chain += pending;
+            chainDamage += lost;
+            chainTicks = 25; hit = 8;
+        }
+        pending = 0;
+    }
+
     static void event(Fx fx) {
         switch (fx.kind()) {
+            case ShinjukuNet.IMPACT, ShinjukuNet.HEAVY_HIT, ShinjukuNet.CUT_HIT, ShinjukuNet.BLOCKED -> {
+                var player = Minecraft.getInstance().player;
+                if (player == null) return;
+                if (player.getId() == fx.actor()) {
+                    hurt = fx.ticks(); incoming = fx.from();
+                } else pending++;
+                if (fx.kind() == ShinjukuNet.BLOCKED) { guard = 7; guardColor = PAPER; }
+            }
+            case 22, ShinjukuNet.DEFLECT -> {
+                guard = 9; guardColor = fx.kind() == 22 ? 0xffffc443 : BLUE;
+            }
             case ShinjukuNet.INTRO -> queued = true;
             case ShinjukuNet.GUIDE -> { guide = fx.ticks(); body = fx.to(); }
             case ShinjukuNet.STOP_GUIDE -> guide = 0;
@@ -50,6 +78,15 @@ final class ShinjukuHud {
         }
     }
     static void tick(Minecraft mc) {
+        if (hit > 0) hit--;
+        if (hurt > 0) hurt--;
+        if (guard > 0) guard--;
+        if (chainTicks > 0) chainTicks--;
+        State s = ShinjukuClient.state();
+        if (s != null) {
+            trailRed = Math.max(s.red().hp(), trailRed - Math.max(.4f, .14f * (trailRed-s.red().hp())));
+            trailBlue = Math.max(s.blue().hp(), trailBlue - Math.max(.4f, .14f * (trailBlue-s.blue().hp())));
+        }
         if (guide > 0) guide--;
         if (rebirth > 0) rebirth--;
         if (cut > 0) cut--;
@@ -58,12 +95,15 @@ final class ShinjukuHud {
             intro = 100; queued = false;
         }
         if (intro > 0) {
-            if (intro == 100 || intro == 79 || intro == 38) ShinjukuClient.sound("leaf", intro == 79 ? .93f : 1.12f, .72f);
-            if (intro == 30) ShinjukuClient.sound("impact", .8f, .75f);
+            if (intro == 99 || intro == 77 || intro == 50) ShinjukuClient.sound("leaf", intro == 77 ? .93f : 1.12f, .72f);
+            if (intro == 33) ShinjukuClient.sound("impact", .8f, .75f);
             intro--;
         }
     }
-    static void endFight() { cut = 0; }
+    static void endFight() {
+        cut = hit = hurt = guard = chainTicks = chainDamage = chain = pending = 0;
+        incoming = null;
+    }
     private static void incarnation(GuiGraphics g, int x, int h, float progress) {
         int height = Math.min(126, h/3), width = height*384/524;
         int y = h-height-64;
@@ -94,7 +134,7 @@ final class ShinjukuHud {
         State s = ShinjukuClient.state();
         int w = g.guiWidth(), h = g.guiHeight(), x = w / 2;
         if (s != null && s.time() >= 0) { intro = 0; queued = false; }
-        if (intro > 0) { comic(g, 100 - intro + pt, w, h); return; }
+        if (intro > 0) { ShinjukuComic.render(g, 100 - intro + pt, w, h, text("title")); return; }
         if (banner > 0) {
             g.fill(0, h/3 - 10, w, h/3 + 18, 0xee0c0b15);
             center(g, text(form == ShinjukuNet.INHERIT ? "inherit" : form == ShinjukuNet.REBORN ? "reborn" : "rematch"), x, h/3, PAPER);
@@ -128,6 +168,7 @@ final class ShinjukuHud {
         var me = ShinjukuClient.actor(mc.player.getId());
         if (me == null) return;
         int accent = me.sukuna() ? RED : BLUE;
+        feedback(g, mc, w, h, pt, accent);
         if (s.phase() == 3 && s.owner() == 2 && me.sukuna()) {
             int inset = (int)(h * (ShinjukuClient.reduceFlash() ? .12 : .23) * Math.min(1, s.remaining()/12f));
             g.fillGradient(0, 0, w, inset, 0xf2010c23, 0x00144b88);
@@ -168,7 +209,8 @@ final class ShinjukuHud {
             g.fill(x-38,h-54,x+38,h-51,INK);
             g.fill(x-38,h-54,x-38+Math.min(76,76*me.charge()/me.need()),h-51,accent);
         }
-        String hint = me.sukuna() ? text("wheel", me.adaptation()) : text("dash", mc.options.keyDrop.getTranslatedKeyMessage(), me.dashes());
+        String hint = text("dash", mc.options.keyDrop.getTranslatedKeyMessage(), me.dashes());
+        if (me.sukuna()) hint += "   " + text("wheel", me.adaptation());
         String prompt = Component.keybind("key.noellesroles.ability").getString() + "  " + text("domain") + "  " + me.energy() + "/200";
         if (me.counter()>0) prompt = text("black");
         center(g, hint + "     ·     " + prompt, x, h-46, me.counter()>0 ? 0xffffcf50 : PAPER);
@@ -182,6 +224,8 @@ final class ShinjukuHud {
         String hp = a.hp() + " / 180";
         g.drawString(font,hp,x+width-3-font.width(hp),9,PAPER);
         g.fill(x+2,20,x+width-2,25,0xff483a40);
+        float trailing = a.sukuna() ? trailRed : trailBlue;
+        if (trailing > a.hp()) g.fill(x+2,20,x+2+Math.round((width-4)*trailing/180),25,PAPER);
         g.fill(x+2,20,x+2+(width-4)*a.hp()/180,25,color);
         g.fill(x+2,27,x+2+(width-4)*a.energy()/300,29,0xffffd477);
         g.fill(x+2+(width-4)*2/3,26,x+3+(width-4)*2/3,30,PAPER);
@@ -211,62 +255,42 @@ final class ShinjukuHud {
         if (cutKind==5 && !ShinjukuClient.reduceFlash() && cut>=8) g.fill(x,y,x+width,y+height,0x85ec163c);
         center(g,text(cutKind==5?"black":cutKind==14?"world":cutKind==20?red?"shrine":"void":"broken"),x+width/2,y+height+5,PAPER);
     }
-    private static void comic(GuiGraphics g, float t, int w, int h) {
-        int mid = w/2;
-        int close = (int)(h * .5 * DomainMesh.smooth(t/11));
-        if (t < 12) {
-            g.fill(0,0,w,close,INK); g.fill(0,h-close,w,h,INK);
-            for (int i=1;i<5;i++) g.fill(w*i/5-2,0,w*i/5+2,h,INK);
-            return;
-        }
-        double zoom = DomainMesh.smooth((t-64)/29);
-        int split = (int)(mid * DomainMesh.smooth((t-88)/12));
-        g.enableScissor(0,0,w,h);
-        int pageH = (int)Math.min(h*.93, w*.59), pageW = pageH*800/992, top = (h-pageH)/2;
-        if (t < 65) {
-            g.fill(0,0,w,h,INK);
-            int slide = (int)((1-DomainMesh.smooth((t-12)/12))*pageW);
-            g.blit(LEFT,mid-pageW-slide,top,pageW,pageH,0,0,800,992,800,992);
-            g.blit(RIGHT,mid+slide,top,pageW,pageH,0,0,800,992,800,992);
-            for (int i=0;i<14;i++) g.fill(mid-i,top,mid+i+1,top+pageH,0x1305000b);
-            if (t>20 && t<44) curl(g, mid,top,pageW,pageH,(t-20)/24);
-        }
-        if (t >= 60) {
-            int pw = (int)(mid*(.56+.75*zoom)), ph = (int)(h*(.34+.87*zoom));
-            for (int side : new int[]{-1,1}) {
-                int start = mid+side*split;
-                g.fill(side<0?0:start,0,side<0?start:w,h,INK);
-                g.blit(CITY,side<0?start-pw:start,(h-ph)/2,pw,ph,side<0?0:528,0,528,448,1056,448);
-                g.fill(start-1,0,start+1,h,side<0?RED:BLUE);
-            }
-            if (t < 89) {
-                g.pose().pushPose(); g.pose().translate(mid, h*.52,0);
-                float scale = (float)Math.min(2.6, w*.003+1.1+zoom*.4);
-                g.pose().scale(scale,scale,1);
-                String name = text("title"); int size = Minecraft.getInstance().font.width(name)/2+7;
-                g.fill(-size,-8,size,8,INK); center(g,name,0,-4,PAPER); g.pose().popPose();
+    private static void feedback(GuiGraphics g, Minecraft mc, int w, int h, float pt, int accent) {
+        int x=w/2, y=h/2;
+        if (hit > 0) {
+            int offset = 5 + (int)(hit*.45);
+            for (int dx=-1;dx<=1;dx+=2) for (int dy=-1;dy<=1;dy+=2) {
+                for (int j=0;j<4;j++) {
+                    int ax=x+dx*(offset+j), ay=y+dy*(offset+j);
+                    g.fill(ax-1,ay-1,ax+2,ay+2,0x96100917);
+                    g.fill(ax,ay,ax+1,ay+1,j<2?PAPER:accent);
+                }
             }
         }
-        g.disableScissor();
-    }
-    // 用弯曲的窄条连续采样纸背，折线扫过书脊时切换正反面。
-    private static void curl(GuiGraphics g, int x, int y, int w, int h, float t) {
-        g.flush();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0,t<.5f?RIGHT:LEFT);
-        RenderSystem.disableCull();
-        try {
-            Matrix4f m = g.pose().last().pose();
-            var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (int i=0;i<40;i++) for (int corner=0;corner<4;corner++) {
-                float u = (i+(corner>1?1:0))/40f, v = corner==1||corner==2 ? 1:0;
-                double f = Math.sin(t*Math.PI), a = Math.PI*t + .72*f*(u-.5);
-                float px = x+(float)(w*u*Math.cos(a));
-                float py = (float)(y+h*v+(v-.5)*h*.16*Math.sin(a)*u - w*.13*Math.sin(u*Math.PI)*f);
-                int c = (int)(250-95*Math.sin(a)*Math.sin(a));
-                b.addVertex(m,px,py,2).setUv(t<.5f?u:1-u,v).setColor(c,c,c,255);
+        if (chainTicks > 0) {
+            int top = y - 18 + Math.min(5, hit);
+            String value = "−" + chainDamage + (chain > 1 ? "   ×" + chain : "");
+            g.drawString(mc.font, value, x+18, top, chainDamage>=10 ? 0xffffcd62 : PAPER);
+            g.fill(x+18,top+10,x+18+mc.font.width(value)*chainTicks/25,top+11,accent);
+        }
+        if (guard > 0) {
+            int r=12 + guard/2;
+            for(int i=0;i<7;i++) {
+                g.fill(x-r+i,y-3+i,x-r+i+2,y-1+i,guardColor);
+                g.fill(x+r-i-2,y-3+i,x+r-i,y-1+i,guardColor);
             }
-            BufferUploader.drawWithShader(b.buildOrThrow());
-        } finally { RenderSystem.enableCull(); }
+        }
+        if (hurt<=0 || incoming==null) return;
+        Vec3 d=incoming.subtract(mc.player.position());
+        double angle=Math.atan2(-d.x,d.z)-Math.toRadians(mc.player.getYRot());
+        double alpha=Math.min(1,(hurt-pt)/6.0)*(ShinjukuClient.reduceFlash()?.32:.65);
+        int color=DomainMesh.tint(accent==RED?0x38bcff:0xff2444,alpha);
+        int px=(int)(x+Math.sin(angle)*(x-24)), py=(int)(y-Math.cos(angle)*(y-20));
+        g.pose().pushPose();
+        g.pose().translate(px,py,0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float)angle));
+        g.fillGradient(-28,-6,28,9,color,0);
+        g.fill(-17,-6,17,-4,color);
+        g.pose().popPose();
     }
 }

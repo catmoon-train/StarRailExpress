@@ -55,7 +55,7 @@ public final class ShinjukuDuel {
     private final ShinjukuRoundRules rules = new ShinjukuRoundRules();
     private final Map<UUID, TrainLoadout> saved = new HashMap<>();
     private final UUID sukuna, originalGojo;
-    private UUID gojo, bodyId, redBody;
+    private UUID gojo, bodyId, redBody, litBody;
     private ShinjukuCombat fight;
     private ShinjukuArena arena;
     private boolean incarnate, reviving, suspended, intro, ended, waiting;
@@ -281,7 +281,10 @@ public final class ShinjukuDuel {
             else if (rules.advance() && a != null) revive(a);
             else if (a != null && rules.remaining() % 100 == 0) send(a, ShinjukuNet.REBIRTH, a.position(), rules.remaining());
         }
-        if (bodyId != null && (b != null && GameUtils.isPlayerAliveAndSurvival(b) || rules.inherited())) bodyId = null;
+        if (litBody != null && b != null && GameUtils.isPlayerAliveAndSurvival(b)) clearGlow();
+        if (bodyId != null && (b != null && GameUtils.isPlayerAliveAndSurvival(b) || rules.inherited())) {
+            bodyId = null; guide = 0;
+        }
         if (guide > 0 && --guide % 20 == 0 && bodyId != null && level.getEntity(bodyId) instanceof PlayerBodyEntity body) {
             for (var p : level.players()) if (civilian(p)) send(p, ShinjukuNet.GUIDE, body.position(), Math.min(guide, 22));
         }
@@ -305,7 +308,7 @@ public final class ShinjukuDuel {
         }
         if (!GameUtils.isPlayerAliveAndSurvival(a) || !GameUtils.isPlayerAliveAndSurvival(b)) { leave(false); return; }
         mark(a); mark(b);
-        if (!intro && fight.time >= -100) {
+        if (!intro && fight.time >= -120) {
             intro = true;
             for (ServerPlayer viewer : level.players()) send(viewer, ShinjukuNet.INTRO, Vec3.ZERO, 100);
         }
@@ -323,7 +326,7 @@ public final class ShinjukuDuel {
         }
     }
     private void resume(ShinjukuCombat.Fighter f, ServerPlayer p) {
-        f.p = p; f.stop();
+        f.p = p; f.stop(); f.interruptMovement();
         if (p.isSpectator()) p.setGameMode(GameType.ADVENTURE);
         if (!arena.contains(p.position())) arena.rescue(p, f.red());
         attach(f);
@@ -350,14 +353,30 @@ public final class ShinjukuDuel {
         }
         if (abort || rules.count() == 3 || rules.inherited() && rules.remaining() == 0) { arena.close(); arena = null; }
     }
+    private void clearGlow() {
+        if (litBody != null && level.getEntity(litBody) instanceof PlayerBodyEntity body) body.setGlowingTag(false);
+        litBody = null;
+    }
+
     private void body(ServerPlayer victim, PlayerBodyEntity body) {
+        if (body.isRemoved() || body.getComponent().isFakeBody || !victim.getUUID().equals(body.getPlayerUuid())) return;
+        boolean isGojo = victim.getUUID().equals(gojo) && game.isRole(victim, ModRoles.GOJO);
         if (fight != null) {
-            Vec3 pos = ShinjukuArena.corridor(victim);
+            Vec3 pos = ShinjukuCorridor.find(level, victim, isGojo);
             body.teleportTo(pos.x, pos.y, pos.z);
+        } else if (isGojo) {
+            ShinjukuCorridor.pryAtBody(level, body.position(), victim.position());
+        }
+        if (isGojo) {
+            clearGlow();
+            if (!body.hasGlowingTag()) {
+                body.setGlowingTag(true);
+                litBody = body.getUUID();
+            }
         }
         if (victim.getUUID().equals(sukuna) && rules.remaining() == -1) {
             redBody = body.getUUID(); body.setNonInteractable(true);
-        } else if (victim.getUUID().equals(originalGojo) && !rules.inherited() && game.isRole(victim, ModRoles.GOJO)) {
+        } else if (isGojo && victim.getUUID().equals(originalGojo) && !rules.inherited()) {
             bodyId = body.getUUID(); guide = 241;
         }
     }
@@ -375,6 +394,7 @@ public final class ShinjukuDuel {
             RoleUtils.changeRole(p, ModRoles.GOJO, true, true, true, false, true);
             if (!game.isRole(p, ModRoles.GOJO)) return false;
             gojo = p.getUUID(); bodyId = null; guide = 0;
+            clearGlow();
             body.discard();
         } finally {
             if (!gojo.equals(p.getUUID())) { body.setNonInteractable(false); rules.releaseFailedClaim(); }
@@ -407,6 +427,7 @@ public final class ShinjukuDuel {
         var d = MATCHES.remove(level);
         if (d == null) return;
         d.ended = true;
+        d.clearGlow();
         d.leave(true);
         if (d.arena != null) d.arena.close();
         for (var p : level.players()) ServerPlayNetworking.send(p, END);

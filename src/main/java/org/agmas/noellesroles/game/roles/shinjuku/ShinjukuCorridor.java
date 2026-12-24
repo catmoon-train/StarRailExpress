@@ -4,6 +4,8 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.index.TMMSounds;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -21,11 +23,15 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 只读列车地图。计算遗体位置，不搬运实体、不变更门锁，也不负责死亡与回场判定。 */
+/** 遗体落点与房门共用房号匹配。仅五条真实遗体允许触发破门。 */
 final class ShinjukuCorridor {
     private ShinjukuCorridor() { }
 
     static Vec3 find(ServerLevel level, ServerPlayer p) {
+        return find(level, p, false);
+    }
+
+    static Vec3 find(ServerLevel level, ServerPlayer p, boolean pryDoor) {
         AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
         Vec3 room = level == p.serverLevel() ? GameUtils.getPlayerRoomSpawnPos(p) : null;
         Integer number = GameUtils.roomToPlayer.get(p.getUUID());
@@ -39,7 +45,10 @@ final class ShinjukuCorridor {
                     if (level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door
                             && ShinjukuPassage.matches(door.getKeyName(), number)) {
                         Vec3 outside = outside(level, play, room, pos);
-                        if (outside != null) return outside;
+                        if (outside != null) {
+                            if (pryDoor) pry(level, pos, number);
+                            return outside;
+                        }
                     }
                 }
             }
@@ -53,9 +62,13 @@ final class ShinjukuCorridor {
                 if (!owned && (unkeyed != null || !key.isEmpty())) continue;
                 Vec3 outside = outside(level, play, room, pos);
                 if (outside == null) continue;
-                if (owned) return outside;
+                if (owned) {
+                    if (pryDoor) pry(level, pos, number);
+                    return outside;
+                }
                 unkeyed = outside;
             }
+            if (pryDoor && number != null) pryNearest(level, room, number);
             if (unkeyed != null) return unkeyed;
         }
         // 缺房间、无门或门外封死：先选车上活人可站的位置，再退回锚点和公共出生点。
@@ -90,6 +103,70 @@ final class ShinjukuCorridor {
         }
         // 彻底空白且未配置任何有效锚点的维度无法凭空提供支撑，保持只读并返回公共出生点。
         return spawn;
+    }
+
+    /** 列车死亡可能发生在别人的包厢，不能用死者自己的钥匙，更不能只看最近的一扇门。 */
+    static void pryAtBody(ServerLevel level, Vec3 body, Vec3 victim) {
+        var areas = AreasWorldComponent.KEY.get(level);
+        AABB play = areas.getPlayArea();
+        if (play != null && !play.contains(victim)) return;
+        var heights = new HashMap<BlockPos, Double>();
+        // 引擎向视线前方偏移一格生成遗体，若刚好插进墙里，退回到死亡脚点。
+        BlockPos start = BlockPos.containing(body);
+        if (!Double.isFinite(floorAt(level, start, victim.y))) start = BlockPos.containing(victim);
+        final BlockPos origin = start;
+        ShinjukuPassage.Floor floor = (x,z) -> heights.computeIfAbsent(origin.offset(x,0,z),
+                feet -> floorAt(level, feet, victim.y));
+        Integer found = null;
+        for (var e : areas.getRoomPositions().entrySet()) {
+            Vec3 room = e.getValue();
+            if (room == null || Math.abs(room.y + 1 - victim.y) > 1.6) continue;
+            BlockPos at = BlockPos.containing(room);
+            if (!ShinjukuPassage.sharesRoom(at.getX()-origin.getX(), at.getZ()-origin.getZ(), floor)) continue;
+            if (found != null) return;
+            found = e.getKey();
+        }
+        if (found != null) pryNearest(level, areas.getRoomPosition(found), found);
+    }
+
+    private static double floorAt(ServerLevel level, BlockPos feet, double y) {
+        if (door(level.getBlockState(feet)) || door(level.getBlockState(feet.above()))) return Double.NaN;
+        for (int dy = 0; dy <= 2; dy++) {
+            Vec3 spot = standingOn(level, feet.below(dy));
+            if (spot != null && Math.abs(spot.y-y) <= 1.35) return spot.y;
+        }
+        return Double.NaN;
+    }
+
+    private static void pryNearest(ServerLevel level, Vec3 room, int number) {
+        if (GameUtils.taskBlocks != null) {
+            var known = GameUtils.taskBlocks.entrySet().stream().filter(e -> e.getValue() == 7)
+                    .map(Map.Entry::getKey).filter(pos -> Vec3.atCenterOf(pos).distanceToSqr(room) <= 24*24)
+                    .sorted(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(room))).toList();
+            for (BlockPos pos : known) if (pry(level, pos, number)) return;
+        }
+        for (BlockPos pos : BlockPos.withinManhattan(BlockPos.containing(room), 9, 2, 9)) {
+            if (pry(level, pos, number)) return;
+        }
+    }
+
+    private static boolean pry(ServerLevel level, BlockPos pos, int number) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof SmallDoorBlock) || state.getValue(SmallDoorBlock.HALF) != DoubleBlockHalf.LOWER
+                || !(level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door)
+                || !ShinjukuPassage.matches(door.getKeyName(), number)) return false;
+        if (!door.isBlasted()) {
+            door.blast();
+            level.playSound(null, pos, TMMSounds.ITEM_CROWBAR_PRY, SoundSource.BLOCKS, 2.5f, 1f);
+        }
+        // 双扇门仅处理同房号、反朝向的另一扇，不能把隔壁门切换为关闭。
+        Direction facing = state.getValue(SmallDoorBlock.FACING);
+        BlockPos other = pos.relative(facing.getCounterClockWise());
+        BlockState pair = level.getBlockState(other);
+        if (pair.is(state.getBlock()) && pair.getValue(SmallDoorBlock.FACING) == facing.getOpposite()
+                && level.getBlockEntity(other) instanceof SmallDoorBlockEntity second
+                && ShinjukuPassage.matches(second.getKeyName(), number)) second.blast();
+        return true;
     }
 
     private static @Nullable Vec3 outside(ServerLevel level, @Nullable AABB play, Vec3 room, BlockPos door) {

@@ -50,12 +50,14 @@ public final class ShinjukuClient {
                 p.getInventory().selected = selected = 0;
                 held = -1; block = false;
             }
+            ShinjukuHud.track(state, msg, p.getId());
             state = msg;
         });
         ClientPlayNetworking.registerGlobalReceiver(Fx.ID, (msg, ctx) -> {
             if (msg.kind() == ShinjukuNet.END) { release(); return; }
             ShinjukuHud.event(msg);
-            if (state != null || msg.kind() == 7) ShinjukuEffects.add(msg);
+            if (state != null || msg.kind() == 7 || msg.kind() == ShinjukuNet.TRAIN_CUT
+                    || msg.kind() == ShinjukuNet.TRAIN_RED) ShinjukuEffects.add(msg);
         });
         CommonInstinctEvents.ALIVE_COMMON_BEFORE_EVENT.register((self, target, instinct) -> {
             if (state == null || actor(self.getId()) == null) return TrueFalseAndCustomResult.pass();
@@ -82,7 +84,11 @@ public final class ShinjukuClient {
     }
     public static void keys(Minecraft mc) {
         if (state == null || mc.player == null) return;
-        while (mc.options.keyDrop.consumeClick()) if (mc.player.getId() == state.blue().id()) send(ShinjukuNet.DASH, selected);
+        var o = mc.options;
+        while (o.keyDrop.consumeClick()) {
+            if (state.time() >= 0) send(ShinjukuNet.DASH, ShinjukuNet.direction(
+                    o.keyUp.isDown(), o.keyDown.isDown(), o.keyLeft.isDown(), o.keyRight.isDown()));
+        }
     }
     private static void updateSlot(Minecraft mc) {
         var inv = mc.player.getInventory();
