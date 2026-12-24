@@ -15,6 +15,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
 import org.agmas.noellesroles.init.NRSounds;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.modes.biohazard.client.BioGunClientAnimState;
 import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
@@ -177,7 +178,12 @@ public final class BreachClient {
         cue(Minecraft.getInstance(), name);
     }
     private static void cue(Minecraft mc, String name) {
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound(name), 1, .78f));
+        SoundEvent event = sound(name);
+        // 资源包未提供该事件时回退到原版点击音，避免提示音整条静音
+        if (mc.getSoundManager().getSoundEvent(event.getLocation()) == null) {
+            event = SoundEvents.UI_BUTTON_CLICK.value();
+        }
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(event, 1, .78f));
     }
     private static void receive(Minecraft mc, Update packet) {
         CompoundTag data = packet.data();

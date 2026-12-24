@@ -2895,6 +2895,7 @@
   "screen.roleintroduce.category.modifier": "修飾符",
   "screen.roleintroduce.category.back": "返回",
   "screen.roleintroduce.detail.type": "類型：",
+  "screen.roleintroduce.detail.entrance_hint": "出場提示",
   "screen.roleintroduce.detail.flags": "標籤",
   "screen.roleintroduce.detail.modifier_type": "修飾符類型",
   "screen.roleintroduce.modifier_type.positive": "正面修飾符",
