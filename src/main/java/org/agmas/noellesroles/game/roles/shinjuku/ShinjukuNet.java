@@ -12,12 +12,16 @@ import org.agmas.noellesroles.Noellesroles;
 public final class ShinjukuNet {
     private ShinjukuNet() {}
     public static final int PRESS = 0, RELEASE = 1, BLOCK = 2, UNBLOCK = 3, DASH = 4, CANCEL = 5;
+    public static final int INTRO_POSE = 23, EXECUTE = 24, FALL = 25;
+    public static final int OPENING_TICKS = 76, EXECUTION_TICKS = 54, FINISH_HIT = 30;
+    public static final double STAGE_X = 2.65;
     public static final int END = 0, INTRO = 30, REMATCH = 31, REBIRTH = 32, INHERIT = 33,
             CLASH = 34, BREAK = 35, IMPACT = 36, BURST = 37, MERGE = 38, ARROW = 39,
             GUIDE = 40, COLLAPSE = 41, STOP_GUIDE = 42, REBORN = 43, GATHER = 44,
             BLOCKED = 45, DEFLECT = 46, HEAVY_HIT = 47, CUT_HIT = 48, BLUE_END = 49,
             RED_END = 50, PURPLE_END = 51, FIRE_END = 52, TRAIN_CUT = 53, TRAIN_RED = 54,
-            CHARGED_BLUE = 55, CHARGED_RED = 56, CHARGED_PURPLE = 57, PURPLE_NOVA = 58;
+            CHARGED_BLUE = 55, CHARGED_RED = 56, CHARGED_PURPLE = 57, PURPLE_NOVA = 58,
+            WIN_RED = 59, WIN_BLUE = 60;
 
     /** 冲刺借用输入包的槽位字节携带九宫格方向，不接受任意速度或世界坐标。 */
     public static int direction(boolean forward, boolean back, boolean left, boolean right) {
@@ -54,6 +58,10 @@ public final class ShinjukuNet {
                         Vec3 center, Vec3 axis, double radius, double safe, Actor red, Actor blue) implements CustomPacketPayload {
         public static final Type<State> ID = new Type<>(Noellesroles.id("shinjuku_state"));
         static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.ofMember(State::write, State::read);
+        public boolean opening() { return red.pose() == INTRO_POSE && time < 0; }
+        public boolean finishing() { return red.pose() == EXECUTE || blue.pose() == EXECUTE; }
+        public Actor winner() { return red.pose() == EXECUTE ? red : blue; }
+
         void write(RegistryFriendlyByteBuf b) {
             b.writeVarInt(round); b.writeInt(time); b.writeByte(phase); b.writeByte(owner);
             b.writeVarInt(remaining); b.writeByte(pressure); b.writeDouble(share);

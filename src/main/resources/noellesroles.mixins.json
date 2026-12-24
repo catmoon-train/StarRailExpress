@@ -355,6 +355,7 @@
     "client.echo.EchoInterceptorScaleMixin",
     "client.rival_blades.MinecraftRivalBladeInputMixin",
     "client.shinjuku.DuelInputMixin",
+    "client.shinjuku.DuelMovementMixin",
     "client.shinjuku.DuelHudMixin",
     "client.shinjuku.ActorPlayerRendererMixin",
     "client.shinjuku.ActorHandsMixin",

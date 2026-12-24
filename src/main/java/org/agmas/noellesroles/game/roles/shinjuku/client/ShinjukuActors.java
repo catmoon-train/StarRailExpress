@@ -70,13 +70,19 @@ public final class ShinjukuActors {
         float turn = Mth.clamp(Mth.wrapDegrees(head - body), -62, 62);
         // 出招时肩线朝准星转动；平时保留走路时的头身角差。
         float aim = actor.pose() == 0 || actor.pose() == 21 ? 0 : .82f;
-        float scale = player.getScale() / 16;
+        boolean staged = ShinjukuClient.state().opening() || ShinjukuClient.state().finishing();
+        if (staged) {
+            body = actor.sukuna() ? -90 : 90;
+            turn = 0;
+        }
+        // 放大只作用于世界模型。第一人称手臂沿用独立的近裁面构图，碰撞箱不变。
+        float scale = player.getScale() * 1.2f / 16;
         poses.pushPose();
         poses.mulPose(Axis.YP.rotationDegrees(180 - body - turn * aim));
         poses.scale(scale, scale, scale);
-        if (player.isCrouching()) poses.translate(0, 2, 0);
+        if (player.isCrouching() && !staged) poses.translate(0, 2, 0);
         new ShinjukuActorModel(poses, buffers.getBuffer(actor.sukuna() ? sukuna : gojo), light, pose)
-                .body(turn * (1 - aim), player.getViewXRot(partial));
+                .body(turn * (1 - aim), staged ? 0 : player.getViewXRot(partial));
         poses.popPose();
         return true;
     }

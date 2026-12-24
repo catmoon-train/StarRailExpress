@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
 
 import static net.minecraft.util.Mth.lerp;
@@ -101,6 +102,9 @@ final class ShinjukuActorPose {
                     left.to(seal, OPEN, 5, -6.2f, 2.7f, -114, 55, 25);
                 }
             }
+            case ShinjukuNet.INTRO_POSE -> opening();
+            case ShinjukuNet.EXECUTE -> execute();
+            case ShinjukuNet.FALL -> fall();
             case 21 -> {
                 flinch = pulse(.55f, 1.25f, 4);
                 body(flinch, -32, -19, 13, 1.8f, -1.5f);
@@ -165,6 +169,59 @@ final class ShinjukuActorPose {
             }
             default -> { }
         }
+    }
+
+    private void opening() {
+        float t = age - (actor.sukuna() ? 0 : 19);
+        float show = smooth(-2, 8, t) * (1 - smooth(24, 49, t));
+        body(show, actor.sukuna() ? -18 : 12, 1, actor.sukuna() ? -4 : 4, 0, 0);
+        head += 12 * (1 - smooth(0, 12, t)) - 5 * show;
+        right.to(show, actor.sukuna() ? BLADE : CROSS, 3.6f, 1.3f, 5.2f, -9, 13, -4);
+        left.to(show, OPEN, 5.1f, -7.3f, 1.1f, -125, 45, 18);
+    }
+
+    private void execute() {
+        float gather = smooth(0, 9, age);
+        float draw = smooth(9, 22, age);
+        float release = smooth(22, 26, age);
+        float settle = smooth(35, 51, age);
+        if (actor.sukuna()) {
+            body(gather, -12, 5, 0, .8f, 0);
+            shrine(gather);
+            body(draw, -54, 13, -10, 1.9f, -.8f);
+            right.to(draw, BLADE, 9, 4, 2, -62, -21, -11);
+            left.to(draw, CLAW, 3, -2, 6, -36, 40, 24);
+            body(release, 46, 14, 8, 2.1f, 2.2f);
+            right.to(release, BLADE, -2, 0, 9.8f, -74, 34, 39);
+            left.to(release, OPEN, 8, -5, -2.6f, -119, 48, 11);
+        } else {
+            body(gather, -4, 0, -5, .5f, 0);
+            float spread = 7.2f - 6.1f * draw;
+            right.to(gather, PINCH, spread, .35f, 6, -11, 66, 13);
+            left.to(gather, CLAW, spread, -.6f, 6.4f, -19, 61, 9);
+            body(release, 21, -8, 1, .45f, -.6f);
+            right.to(release, POINT, 3.3f, 1, 10.3f, -84, -4, -12);
+            left.to(release, OPEN, 7, -6, .3f, -127, 62, -33);
+        }
+        body(settle, -16, 1, 0, 0, 0);
+        right.to(settle, OPEN, 6, -7, 2, -126, 42, 14);
+        left.to(settle, FIST, 5, -6, 2.2f, -92, 29, 11);
+        head += 12 * draw - 16 * release + 12 * settle;
+    }
+
+    float collapse;
+    private void fall() {
+        float stagger = smooth(0, 12, age);
+        float hit = smooth(ShinjukuNet.FINISH_HIT - 1, ShinjukuNet.FINISH_HIT + 3, age);
+        collapse = smooth(33, 48, age);
+        body(stagger, -14, 24, 9, 3.2f, .3f);
+        body(hit, 8, -23 + 24 * collapse, -7, 1.4f, -1.3f);
+        head += 16 * stagger - 32 * hit + 16 * collapse;
+        flinch = hit * (1 - collapse);
+        right.to(stagger, CLAW, 1, -4, 4, -49, 123, -25);
+        left.to(stagger, OPEN, 5, -7, 2, -134, 22, 0);
+        right.to(hit, OPEN, 8, -5, 2, -124, 73, 24);
+        left.to(hit, OPEN, 9, -6, 3, -127, 38, -32);
     }
 
     private void block(int kind) {
@@ -256,7 +313,14 @@ final class ShinjukuActorPose {
 
     /** 受肉副臂按持续施法槽判断，不随上臂的插入体术或短受击切掉咏唱。 */
     private void secondary() {
-        if (actor.pose() == 20) {
+        if (actor.pose() == ShinjukuNet.EXECUTE) {
+            float seal = pulse(7, 29, 47);
+            extraRight.to(seal, SHRINE, .72f, -5.6f, 5.3f, 0, 79, 0);
+            extraLeft.to(seal, SHRINE, .72f, -5.6f, 5.3f, 0, 79, 0);
+        } else if (actor.pose() == ShinjukuNet.FALL) {
+            extraRight.to(1, OPEN, 7, -10, 2.6f, -131, 10, 10);
+            extraLeft.to(1, CLAW, 7, -10, 2, -121, 35, 35);
+        } else if (actor.pose() == 20) {
             float w = pulse(6, 16, 20);
             extraRight.to(w, SHADOW, 7.8f, -5.8f, 4, -22, 38, -14);
             extraLeft.to(w, SHADOW, 7.8f, -5.8f, 4, -22, 38, -14);

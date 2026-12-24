@@ -33,6 +33,21 @@ final class ShinjukuMotion {
         return eye.add(forward(yaw).scale(run)).add(0, -fall, 0);
     }
 
+    /** 每一击都有起步，近身收短，空挥不追踪。只沿出拳时的水平朝向前进。 */
+    static double followThrough(int kind, Vec3 forward, Vec3 target) {
+        double reach = switch (kind) {
+            case 1 -> 2.25;
+            case 2 -> 1.85;
+            case 3 -> 2.85;
+            case 4 -> 2.15;
+            default -> 2.6;
+        };
+        double gap = target.horizontalDistance();
+        if (Math.abs(target.y) > 1.65 || gap > 6.5 || forward.dot(target) < .86 * gap)
+            return reach * .42;
+        return Math.clamp(gap - 1.35, 0, reach);
+    }
+
     /** 沿冲刺射线至圆形场界的剩余水平距离。 */
     static double room(Vec3 relative, Vec3 dir, double radius) {
         double along = relative.x * dir.x + relative.z * dir.z;

@@ -26,7 +26,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -251,8 +250,14 @@ public final class ShinjukuDuel {
     }
     static void input(ServerPlayer p, ShinjukuNet.Input msg) {
         var d = MATCHES.get(p.serverLevel());
-        if (d != null && d.fight != null && d.reconnect == 0 && !d.paused() && d.game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE)
-            d.fight.input(p, msg);
+        if (d == null || d.fight == null || d.game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE) return;
+        // 暂停中也接收松开和取消，恢复后不沿用已经松开的连打指令。
+        if (d.reconnect != 0 || d.paused()) {
+            if (msg.action() == ShinjukuNet.CANCEL || msg.action() == ShinjukuNet.RELEASE)
+                d.fight.input(p, new ShinjukuNet.Input(msg.round(), ShinjukuNet.CANCEL, msg.slot()));
+            return;
+        }
+        d.fight.input(p, msg);
     }
     private boolean paused() {
         return RefugeeComponent.KEY.get(level).isAnyRevivals || SREGameTimeComponent.KEY.get(level).isTimeFrozen();
@@ -288,8 +293,6 @@ public final class ShinjukuDuel {
         if (guide > 0 && --guide % 20 == 0 && bodyId != null && level.getEntity(bodyId) instanceof PlayerBodyEntity body) {
             for (var p : level.players()) if (civilian(p)) send(p, ShinjukuNet.GUIDE, body.position(), Math.min(guide, 22));
         }
-        if (b != null && game.isRole(b, ModRoles.GOJO) && GameUtils.isPlayerAliveAndSurvival(b) && b.tickCount % 60 == 0)
-            b.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, false, false, false));
         if (fight == null) {
             if (a != null && b != null && game.isRole(a, ModRoles.SUKUNA) && game.isRole(b, ModRoles.GOJO)
                     && GameUtils.isPlayerAliveAndSurvival(a) && GameUtils.isPlayerAliveAndSurvival(b)) start(a, b);
@@ -308,25 +311,29 @@ public final class ShinjukuDuel {
         }
         if (!GameUtils.isPlayerAliveAndSurvival(a) || !GameUtils.isPlayerAliveAndSurvival(b)) { leave(false); return; }
         mark(a); mark(b);
-        if (!intro && fight.time >= -120) {
+        if (!intro && fight.time >= -180) {
             intro = true;
             for (ServerPlayer viewer : level.players()) send(viewer, ShinjukuNet.INTRO, Vec3.ZERO, 100);
         }
         fight.tick();
-        if (!fight.over()) return;
+        if (!fight.over() || !fight.executionComplete()) return;
         var victim = rules.loser() == 1 ? a : b;
         var attacker = victim == a ? b : a;
         dying = victim.getUUID();
         try {
             // 唯一放行的死亡：双方虚拟生命已经结算完毕，不允许外部武器走此路径。
             GameUtils.forceKillPlayer(victim, true, attacker, REASON);
+            // 只公布胜方职业，不广播参战者的昵称、实体编号或房间坐标。
+            var win = new Fx(rules.loser() == 2 ? ShinjukuNet.WIN_RED : ShinjukuNet.WIN_BLUE,
+                    0, Vec3.ZERO, Vec3.ZERO, 68);
+            for (var viewer : level.players()) if (!viewer.hasDisconnected()) ServerPlayNetworking.send(viewer, win);
         } finally {
             dying = null;
             leave(false);
         }
     }
     private void resume(ShinjukuCombat.Fighter f, ServerPlayer p) {
-        f.p = p; f.stop(); f.interruptMovement();
+        f.p = p; f.stop(); f.interruptMovement(); f.punching = false;
         if (p.isSpectator()) p.setGameMode(GameType.ADVENTURE);
         if (!arena.contains(p.position())) arena.rescue(p, f.red());
         attach(f);

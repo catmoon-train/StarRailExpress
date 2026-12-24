@@ -40,8 +40,11 @@ final class ShinjukuEffects {
         this.eye = eye; this.t = t;
         techniques = new TechniqueMesh(mesh, t, low, soft);
     }
-    static void register() { WorldRenderEvents.AFTER_TRANSLUCENT.register(ShinjukuEffects::render); }
-    static void clear() { LIVE.clear(); }
+    static void register() {
+        WorldRenderEvents.BEFORE_ENTITIES.register(ShinjukuEffects::lighting);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(ShinjukuEffects::render);
+    }
+    static void clear() { LIVE.clear(); ShinjukuLighting.clear(); }
     static void tick() { clock++; LIVE.removeIf(e -> clock - e.start >= e.lifetime()); }
     private static int baseKind(int kind) {
         return kind >= ShinjukuNet.CHARGED_BLUE && kind <= ShinjukuNet.CHARGED_PURPLE
@@ -77,20 +80,40 @@ final class ShinjukuEffects {
         if (LIVE.size() >= 48) LIVE.removeFirst();
         LIVE.add(new Trace(fx,clock));
     }
+    private static void lighting(WorldRenderContext c) {
+        var s = ShinjukuClient.state();
+        if (s == null || s.time() < 0) {
+            ShinjukuLighting.clear();
+            return;
+        }
+        if (!s.finishing() && LIVE.isEmpty() && !ShinjukuLighting.fading()) return;
+        float partial = c.tickCounter().getGameTimeDeltaPartialTick(false);
+        double now = (double) clock + partial;
+        var lights = new ShinjukuLighting(c, partial);
+        if (s.finishing()) {
+            lights.finale(s, ShinjukuCinema.frame(partial));
+        } else for (Trace trace : LIVE) {
+            lights.sample(trace.fx, baseKind(trace.fx.kind()), Math.max(0, now - trace.start), trace.lifetime());
+        }
+        lights.draw(now, s.center().y);
+    }
     private static void render(WorldRenderContext c) {
         var s = ShinjukuClient.state();
-        boolean border = s != null && s.safe() < 34 && (s.phase() < 2 || s.phase() == 4);
-        if (LIVE.isEmpty() && (s == null || s.time() < 0)) return;
-        var projection = RenderSystem.getProjectionMatrix();
+        boolean finishing = s != null && s.finishing();
+        boolean border = !finishing && s != null && s.safe() < 34 && (s.phase() < 2 || s.phase() == 4);
+        boolean actors = s != null && (s.time() >= 0 || s.opening());
+        if (!actors && LIVE.isEmpty()) return;
+        var projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var sort = RenderSystem.getVertexSorting();
         try (SettlementRenderState ignored = new SettlementRenderState()) {
-            RenderSystem.getModelViewStack().pushMatrix().set(new Matrix4f(c.positionMatrix()));
+            RenderSystem.getModelViewStack().pushMatrix();
             try {
+                RenderSystem.getModelViewStack().set(c.positionMatrix());
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setProjectionMatrix(c.projectionMatrix(), sort);
                 RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.disableCull();
                 RenderSystem.enableDepthTest(); RenderSystem.depthMask(false); RenderSystem.setShaderColor(1,1,1,1);
-                var scene = new ShinjukuEffects(c.camera().getPosition(), clock + c.tickCounter().getGameTimeDeltaPartialTick(false));
+                var scene = new ShinjukuEffects(c.camera().getPosition(), (double) clock + c.tickCounter().getGameTimeDeltaPartialTick(false));
                 if (border) {
                     var at = s.center().subtract(scene.eye);
                     scene.ring(at.add(0,.1,0),X,Z,s.safe(),.16,0xd7ff5f25);
@@ -99,11 +122,16 @@ final class ShinjukuEffects {
                         scene.ray(base,base.add(0,1+.7*Math.sin(i+scene.t*.12),0),.035,0x88ff5522);
                     }
                 }
-                if (s != null && s.time() >= 0) {
-                    scene.aura(c, s.red());
-                    scene.aura(c, s.blue());
+                if (actors) {
+                    scene.aura(c, s.red(), finishing);
+                    scene.aura(c, s.blue(), finishing);
                 }
-                for (Trace trace : LIVE) scene.draw(trace.fx, Math.max(0, scene.t - trace.start));
+                if (finishing) {
+                    ShinjukuFinale.draw(scene.mesh, s.center().subtract(scene.eye), s.winner().sukuna(),
+                            ShinjukuCinema.frame((float)(scene.t - clock)), scene.low, scene.soft);
+                } else {
+                    for (Trace trace : LIVE) scene.draw(trace.fx, Math.max(0, scene.t - trace.start));
+                }
                 scene.mesh.flush();
             } finally {
                 RenderSystem.setProjectionMatrix(projection,sort);
@@ -111,19 +139,20 @@ final class ShinjukuEffects {
             }
         }
     }
-    private void aura(WorldRenderContext c, ShinjukuNet.Actor actor) {
+    private void aura(WorldRenderContext c, ShinjukuNet.Actor actor, boolean finishing) {
         var entity = c.world().getEntity(actor.id());
         if (entity == null || entity.isSpectator()) return;
         Vec3 at = entity.getPosition((float)(t-clock)).subtract(eye);
         boolean self = entity == c.camera().getEntity() && !c.camera().isDetached();
-        techniques.aura(at, actor, self);
+        techniques.aura(at, actor, self, entity.onGround());
+        if (finishing) return;
         if (actor.pose() == 11 || actor.pose() == 15 || actor.pose() == 6) {
-            double r = actor.pose() == 15 ? 1.13 : .79;
+            double r = (actor.pose() == 15 ? 1.13 : .79) * (self ? 1 : 1.2);
             int color = actor.sukuna() ? BLOOD : ELECTRIC;
             for (int i=0; i<3; i++) {
                 Vec3 axis=radial(X,Z,i*1.05+t*.065);
-                ring(at.add(0,self?.34:1,0), axis, radial(axis.cross(UP),UP,self?.12:.93),
-                        r,.023,tint(color, self?.37:.72));
+                ring(at.add(0, self ? .34 : 1.18, 0), axis, radial(axis.cross(UP), UP, self ? .12 : .93),
+                        r,.023,tint(color, (self ? .37 : .72) * (soft ? .64 : 1)));
             }
         }
     }
@@ -224,20 +253,24 @@ final class ShinjukuEffects {
                 if(point==null || actor==null || kind!=20 && actor.held()<0 && kind!=8) break;
                 Vec3 at=point.pos;
                 if(kind==8) color=0x65efbd;
+                // 近镜把蓄力环留在腰下，术式核心避开准星；远镜与放大后的肩线、身高对齐。
+                double far = smooth((at.add(0, 1.2, 0).length() - .6) / 1.2);
+                double height = .81 + 1.54 * far;
+                double intensity = (.52 + .48 * far) * (soft ? .66 : 1);
                 for(int i=0;i<(low?2:5);i++) {
                     double h=(k*2+i*.23)%1;
-                    ring(at.add(0,h*2,0),X,Z,(kind==20?2.45:.95)*(1-h*.4),.024,tint(color,Math.sin(h*Math.PI)*.65));
+                    ring(at.add(0,h*height,0),X,Z,(kind==20?2.45:1.12)*(1-h*.4),.024,tint(color,Math.sin(h*Math.PI)*.65*intensity));
                 }
                 if (kind==19) {
-                    Vec3 core=at.add(0,1.28,0).add(point.look.scale(.95));
+                    Vec3 core=at.add(0,1.2 + .34 * far,0).add(point.look.scale(.95 + .19 * far));
                     if (actor.sukuna()) {
-                        orb(core,.07+.23*k,actor.held()==4?BLOOD:0xff8022,.89);
-                        ray(core,core.add(point.look.scale(1.54*k)),.085,tint(BONE,k));
-                    } else techniques.sphere(core,point.look,15+actor.held(),.08+.21*k,.82,false);
+                        orb(core,.07+.23*k,actor.held()==4?BLOOD:0xff8022,.89*intensity);
+                        ray(core,core.add(point.look.scale(1.54*k)),.085,tint(BONE,k*intensity));
+                    } else techniques.sphere(core,point.look,15+actor.held(),.08+.21*k,.82*intensity,false);
                 } else if (kind==8) {
                     for (int j=0;j<8;j++) {
                         double phase=(j*.143+k)%1;
-                        Vec3 cross=at.add(radial(X,Z,j*2.4+t*.08).scale(.6)).add(0,phase*2.1,0);
+                        Vec3 cross=at.add(radial(X,Z,j*2.4+t*.08).scale(.6)).add(0,phase*height,0);
                         ray(cross.add(0,-.13,0),cross.add(0,.13,0),.036,tint(0x97ffdb,1-phase));
                         ray(cross.add(-.1,0,0),cross.add(.1,0,0),.036,tint(0x97ffdb,1-phase));
                     }

@@ -88,6 +88,10 @@ final class ShinjukuActorModel {
     }
 
     void body(float yaw, float pitch) {
+        if (pose.collapse > 0) {
+            stack.translate(0, (sukuna ? 5.5f : 5f) * pose.collapse, 4.3f * pose.collapse);
+            stack.mulPose(Axis.XP.rotationDegrees(88 * pose.collapse));
+        }
         float hips = 12.8f - pose.dip;
         stack.translate(0, hips, -pose.lunge);
         leg(1, hips);
@@ -120,11 +124,11 @@ final class ShinjukuActorModel {
         draw(pose.four ? INCARNATE : COAT);
         part(NECK, 0, 9.96f, 0, 3.2f, 2.5f, 3.15f);
         if (!sukuna) {
-            part(COLLAR, 0, 9.72f, -.05f, 5.95f, 2.68f, 5.72f);
-            part(TRIM, 0, 11, -.05f, 6, .24f, 5.83f);
+            part(COLLAR, 0, 9.26f, .09f, 5.63f, 2.09f, 5.34f);
+            part(TRIM, 0, 10.28f, .09f, 5.69f, .21f, 5.42f);
             // 斜襟高领的包边和立扣随躯干一起转动。
-            bone(TRIM, new Vector3f(-2.2f, 10.74f, -2.94f), new Vector3f(.7f, 8.82f, -2.55f), .19f);
-            part(BEAD, -1.67f, 10.14f, -2.98f, .41f, .41f, .24f);
+            bone(TRIM, new Vector3f(-2.12f, 10.15f, -2.65f), new Vector3f(.7f, 8.52f, -2.46f), .19f);
+            part(BEAD, -1.59f, 9.64f, -2.68f, .41f, .41f, .24f);
         } else if (!pose.four) {
             for (int s = -1; s <= 1; s += 2) {
                 stack.pushPose();
@@ -154,8 +158,12 @@ final class ShinjukuActorModel {
     private void head() {
         boolean shut = pose.flinch > .6f || (pose.actor.pose() == 0 && pose.time % 87 < 2);
         boolean changed = pose.actor.evolved();
-        ShinjukuActorMesh face = shut ? (changed ? EVOLVED_BLINK : BLINK) : (changed ? EVOLVED : FACE);
         int faceLight = LightTexture.pack(Math.max(10, LightTexture.block(light)), LightTexture.sky(light));
+        if (!sukuna) {
+            GojoHead.draw(stack, out, faceLight, overlay, shut, changed, pose);
+            return;
+        }
+        ShinjukuActorMesh face = shut ? (changed ? EVOLVED_BLINK : BLINK) : (changed ? EVOLVED : FACE);
         face.draw(stack.last(), out, faceLight, overlay, -1);
         draw(CROWN);
         for (int s = -1; s <= 1; s += 2) {
@@ -167,13 +175,13 @@ final class ShinjukuActorModel {
         float bend = 1.7f * pose.breath + 12 * pose.dash + 5 * pose.flinch;
         for (int i = -3; i <= 3; i++) {
             float outside = Math.abs(i) / 3f;
-            float sweep = (i % 2 == 0 ? 1 : -1) * (sukuna ? 5 : 11);
+            float sweep = (i % 2 == 0 ? 5 : -5);
             float height = 3.54f - .98f * outside + .024f * sweep;
             lock(i * .83f, 5.38f, -1.95f, 1.85f, height,
-                    (sukuna ? 28 : -12) + sweep + bend, -i * 13 + (sukuna ? -3 : 12));
+                    28 + sweep + bend, -i * 13 - 3);
             lock(i * .85f, 5.55f, .12f, 1.83f, height + .42f,
                     23 + bend - sweep, -i * 17 - 9);
-            if (!sukuna || Math.abs(i) == 3) {
+            if (Math.abs(i) == 3) {
                 float fringe = 1.17f + outside * 1.28f + (i == -1 ? .85f : 0);
                 lock(i * .89f, 5.95f, -2.86f, 1.26f, fringe, -164 + sweep * .45f, 18 - i * 6);
             }

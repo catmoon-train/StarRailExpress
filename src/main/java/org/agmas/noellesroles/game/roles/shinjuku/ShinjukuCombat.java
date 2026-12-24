@@ -17,6 +17,7 @@ import java.util.List;
 /** 一场新宿战斗。延迟命中、咏唱及飞行物随本对象销毁，绝不会带回列车。 */
 final class ShinjukuCombat {
     static final int HEALTH = 180;
+    private int execution = -1;
     final Fighter red, blue;
     final ShinjukuRoundRules rules;
     final ShinjukuArena arena;
@@ -37,6 +38,8 @@ final class ShinjukuCombat {
         final ShinjukuMotion.Steps steps;
         int energy = 120, hp = HEALTH, pose, since, until;
         int held = -1, began, need, combo, chainUntil, lock, stunned, protectedUntil, streak, lastHit = -100;
+        boolean punching;
+        int bufferedUntil = -1;
         int guard, guardReady, counter, adapted, fire, lastGain = -100, lastPress = -10, lastBlock = -10;
         boolean amplify, extraPunch;
         Vec3 anchor, stride = Vec3.ZERO, strikeAim;
@@ -44,6 +47,7 @@ final class ShinjukuCombat {
         double strideLeft;
 
         void interruptMovement() {
+            bufferedUntil = -1;
             strideTicks = 0;
             strikeAim = null;
         }
@@ -75,7 +79,8 @@ final class ShinjukuCombat {
         this.rules = rules; this.arena = arena; this.round = round;
         red = new Fighter(a, 1, incarnate, adapted);
         blue = new Fighter(b, 2, rules.inherited(), 0);
-        time = rules.count() == 1 ? -330 : -26;
+        // 给原版欢迎、全局漫画和双方开场运镜各自留出完整播放时间，重赛只做短倒数。
+        time = rules.count() == 1 ? -390 : -26;
     }
     Fighter fighter(ServerPlayer player) { return red.p == player ? red : blue.p == player ? blue : null; }
     Fighter rival(Fighter f) { return f == red ? blue : red; }
@@ -107,6 +112,7 @@ final class ShinjukuCombat {
         if (!canAct(f) || !domain.open(f.side, f.p.distanceTo(rival(f).p), f.energy)) return false;
         f.energy -= 200;
         f.stop();
+        f.punching = false;
         f.interruptMovement();
         pose(f, 20, 20);
         fx(f, 20, f.p.getEyePosition(), rival(f).p.position(), 25);
@@ -155,13 +161,25 @@ final class ShinjukuCombat {
     void input(ServerPlayer player, Input msg) {
         Fighter f = fighter(player);
         int slot = msg.slot();
-        if (f == null || msg.round() != round || time < 0 || slot < 0) return;
+        if (f == null || msg.round() != round || time < 0 || over() || slot < 0) return;
         if (msg.action() == ShinjukuNet.DASH ? slot > 16 : slot >= 6) return;
         if (msg.action() == ShinjukuNet.CANCEL) {
             if (f.infinity()) f.ready[4] = time + 80;
+            f.punching = false;
+            f.bufferedUntil = -1;
+            if (f.strikeAim != null) f.interruptMovement();
             f.stop(); return;
         }
         if (msg.action() == ShinjukuNet.UNBLOCK) { f.guard = 0; f.amplify = false; return; }
+        // 客户端只传按下、松开；攻击间隔和一次提前输入由服务端掌握。
+        if (slot == 0 && msg.action() == ShinjukuNet.RELEASE) { f.punching = false; return; }
+        if (slot == 0 && msg.action() == ShinjukuNet.PRESS) {
+            if (f.held >= 0 || time == f.lastPress) return;
+            f.lastPress = time;
+            f.punching = true;
+            f.bufferedUntil = time + 3;
+            return;
+        }
         if (!canAct(f)) {
             if (msg.action() == ShinjukuNet.RELEASE) f.stop();
             return;
@@ -174,6 +192,7 @@ final class ShinjukuCombat {
             f.steps.spend(time);
             if (f.infinity()) f.ready[4] = time + 80;
             f.stop(); f.strikeAim = null;
+            f.bufferedUntil = -1;
             f.lock = time; f.ready[0] = time;
             pose(f, 7, 7);
             return;
@@ -184,6 +203,9 @@ final class ShinjukuCombat {
             }
             if (slot != 0 || f.held >= 0 || time < f.guardReady || f.guard != 0 || f.lastBlock == time) return;
             f.lastBlock = time;
+            f.punching = false;
+            f.bufferedUntil = -1;
+            if (f.strikeAim != null) f.interruptMovement();
             f.guard = time + 1; f.guardReady = time + 12;
             f.amplify = f.red() && player.isShiftKeyDown() && !burn;
             pose(f, f.amplify ? 11 : 6, 4); return;
@@ -198,10 +220,8 @@ final class ShinjukuCombat {
         }
         if (msg.action() != ShinjukuNet.PRESS || time == f.lastPress || time < f.ready[slot] || f.held >= 0) return;
         f.lastPress = time;
-        if (slot == 0) {
-            if (time >= f.lock || f.counter > time) punch(f);
-            return;
-        }
+        f.punching = false;
+        f.bufferedUntil = -1;
         if (burn || f.amplify || time < f.lock || (domain.phase == DomainClashRules.SIGN && domain.owner == f.side)) return;
         f.guard = 0;
         if (slot == 5 && (f.energy < 60 || f.hp >= HEALTH)) return;
@@ -273,27 +293,35 @@ final class ShinjukuCombat {
         int step = f.combo++ % 4;
         if (!f.amplify) f.guard = 0;
         f.chainUntil = time + 22; f.counter = 0;
-        f.ready[0] = time + (step == 3 ? 11 : 6); f.lock = time + (step == 2 ? 1 : step == 3 ? 9 : 4);
+        f.bufferedUntil = -1;
+        f.ready[0] = time + (step == 3 ? 9 : 6);
+        f.lock = time + (step == 2 ? 1 : step == 3 ? 8 : 4);
         int kind = black ? 5 : step + 1;
         pose(f, kind, 6);
-        Vec3 look = f.p.getLookAngle();
-        double gap = f.p.distanceTo(rival(f).p);
-        if (!black && (step == 0 || step == 2) && gap > 2.6 && gap <= (step == 2 ? 6.1 : 5.1)
-                && f.strideTicks == 0 && look.dot(chest(rival(f)).subtract(f.p.getEyePosition()).normalize()) > .82
-                && stride(f, ShinjukuMotion.forward(f.p.getYRot()), Math.min(gap - 2.2, step == 2 ? 2.4 : 1.4), 3)) {
-            f.strikeAim = look; f.strikeKind = kind; f.strikeTick = time + 3;
-            return;
-        }
-        strike(f, kind, look);
+        Vec3 forward = ShinjukuMotion.forward(f.p.getYRot());
+        double distance = ShinjukuMotion.followThrough(kind, forward, rival(f).p.position().subtract(f.p.position()));
+        if (f.strideTicks == 0) stride(f, forward, distance, 3);
+        f.strikeAim = f.p.getLookAngle();
+        f.strikeKind = kind;
+        f.strikeTick = time + (kind >= 4 ? 2 : 1);
     }
 
-    private void strike(Fighter f, int kind, Vec3 look) {
+    /** 随拳向前逐刻扫过一次，接触即消耗这次判定，精防与无下限不会被同一拳再次命中。 */
+    private void strike(Fighter f) {
+        if (time < f.strikeTick) return;
+        if (time > f.strikeTick + 3 || !canAct(f)) { f.strikeAim = null; return; }
+        // 第四击后的保护可能与下一拳首个接触刻重叠，保护期不扣血，也不提前吃掉整拳。
+        if (time < rival(f).protectedUntil) return;
+        Vec3 look = f.strikeAim;
+        int kind = f.strikeKind;
         boolean black = kind == 5;
         int step = kind - 1;
         Vec3 start = f.p.getEyePosition(), end = clip(f.p, start, start.add(look.scale(3.5)));
         if (!intersects(rival(f), start, end, .38)) return;
+        f.strikeAim = null;
         int damage = black ? 10 : step == 3 ? 5 : step == 2 ? 3 : 2;
-        if (hit(f, damage, kind, look.scale(black || step == 3 ? .9 : .14), f.amplify, false)) {
+        double shove = black ? .85 : step == 3 ? .56 : .18;
+        if (hit(f, damage, kind, look.scale(shove), f.amplify, false)) {
             fx(f, kind, start, chest(rival(f)), black ? 9 : 5);
             if (black) f.gain(18);
         }
@@ -469,10 +497,12 @@ final class ShinjukuCombat {
     private void tickFighter(Fighter f) {
         ServerPlayer p = f.p;
         arena.rescue(p, f.red());
+        if ((f.punching || time <= f.bufferedUntil) && f.held < 0 && canAct(f)
+                && time >= f.ready[0] && (time >= f.lock || f.counter > time)
+                && !(domain.phase == DomainClashRules.SIGN && domain.owner == f.side)) punch(f);
         advanceStride(f);
-        if (f.strikeAim != null && time >= f.strikeTick) {
-            Vec3 look = f.strikeAim; f.strikeAim = null;
-            if (canAct(f)) strike(f, f.strikeKind, look);
+        if (f.strikeAim != null) {
+            strike(f);
             if (over()) return;
         }
         if (f.red() && domain.phase == DomainClashRules.SURE && domain.owner == 2 && domain.remaining > 46
@@ -501,10 +531,36 @@ final class ShinjukuCombat {
             int slot = f.held; f.stop(); cast(f, slot, true);
         } else if (age > f.need + 60) f.stop();
     }
+    /** 归零后不再推进战斗。首帧切到无掩体的街口，双方只同步动作，最后才允许真实死亡。 */
+    boolean executionComplete() {
+        if (execution < 0) {
+            execution = 0;
+            shots.clear(); well = null;
+            domain.phase = DomainClashRules.IDLE;
+            domain.owner = domain.pressure = domain.remaining = 0;
+            for (Fighter f : List.of(red, blue)) {
+                f.stop(); f.interruptMovement(); f.punching = false;
+                f.anchor = arena.center().add(f.red() ? -ShinjukuNet.STAGE_X : ShinjukuNet.STAGE_X, 0, 0);
+                move(f.p, f.anchor);
+                pose(f, rules.loser() == f.side ? ShinjukuNet.FALL : ShinjukuNet.EXECUTE, ShinjukuNet.EXECUTION_TICKS);
+            }
+        } else {
+            time++;
+            if (++execution >= ShinjukuNet.EXECUTION_TICKS) return true;
+            for (Fighter f : List.of(red, blue)) if (f.p.distanceToSqr(f.anchor) > .015) move(f.p, f.anchor);
+        }
+        if (execution % 2 == 0) sync();
+        return false;
+    }
+
     void tick() {
         if (over()) return;
         time++;
         if (time < 0) {
+            if (time == -ShinjukuNet.OPENING_TICKS) {
+                pose(red, ShinjukuNet.INTRO_POSE, ShinjukuNet.OPENING_TICKS);
+                pose(blue, ShinjukuNet.INTRO_POSE, ShinjukuNet.OPENING_TICKS);
+            }
             for (Fighter f : List.of(red, blue)) if (f.p.distanceToSqr(f.anchor) > .05) move(f.p, f.anchor);
         } else {
             tickFighter(red);

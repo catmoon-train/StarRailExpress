@@ -22,6 +22,8 @@ final class ShinjukuHud {
     private static final ResourceLocation EYES_R = image("red"), EYES_B = image("blue");
     private static final ResourceLocation VESSEL = image("vessel"), INCARNATE = image("incarnate");
     private static int intro, guide, rebirth, banner, cut, cutKind, form;
+    private static int victory;
+    private static boolean victorRed;
     private static int hit, hurt, chain, chainTicks, chainDamage, pending, guard, guardColor;
     private static float trailRed, trailBlue;
     private static Vec3 incoming;
@@ -66,6 +68,11 @@ final class ShinjukuHud {
                 guard = 9; guardColor = fx.kind() == 22 ? 0xffffc443 : BLUE;
             }
             case ShinjukuNet.INTRO -> queued = true;
+            case ShinjukuNet.WIN_RED, ShinjukuNet.WIN_BLUE -> {
+                victory = fx.ticks();
+                victorRed = fx.kind() == ShinjukuNet.WIN_RED;
+                ShinjukuClient.sound("impact", victorRed ? .86f : 1.2f, .54f);
+            }
             case ShinjukuNet.GUIDE -> { guide = fx.ticks(); body = fx.to(); }
             case ShinjukuNet.STOP_GUIDE -> guide = 0;
             case ShinjukuNet.REBIRTH -> rebirth = fx.ticks();
@@ -91,6 +98,7 @@ final class ShinjukuHud {
         if (rebirth > 0) rebirth--;
         if (cut > 0) cut--;
         if (banner > 0) banner--;
+        if (victory > 0) victory--;
         if (queued && !OpeningPresentationCoordinator.shouldSuppressGameplayHud() && !RoundTextRenderer.isWelcomeActive()) {
             intro = 100; queued = false;
         }
@@ -127,14 +135,19 @@ final class ShinjukuHud {
             g.fill(px,py,px+1,py+2,DomainMesh.tint(0xff3d26,1-t));
         }
     }
-    static void reset() { queued = false; guide = rebirth = banner = cut = intro = 0; body = null; }
+    static void reset() { queued = false; victory = guide = rebirth = banner = cut = intro = 0; body = null; }
     static void render(GuiGraphics g, float pt) {
         var mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.level == null || mc.screen != null) return;
         State s = ShinjukuClient.state();
         int w = g.guiWidth(), h = g.guiHeight(), x = w / 2;
-        if (s != null && s.time() >= 0) { intro = 0; queued = false; }
+        if (s != null && (s.time() >= 0 || s.opening())) { intro = 0; queued = false; }
         if (intro > 0) { ShinjukuComic.render(g, 100 - intro + pt, w, h, text("title")); return; }
+        if (s != null && (s.opening() || s.finishing())) {
+            ShinjukuCinema.matte(g, s, pt);
+            return;
+        }
+        if (victory > 0) victory(g, mc, w, h, pt);
         if (banner > 0) {
             g.fill(0, h/3 - 10, w, h/3 + 18, 0xee0c0b15);
             center(g, text(form == ShinjukuNet.INHERIT ? "inherit" : form == ShinjukuNet.REBORN ? "reborn" : "rematch"), x, h/3, PAPER);
@@ -215,6 +228,23 @@ final class ShinjukuHud {
         if (me.counter()>0) prompt = text("black");
         center(g, hint + "     ·     " + prompt, x, h-46, me.counter()>0 ? 0xffffcf50 : PAPER);
     }
+    private static void victory(GuiGraphics g, Minecraft mc, int w, int h, float pt) {
+        String winner = Component.translatable("announcement.star.role." + (victorRed ? "sukuna" : "gojo")).getString();
+        String label = text("victory", winner);
+        int color = victorRed ? RED : BLUE;
+        double enter = DomainMesh.smooth((68 - victory + pt) / 7) * DomainMesh.smooth((victory - pt) / 9);
+        int y = (int)((h / 6.0 + 32) * enter) - 32;
+        int x = w / 2, r = Math.min(w/2 - 4, Math.max(85, mc.font.width(label) / 2 + 22));
+        g.fill(x-r, y-5, x+r, y+12, 0xed0c0913);
+        g.fill(x-r-7, y-6, x+r, y-5, color);
+        g.fill(x-r, y+12, x+r+7, y+13, color);
+        for (int side : new int[]{-1, 1}) for (int i=0; i<3; i++) {
+            int a = x + side*(r-5-i*4);
+            g.fill(a, y-3, a+2, y+10, i==0 ? PAPER : color);
+        }
+        center(g, label, x, y, PAPER);
+    }
+
     private static void bars(GuiGraphics g, Actor a, int x, int width, int color, boolean self) {
         var font = Minecraft.getInstance().font;
         g.fill(x,6,x+width,32,0xc6110c18);

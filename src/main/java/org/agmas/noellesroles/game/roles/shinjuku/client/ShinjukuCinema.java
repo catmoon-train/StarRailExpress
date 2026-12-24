@@ -1,0 +1,126 @@
+package org.agmas.noellesroles.game.roles.shinjuku.client;
+
+import net.exmo.sre.camera.client.AdvancedCameraDirector;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.State;
+
+import static org.agmas.noellesroles.game.roles.shinjuku.client.DomainMesh.smooth;
+
+/** 只为两位参战者取景。时间取自动作快照，暂停期间不自行跑完整条轨道。 */
+final class ShinjukuCinema {
+    private static int shot = -1, age, lastBeat = -1;
+    private static boolean ownsCamera;
+
+    private ShinjukuCinema() {}
+
+    static void release() {
+        if (ownsCamera) AdvancedCameraDirector.clearFixedOverride();
+        ownsCamera = false;
+        shot = lastBeat = -1;
+        age = 0;
+    }
+
+    static float frame(float partial) { return age + partial; }
+
+    static void tick(Minecraft mc, State s) {
+        if ((!s.opening() && !s.finishing()) || AdvancedCameraDirector.isTrackActive()
+                || (!ownsCamera && AdvancedCameraDirector.shouldOverride())) {
+            if (ownsCamera) release();
+            return;
+        }
+        int stamp = s.red().age();
+        age = shot < 0 ? stamp : Math.clamp(age + 1, stamp, stamp + 1);
+        boolean quiet = ShinjukuClient.reduceFlash();
+        if (s.opening()) {
+            opening(s.center(), mc.player.getId() == s.red().id(), quiet);
+        } else {
+            finish(s.center(), s.winner().sukuna(), quiet);
+            if (lastBeat < ShinjukuNet.FINISH_HIT && age >= ShinjukuNet.FINISH_HIT && age < ShinjukuNet.FINISH_HIT + 4)
+                ShinjukuClient.sound("fracture", s.winner().sukuna() ? .83f : 1.24f, .86f);
+            lastBeat = age;
+        }
+    }
+
+    private static void opening(Vec3 center, boolean selfRed, boolean quiet) {
+        if (age < 38) {
+            int side = age < 19 ? 1 : -1;
+            double u = quiet ? .54 : smooth((age % 19) / 18.0);
+            Vec3 actor = center.add(-12 * side, 0, 0);
+            take(side == 1 ? 0 : 1, actor.add(side * (3.18 - .89 * u), 1.51 + .49 * u, 1.32 - .8 * u),
+                    actor.add(.15 * side, 1.84 + .15 * u, 0), 44 - u * 5);
+        } else if (age < 58) {
+            double u = quiet ? .45 : smooth((age - 38) / 20.0);
+            take(2, center.add(3.8 - u * 6.2, 13 - u * 8, 20 - u * 2), center.add(0, 1, 0), 65);
+        } else {
+            double u = quiet ? .4 : smooth((age - 58) / 15.0);
+            int side = selfRed ? 1 : -1;
+            take(3, center.add(-side * (15.9 - 2.8 * u), 2.52 - .6 * u, side * (1.08 - .46 * u)),
+                    center.add(side * 12, 1.58, 0), 54 + 16 * u);
+        }
+    }
+
+    private static void finish(Vec3 center, boolean red, boolean quiet) {
+        int sign = red ? 1 : -1;
+        Vec3 winner = center.add(-sign * ShinjukuNet.STAGE_X, 0, 0);
+        if (age < 19) {
+            double u = quiet ? .55 : smooth(age / 18.0);
+            take(4, winner.add(sign * (3.12 - .49 * u), 1.45 + .38 * u, 1.62 - .77 * u),
+                    winner.add(sign * .38, 1.72, 0), 48 - 7 * u);
+        } else if (age < 39) {
+            double u = quiet ? .48 : smooth((age - 19) / 20.0);
+            double hit = quiet ? 0 : Math.max(0, 1 - Math.abs(age - ShinjukuNet.FINISH_HIT) / 4.0);
+            take(5, center.add(sign * (-1.65 + u * 3), 1.12 + u * .57 + hit * .09, 6.85 - .74 * u),
+                    center.add(0, 1.23, 0), 49 + 8 * hit);
+        } else {
+            double u = quiet ? .6 : smooth((age - 39) / 15.0);
+            take(6, center.add(sign * (3.18 - u * .87), 1.92 - u * .54, 8.42 - u * .64),
+                    center.add(sign * .53, 1.09, 0), 46 - 2 * u);
+        }
+    }
+
+    private static void take(int index, Vec3 eye, Vec3 focus, double fov) {
+        Vec3 d = focus.subtract(eye);
+        float yaw = (float)Math.toDegrees(Math.atan2(-d.x, d.z));
+        float pitch = (float)-Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
+        // 切镜同时重置插值的两端，避免一帧内从一张脸穿过整条街到另一张脸。
+        if (index != shot) AdvancedCameraDirector.setFixedOverride(eye, yaw, pitch, (float)fov);
+        AdvancedCameraDirector.setFixedOverride(eye, yaw, pitch, (float)fov);
+        shot = index;
+        ownsCamera = true;
+    }
+
+    static void matte(GuiGraphics g, State s, float pt) {
+        if (!ownsCamera) return;
+        int w = g.guiWidth(), h = g.guiHeight(), x = w / 2;
+        float t = frame(pt);
+        double duration = s.opening() ? ShinjukuNet.OPENING_TICKS : ShinjukuNet.EXECUTION_TICKS;
+        int bar = (int)(h * .098 * smooth(t / 4) * smooth((duration - t) / 6));
+        boolean red = s.opening() ? t < 19 : s.winner().sukuna();
+        int color = red ? 0xfff12649 : 0xff40d6ff;
+        g.fill(0, 0, w, bar, 0xff090811);
+        g.fill(0, h - bar, w, h, 0xff090811);
+        var font = Minecraft.getInstance().font;
+        if (s.opening() && t < 38) {
+            String name = Component.translatable("announcement.star.role." + (red ? "sukuna" : "gojo")).getString();
+            int width = font.width(name) + 22;
+            int left = red ? 0 : w - width;
+            g.fill(left, h - bar - 21, left + width, h - bar - 3, 0xe20a0913);
+            g.fill(left, h - bar - 4, left + width, h - bar - 2, color);
+            g.drawCenteredString(font, name, left + width / 2, h - bar - 16, 0xfff5eee5);
+        } else if (bar > 11) {
+            String key = s.opening() ? "title" : red ? "world" : "purple";
+            g.drawCenteredString(font, Component.translatable("shinjuku." + key), x, h - bar / 2 - 4,
+                    s.opening() ? 0xfff5eee5 : color);
+        }
+        if (!s.opening()) {
+            double beat = Math.abs(t - ShinjukuNet.FINISH_HIT);
+            double shade = Math.max(smooth((3 - t) / 3), smooth((t - duration + 5) / 5));
+            if (beat < 1.8 && !ShinjukuClient.reduceFlash()) shade = Math.max(shade, .45 * (1 - beat / 1.8));
+            if (shade > 0) g.fill(0, 0, w, h, DomainMesh.tint(0x090611, shade));
+        }
+    }
+}

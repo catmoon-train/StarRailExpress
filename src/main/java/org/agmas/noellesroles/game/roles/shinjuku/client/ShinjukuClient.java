@@ -46,11 +46,16 @@ public final class ShinjukuClient {
             var p = ctx.player();
             if (p.getId() != msg.red().id() && p.getId() != msg.blue().id()) return;
             if (state == null || state.round() != msg.round()) {
+                ShinjukuCinema.release();
                 previousSlot = p.getInventory().selected;
                 p.getInventory().selected = selected = 0;
                 held = -1; block = false;
             }
             ShinjukuHud.track(state, msg, p.getId());
+            if (msg.finishing() && (state == null || !state.finishing())) {
+                held = -1; block = false;
+                ShinjukuEffects.clear();
+            }
             state = msg;
         });
         ClientPlayNetworking.registerGlobalReceiver(Fx.ID, (msg, ctx) -> {
@@ -74,6 +79,7 @@ public final class ShinjukuClient {
     }
     private static void release() {
         var p = Minecraft.getInstance().player;
+        ShinjukuCinema.release();
         if (state != null && p != null) p.getInventory().selected = previousSlot;
         state = null; held = -1; block = false;
         ShinjukuEffects.clear(); ShinjukuHud.endFight();
@@ -86,7 +92,7 @@ public final class ShinjukuClient {
         if (state == null || mc.player == null) return;
         var o = mc.options;
         while (o.keyDrop.consumeClick()) {
-            if (state.time() >= 0) send(ShinjukuNet.DASH, ShinjukuNet.direction(
+            if (state.time() >= 0 && !state.finishing()) send(ShinjukuNet.DASH, ShinjukuNet.direction(
                     o.keyUp.isDown(), o.keyDown.isDown(), o.keyLeft.isDown(), o.keyRight.isDown()));
         }
     }
@@ -95,6 +101,7 @@ public final class ShinjukuClient {
         int next = inv.selected == 8 ? 5 : inv.selected >= 6 ? 0 : inv.selected;
         inv.selected = next;
         if (next != selected) {
+            if (selected == 0 && held == -1 && !block) send(ShinjukuNet.CANCEL, 0);
             cancel(); selected = next;
         }
     }
@@ -105,7 +112,7 @@ public final class ShinjukuClient {
     public static boolean press(boolean right) {
         if (state == null) return false;
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || state.time() < 0) return true;
+        if (mc.player == null || mc.screen != null || state.time() < 0 || state.finishing()) return true;
         updateSlot(mc);
         if (right && !block) { send(ShinjukuNet.BLOCK, selected); block = true; }
         if (!right && held == -1) { held = selected; send(ShinjukuNet.PRESS, held); }
@@ -116,6 +123,8 @@ public final class ShinjukuClient {
         if (mc.isPaused()) return;
         ShinjukuHud.tick(mc); ShinjukuEffects.tick();
         if (state == null) return;
+        ShinjukuCinema.tick(mc, state);
+        if (state.finishing()) return;
         if (mc.screen != null) { cancel(); return; }
         updateSlot(mc);
         if (held != -1 && !mc.options.keyAttack.isDown()) { send(ShinjukuNet.RELEASE, held); held = -1; }

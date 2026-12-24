@@ -1,6 +1,7 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
 
 import static org.agmas.noellesroles.game.roles.shinjuku.client.DomainMesh.*;
@@ -158,47 +159,166 @@ final class TechniqueMesh {
         if (heavy || k>.12) blade(center,polar(u,v,-.82),edge,d,span*.7,.135,1-k,0xff5a30);
     }
 
-    /** 不消耗服务端粒子包。近镜保留脚下和两侧流焰，去掉穿过眼睛的部分。 */
+    private record Flame(int ink, int shell, int hot, int core) {}
+    private static final Flame SCARLET = new Flame(0x630425, 0xff1037, 0xff6924, 0xffefb2);
+    private static final Flame AZURE = new Flame(0x101465, 0x1265ff, 0x0ee0ff, 0xdeffff);
+
     void aura(Vec3 feet, Actor actor, boolean firstPerson) {
-        if (feet.lengthSqr()>10000) return;
-        boolean red=actor.sukuna();
-        int color=red?RED:BLUE, light=red?0xff9262:CYAN;
-        double power=.58+.27*actor.energy()/300.0+(actor.held()>=0 || actor.pose()==20 ? .38:0);
-        if (actor.pose()==7 || actor.pose()==11 || actor.pose()==15) power+=.25;
-        double alpha=(firstPerson?.46:1)*(quiet?.68:1);
-        int count=low?8:18;
-        for(int i=0;i<count;i++) {
-            double seed=hash(i+actor.id()*31), life=(seed+time*(red?.034:.024))%1;
-            double angle=i*2.39996+time*(red?.049:-.054)+life*(red?.76:1.84);
-            double y=life*(firstPerson?.88:2.16);
-            double size=.43+seed*.26+.1*Math.sin(time*.18+i);
-            double h=(.28+.5*hash(i+55))*power*(firstPerson?.55:1);
-            double fade=alpha*Math.sin(Math.PI*life);
-            Vec3 axis=polar(X,Z,angle), side=axis.cross(UP);
-            Vec3 root=feet.add(axis.scale(size)).add(0,y,0);
-            Vec3 mid=root.add(0,h*.47,0).add(side.scale(.1*Math.sin(time*.33+i)));
-            Vec3 tip=root.add(0,h,0).add(side.scale(red?.16:-.29)).add(axis.scale(red?.09:-.12));
-            double w=(.056+seed*.051)*power;
-            Vec3 left=root.add(side.scale(w*1.9)), right=root.subtract(side.scale(w*1.9));
-            mesh.tri(left,right,mid,color,color,tint(light,fade));
-            mesh.tri(left,mid,tip,color,tint(color,.84*fade),color);
-            mesh.tri(right,mid,tip,color,tint(color,.84*fade),color);
-            stroke(root,mid,w,color,.78*fade);
-            stroke(mid,tip,w*.55,light,.72*fade);
-            if (!low && !firstPerson) {
-                Vec3 ember=tip.add(axis.scale(.18));
-                mesh.tri(ember,ember.add(side.scale(.045)),ember.add(0,.125,0),tint(light,fade));
+        aura(feet, actor, firstPerson, true);
+    }
+
+    /** 焰幕放在人物背光侧，让实体深度自然裁出轮廓。贴脸时淡出，第一人称只剩足边的低焰。 */
+    void aura(Vec3 feet, Actor actor, boolean firstPerson, boolean grounded) {
+        double distance = feet.length();
+        if (distance >= 100) return;
+        // 特写后才点燃双焰，处决时负方的焰心随倒地动作向脚边收拢。
+        double age = actor.age() + time - Math.floor(time);
+        double life = switch (actor.pose()) {
+            case ShinjukuNet.INTRO_POSE -> smooth((age - 34) / 10);
+            case ShinjukuNet.FALL -> 1 - smooth((age - ShinjukuNet.FINISH_HIT) / 11);
+            default -> 1;
+        };
+        if (life <= .01) return;
+        boolean red = actor.sukuna(), sparse = low || distance > 34;
+        Flame fire = red ? SCARLET : AZURE;
+        double cast = actor.held() >= 0 || actor.pose() == 20 ? 1 : switch (actor.pose()) {
+            case 7, 11, 15 -> .65;
+            default -> 0;
+        };
+        double fuel = (.82 + .19 * clamp(actor.energy() / 300.0) + .19 * cast) * life;
+        double seed = TAU * hash(actor.id() * 31);
+        double clock = time * (red ? .36 : .29) * (quiet ? .66 : 1);
+        double alpha = life * (quiet ? .68 : 1) * (1 - smooth((distance - 75) / 25));
+        double visible = firstPerson ? 0 : smooth((feet.add(0, 1.2, 0).length() - .54) / 1.12);
+        double ankle = alpha * (.29 + .71 * visible);
+        if (grounded) footprint(feet.add(0, .036, 0), fire, clock + seed, fuel, ankle, sparse);
+
+        Vec3 away = new Vec3(feet.x, 0, feet.z).normalize();
+        if (away.lengthSqr() < .1) away = Z;
+        Vec3 side = away.cross(UP);
+        if (visible > .01) {
+            double heat = alpha * visible;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 out = side.scale(sign);
+                Vec3 rear = feet.add(away.scale(.24));
+                double phase = seed + sign * 2.07;
+                double swell = Math.sin(clock * .69 + phase);
+                double flick = Math.sin(clock * .94 - phase * 1.7);
+                // 先画向外分叉的焰舌，再用贴身主焰收住根部。两侧波峰错开，不做整圈同步缩放。
+                if (!sparse) {
+                    tongue(rear.add(out.scale(.39)).add(0, .16 * life, 0), out, (.69 + .2 * flick) * life,
+                            .14 * fuel, .43 * fuel, clock, phase + 4, 8, fire, .77 * heat);
+                    tongue(rear.add(out.scale(.37)).add(0, 1.26 * life, 0), out, (.87 - .17 * swell + .13 * cast) * life,
+                            .15 * fuel, .29 * fuel, clock, phase + 1.6, 9, fire, .8 * heat);
+                }
+                tongue(rear.add(out.scale(.28)).add(0, .58 * life, 0), out, (1.09 + .26 * swell + .18 * cast) * life,
+                        .2 * fuel, .48 * fuel, clock, phase - 1, sparse ? 6 : 12, fire, .86 * heat);
+                tongue(feet.add(out.scale(.18)).add(0, .04, 0), out, (1.14 - .24 * flick + .14 * cast) * life,
+                        .26 * fuel, .51 * fuel, clock, phase + 2.7, sparse ? 6 : 12, fire, .86 * heat);
+                tongue(rear.add(out.scale(.14)).add(0, .03, 0), out, (2.38 + .22 * swell + .13 * flick + .24 * cast) * life,
+                        .36 * fuel, .28 * fuel, clock, phase, sparse ? 10 : 20, fire, .91 * heat);
+            }
+            embers(feet, side, away, fire, clock, seed, fuel, heat, sparse);
+        }
+
+        // 短焰在脚踝前后错落，抬头或平视时不会扫过第一人称镜头。
+        int count = sparse ? 4 : 7;
+        for (int i = 0; i < count; i++) {
+            double a = i * TAU / count + seed + clock * (red ? .09 : -.08);
+            Vec3 axis = polar(X, Z, a);
+            double h = (.42 + .15 * Math.sin(clock + i * 3.8)) * fuel;
+            tongue(feet.add(axis.scale(.41 * fuel)).add(0, .04, 0), axis.cross(UP), h,
+                    .15 * fuel, red ? .15 : -.15, clock, seed + i * 2.4, sparse ? 4 : 7, fire, .66 * ankle);
+        }
+    }
+
+    /** 相位沿高度上行；轮廓、焰心、白芯各自收尖。相邻色块共享边，避免叠透明片把火焰糊成一团。 */
+    private void tongue(Vec3 root, Vec3 out, double height, double width, double spread, double clock,
+                        double phase, int steps, Flame fire, double alpha) {
+        int rim = tint(fire.ink, alpha * .91), shell = tint(fire.shell, alpha), hot = tint(fire.hot, alpha);
+        int[] bands = {rim, shell, hot, tint(fire.core, alpha), hot, shell, rim};
+        int glow = tint(fire.shell, alpha * (quiet ? .21 : .43));
+        boolean feather = !low && steps > 6;
+        Vec3[] prev = new Vec3[10], row = new Vec3[10];
+        double end = .73 + .11 * Math.sin(clock * .81 + phase);
+        double heart = .41 + .13 * Math.cos(clock - phase);
+        for (int i = 0; i <= steps; i++) {
+            double u = (double) i / steps;
+            double wave = clock + phase - u * (5.6 + 3.4 * height);
+            double curl = Math.sin(wave) + .41 * Math.sin(wave * 1.73 - phase);
+            double drift = spread * u * (2 - u) + width * curl * (.09 + .57 * u);
+            Vec3 p = root.add(0, u * height, 0).add(out.scale(drift));
+            double w = width * (1 - u) * (.17 + .36 * smooth(u * 9) + .75 * smooth(u * 5) + .83 * u)
+                    * (1 + .17 * Math.sin(wave - .81) + .09 * Math.cos(wave * 1.52));
+            double center = -.09 + .15 * Math.sin(wave + .78);
+            double inner = .61 * smooth((end - u) / .29);
+            double light = .24 * smooth((heart - u) / .21);
+            double spark = center + .17 * Math.cos(wave * 1.3) * inner;
+            row[1] = p.subtract(out.scale(w));
+            row[2] = p.subtract(out.scale(.91 * w));
+            row[3] = p.add(out.scale((center - inner) * w));
+            row[4] = inner == 0 ? row[3] : p.add(out.scale((spark - light) * w));
+            row[5] = light == 0 ? row[4] : p.add(out.scale((spark + light) * w));
+            row[6] = inner == 0 ? row[3] : p.add(out.scale((center + inner) * w));
+            row[7] = p.add(out.scale(.87 * w));
+            row[8] = p.add(out.scale(w));
+            if (feather) {
+                Vec3 reach = out.scale(w * 1.84);
+                row[0] = p.subtract(reach);
+                row[9] = p.add(reach);
+            }
+            if (i > 0) {
+                for (int j = 1; j <= 7; j++) {
+                    if (row[j] == row[j+1] && prev[j] == prev[j+1]) continue;
+                    mesh.quad(prev[j], prev[j+1], row[j+1], row[j], bands[j-1]);
+                }
+                if (feather) {
+                    mesh.tri(prev[1], row[1], prev[0], glow, glow, fire.shell);
+                    mesh.tri(prev[0], row[1], row[0], fire.shell, glow, fire.shell);
+                    mesh.tri(prev[8], row[8], prev[9], glow, glow, fire.shell);
+                    mesh.tri(prev[9], row[8], row[9], fire.shell, glow, fire.shell);
+                }
+            }
+            Vec3[] swap = prev; prev = row; row = swap;
+        }
+    }
+
+    private void embers(Vec3 feet, Vec3 side, Vec3 away, Flame fire, double clock, double phase,
+                        double fuel, double alpha, boolean sparse) {
+        for (int i = 0; i < (sparse ? 7 : 24); i++) {
+            double seed = hash(i + 89);
+            double life = (hash(i + 11) + clock * (.09 + .074 * seed) + phase) % 1;
+            double fade = smooth(life * 6) * smooth((1 - life) * 3.4);
+            Vec3 out = i % 2 == 0 ? side : side.reverse();
+            double drift = (.53 + seed * .37 + life * .28 + .11 * Math.sin(clock + i)) * fuel;
+            Vec3 base = feet.add(out.scale(drift)).add(away.scale(hash(i + 49) - .46))
+                    .add(0, .19 + .81 * hash(i + 32) + life * 2.03, 0);
+            double size = (.55 + hash(i + 205) * .64) * fade;
+            if (i % 3 == 0) {
+                tongue(base, out, .31 * size, .052 * size, -.07 * size, clock, phase + i, 5, fire, alpha * fade);
+            } else {
+                Vec3 mid = base.add(0, .047 * size, 0), w = out.scale(.024 * size);
+                Vec3 tip = base.add(0, .16 * size, 0).add(out.scale(.061 * size * Math.sin(clock + i)));
+                int bright = tint(fire.core, alpha * fade);
+                mesh.tri(base, mid.add(w), mid.subtract(w), tint(fire.hot, alpha * fade), bright, bright);
+                mesh.tri(tip, mid.add(w), mid.subtract(w), fire.shell, bright, bright);
             }
         }
-        for (int band=0;band<2;band++) {
-            double base=time*(red?.085:-.08)+band*Math.PI;
-            Vec3 prev=null;
-            for(int i=0;i<=14;i++) {
-                double u=i/14.0;
-                Vec3 p=feet.add(polar(X,Z,base+2.36*u).scale(.63+.11*power)).add(0,.06+u*u*(firstPerson?.28:.89),0);
-                if(prev!=null) stroke(prev,p,.045,color,alpha*power*Math.sin(u*Math.PI));
-                prev=p;
+    }
+
+    private void footprint(Vec3 at, Flame fire, double clock, double fuel, double alpha, boolean sparse) {
+        Vec3 last = null, inner = null;
+        int n = sparse ? 14 : 32;
+        for (int i = 0; i <= n; i++) {
+            double a = TAU * i / n;
+            double r = fuel * (1.34 + .11 * Math.sin(a * 5 - clock) + .08 * Math.cos(a * 3 + clock * .55));
+            Vec3 radial = polar(X, Z, a).scale(r);
+            Vec3 p = at.add(radial), q = at.add(radial.scale(.63));
+            if (last != null) {
+                mesh.tri(at, last, p, tint(fire.shell, alpha * .85), fire.shell, fire.shell);
+                mesh.tri(at, inner, q, tint(fire.core, alpha * .9), fire.hot, fire.hot);
             }
+            last = p; inner = q;
         }
     }
 
