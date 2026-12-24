@@ -81,7 +81,7 @@ final class ShinjukuEffects {
         LIVE.add(new Trace(fx,clock));
     }
     private static void lighting(WorldRenderContext c) {
-        var s = ShinjukuClient.state();
+        var s = ShinjukuClient.scene();
         if (s == null || s.time() < 0) {
             ShinjukuLighting.clear();
             return;
@@ -98,11 +98,12 @@ final class ShinjukuEffects {
         lights.draw(now, s.center().y);
     }
     private static void render(WorldRenderContext c) {
-        var s = ShinjukuClient.state();
+        var s = ShinjukuClient.scene();
         boolean finishing = s != null && s.finishing();
         boolean border = !finishing && s != null && s.safe() < 34 && (s.phase() < 2 || s.phase() == 4);
         boolean actors = s != null && (s.time() >= 0 || s.opening());
-        if (!actors && LIVE.isEmpty()) return;
+        Vec3 marker = s == null ? ShinjukuHud.guidedBody() : null;
+        if (!actors && LIVE.isEmpty() && marker == null) return;
         var projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var sort = RenderSystem.getVertexSorting();
         try (SettlementRenderState ignored = new SettlementRenderState()) {
@@ -133,12 +134,41 @@ final class ShinjukuEffects {
                     for (Trace trace : LIVE) scene.draw(trace.fx, Math.max(0, scene.t - trace.start));
                 }
                 scene.mesh.flush();
+                if (marker != null) {
+                    RenderSystem.disableDepthTest();
+                    bodyMarker(marker.subtract(scene.eye), scene.t).flush();
+                }
             } finally {
                 RenderSystem.setProjectionMatrix(projection,sort);
                 RenderSystem.getModelViewStack().popMatrix(); RenderSystem.applyModelViewMatrix();
             }
         }
     }
+    /** 实体未追踪或被距离剔除时也画出地标。按视距放宽线条，不依赖描边后处理。 */
+    private static DomainMesh bodyMarker(Vec3 at, double time) {
+        var m = new DomainMesh();
+        double scale = Math.clamp(at.length() / 13, 1, 12);
+        Vec3 normal = at.normalize();
+        Vec3 side = tangent(normal), up = side.cross(normal);
+        Vec3 pin = at.add(0, 1.08 + .09 * Math.sin(time * .14), 0);
+        Vec3 horizontal = side.scale(.21 * scale), vertical = up.scale(.32 * scale);
+        Vec3[] points = {pin.add(vertical), pin.add(horizontal), pin.subtract(vertical), pin.subtract(horizontal)};
+        for (int i = 0; i < 4; i++) {
+            Vec3 a = points[i], b = points[(i+1)%4];
+            m.tri(pin, a, b, 0x9949caff);
+            m.line(a, b, normal, .105 * scale, 0xe3022350);
+            m.line(a, b, normal, .048 * scale, 0xff85faff);
+        }
+        Vec3 floor = at.add(0,.12,0);
+        m.line(floor, points[2], normal, .038, 0xff46cfff);
+        for (int i=0; i<24; i++) {
+            Vec3 a = floor.add(radial(X,Z,i*Math.PI/12).scale(.65));
+            Vec3 b = floor.add(radial(X,Z,(i+1)*Math.PI/12).scale(.65));
+            m.line(a,b,UP,.065,0xd755dfff);
+        }
+        return m;
+    }
+
     private void aura(WorldRenderContext c, ShinjukuNet.Actor actor, boolean finishing) {
         var entity = c.world().getEntity(actor.id());
         if (entity == null || entity.isSpectator()) return;
@@ -285,11 +315,11 @@ final class ShinjukuEffects {
             case 9,10,ShinjukuNet.TRAIN_CUT -> techniques.slash(a,b,age,kind==ShinjukuNet.TRAIN_CUT?2:fx.ticks(),
                     kind==10,kind==ShinjukuNet.TRAIN_CUT);
             case 14 -> {
-                var s=ShinjukuClient.state();
+                var s=ShinjukuClient.scene();
                 if (s!=null) techniques.worldCut(a,b,s.center().y-eye.y+.065,age,fx.ticks());
             }
             case ShinjukuNet.CLASH,ShinjukuNet.BREAK -> {
-                var s=ShinjukuClient.state();
+                var s=ShinjukuClient.scene();
                 if(s==null) break;
                 double radius=s.radius()*smooth(k);
                 ring(a.add(0,.08,0),X,Z,radius,.13,tint(color,1-k));

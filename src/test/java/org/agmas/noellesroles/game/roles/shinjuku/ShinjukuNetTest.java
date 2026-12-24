@@ -30,4 +30,27 @@ class ShinjukuNetTest {
             assertEquals(0,b.readableBytes());
         } finally { b.release(); }
     }
+
+    @Test void viewerReceivesFullHealthAndExactBodyMarkerWithoutByteTruncation() {
+        var b = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            var red = new Actor(271,true,false,0,0,0,ShinjukuCombat.HEALTH,120,-1,0,0,0,2,0,new int[6]);
+            var blue = new Actor(307,false,false,0,0,0,ShinjukuDuel.HEALTH,120,-1,0,0,0,2,0,new int[6]);
+            var start = new Fx(ShinjukuNet.WATCH, 413, Vec3.ZERO, Vec3.ZERO, 0);
+            var stop = new Fx(ShinjukuNet.STOP_WATCH, 413, Vec3.ZERO, Vec3.ZERO, 0);
+            var guide = new Fx(ShinjukuNet.GUIDE, 3541, Vec3.ZERO, new Vec3(16.5,71.25,-214.5),45);
+            Fx.CODEC.encode(b, start);
+            State.CODEC.encode(b,new State(413,0,0,0,0,0,.5,Vec3.ZERO,new Vec3(1,0,0),15,34,red,blue));
+            Fx.CODEC.encode(b,guide);
+            Fx.CODEC.encode(b,stop);
+            assertEquals(start, Fx.CODEC.decode(b));
+            State received = State.CODEC.decode(b);
+            assertEquals(start.actor(), received.round());
+            assertEquals(270, received.red().hp());
+            assertEquals(270, received.blue().hp());
+            assertEquals(guide, Fx.CODEC.decode(b));
+            assertEquals(stop, Fx.CODEC.decode(b));
+            assertEquals(0, b.readableBytes());
+        } finally { b.release(); }
+    }
 }

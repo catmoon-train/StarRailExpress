@@ -70,7 +70,7 @@ public final class ShinjukuActors {
         float turn = Mth.clamp(Mth.wrapDegrees(head - body), -62, 62);
         // 出招时肩线朝准星转动；平时保留走路时的头身角差。
         float aim = actor.pose() == 0 || actor.pose() == 21 ? 0 : .82f;
-        boolean staged = ShinjukuClient.state().opening() || ShinjukuClient.state().finishing();
+        boolean staged = ShinjukuClient.scene().opening() || ShinjukuClient.scene().finishing();
         if (staged) {
             body = actor.sukuna() ? -90 : 90;
             turn = 0;

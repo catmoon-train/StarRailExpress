@@ -2,6 +2,10 @@ package org.agmas.noellesroles.game.roles.shinjuku;
 
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
@@ -9,14 +13,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
+import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** 一场新宿战斗。延迟命中、咏唱及飞行物随本对象销毁，绝不会带回列车。 */
-final class ShinjukuCombat {
-    static final int HEALTH = 180;
+final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
+    static final int HEALTH = ShinjukuNet.HEALTH;
     private int execution = -1;
     final Fighter red, blue;
     final ShinjukuRoundRules rules;
@@ -88,6 +93,7 @@ final class ShinjukuCombat {
     void send(CustomPacketPayload payload) {
         if (!red.p.hasDisconnected()) ServerPlayNetworking.send(red.p, payload);
         if (!blue.p.hasDisconnected()) ServerPlayNetworking.send(blue.p, payload);
+        RivalBladesArenaViewer.broadcast(this, payload);
     }
     void fx(Fighter f, int kind, Vec3 from, Vec3 to, int ticks) {
         send(new Fx(kind, f.p.getId(), from, to, ticks));
@@ -96,10 +102,50 @@ final class ShinjukuCombat {
         f.pose = kind; f.since = time; f.until = time + ticks; dirty = true;
     }
     double safe() { return Math.max(4, 34 - Math.max(0, time - 1400) * .045); }
+    @Override public boolean canWatch(ServerPlayer p) {
+        return !p.getUUID().equals(red.p.getUUID()) && !p.getUUID().equals(blue.p.getUUID());
+    }
+
+    @Override public void prepareViewer(ItemStack stack) {
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("shinjuku.viewer"));
+        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable("shinjuku.viewer.tip", Component.keybind("key.use")))));
+    }
+
+    @Override public void startWatching(ServerPlayer p) {
+        ServerPlayNetworking.send(p, new Fx(ShinjukuNet.WATCH, round, Vec3.ZERO, Vec3.ZERO, 0));
+        ServerPlayNetworking.send(p, snapshot());
+        // 补齐正在飞行的术式、残留的苍和蓄力。只在首次进入补发，不因切镜重播。
+        for (Shot shot : shots) {
+            int age = Math.max(0, time - shot.start);
+            if (age >= shot.duration) continue;
+            int kind = shot.charged && shot.kind >= 16 && shot.kind <= 18
+                    ? ShinjukuNet.CHARGED_BLUE + shot.kind - 16 : shot.kind;
+            Vec3 from = shot.kind == 13 || shot.kind >= 16 && shot.kind <= 18
+                    ? shot.from.lerp(shot.to, (double)age / shot.duration) : shot.from;
+            ServerPlayNetworking.send(p, new Fx(kind, shot.f.p.getId(), from, shot.to, shot.duration - age));
+        }
+        if (well != null && wellEnds > time)
+            ServerPlayNetworking.send(p, new Fx(ShinjukuNet.GATHER, blue.p.getId(), well, well, wellEnds - time));
+        for (Fighter f : List.of(red, blue)) {
+            if (f.held < 0) continue;
+            int kind = f.infinity() ? 15 : f.held == 5 ? 8 : 19;
+            ServerPlayNetworking.send(p, new Fx(kind, f.p.getId(), f.p.getEyePosition(), f.p.position(),
+                    Math.max(1, f.began + f.need - time)));
+        }
+    }
+
+    @Override public void stopWatching(ServerPlayer p) {
+        ServerPlayNetworking.send(p, new Fx(ShinjukuNet.STOP_WATCH, round, Vec3.ZERO, Vec3.ZERO, 0));
+    }
+
+    private State snapshot() {
+        return new State(round, time, domain.phase, domain.owner, domain.remaining, domain.pressure,
+                domain.share, arena.center(), axis, domain.radius, safe(), red.packet(time), blue.packet(time));
+    }
+
     void sync() {
         domain.measure(red.hp, blue.hp);
-        send(new State(round, time, domain.phase, domain.owner, domain.remaining, domain.pressure,
-                domain.share, arena.center(), axis, domain.radius, safe(), red.packet(time), blue.packet(time)));
+        send(snapshot());
         dirty = false;
     }
     boolean home(Fighter f) { return domain.home(f.side, f.p.position().subtract(arena.center()).dot(axis)); }
@@ -274,15 +320,18 @@ final class ShinjukuCombat {
         p.hurtMarked = true;
     }
 
-    // 列车短步沿用原来的较短距离和独立冷却，不携带决斗追击。
-    static void dash(ServerPlayer p, Vec3 dir, double distance) {
+    /** 按整步采样，避免浮点累加使整格终点短一截；完全贴墙时不消耗技能。 */
+    static boolean dash(ServerPlayer p, int distance) {
+        Vec3 dir = ShinjukuMotion.forward(p.getYRot());
         Vec3 target = p.position();
-        for (double d = .2; d <= distance; d += .2) {
-            Vec3 delta = dir.scale(d);
-            if (!p.level().noCollision(p, p.getBoundingBox().move(delta))) break;
+        for (int i = 1; i <= distance * 5; i++) {
+            Vec3 delta = dir.scale(i / 5.0);
+            if (!p.level().noCollision(p, p.getBoundingBox().expandTowards(delta))) break;
             target = p.position().add(delta);
         }
+        if (target.equals(p.position())) return false;
         move(p, target);
+        return true;
     }
     private static void move(ServerPlayer p, Vec3 pos) {
         p.teleportTo(pos.x, pos.y, pos.z); p.setDeltaMovement(Vec3.ZERO); p.fallDistance = 0; p.hurtMarked = true;

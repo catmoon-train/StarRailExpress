@@ -28,6 +28,19 @@ final class ShinjukuHud {
     private static float trailRed, trailBlue;
     private static Vec3 incoming;
     private static Vec3 body;
+    private static int bodyEntity = -1;
+
+    static Vec3 guidedBody() {
+        var mc = Minecraft.getInstance();
+        if (guide <= 0 || body == null || mc.level == null || mc.player == null || mc.player.isSpectator()
+                || io.wifi.starrailexpress.client.SecurityCameraClientState.isInSecurityMode()) return null;
+        var entity = mc.level.getEntity(bodyEntity);
+        if (entity == null) return body;
+        return entity instanceof io.wifi.starrailexpress.content.entity.PlayerBodyEntity corpse
+                && !corpse.getComponent().isFakeBody && !corpse.isNonInteractable() ? corpse.position() : null;
+    }
+
+    static boolean guided(int id) { return guide > 0 && id == bodyEntity && guidedBody() != null; }
     private static boolean red, queued;
     private static final String[] SUKUNA = {"melee", "cut", "cleave", "fire", "world", "heal"};
     private static final String[] GOJO = {"melee", "blue", "red", "purple", "infinity", "heal"};
@@ -73,8 +86,8 @@ final class ShinjukuHud {
                 victorRed = fx.kind() == ShinjukuNet.WIN_RED;
                 ShinjukuClient.sound("impact", victorRed ? .86f : 1.2f, .54f);
             }
-            case ShinjukuNet.GUIDE -> { guide = fx.ticks(); body = fx.to(); }
-            case ShinjukuNet.STOP_GUIDE -> guide = 0;
+            case ShinjukuNet.GUIDE -> { guide = fx.ticks(); body = fx.to(); bodyEntity = fx.actor(); }
+            case ShinjukuNet.STOP_GUIDE -> { guide = 0; body = null; bodyEntity = -1; }
             case ShinjukuNet.REBIRTH -> rebirth = fx.ticks();
             case ShinjukuNet.INHERIT, ShinjukuNet.REBORN -> { rebirth = 0; form = fx.kind(); banner = 32; }
             case ShinjukuNet.REMATCH -> { if (banner == 0) { form = fx.kind(); banner = 26; } }
@@ -89,7 +102,7 @@ final class ShinjukuHud {
         if (hurt > 0) hurt--;
         if (guard > 0) guard--;
         if (chainTicks > 0) chainTicks--;
-        State s = ShinjukuClient.state();
+        State s = ShinjukuClient.scene();
         if (s != null) {
             trailRed = Math.max(s.red().hp(), trailRed - Math.max(.4f, .14f * (trailRed-s.red().hp())));
             trailBlue = Math.max(s.blue().hp(), trailBlue - Math.max(.4f, .14f * (trailBlue-s.blue().hp())));
@@ -139,11 +152,12 @@ final class ShinjukuHud {
     static void render(GuiGraphics g, float pt) {
         var mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.level == null || mc.screen != null) return;
-        State s = ShinjukuClient.state();
+        State s = ShinjukuClient.scene();
+        boolean watching = ShinjukuClient.watching();
         int w = g.guiWidth(), h = g.guiHeight(), x = w / 2;
         if (s != null && (s.time() >= 0 || s.opening())) { intro = 0; queued = false; }
         if (intro > 0) { ShinjukuComic.render(g, 100 - intro + pt, w, h, text("title")); return; }
-        if (s != null && (s.opening() || s.finishing())) {
+        if (!watching && s != null && (s.opening() || s.finishing())) {
             ShinjukuCinema.matte(g, s, pt);
             return;
         }
@@ -152,11 +166,16 @@ final class ShinjukuHud {
             g.fill(0, h/3 - 10, w, h/3 + 18, 0xee0c0b15);
             center(g, text(form == ShinjukuNet.INHERIT ? "inherit" : form == ShinjukuNet.REBORN ? "reborn" : "rematch"), x, h/3, PAPER);
         }
-        if (guide > 0 && body != null) {
-            Vec3 d = body.subtract(mc.player.position());
+        Vec3 marker = guidedBody();
+        if (marker != null) {
+            Vec3 d = marker.subtract(mc.player.position());
             double angle = Math.atan2(-d.x, d.z) - Math.toRadians(mc.player.getYRot());
             String dir = new String[]{"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"}[Math.floorMod((int)Math.round(angle * 4 / Math.PI), 8)];
-            center(g, dir + "  " + text("guide", (int)Math.ceil(d.length())), x, h - 58, BLUE);
+            String hint = dir + "  " + text("guide", (int)Math.ceil(d.length())) + (d.y > 1.6 ? "  ▲" : d.y < -1.6 ? "  ▼" : "");
+            int half = mc.font.width(hint) / 2 + 6;
+            g.fill(x - half, h - 64, x + half, h - 47, 0xdf07162d);
+            g.fill(x - half, h - 64, x + half, h - 63, BLUE);
+            center(g, hint, x, h - 59, BLUE);
         }
         if (rebirth > 0) {
             incarnation(g, x, h, 600 - rebirth + pt);
@@ -179,10 +198,10 @@ final class ShinjukuHud {
         }
         if (s == null || OpeningPresentationCoordinator.shouldSuppressGameplayHud() || RoundTextRenderer.isWelcomeActive()) return;
         var me = ShinjukuClient.actor(mc.player.getId());
-        if (me == null) return;
-        int accent = me.sukuna() ? RED : BLUE;
-        feedback(g, mc, w, h, pt, accent);
-        if (s.phase() == 3 && s.owner() == 2 && me.sukuna()) {
+        if (!watching && me == null) return;
+        int accent = !watching && me.sukuna() ? RED : BLUE;
+        if (!watching) feedback(g, mc, w, h, pt, accent);
+        if (!watching && s.phase() == 3 && s.owner() == 2 && me.sukuna()) {
             int inset = (int)(h * (ShinjukuClient.reduceFlash() ? .12 : .23) * Math.min(1, s.remaining()/12f));
             g.fillGradient(0, 0, w, inset, 0xf2010c23, 0x00144b88);
             g.fillGradient(0, h-inset, w, h, 0x00144b88, 0xf2010c23);
@@ -192,8 +211,17 @@ final class ShinjukuHud {
             }
         }
         int bw = Math.min(170, x - 37);
-        bars(g, s.red(), x - 26 - bw, bw, RED, me.sukuna());
-        bars(g, s.blue(), x + 26, bw, BLUE, !me.sukuna());
+        if (watching) {
+            // 共用终端的退出提示在下方保留，顶部改为新宿实时计分板。
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250);
+            int angle = io.wifi.starrailexpress.client.SecurityCameraClientState.getArenaAngle();
+            g.fill(x-100, 4, x+100, 48, INK);
+            center(g, text("viewer.live", angle+1), x, 8, PAPER);
+            g.pose().translate(0, 14, 0);
+        }
+        bars(g, s.red(), x - 26 - bw, bw, RED, !watching && me.sukuna());
+        bars(g, s.blue(), x + 26, bw, BLUE, !watching && !me.sukuna());
         if (s.phase() == 2) dial(g, s, x, 20);
         else center(g, s.time() < 0 ? "–" : "%02d:%02d".formatted(s.time()/1200, s.time()/20%60), x, 14, PAPER);
         if (s.phase() != 0) {
@@ -205,6 +233,7 @@ final class ShinjukuHud {
                 g.fill(x-40,50,x-40+2*s.pressure(),53,s.share()>.5 ? RED : BLUE);
             }
         }
+        if (watching) { g.pose().popPose(); return; }
         if (cut > 0) cutIn(g, w, h, pt);
         int cell = Math.min(56, (w - 14) / 6), left = x - 3 * cell;
         for (int i = 0; i < 6; i++) {
@@ -251,12 +280,12 @@ final class ShinjukuHud {
         String title = Component.translatable("announcement.star.role." + (a.sukuna()?"sukuna":"gojo")).getString();
         if (font.width(title) + 60 > width) title = font.plainSubstrByWidth(title, width-60);
         g.drawString(font, (self ? "◆ " : "") + title, x+3,9,color);
-        String hp = a.hp() + " / 180";
+        String hp = a.hp() + " / " + ShinjukuNet.HEALTH;
         g.drawString(font,hp,x+width-3-font.width(hp),9,PAPER);
         g.fill(x+2,20,x+width-2,25,0xff483a40);
         float trailing = a.sukuna() ? trailRed : trailBlue;
-        if (trailing > a.hp()) g.fill(x+2,20,x+2+Math.round((width-4)*trailing/180),25,PAPER);
-        g.fill(x+2,20,x+2+(width-4)*a.hp()/180,25,color);
+        if (trailing > a.hp()) g.fill(x+2,20,x+2+Math.round((width-4)*trailing/ShinjukuNet.HEALTH),25,PAPER);
+        g.fill(x+2,20,x+2+(width-4)*a.hp()/ShinjukuNet.HEALTH,25,color);
         g.fill(x+2,27,x+2+(width-4)*a.energy()/300,29,0xffffd477);
         g.fill(x+2+(width-4)*2/3,26,x+3+(width-4)*2/3,30,PAPER);
     }

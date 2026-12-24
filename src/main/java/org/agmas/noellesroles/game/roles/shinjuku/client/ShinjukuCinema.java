@@ -27,6 +27,15 @@ final class ShinjukuCinema {
     static float frame(float partial) { return age + partial; }
 
     static void tick(Minecraft mc, State s) {
+        if (ShinjukuClient.watching()) {
+            // 观众保留自主机位，只同步处决的时间轴和音效。
+            if (s.finishing()) {
+                int stamp = s.winner().age();
+                age = Math.clamp(age + 1, stamp, stamp + 1);
+                impact(s);
+            } else { age = 0; lastBeat = -1; }
+            return;
+        }
         if ((!s.opening() && !s.finishing()) || AdvancedCameraDirector.isTrackActive()
                 || (!ownsCamera && AdvancedCameraDirector.shouldOverride())) {
             if (ownsCamera) release();
@@ -39,10 +48,14 @@ final class ShinjukuCinema {
             opening(s.center(), mc.player.getId() == s.red().id(), quiet);
         } else {
             finish(s.center(), s.winner().sukuna(), quiet);
-            if (lastBeat < ShinjukuNet.FINISH_HIT && age >= ShinjukuNet.FINISH_HIT && age < ShinjukuNet.FINISH_HIT + 4)
-                ShinjukuClient.sound("fracture", s.winner().sukuna() ? .83f : 1.24f, .86f);
-            lastBeat = age;
+            impact(s);
         }
+    }
+
+    private static void impact(State s) {
+        if (lastBeat < ShinjukuNet.FINISH_HIT && age >= ShinjukuNet.FINISH_HIT && age < ShinjukuNet.FINISH_HIT + 4)
+            ShinjukuClient.sound("fracture", s.winner().sukuna() ? .83f : 1.24f, .86f);
+        lastBeat = age;
     }
 
     private static void opening(Vec3 center, boolean selfRed, boolean quiet) {

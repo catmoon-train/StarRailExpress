@@ -20,13 +20,22 @@ import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.*;
 /** 独立于列车背包的六格术式栏。所有输入都携带本场序号，重赛不继承旧按键。 */
 public final class ShinjukuClient {
     private static State state;
+    private static State feed;
+    private static int watchRound = -1;
     private static int selected, held = -1, previousSlot;
     private static boolean block;
     private ShinjukuClient() {}
     public static State state() { return state; }
+    /** 渲染可读转播快照；按键、背包和本能始终只读本人的 state。 */
+    static State scene() { return state != null ? state : watching() ? feed : null; }
+    static boolean watching() {
+        return feed != null && state == null && io.wifi.starrailexpress.client.SecurityCameraClientState.isArenaViewer();
+    }
+    public static boolean highlightsBody(int entityId) { return ShinjukuHud.guided(entityId); }
     public static Actor actor(int id) {
-        if (state == null) return null;
-        return state.red().id() == id ? state.red() : state.blue().id() == id ? state.blue() : null;
+        State view = scene();
+        if (view == null) return null;
+        return view.red().id() == id ? view.red() : view.blue().id() == id ? view.blue() : null;
     }
     static int selected() { return selected; }
     public static boolean lowFx() { return Minecraft.getInstance().options.particles().get() != ParticleStatus.ALL; }
@@ -44,8 +53,15 @@ public final class ShinjukuClient {
         ShinjukuEffects.register();
         ClientPlayNetworking.registerGlobalReceiver(State.ID, (msg, ctx) -> {
             var p = ctx.player();
-            if (p.getId() != msg.red().id() && p.getId() != msg.blue().id()) return;
+            if (p.getId() != msg.red().id() && p.getId() != msg.blue().id()) {
+                if (watchRound != msg.round() || state != null) return;
+                if (feed == null) ShinjukuHud.track(null, msg, p.getId());
+                if (msg.finishing() && (feed == null || !feed.finishing())) ShinjukuEffects.clear();
+                feed = msg;
+                return;
+            }
             if (state == null || state.round() != msg.round()) {
+                clearView();
                 ShinjukuCinema.release();
                 previousSlot = p.getInventory().selected;
                 p.getInventory().selected = selected = 0;
@@ -60,6 +76,18 @@ public final class ShinjukuClient {
         });
         ClientPlayNetworking.registerGlobalReceiver(Fx.ID, (msg, ctx) -> {
             if (msg.kind() == ShinjukuNet.END) { release(); return; }
+            if (msg.kind() == ShinjukuNet.WATCH) {
+                if (state == null) { clearView(); watchRound = msg.actor(); }
+                return;
+            }
+            if (msg.kind() == ShinjukuNet.STOP_WATCH) {
+                if (watchRound == msg.actor()) clearView();
+                return;
+            }
+            if (feed != null && (msg.actor() == feed.red().id() || msg.actor() == feed.blue().id())) {
+                ShinjukuEffects.add(msg);
+                return;
+            }
             ShinjukuHud.event(msg);
             if (state != null || msg.kind() == 7 || msg.kind() == ShinjukuNet.TRAIN_CUT
                     || msg.kind() == ShinjukuNet.TRAIN_RED) ShinjukuEffects.add(msg);
@@ -70,16 +98,25 @@ public final class ShinjukuClient {
             return enemy != null && target != self ? TrueFalseAndCustomResult.custom(enemy.sukuna() ? 0xFF244C : 0x32D9FF)
                     : TrueFalseAndCustomResult.disallow();
         });
-        ClientGameplayEvents.ALLOW_AUXILIARY_HUD.register(p -> state == null);
-        ClientGameplayEvents.TIME_VISIBILITY.register((p, visible) -> state == null && visible);
+        ClientGameplayEvents.ALLOW_AUXILIARY_HUD.register(p -> scene() == null);
+        ClientGameplayEvents.TIME_VISIBILITY.register((p, visible) -> scene() == null && visible);
         ClientTickEvents.END_CLIENT_TICK.register(ShinjukuClient::tick);
         HudRenderCallback.EVENT.register((g, dt) -> ShinjukuHud.render(g, dt.getGameTimeDeltaPartialTick(false)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
         OnGameFinishedClient.EVENT.register(ShinjukuClient::reset);
     }
+    private static void clearView() {
+        watchRound = -1;
+        feed = null;
+        ShinjukuMonitor.reset();
+        if (state == null) {
+            ShinjukuCinema.release(); ShinjukuEffects.clear(); ShinjukuHud.endFight();
+        }
+    }
     private static void release() {
         var p = Minecraft.getInstance().player;
         ShinjukuCinema.release();
+        clearView();
         if (state != null && p != null) p.getInventory().selected = previousSlot;
         state = null; held = -1; block = false;
         ShinjukuEffects.clear(); ShinjukuHud.endFight();
@@ -119,9 +156,14 @@ public final class ShinjukuClient {
         return true;
     }
     private static void tick(Minecraft mc) {
-        if (mc.player == null || mc.level == null) { if (state != null) reset(); return; }
+        if (mc.player == null || mc.level == null) { reset(); return; }
         if (mc.isPaused()) return;
         ShinjukuHud.tick(mc); ShinjukuEffects.tick();
+        if (feed != null) {
+            if (!watching()) clearView();
+            else ShinjukuCinema.tick(mc, feed);
+            return;
+        }
         if (state == null) return;
         ShinjukuCinema.tick(mc, state);
         if (state.finishing()) return;

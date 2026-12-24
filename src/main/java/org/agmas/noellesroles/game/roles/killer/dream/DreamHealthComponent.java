@@ -158,7 +158,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 因此血条与服务端结算使用的是同一个上限。</p>
      */
     public int effectiveMaxHealth() {
-        if (ShinjukuDuel.locked(player)) return 180;
+        if (ShinjukuDuel.locked(player)) return ShinjukuDuel.HEALTH;
         return Math.max(1, maxHealth() + Math.max(0, bonusMaxHealth));
     }
 

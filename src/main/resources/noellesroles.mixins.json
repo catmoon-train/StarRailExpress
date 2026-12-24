@@ -356,6 +356,8 @@
     "client.rival_blades.MinecraftRivalBladeInputMixin",
     "client.shinjuku.DuelInputMixin",
     "client.shinjuku.DuelMovementMixin",
+    "client.shinjuku.GojoBodyGlowMixin",
+    "client.shinjuku.DuelMonitorMixin",
     "client.shinjuku.DuelHudMixin",
     "client.shinjuku.ActorPlayerRendererMixin",
     "client.shinjuku.ActorHandsMixin",

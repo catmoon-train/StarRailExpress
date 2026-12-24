@@ -60,7 +60,7 @@ import java.util.UUID;
 
 /** 仅供返车后使用的单体术式。两种物品只在服务端取目标，不接收客户端提供的命中实体。 */
 public final class ShinjukuWeapons {
-    private static final double RED_RANGE = 20.0D;
+    private static final double DISMANTLE_RANGE = 6.0D, RED_RANGE = 32.0D;
     private static final Set<UUID> DISARMED = new HashSet<>();
     private static final ThreadLocal<ServerPlayer> CHECKING_ATTACK = new ThreadLocal<>();
 
@@ -193,7 +193,7 @@ public final class ShinjukuWeapons {
     }
 
     private static void dismantle(ServerPlayer player) {
-        var hit = trace(player, HitType.KNIFE, 4.0D);
+        var hit = trace(player, HitType.KNIFE, DISMANTLE_RANGE);
         if (!(hit instanceof EntityHitResult contact)) return;
         Entity entity = contact.getEntity();
         if (!permitted(player, entity, HitType.KNIFE)) return;

@@ -96,7 +96,7 @@ public final class ShinjukuDomainRenderer {
     }
 
     private static void render(WorldRenderContext context) {
-        ShinjukuNet.State state = ShinjukuClient.state();
+        ShinjukuNet.State state = ShinjukuClient.scene();
         if (state == null || state.phase() < 2 || state.phase() > 4 || (state.phase() == 4 && state.remaining() <= 84)) {
             phase = 0;
             return;

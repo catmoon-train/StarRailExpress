@@ -55,8 +55,8 @@ public final class ShinjukuArena {
         BlockPos floor = findFloor(level);
         if (floor == null) return null;
         ShinjukuArena arena = new ShinjukuArena(level, floor);
-        // 对齐中心区块后，半径二的一张票覆盖完整的 5×5 区块。
-        level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS, arena.ticket);
+        // 街区占 5×5 区块，观战客户端还需要外围一圈完整的邻区光照数据。
+        level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS + 1, arena.ticket);
         boolean built = false;
         try {
             built = arena.write(false);
@@ -124,6 +124,8 @@ public final class ShinjukuArena {
         }
         return true;
     }
+
+    BlockPos corner() { return floor.offset(-EXTENT, 0, -EXTENT); }
 
     public Vec3 center() {
         return center;
@@ -243,7 +245,7 @@ public final class ShinjukuArena {
             }
             write(true);
         } finally {
-            level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS, ticket);
+            level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS + 1, ticket);
         }
     }
 

@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** 对立双刃斗场的临时观战终端；只推送斗场区块，不移动观战者本体。 */
+/** 临时斗场共用的观战终端；只推送斗场区块，不移动观战者本体。 */
 public final class RivalBladesArenaViewer {
     private static final String ARENA = "rival_blades_arena";
     private static final String OWNER = "rival_blades_viewer";
@@ -84,10 +84,42 @@ public final class RivalBladesArenaViewer {
         for (ServerPlayer player : level.players()) giveViewer(player, arena);
     }
 
+    /** 与双刃互斥的独立对决复用同一物品、切镜输入和跟踪会话。 */
+    public interface Broadcast {
+        boolean canWatch(ServerPlayer player);
+        void prepareViewer(ItemStack stack);
+        void startWatching(ServerPlayer player);
+        void stopWatching(ServerPlayer player);
+    }
+
+    public static void openBroadcast(ServerLevel level, BlockPos origin, int size, int height, Broadcast feed) {
+        if (ARENAS.containsKey(level)) return;
+        ArenaView arena = new ArenaView(origin, size, height, feed);
+        ARENAS.put(level, arena);
+        for (ServerPlayer player : level.players()) giveViewer(player, arena);
+    }
+
+    public static void broadcast(Broadcast feed, CustomPacketPayload payload) {
+        for (var entry : SESSIONS.entrySet()) {
+            ServerPlayer viewer = entry.getKey();
+            Session session = entry.getValue();
+            if (session.arena.feed == feed && !viewer.hasDisconnected() && viewer.serverLevel() == session.level)
+                ServerPlayNetworking.send(viewer, payload);
+        }
+    }
+
+    public static void closeBroadcast(ServerLevel level, @Nullable Broadcast feed) {
+        ArenaView arena = ARENAS.get(level);
+        if (arena != null && arena.feed == feed) close(level, arena);
+    }
+
     /** 先退出观战再拆除斗场；可在清除 activeOrigin 之前或之后调用。 */
     public static void onArenaClosed(ServerLevel level) {
-        ArenaView arena = ARENAS.remove(level);
-        if (arena == null) return;
+        closeBroadcast(level, null);
+    }
+
+    private static void close(ServerLevel level, ArenaView arena) {
+        ARENAS.remove(level);
         for (ServerPlayer player : List.copyOf(SESSIONS.keySet())) {
             if (SESSIONS.get(player).arena == arena) stopViewing(player);
         }
@@ -104,23 +136,25 @@ public final class RivalBladesArenaViewer {
 
     private static void giveViewer(ServerPlayer player, ArenaView arena) {
         if (arena.issued.contains(player.getUUID()) || player.getInventory().getFreeSlot() < 0) return;
+        if (arena.feed != null && !arena.feed.canWatch(player)) return;
         ItemStack stack = ModItems.RIVAL_BLADES_VIEWER.getDefaultInstance();
         CompoundTag tag = new CompoundTag();
         tag.putUUID(ARENA, arena.id);
         tag.putUUID(OWNER, player.getUUID());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        if (arena.feed != null) arena.feed.prepareViewer(stack);
         if (player.getInventory().add(stack)) arena.issued.add(player.getUUID());
     }
 
     private static @Nullable ArenaView activeView(ServerLevel level) {
         ArenaView arena = ARENAS.get(level);
-        return arena != null && arena.origin.equals(RivalBladesArena.activeOrigin(level)) ? arena : null;
+        return arena != null && (arena.feed != null || arena.origin.equals(RivalBladesArena.activeOrigin(level))) ? arena : null;
     }
 
     public static boolean isValidViewer(ServerPlayer player, ItemStack stack) {
         if (!stack.is(ModItems.RIVAL_BLADES_VIEWER)) return false;
         ArenaView arena = activeView(player.serverLevel());
-        if (arena == null) return false;
+        if (arena == null || arena.feed != null && !arena.feed.canWatch(player)) return false;
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         return tag.hasUUID(ARENA) && arena.id.equals(tag.getUUID(ARENA))
                 && tag.hasUUID(OWNER) && player.getUUID().equals(tag.getUUID(OWNER));
@@ -144,6 +178,7 @@ public final class RivalBladesArenaViewer {
             return false;
         }
         long now = player.serverLevel().getGameTime();
+        boolean entering = session == null;
         if (session == null) {
             if (previous) return false;
             // 不使用实体相机：原版 ServerPlayer.setCamera 会把玩家本体传送到目标处。
@@ -160,14 +195,16 @@ public final class RivalBladesArenaViewer {
             session.angle = Math.floorMod(session.angle + (previous ? -1 : 1), YAW.length);
         }
         session.nextSwitch = now + 4;
-        int edge = RivalBladesArena.SIZE - 3;
+        int edge = arena.size - 3;
         int x = session.angle == 0 || session.angle == 3 ? 2 : edge;
         int z = session.angle < 2 ? 2 : edge;
-        BlockPos cameraPos = arena.origin.offset(x, RivalBladesArena.HEIGHT - 2, z);
+        BlockPos cameraPos = arena.feed == null ? arena.origin.offset(x, arena.height - 2, z)
+                : arena.origin.offset(arena.size / 2, 10, arena.size / 2 - 21);
         // 机位包只发给请求者本人，并写明归属玩家：客户端会校验「这是不是我的包」，
         // 这样即便将来有人把机位包广播出去，也只可能影响本人。
         ServerPlayNetworking.send(player, new SecurityCameraModePayload(true, cameraPos, arena.origin,
-                YAW[session.angle], session.angle, true, player.getUUID()));
+                arena.feed == null ? YAW[session.angle] : 0, session.angle, true, player.getUUID()));
+        if (entering && arena.feed != null) arena.feed.startWatching(player);
         return true;
     }
 
@@ -176,6 +213,7 @@ public final class RivalBladesArenaViewer {
         Session session = SESSIONS.remove(player);
         if (session == null) return false;
         if (player.hasDisconnected()) return true;
+        if (session.arena.feed != null) session.arena.feed.stopWatching(player);
         if (player.serverLevel() == session.level) {
             var chunkMap = chunkMap(session.level);
             // 先在客户端缓存仍指向斗场时卸载斗场，再恢复本体周围的区块和实体。
@@ -242,9 +280,9 @@ public final class RivalBladesArenaViewer {
         Session session = SESSIONS.get(player);
         if (session != null && session.level == player.serverLevel() && session.level == entity.level()) {
             BlockPos origin = session.arena.origin;
-            int size = RivalBladesArena.SIZE;
+            int size = session.arena.size;
             if (entity.getX() >= origin.getX() && entity.getX() < origin.getX() + size
-                    && entity.getY() >= origin.getY() && entity.getY() < origin.getY() + RivalBladesArena.HEIGHT
+                    && entity.getY() >= origin.getY() && entity.getY() < origin.getY() + session.arena.height
                     && entity.getZ() >= origin.getZ() && entity.getZ() < origin.getZ() + size) {
                 return new Vec3(origin.getX() + size / 2.0, origin.getY(), origin.getZ() + size / 2.0);
             }
@@ -253,9 +291,11 @@ public final class RivalBladesArenaViewer {
     }
 
     static List<ChunkPos> cameraChunks(BlockPos origin) {
-        // Sodium 构建斗场网格时要求每个区块的八邻域也有方块和光照数据。
-        // 斗场已有的半径 2 区域票据覆盖这圈邻居，无需为每个观战者另加票据。
-        int size = RivalBladesArenaLayout.SIZE;
+        return cameraChunks(origin, RivalBladesArenaLayout.SIZE);
+    }
+
+    // Sodium 的每个渲染区块都需要八邻域；加载票据由对应战场持有。
+    static List<ChunkPos> cameraChunks(BlockPos origin, int size) {
         return ChunkPos.rangeClosed(new ChunkPos(origin.offset(-16, 0, -16)),
                 new ChunkPos(origin.offset(size - 1 + 16, 0, size - 1 + 16))).toList();
     }
@@ -263,15 +303,23 @@ public final class RivalBladesArenaViewer {
     private static final class ArenaView {
         final UUID id = UUID.randomUUID();
         final BlockPos origin;
+        final int size, height;
+        final @Nullable Broadcast feed;
         final ChunkPos center;
         final ArenaChunks chunks;
         final Set<UUID> issued = new HashSet<>();
 
         ArenaView(BlockPos origin) {
+            this(origin, RivalBladesArena.SIZE, RivalBladesArena.HEIGHT, null);
+        }
+
+        ArenaView(BlockPos origin, int size, int height, @Nullable Broadcast feed) {
             this.origin = origin;
-            int size = RivalBladesArena.SIZE;
+            this.size = size;
+            this.height = height;
+            this.feed = feed;
             center = new ChunkPos(origin.offset(size / 2, 0, size / 2));
-            chunks = new ArenaChunks(cameraChunks(origin));
+            chunks = new ArenaChunks(cameraChunks(origin, size));
         }
     }
 
