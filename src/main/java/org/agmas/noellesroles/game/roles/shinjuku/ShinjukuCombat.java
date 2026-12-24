@@ -573,7 +573,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             if (time - f.lastGain >= 8) { f.gain(4); f.lastGain = time; }
         }
         f.interruptMovement();
-        if (source.evolved && !source.red() && kind > 5) amount = Math.max(1, Math.round(amount * .85f));
+        if (!source.red() && kind > 5) amount = Math.max(1, Math.round(amount * 1.125f * (source.evolved ? .85f : 1f)));
         if (!source.red() && kind >= 16) adapt(kind == 16 ? 1 : kind == 17 ? 2 : 4);
         if (amount >= 5 || f.held == 3 && !f.red()) f.stop();
         if (time - f.lastHit > 15) f.streak = 0;

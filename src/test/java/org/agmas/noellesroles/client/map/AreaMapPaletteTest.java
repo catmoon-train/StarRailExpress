@@ -1,13 +1,31 @@
 package org.agmas.noellesroles.client.map;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import org.junit.jupiter.api.Test;
 
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 动画元数据与实际图片尺寸不一致时的取色边界回归测试。 */
+/** 贴图释放、透明像素与动画帧取色边界回归测试。 */
 class AreaMapPaletteTest {
+    @Test void releasedImageIsUnavailableButTransparentPixelsAreValid() {
+        NativeImage image = new NativeImage(1, 1, true);
+        try (image) {
+            assertEquals(0, AreaMapPalette.sample(image, 1, 1, IntStream.of(0)).orElseThrow());
+            image.setPixelRGBA(0, 0, 0xFF123456);
+            assertEquals(0xFF123456, AreaMapPalette.sample(image, 1, 1, IntStream.of(0)).orElseThrow());
+        }
+        assertTrue(AreaMapPalette.sample(image, 1, 1, IntStream.of(0)).isEmpty());
+    }
+
+    @Test void missingOrNonRgbaImagesAreUnavailable() {
+        assertTrue(AreaMapPalette.sample(null, 1, 1, IntStream.of(0)).isEmpty());
+        try (var image = new NativeImage(NativeImage.Format.RGB, 1, 1, true)) {
+            assertTrue(AreaMapPalette.sample(image, 1, 1, IntStream.of(0)).isEmpty());
+        }
+    }
+
     @Test void singleFrameImageIgnoresStaleAnimationIndices() {
         assertFrame(16, 16, 16, 16, IntStream.of(1, 2, 3), 0, 0, 16, 16);
     }

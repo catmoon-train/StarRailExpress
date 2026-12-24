@@ -20,13 +20,14 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.stream.IntStream;
 
 /** 从当前资源包的烘焙顶面取色；只缓存材质，位置相关的群系染色仍逐列计算。 */
 final class AreaMapPalette {
     private record Layer(int color, int tint) { }
     private final Map<BlockState, List<Layer>> blocks = new IdentityHashMap<>();
-    private final Map<SpriteContents, Integer> sprites = new IdentityHashMap<>();
+    private final Map<SpriteContents, OptionalInt> sprites = new IdentityHashMap<>();
     private final RandomSource random = RandomSource.create(0);
 
     void clear() {
@@ -41,7 +42,10 @@ final class AreaMapPalette {
             if (handler != null) {
                 var textures = handler.getFluidSprites(level, pos, fluid);
                 if (textures != null && textures.length > 0 && textures[0] != null) {
-                    int color = AreaMapColor.tint(average(textures[0]), handler.getFluidColor(level, pos, fluid));
+                    OptionalInt sample = average(textures[0]);
+                    int tint = handler.getFluidColor(level, pos, fluid);
+                    if (sample.isEmpty() && tint == -1) return mapColor(state, level, pos);
+                    int color = AreaMapColor.tint(sample.orElse(0xFFFFFFFF), tint);
                     // 水保留底部材质；岩浆保持不透明，不让深水的每一层重复叠色。
                     return fluid.is(FluidTags.WATER) ? (color & 0xFFFFFF) | 0xB8000000 : color | 0xFF000000;
                 }
@@ -55,7 +59,10 @@ final class AreaMapPalette {
             if (layer.tint() >= 0) pixel = AreaMapColor.tint(pixel, mc.getBlockColors().getColor(state, level, pos, layer.tint()));
             color = AreaMapColor.over(pixel, color);
         }
-        if (!layers.isEmpty()) return color;
+        return layers.isEmpty() ? mapColor(state, level, pos) : color;
+    }
+
+    private static int mapColor(BlockState state, ClientLevel level, BlockPos pos) {
         MapColor fallback = state.getMapColor(level, pos);
         return fallback == MapColor.NONE ? 0 : fallback.calculateRGBColor(MapColor.Brightness.HIGH);
     }
@@ -71,32 +78,44 @@ final class AreaMapPalette {
         }
         if (result.isEmpty()) {
             var sprite = model.getParticleIcon();
-            if (!sprite.contents().name().getPath().equals("missingno")) result.add(new Layer(average(sprite), 0));
+            if (!sprite.contents().name().getPath().equals("missingno")) {
+                average(sprite).ifPresent(color -> result.add(new Layer(color, 0)));
+            }
         }
         return List.copyOf(result);
     }
 
     private void add(List<Layer> result, BakedQuad quad) {
-        result.add(new Layer(average(quad.getSprite()), quad.isTinted() ? quad.getTintIndex() : -1));
+        average(quad.getSprite()).ifPresent(color ->
+                result.add(new Layer(color, quad.isTinted() ? quad.getTintIndex() : -1)));
     }
 
-    private int average(TextureAtlasSprite sprite) {
+    private OptionalInt average(TextureAtlasSprite sprite) {
         SpriteContents contents = sprite.contents();
         return sprites.computeIfAbsent(contents, key -> {
             NativeImage image = ((AreaMapSpriteContentsAccessor) key).noellesroles$originalImage();
-            SampleFrame sample = sampleFrame(image.getWidth(), image.getHeight(),
-                    key.width(), key.height(), key.getUniqueFrames());
-            int width = sample.width(), height = sample.height();
-            int ox = sample.x(), oy = sample.y();
-            AreaMapColor.Average average = new AreaMapColor.Average();
-            int nx = Math.min(16, width), nz = Math.min(16, height);
+            return sample(image, key.width(), key.height(), key.getUniqueFrames());
+        });
+    }
+
+    static OptionalInt sample(NativeImage image, int frameWidth, int frameHeight, IntStream frames) {
+        if (image == null || image.format() != NativeImage.Format.RGBA) return OptionalInt.empty();
+        SampleFrame sample = sampleFrame(image.getWidth(), image.getHeight(), frameWidth, frameHeight, frames);
+        int width = sample.width(), height = sample.height();
+        int ox = sample.x(), oy = sample.y();
+        AreaMapColor.Average average = new AreaMapColor.Average();
+        int nx = Math.min(16, width), nz = Math.min(16, height);
+        try {
             for (int z = 0; z < nz; z++) {
                 for (int x = 0; x < nx; x++) {
                     average.add(image.getPixelRGBA(ox + x * width / nx, oy + z * height / nz));
                 }
             }
-            return average.color();
-        });
+        } catch (IllegalStateException released) {
+            // 关闭后的图片仍有尺寸，但已没有像素；按贴图缓存不可用状态，避免每列重复读取。
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(average.color());
     }
 
     record SampleFrame(int x, int y, int width, int height) { }

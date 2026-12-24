@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 微型调查兵的开关缩放、丝滑立体机动物理、瓦斯消耗、碰撞分离与虚拟生命伤害数值。 */
 public final class OdmScoutPhysics {
-    public static final double PLAYER_SCALE = 0.18D;
+    public static final double PLAYER_SCALE = 0.25D;
     public static final double NORMAL_SCALE = 1.00D;
     public static final int TRANSFORM_TICKS = 16;
     public static final int MINI_MODE_TICKS = 20 * 20;

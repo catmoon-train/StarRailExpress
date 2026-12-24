@@ -153,7 +153,8 @@ public final class AreaMapManager {
             if (scannedWorld != null) reset();
             return;
         }
-        if (!needsData(mc)) return;
+        // 重载时旧图集可能已释放，而流体和模型仍引用旧贴图；等原版或自定义加载界面退出再扫描。
+        if (mc.getOverlay() != null || !needsData(mc)) return;
         var areas = SREClient.areaComponent;
         AABB area = areas == null ? null : areas.getPlayArea();
         if (area == null || area.getXsize() < 2 || area.getZsize() < 2) {
