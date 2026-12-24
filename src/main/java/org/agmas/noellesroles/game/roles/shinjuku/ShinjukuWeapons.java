@@ -26,8 +26,6 @@ import io.wifi.starrailexpress.util.SREItemUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.exmo.sre.npc.entity.SreNpcEntity;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -194,7 +192,14 @@ public final class ShinjukuWeapons {
 
     private static void dismantle(ServerPlayer player) {
         var hit = trace(player, HitType.KNIFE, DISMANTLE_RANGE);
-        if (!(hit instanceof EntityHitResult contact)) return;
+        if (!(hit instanceof EntityHitResult contact)) {
+            // 空挥也表现实际斩线，但不产生受击事件或额外命中。
+            if (permitted(player, null, HitType.KNIFE)) {
+                player.swing(InteractionHand.MAIN_HAND);
+                showTechnique(player, ShinjukuNet.TRAIN_CUT, player.getEyePosition(), hit.getLocation());
+            }
+            return;
+        }
         Entity entity = contact.getEntity();
         if (!permitted(player, entity, HitType.KNIFE)) return;
         if (entity instanceof VehicleEntity vehicle) {
@@ -215,11 +220,8 @@ public final class ShinjukuWeapons {
         player.getCooldowns().addCooldown(TMMItems.KNIFE, ticks);
         player.getCooldowns().addCooldown(ModItems.SUKUNA_DISMANTLE, ticks);
         player.swing(InteractionHand.MAIN_HAND);
-        var level = player.serverLevel();
         Vec3 end = contact.getLocation();
         showTechnique(player, ShinjukuNet.TRAIN_CUT, player.getEyePosition(), end);
-        level.playSound(null, end.x, end.y, end.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.5F);
-        level.playSound(null, end.x, end.y, end.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.6F, 1.8F);
     }
 
     /** 「赫」不是连射枪；每次使用只结算一道直线，死亡时与其他警长专属枪一样掉普通左轮。 */
@@ -273,11 +275,9 @@ public final class ShinjukuWeapons {
         }
         ItemGameplayEvents.AFTER_WEAPON_FIRE.invoker().afterFire(player, stack);
         if (drop) disarm(player);
-        var level = player.serverLevel();
         Vec3 origin = player.getEyePosition().add(player.getLookAngle().scale(0.5D));
         Vec3 end = shot.point() == null ? trace.getLocation() : shot.point();
         showTechnique(player, ShinjukuNet.TRAIN_RED, origin, end);
-        level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.5F, 1.65F);
     }
 
     private static void showTechnique(ServerPlayer player, int kind, Vec3 from, Vec3 to) {

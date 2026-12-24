@@ -33,19 +33,44 @@ final class ShinjukuMotion {
         return eye.add(forward(yaw).scale(run)).add(0, -fall, 0);
     }
 
-    /** 每一击都有起步，近身收短，空挥不追踪。只沿出拳时的水平朝向前进。 */
-    static double followThrough(int kind, Vec3 forward, Vec3 target) {
-        double reach = switch (kind) {
-            case 1 -> 2.25;
-            case 2 -> 1.85;
-            case 3 -> 2.85;
-            case 4 -> 2.15;
-            default -> 2.6;
-        };
+    /** 空挥只垫步。命中后的下一拳可以多跨一步，但不能转身吸人或跨楼层追击。 */
+    static boolean inFront(Vec3 forward, Vec3 target) {
         double gap = target.horizontalDistance();
-        if (Math.abs(target.y) > 1.65 || gap > 6.5 || forward.dot(target) < .86 * gap)
-            return reach * .42;
-        return Math.clamp(gap - 1.35, 0, reach);
+        return gap > .05 && gap <= 7.25 && Math.abs(target.y) <= 1.75 && forward.dot(target) >= .87 * gap;
+    }
+
+    static double followThrough(int kind, Vec3 forward, Vec3 target, boolean chase) {
+        double reach = switch (kind) {
+            case 1 -> 2.65;
+            case 2 -> 2.35;
+            case 3 -> 3.15;
+            case 4 -> 2.58;
+            default -> 3.0;
+        };
+        if (!inFront(forward, target)) return Math.min(1.12, reach * .42);
+        return Math.clamp(target.horizontalDistance() - 1.15, 0, reach + (chase ? .85 : 0));
+    }
+
+    /** 每次采样最多向对手侧修正约十度，方向始终由当前面向主导。 */
+    static Vec3 pursuit(Vec3 forward, Vec3 target) {
+        if (!inFront(forward, target)) return forward;
+        return forward.lerp(target.multiply(1, 0, 1).normalize(), .35).normalize();
+    }
+
+    /** 拳、肘、膝、踢与黑闪分别给出水平冲量和挑空量，防守能卸力。 */
+    static Vec3 recoil(int kind, Vec3 target, Vec3 facing, boolean guarded) {
+        Vec3 axis = target.horizontalDistanceSqr() > .01 ? target.multiply(1,0,1).normalize() : facing;
+        double force = switch (kind) {
+            case 1 -> .36;
+            case 2 -> .43;
+            case 3 -> .49;
+            case 4 -> .89;
+            default -> 1.05;
+        };
+        if (guarded) return axis.scale(force * .24).add(0, .025, 0);
+        double lift = switch (kind) { case 3 -> .265; case 4 -> .22; case 5 -> .285; default -> .097; };
+        double lateral = kind == 2 ? .095 : 0;
+        return axis.scale(force).add(-axis.z * lateral, lift, axis.x * lateral);
     }
 
     /** 沿冲刺射线至圆形场界的剩余水平距离。 */

@@ -88,8 +88,8 @@ final class ShinjukuActorModel {
     }
 
     void body(float yaw, float pitch) {
-        if (pose.collapse > 0) {
-            stack.translate(0, (sukuna ? 5.5f : 5f) * pose.collapse, 4.3f * pose.collapse);
+        if (pose.collapse > 0 || pose.launch > 0) {
+            stack.translate(0, (sukuna ? 5.5f : 5f) * pose.collapse + pose.launch, 4.3f * pose.collapse);
             stack.mulPose(Axis.XP.rotationDegrees(88 * pose.collapse));
         }
         float hips = 12.8f - pose.dip;
@@ -156,7 +156,7 @@ final class ShinjukuActorModel {
     }
 
     private void head() {
-        boolean shut = pose.flinch > .6f || (pose.actor.pose() == 0 && pose.time % 87 < 2);
+        boolean shut = pose.collapse > .3f || pose.flinch > .6f || (pose.actor.pose() == 0 && pose.time % 87 < 2);
         boolean changed = pose.actor.evolved();
         int faceLight = LightTexture.pack(Math.max(10, LightTexture.block(light)), LightTexture.sky(light));
         if (!sukuna) {

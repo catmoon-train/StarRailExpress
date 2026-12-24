@@ -53,9 +53,17 @@ final class ShinjukuCinema {
     }
 
     private static void impact(State s) {
-        if (lastBeat < ShinjukuNet.FINISH_HIT && age >= ShinjukuNet.FINISH_HIT && age < ShinjukuNet.FINISH_HIT + 4)
-            ShinjukuClient.sound("fracture", s.winner().sukuna() ? .83f : 1.24f, .86f);
+        boolean red = s.winner().sukuna();
+        if (beat(4)) ShinjukuClient.sound(red ? "guard" : "blue", .78f, .47f);
+        if (beat(16)) ShinjukuClient.sound(red ? "rush" : "red", .83f, .48f);
+        if (beat(23)) ShinjukuClient.sound(red ? "cleave" : "purple", 1.04f, .72f);
+        if (beat(ShinjukuNet.FINISH_HIT)) ShinjukuClient.sound(red ? "world" : "burst", .91f, .86f);
+        if (beat(46)) ShinjukuClient.sound("fall", 1, .58f);
         lastBeat = age;
+    }
+
+    private static boolean beat(int tick) {
+        return lastBeat < tick && age >= tick && age < tick + 4;
     }
 
     private static void opening(Vec3 center, boolean selfRed, boolean quiet) {
@@ -83,15 +91,19 @@ final class ShinjukuCinema {
             double u = quiet ? .55 : smooth(age / 18.0);
             take(4, winner.add(sign * (3.12 - .49 * u), 1.45 + .38 * u, 1.62 - .77 * u),
                     winner.add(sign * .38, 1.72, 0), 48 - 7 * u);
-        } else if (age < 39) {
-            double u = quiet ? .48 : smooth((age - 19) / 20.0);
-            double hit = quiet ? 0 : Math.max(0, 1 - Math.abs(age - ShinjukuNet.FINISH_HIT) / 4.0);
-            take(5, center.add(sign * (-1.65 + u * 3), 1.12 + u * .57 + hit * .09, 6.85 - .74 * u),
-                    center.add(0, 1.23, 0), 49 + 8 * hit);
+        } else if (age < 34) {
+            double u = quiet ? .48 : smooth((age - 19) / 11.0);
+            double hit = quiet ? 0 : Math.max(0, 1 - Math.abs(age - ShinjukuNet.FINISH_HIT) / 3.0);
+            take(5, center.add(sign * (-1.89 + u * 2.62), 1.02 + u * .51 + hit * .085, 6.45 - .63 * u),
+                    center.add(sign * (.51 * u - .13), 1.28, 0), 48 + 6 * hit);
+        } else if (age < 41) {
+            double u = quiet ? .5 : smooth((age - 34) / 7.0);
+            take(6, center.add(sign * (1.31 + 1.28*u), 1.05 + .42*u, 4.46 + u),
+                    center.add(sign * (2.52 + .92*u), 1.25, 0), 44 + 8*u);
         } else {
-            double u = quiet ? .6 : smooth((age - 39) / 15.0);
-            take(6, center.add(sign * (3.18 - u * .87), 1.92 - u * .54, 8.42 - u * .64),
-                    center.add(sign * .53, 1.09, 0), 46 - 2 * u);
+            double u = quiet ? .6 : smooth((age - 41) / 13.0);
+            take(7, center.add(sign * (2.35 - u * .94), 1.43 - u * .46, 8.65 - u * .32),
+                    center.add(sign * 1.06, 1.06, 0), 45 - 2 * u);
         }
     }
 

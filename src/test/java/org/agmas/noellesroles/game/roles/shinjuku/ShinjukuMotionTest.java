@@ -39,6 +39,40 @@ class ShinjukuMotionTest {
         }
     }
 
+    @Test void pursuitOnlyClosesVisibleFrontalGapsAndNeverCrossesTheTarget() {
+        Vec3 facing = new Vec3(0,0,1);
+        Vec3 opponent = new Vec3(1.6,.4,5.7);
+        Vec3 approach = ShinjukuMotion.pursuit(facing, opponent);
+        assertTrue(approach.x > 0 && approach.x < .18);
+        assertEquals(0, approach.y, 1e-7);
+        assertEquals(1, approach.length(), 1e-7);
+        for (int kind = 1; kind <= 5; kind++) {
+            double chase = ShinjukuMotion.followThrough(kind, facing, opponent, true);
+            assertTrue(chase > ShinjukuMotion.followThrough(kind, facing, opponent, false));
+            assertTrue(chase <= 4);
+            assertEquals(0, ShinjukuMotion.followThrough(kind, facing, facing.scale(.9), true));
+        }
+        for (var missed : new Vec3[]{new Vec3(4,0,1), facing.reverse(), new Vec3(0,3,2), facing.scale(9)}) {
+            assertFalse(ShinjukuMotion.inFront(facing, missed));
+            assertEquals(facing, ShinjukuMotion.pursuit(facing, missed));
+        }
+    }
+
+    @Test void meleePushesAwayWithDifferentLiftAndGuardReducesIt() {
+        Vec3 facing = ShinjukuMotion.forward(90), target = new Vec3(-2,-1,.5);
+        double previous = 0;
+        for (int kind = 1; kind <= 5; kind++) {
+            Vec3 hit = ShinjukuMotion.recoil(kind, target, facing, false);
+            Vec3 guard = ShinjukuMotion.recoil(kind, target, facing, true);
+            assertTrue(hit.dot(facing) > 0 && hit.y > 0);
+            assertTrue(hit.horizontalDistance() > previous);
+            assertTrue(guard.length() < hit.length() * .3);
+            previous = hit.horizontalDistance();
+        }
+        assertTrue(ShinjukuMotion.recoil(3, target, facing, false).y > .24);
+        assertTrue(ShinjukuMotion.recoil(1, Vec3.ZERO, facing, false).dot(facing) > .3);
+    }
+
     @Test void bothFightersHaveTwoStepsButCannotChainForever() {
         for (boolean sukuna : new boolean[]{true,false}) {
             var steps = new ShinjukuMotion.Steps(sukuna);

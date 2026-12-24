@@ -52,18 +52,37 @@ final class ShinjukuEffects {
     }
     static void add(Fx fx) {
         switch (baseKind(fx.kind())) {
-            case 5, ShinjukuNet.BREAK, ShinjukuNet.COLLAPSE -> ShinjukuClient.sound("fracture", fx.kind()==5?1.32f:.84f, .8f);
-            case 7,9,10,14 -> ShinjukuClient.sound("cut",fx.kind()==14?.6f:1.13f,fx.kind()==7?.24f:.58f);
-            case ShinjukuNet.CUT_HIT -> ShinjukuClient.sound("impact",1.38f,.62f);
-            case ShinjukuNet.HEAVY_HIT, ShinjukuNet.PURPLE_NOVA, ShinjukuNet.FIRE_END -> ShinjukuClient.sound("impact",.71f,.85f);
-            case ShinjukuNet.BLOCKED, ShinjukuNet.DEFLECT -> ShinjukuClient.sound("cut",1.75f,.38f);
+            case ShinjukuNet.SWING -> ShinjukuClient.sound("swing", 1.05f, .29f);
+            case ShinjukuNet.PURSUIT -> ShinjukuClient.sound("rush", 1.36f, .22f);
+            case 7 -> ShinjukuClient.sound("rush", .98f, .48f);
+            case 5 -> ShinjukuClient.sound("black", 1, .84f);
+            case 9 -> ShinjukuClient.sound("cut", 1, .6f);
+            case 10 -> ShinjukuClient.sound("cleave", 1, .71f);
+            case 14 -> ShinjukuClient.sound("world", .94f, .76f);
+            case 13 -> ShinjukuClient.sound("fire", 1, .68f);
+            case ShinjukuNet.BREAK, ShinjukuNet.COLLAPSE -> ShinjukuClient.sound("fracture", .86f, .68f);
+            case ShinjukuNet.CUT_HIT -> ShinjukuClient.sound("impact", 1.18f, .43f);
+            case ShinjukuNet.HEAVY_HIT -> ShinjukuClient.sound("heavy", .97f, fx.ticks()>=12 ? .38f : .72f);
+            case ShinjukuNet.PURPLE_NOVA, ShinjukuNet.FIRE_END, ShinjukuNet.ARROW -> ShinjukuClient.sound("burst", .88f, .73f);
+            case ShinjukuNet.BLOCKED, ShinjukuNet.DEFLECT, 22 -> ShinjukuClient.sound("guard", fx.kind()==22?1.17f:.92f, fx.kind()==22?.68f:.45f);
+            case ShinjukuNet.TRAIN_CUT, ShinjukuNet.TRAIN_RED -> {
+                var level = Minecraft.getInstance().level;
+                if (level == null) return;
+                boolean cut = fx.kind() == ShinjukuNet.TRAIN_CUT;
+                var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+                        org.agmas.noellesroles.Noellesroles.id(cut ? "shinjuku.cut" : "shinjuku.red"));
+                Vec3 p = fx.from();
+                level.playLocalSound(p.x,p.y,p.z,sound,net.minecraft.sounds.SoundSource.PLAYERS,cut?1.05f:1.9f,1,false);
+            }
             case 20 -> {
                 var actor = ShinjukuClient.actor(fx.actor());
                 ShinjukuClient.sound(actor != null && actor.sukuna()?"shrine":"void",1,.85f);
             }
-            case 18, ShinjukuNet.MERGE, ShinjukuNet.ARROW -> ShinjukuClient.sound("purple",.93f,.74f);
-            case 16,17 -> ShinjukuClient.sound("void", fx.kind()==16?1.5f:.81f,.25f);
-            case 12,13,22,ShinjukuNet.IMPACT,ShinjukuNet.CLASH -> ShinjukuClient.sound("impact", fx.kind()==22?1.6f:.94f,.57f);
+            case 18, ShinjukuNet.MERGE -> ShinjukuClient.sound("purple", .96f, .71f);
+            case 16, 17 -> ShinjukuClient.sound(fx.kind()==16?"blue":"red", 1, .56f);
+            case ShinjukuNet.BLUE_END, ShinjukuNet.RED_END, ShinjukuNet.PURPLE_END -> ShinjukuClient.sound("burst", 1.19f, .43f);
+            case 12, ShinjukuNet.CLASH -> ShinjukuClient.sound("heavy", .76f, .66f);
+            case ShinjukuNet.IMPACT -> ShinjukuClient.sound("impact", 1, .58f);
         }
         if (fx.kind()==ShinjukuNet.CLASH || fx.kind()==ShinjukuNet.COLLAPSE) LIVE.clear();
         int stop = switch (fx.kind()) {
@@ -241,11 +260,30 @@ final class ShinjukuEffects {
         var actor=ShinjukuClient.actor(fx.actor());
         int color=actor!=null && actor.sukuna()?BLOOD:ELECTRIC;
         switch(kind) {
+            case ShinjukuNet.SWING, ShinjukuNet.PURSUIT -> {
+                boolean chase = kind == ShinjukuNet.PURSUIT;
+                Vec3 front = a.lerp(b,smooth(k*1.7));
+                for (int i=0; i<(chase?8:4); i++) {
+                    double sign = (i&1)==0 ? 1 : -1;
+                    Vec3 slip = side.scale(sign*(.34+.28*hash(i+7))).add(0,
+                            chase ? .22+hash(i)*.97 : -.36+.59*hash(i+17), 0);
+                    Vec3 tip = front.add(slip).add(d.scale(.28));
+                    Vec3 tail = a.lerp(front,k*k).add(slip.scale(1.12));
+                    Vec3 spread = up.scale((chase?.088:.046)*(1-k));
+                    mesh.tri(tail,tip.add(spread),tip.subtract(spread),color,tint(color,.78*(1-k)),tint(BONE,1-k));
+                }
+                if (chase) ring(a.add(0,.06,0),X,Z,.16+.74*Math.sqrt(k),.054,tint(color,1-k));
+            }
             case 1,2,3,4 -> {
-                Vec3 axis = radial(side, up, kind % 2 == 1 ? .64 : -.64);
-                Vec3 start = a.lerp(b, .42).add(axis.scale(.56 * (1-k)));
-                ray(start,b,.15*(1-k),tint(color,.78*(1-k)));
-                ring(b,side,up,(kind==4?1.5:.7)*Math.sqrt(k),.062,tint(color,1-k));
+                double roll = switch (kind) { case 1 -> .48; case 2 -> -.61; case 3 -> 1.46; default -> -.24; };
+                Vec3 axis = radial(side, up, roll);
+                Vec3 start = a.lerp(b, .37).add(axis.scale(.69 * (1-k)));
+                Vec3 mid = start.lerp(b,.54).add(axis.scale(.17*(1-k)));
+                Vec3 pen = d.cross(axis).scale((kind==4?.23:.15)*(1-k));
+                mesh.tri(start,mid.add(pen),mid.subtract(pen),color,tint(color,.81*(1-k)),tint(color,.81*(1-k)));
+                mesh.tri(b,mid.add(pen),mid.subtract(pen),tint(BONE,1-k),tint(color,.81*(1-k)),tint(color,.81*(1-k)));
+                ray(mid,b,.046,tint(BONE,1-k));
+                if (kind>=3) ring(b,side,up,(kind==4?1.5:.92)*Math.sqrt(k),.056,tint(color,1-k));
             }
             case 22, ShinjukuNet.BLOCKED, ShinjukuNet.DEFLECT -> {
                 Vec3 at = kind == ShinjukuNet.BLOCKED ? b : a;

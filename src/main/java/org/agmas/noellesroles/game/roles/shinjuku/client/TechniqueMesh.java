@@ -57,23 +57,51 @@ final class TechniqueMesh {
         mesh.quad(a.subtract(n), a.add(n), b.add(n), b.subtract(n), color);
     }
 
+    /** 相邻截面共边，刃背的墨色、朱红折面和白芯一次扫出；不再逐段画等宽发光线。 */
     private void blade(Vec3 p, Vec3 along, Vec3 edge, Vec3 depth, double span, double width, double strength, int color) {
-        if (strength < .02) return;
-        int pieces = low ? 10 : 22;
-        Vec3 prev = null, outer = null, inner = null;
-        for (int i = 0; i <= pieces; i++) {
-            double x = i * 2.0 / pieces - 1, bow = 1 - x * x;
-            Vec3 pt = p.add(along.scale(x * span)).add(edge.scale((bow - .67) * span * .26))
-                    .add(depth.scale((bow - 1) * span * .42));
-            Vec3 back = pt.subtract(edge.scale(width * bow * 1.65));
-            Vec3 rim = pt.add(edge.scale(width * bow * .64));
-            if (i > 0) {
-                mesh.quad(inner, back, rim, outer, tint(INK, .91 * strength));
-                double pen = width * (.11 + .89 * Math.sqrt(Math.max(0, bow)));
-                stroke(prev, pt, pen, color, strength);
-                if (!low) mesh.line(inner, back, depth, .022, tint(color, strength * .76));
+        if (strength < .015 || span <= .01) return;
+        int pieces = low ? 16 : 36;
+        double glow = quiet ? .15 : .48;
+        int[] shades = {color, tint(color,glow*strength), tint(INK,.96*strength), tint(0x57011c,.96*strength),
+                tint(color,strength), tint(0xffb599,strength), tint(0xfff9e8,strength), tint(color,.91*strength), color};
+        Vec3[] prev = new Vec3[9], row = new Vec3[9];
+        for (int i=0; i<=pieces; i++) {
+            double x = 2.0*i/pieces-1, bow=1-x*x, w=width*bow*(1+.32*x);
+            Vec3 pt = p.add(along.scale(x*span)).add(edge.scale(span*(.18-.53*x*x)))
+                    .add(depth.scale(span*(.03-.31*x*x)));
+            double notch = .12*Math.sin(16*x + time*.53) + .16*hash(i*53);
+            Vec3 sweep = edge.scale(w).add(depth.scale(w*.52));
+            row[0] = pt.subtract(sweep.scale(3.2));
+            row[1] = pt.subtract(sweep.scale(1.7+notch));
+            row[2] = pt.subtract(sweep.scale(1.59+notch));
+            row[3] = pt.subtract(sweep.scale(.85+notch));
+            row[4] = pt.subtract(sweep.scale(.52));
+            row[5] = pt.subtract(sweep.scale(.16));
+            row[6] = pt.add(sweep.scale(.065));
+            row[7] = pt.add(sweep.scale(.21));
+            row[8] = pt.add(sweep.scale(quiet ? .51 : 1.56));
+            if (i>0) {
+                for (int j=low?1:0;j<(low?7:8);j++) {
+                    mesh.tri(prev[j],row[j],row[j+1],shades[j],shades[j],shades[j+1]);
+                    mesh.tri(prev[j],row[j+1],prev[j+1],shades[j],shades[j+1],shades[j+1]);
+                }
+                if (!low && i%3 != 0) {
+                    Vec3 tail = row[2].subtract(sweep.scale(.4+hash(i)*1.54)).subtract(along.scale(span*.16));
+                    mesh.tri(prev[2],row[2],tail,tint(color,.87*strength),tint(0xff8041,strength),color);
+                }
             }
-            prev = pt; outer = rim; inner = back;
+            Vec3[] swap=prev;prev=row;row=swap;
+        }
+    }
+
+    /** 刀尖的十字星和沿切线甩出的碎屑，避免把整条斩线刷成白块。 */
+    private void glint(Vec3 p, Vec3 along, Vec3 edge, double r, double alpha, int color) {
+        if (low || r <= 0 || alpha <= .015) return;
+        for (int i=0;i<4;i++) {
+            Vec3 u = polar(along,edge,i*Math.PI/2);
+            Vec3 v = polar(along,edge,(i+1)*Math.PI/2).scale(.105*r);
+            Vec3 tip = p.add(u.scale((i%2==0 ? 1.5 : .62)*r));
+            mesh.tri(p.add(v),p.subtract(v),tip,tint(0xfff2dd,alpha),tint(0xfff2dd,alpha),color);
         }
     }
 
@@ -81,82 +109,99 @@ final class TechniqueMesh {
         double distance = from.distanceTo(to);
         if (distance < .02) return;
         Vec3 d = to.subtract(from).normalize(), side = cross(d), up = side.cross(d);
-        double roll = net ? .83 : -.52;
-        double reach = train ? .87 : 1;
+        double roll = net ? .84 : -.49;
+        double reach = train ? .61 : 1;
         int waves = net ? 3 : 1;
         for (int n = 0; n < waves; n++) {
             double length = net ? flight * .29 : flight;
             double elapsed = age - (net ? flight * .36 * n : 0);
             if (elapsed < 0) continue;
             double phase = clamp(elapsed / length);
-            double fade = 1 - smooth((elapsed - length) / (net ? 5.5 : 8));
-            double alpha = (quiet ? .78 : 1) * fade;
-            Vec3 along = polar(side, up, n == 1 ? -roll : roll + .16 * n);
-            Vec3 edge = d.cross(along);
-            Vec3 tip = from.lerp(to, Math.min(1, Math.max(Math.min(1, 1.8/distance), phase)));
-            double span = reach * Math.min(4.05, (net ? 1.52 : 1.96) + tip.length() * .061);
-            double width = reach * Math.min(.44, .22 + .006 * tip.length());
-            if (net) {
-                for (int j = -1; j <= 1; j++) {
-                    Vec3 center = tip.add(edge.scale((j + .31*(n-1)) * .81));
-                    blade(center, along, edge, d, span, width*.8, alpha, j==0 ? 0xff5035 : RED);
-                }
-            } else blade(tip, along, edge, d, span, width, alpha, RED);
-            // 交错的飞白从起刀处延伸到刀锋。攻击者正视时也能看到弧面和两翼。
-            for (int j = -1; j <= 1; j += 2) {
-                Vec3 offset = along.scale(j * span * .73);
-                Vec3 root = from.lerp(tip, .21).add(offset.scale(.55));
-                Vec3 tail = tip.add(offset).subtract(d.scale(.22));
-                Vec3 wing=edge.scale(.068);
-                mesh.tri(root,tail.add(wing),tail.subtract(wing),RED,tint(RED,alpha),tint(RED,alpha));
-                mesh.tri(root,tail.add(wing.scale(.23)),tail.subtract(wing.scale(.23)),0xffedd4,
-                        tint(0xffedd4,alpha),tint(0xffedd4,alpha));
-                if (!low) for (int i = 0; i < 6; i++) {
-                    double u = (hash(i + 7*j + n*31) + .08*elapsed) % 1;
-                    Vec3 a = root.lerp(tail, u).add(edge.scale((hash(117+i) - .5)*.36));
-                    mesh.tri(a, a.add(edge.scale(.046)), a.add(d.scale(.52)), 0xffc381,
-                            tint(0xffceb1,alpha*.94),tint(RED,alpha));
-                }
+            double fade = 1 - smooth((elapsed - length) / (net ? 6.0 : train ? 5 : 8));
+            Vec3 tip = from.lerp(to, Math.min(1, Math.max(1.4/distance, phase)));
+            double alpha = (quiet ? .76 : 1) * fade * smooth((tip.length()-.37)/1.22);
+            if (alpha < .015) continue;
+            double angle = (n==1 ? -roll : roll + .185*n) + .24*(phase-.5);
+            Vec3 along = polar(side, up, angle), edge = along.cross(d);
+            double span = reach * Math.min(4.46, (net ? 1.62 : 2.32) + tip.length()*.064);
+            span = Math.min(span, tip.length()*.71 + .58);
+            double width = reach * Math.min(.55,.24 + .009 * tip.length());
+            int count = net ? 3 : 1;
+            for (int j=0;j<count;j++) {
+                double lane = net ? j-1 : 0;
+                Vec3 center = tip.add(edge.scale(lane*.72)).add(along.scale(lane*.23));
+                blade(center,along,edge,d,span*(1-.17*Math.abs(lane)),width*(net?.59:1),
+                        alpha*(1-.29*Math.abs(lane)),n==1?0xff5526:RED);
+            }
+            if (!net) {
+                blade(tip.subtract(edge.scale(.49*reach)).subtract(d.scale(.38*reach)), along,edge,d,
+                        span*.82,width*.16,alpha*.64,0xff672e);
+                glint(tip.add(edge.scale(span*.18)),along,edge,width*2,alpha,RED);
+            }
+            // 侧视的飞行尾迹只延伸最近几格，不跨越整条街。
+            for (int j=0; j<(low ? 3 : 9); j++) {
+                double x = hash(13*j+27*n)*1.84-.92;
+                Vec3 head = tip.add(along.scale(x*span)).add(edge.scale((.16-.53*x*x)*span))
+                        .subtract(d.scale(x*x*.29*span));
+                Vec3 tail = head.subtract(d.scale(Math.min(distance*phase, (.34+hash(j+27)) * span * 1.33)));
+                Vec3 wing = edge.scale(width*(.05+.18*hash(j+67)));
+                mesh.tri(tail,head.add(wing),head.subtract(wing),RED,tint(RED,alpha),tint(0xffd2a9,alpha));
             }
         }
     }
 
     void worldCut(Vec3 a, Vec3 b, double floor, double age, double flight) {
         Vec3 d = b.subtract(a).normalize(), side = cross(d), up = side.cross(d);
+        double progress = smooth(age / flight), split = smooth((age-flight+1.5)/2.5);
+        double fade = 1-smooth((age-flight)/9), crack = split*fade;
+        if (fade < .015 || d.lengthSqr() < .01) return;
         Vec3 base = new Vec3(a.x, floor, a.z), end = new Vec3(b.x, floor, b.z);
-        double progress = clamp(age/flight), open = smooth((age-flight+1.8)/2.5), fade = 1-smooth((age-flight)/9);
-        double crack = open * fade;
+        double alpha = fade*(quiet?.69:1);
+        // 细预警线 → 两侧刃口分离。裂缝内壁保持黑色，沿两端收尖。
+        int pieces = low ? 12 : 32;
         for (int sign : new int[]{-1,1}) {
-            Vec3 offset = side.scale(.62*sign);
-            stroke(base.add(offset),end.add(offset),.055,RED,fade);
-            Vec3 seam = up.scale(sign * (.045 + .34*crack));
-            mesh.quad(a, b, b.add(seam), a.add(seam), tint(0x060411,fade));
-            stroke(a.add(seam), b.add(seam), .046+.072*crack, sign>0?RED:0xffae61,fade);
-            for(int i=1; i<=8; i++) {
-                Vec3 mark=base.lerp(end,i*.11).add(offset);
-                stroke(mark,mark.subtract(offset.scale(.56)).add(d.scale(.44)),.07,0xff7343,fade*progress);
+            Vec3 offset = side.scale(.52*sign);
+            Vec3 ground = base;
+            for (int j=1;j<=12;j++) {
+                double k=j/12.0, taper=Math.sin(k*Math.PI);
+                Vec3 next=base.lerp(end,k).add(offset.scale(taper*(.65+.35*hash(j+56))));
+                stroke(ground,next,.018+.037*taper,RED,.66*alpha);
+                ground=next;
+            }
+            Vec3 prev = a, lip = a;
+            for (int i=1;i<=pieces;i++) {
+                double u = (double)i/pieces, taper = Math.sin(Math.PI*u);
+                double jag = hash(i+sign*313);
+                Vec3 at = a.lerp(b,u);
+                Vec3 rim = at.add(up.scale(sign*(.024 + (.32+.27*jag)*taper*crack)));
+                mesh.quad(prev,at,rim,lip,tint(0x09030f,alpha));
+                stroke(lip,rim,.033+.062*crack,sign>0 ? RED : 0xff683c,alpha);
+                if (crack > .025 && jag>.46) {
+                    Vec3 shard = rim.add(up.scale(sign*crack*(.14+.64*hash(i+8))))
+                            .add(d.scale(.38*sign)).add(side.scale((hash(i+47)-.5)*.82));
+                    mesh.tri(lip,rim,shard,tint(0x1c001b,crack),tint(RED,crack),0xff5c51);
+                }
+                lip = rim; prev = at;
             }
         }
-        if (crack > 0) {
-            blade(a.lerp(b,.62),up,side,d,5,.46,crack,RED);
-            for (int i=0;i<(low?9:27);i++) {
-                Vec3 at=a.lerp(b,hash(500+i));
-                Vec3 tip=at.add(up.scale((hash(i+19)-.5)*7*open)).add(d.scale(hash(i+78)*1.65));
-                Vec3 fork=at.lerp(tip,.52).add(d.scale((hash(i+48)-.5)*.92));
-                mesh.tri(at,at.add(d.scale(.62)),fork,tint(INK,.94*crack),tint(INK,.9*crack),0x190413);
-                stroke(at,fork,.056,RED,crack);
-                stroke(fork,tip,.037,0xff7f58,crack);
-            }
+        if (crack > .01) {
+            Vec3 slash = polar(up,side,.36), tip = a.lerp(b,.76);
+            blade(tip,slash,slash.cross(d),d,3.24*split,.47,crack,RED);
+            glint(tip,slash,slash.cross(d),1.25,crack,RED);
+        } else {
+            glint(a.lerp(b,progress),up,side,.48,alpha,RED);
         }
     }
 
     void wound(Vec3 center, Vec3 direction, double k, boolean heavy) {
         Vec3 d = center.lengthSqr() < .25 ? direction : center.normalize();
         Vec3 u = cross(d), v = u.cross(d);
-        double span = (heavy ? 3.4 : 1.69) * (.65 + .54*Math.sqrt(k));
-        Vec3 edge = polar(u,v,.74);
-        blade(center,edge,d.cross(edge),d,span,.22,1-k,RED);
-        if (heavy || k>.12) blade(center,polar(u,v,-.82),edge,d,span*.7,.135,1-k,0xff5a30);
+        double span = (heavy ? 2.36 : 1.41) * (.53 + .58*Math.sqrt(k));
+        double alpha = (1-smooth(k))*(quiet?.7:1);
+        Vec3 edge = polar(u,v,.74), second = polar(u,v,-.82);
+        blade(center.subtract(d.cross(edge).scale(.14*span)),edge,d.cross(edge),d,span,.22,alpha,RED);
+        if (heavy || k>.12) blade(center.subtract(d.cross(second).scale(.1*span)),second,d.cross(second),d,span*.76,.135,alpha,0xff5a30);
+        glint(center,u,v,.93,alpha,RED);
     }
 
     private record Flame(int ink, int shell, int hot, int core) {}

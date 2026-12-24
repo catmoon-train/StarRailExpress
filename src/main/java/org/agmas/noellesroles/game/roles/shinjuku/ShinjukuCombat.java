@@ -49,9 +49,13 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         boolean amplify, extraPunch;
         Vec3 anchor, stride = Vec3.ZERO, strikeAim;
         int strideTicks, strikeTick, strikeKind;
+        int pursueUntil = -1, closeUntil = -1;
+        boolean chasing;
         double strideLeft;
 
         void interruptMovement() {
+            pursueUntil = closeUntil = -1;
+            chasing = false;
             bufferedUntil = -1;
             strideTicks = 0;
             strikeAim = null;
@@ -213,12 +217,17 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             if (f.infinity()) f.ready[4] = time + 80;
             f.punching = false;
             f.bufferedUntil = -1;
-            if (f.strikeAim != null) f.interruptMovement();
+            if (f.strikeAim != null || f.chasing) f.interruptMovement();
+            f.pursueUntil = f.closeUntil = -1;
             f.stop(); return;
         }
         if (msg.action() == ShinjukuNet.UNBLOCK) { f.guard = 0; f.amplify = false; return; }
+        if (slot == 0 && msg.action() == ShinjukuNet.RELEASE) {
+            f.punching = false; f.closeUntil = -1;
+            if (f.chasing) { f.strideTicks = 0; f.chasing = false; }
+            return;
+        }
         // 客户端只传按下、松开；攻击间隔和一次提前输入由服务端掌握。
-        if (slot == 0 && msg.action() == ShinjukuNet.RELEASE) { f.punching = false; return; }
         if (slot == 0 && msg.action() == ShinjukuNet.PRESS) {
             if (f.held >= 0 || time == f.lastPress) return;
             f.lastPress = time;
@@ -238,6 +247,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             f.steps.spend(time);
             if (f.infinity()) f.ready[4] = time + 80;
             f.stop(); f.strikeAim = null;
+            f.pursueUntil = f.closeUntil = -1; f.chasing = false;
             f.bufferedUntil = -1;
             f.lock = time; f.ready[0] = time;
             pose(f, 7, 7);
@@ -251,7 +261,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             f.lastBlock = time;
             f.punching = false;
             f.bufferedUntil = -1;
-            if (f.strikeAim != null) f.interruptMovement();
+            if (f.strikeAim != null || f.chasing) f.interruptMovement();
+            f.pursueUntil = f.closeUntil = -1;
             f.guard = time + 1; f.guardReady = time + 12;
             f.amplify = f.red() && player.isShiftKeyDown() && !burn;
             pose(f, f.amplify ? 11 : 6, 4); return;
@@ -298,13 +309,41 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         }
         if (open < .35) return false;
         f.stride = dir; f.strideLeft = open; f.strideTicks = ticks;
-        fx(f, 7, p.position(), p.position().add(dir.scale(open)), ticks + 4);
+        if (ticks >= 5) fx(f, 7, p.position(), p.position().add(dir.scale(open)), ticks + 4);
         return true;
+    }
+
+    /** 敌人已经被推开后才追，避免贴身时冲过头。只消耗本次命中的短窗口，不占用主动冲刺。 */
+    private void closeGap(Fighter f) {
+        if (!f.punching || f.closeUntil < time || f.strideTicks != 0 || f.held >= 0 || !canAct(f)) return;
+        Vec3 forward = ShinjukuMotion.forward(f.p.getYRot());
+        Vec3 target = rival(f).p.position().subtract(f.p.position());
+        if (!ShinjukuMotion.inFront(forward, target) || !f.p.hasLineOfSight(rival(f).p)) {
+            f.closeUntil = f.pursueUntil = -1;
+            return;
+        }
+        double gap = target.horizontalDistance();
+        if (gap < 2.05) return;
+        Vec3 dir = ShinjukuMotion.pursuit(forward, target);
+        if (stride(f, dir, Math.min(gap - 1.48, f.strikeKind >= 4 ? 2.25 : 1.36), 2)) {
+            f.chasing = true;
+            fx(f, ShinjukuNet.PURSUIT, f.p.position(), f.p.position().add(dir.scale(f.strideLeft)), 5);
+        }
+        f.closeUntil = -1;
     }
 
     private void advanceStride(Fighter f) {
         if (f.strideTicks <= 0) return;
         ServerPlayer p = f.p;
+        if (f.chasing) {
+            Vec3 target = rival(f).p.position().subtract(p.position());
+            Vec3 forward = ShinjukuMotion.forward(p.getYRot());
+            if (!ShinjukuMotion.inFront(forward, target) || target.horizontalDistance() < 1.48 || !p.hasLineOfSight(rival(f).p)) {
+                f.strideTicks = 0; f.chasing = false;
+                return;
+            }
+            f.strideLeft = Math.min(f.strideLeft, target.horizontalDistance() - 1.33);
+        }
         double speed = f.strideLeft / f.strideTicks;
         if (f.strideTicks == 1) speed *= .45;
         else if (f.strideTicks == 2) speed *= .82;
@@ -316,6 +355,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             f.strideTicks--;
             f.strideLeft -= speed;
         }
+        if (f.strideTicks == 0) f.chasing = false;
         p.setDeltaMovement(push.x, Math.min(0, p.getDeltaMovement().y), push.z);
         p.hurtMarked = true;
     }
@@ -348,9 +388,16 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         int kind = black ? 5 : step + 1;
         pose(f, kind, 6);
         Vec3 forward = ShinjukuMotion.forward(f.p.getYRot());
-        double distance = ShinjukuMotion.followThrough(kind, forward, rival(f).p.position().subtract(f.p.position()));
-        if (f.strideTicks == 0) stride(f, forward, distance, 3);
+        Vec3 target = rival(f).p.position().subtract(f.p.position());
+        boolean chase = time <= f.pursueUntil && ShinjukuMotion.inFront(forward, target) && f.p.hasLineOfSight(rival(f).p);
+        f.pursueUntil = f.closeUntil = -1;
+        Vec3 dir = chase ? ShinjukuMotion.pursuit(forward, target) : forward;
+        double distance = ShinjukuMotion.followThrough(kind, forward, target, chase);
+        if (f.strideTicks == 0) stride(f, dir, distance, 3);
         f.strikeAim = f.p.getLookAngle();
+        if (chase) f.strikeAim = dir.scale(f.strikeAim.horizontalDistance()).add(0, f.strikeAim.y, 0);
+        double trail = f.strideTicks > 0 ? Math.clamp(f.strideLeft, .6, 3.2) : .6;
+        fx(f, ShinjukuNet.SWING, chest(f), chest(f).add(dir.scale(trail)), 5);
         f.strikeKind = kind;
         f.strikeTick = time + (kind >= 4 ? 2 : 1);
     }
@@ -369,8 +416,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (!intersects(rival(f), start, end, .38)) return;
         f.strikeAim = null;
         int damage = black ? 10 : step == 3 ? 5 : step == 2 ? 3 : 2;
-        double shove = black ? .85 : step == 3 ? .56 : .18;
-        if (hit(f, damage, kind, look.scale(shove), f.amplify, false)) {
+        if (hit(f, damage, kind, Vec3.ZERO, f.amplify, false)) {
             fx(f, kind, start, chest(rival(f)), black ? 9 : 5);
             if (black) f.gain(18);
         }
@@ -504,6 +550,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         Fighter f = rival(source);
         if (!sure && time < f.protectedUntil) return false;
         if (!sure && !pierce && f.infinity()) {
+            if (kind <= 5) source.interruptMovement();
             fx(f, ShinjukuNet.DEFLECT, chest(f), chest(source), 8);
             return false;
         }
@@ -511,6 +558,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
                 && f.p.getLookAngle().dot(source.p.position().subtract(f.p.position())) >= 0;
         if (blocked) {
             if (time - (f.guard - 1) < 4) {
+                if (kind <= 5) source.interruptMovement();
                 f.counter = time + 12; f.lock = time; f.ready[0] = time;
                 f.gain(12); f.guard = 0; pose(f, 22, 6);
                 fx(f, 22, chest(f), chest(source), 6);
@@ -532,7 +580,18 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         int impact = blocked ? ShinjukuNet.BLOCKED : kind == 9 || kind == 10 || kind == 14 || kind == 23
                 ? ShinjukuNet.CUT_HIT : amount >= 5 ? ShinjukuNet.HEAVY_HIT : ShinjukuNet.IMPACT;
         fx(f, impact, chest(source), chest(f), amount >= 10 ? 12 : amount >= 5 ? 9 : 6);
-        if (push.lengthSqr() > 0) { f.p.setDeltaMovement(push.add(0, .1, 0)); f.p.hurtMarked = true; }
+        if (kind <= 5) {
+            Vec3 recoil = ShinjukuMotion.recoil(kind, f.p.position().subtract(source.p.position()),
+                    ShinjukuMotion.forward(source.p.getYRot()), blocked);
+            f.p.setDeltaMovement(recoil);
+            f.p.hurtMarked = true;
+            if (!blocked) {
+                source.pursueUntil = time + 12;
+                source.closeUntil = Math.min(time + 5, source.ready[0] - 1);
+            }
+        } else if (push.lengthSqr() > 0) {
+            f.p.setDeltaMovement(push.add(0, .1, 0)); f.p.hurtMarked = true;
+        }
         damage(f, amount);
         return true;
     }
@@ -549,6 +608,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if ((f.punching || time <= f.bufferedUntil) && f.held < 0 && canAct(f)
                 && time >= f.ready[0] && (time >= f.lock || f.counter > time)
                 && !(domain.phase == DomainClashRules.SIGN && domain.owner == f.side)) punch(f);
+        closeGap(f);
         advanceStride(f);
         if (f.strikeAim != null) {
             strike(f);

@@ -1,26 +1,13 @@
 {
-  "parent": "minecraft:block/block",
-  "gui_light": "front",
-  "textures": {
-    "particle": "minecraft:block/red_concrete",
-    "ink": "minecraft:block/black_concrete",
-    "red": "minecraft:block/red_concrete",
-    "edge": "minecraft:block/white_concrete"
-  },
+  "parent": "minecraft:builtin/entity",
+  "textures": {"particle": "minecraft:block/red_concrete"},
   "display": {
-    "gui": {"rotation": [0, 0, -12], "scale": [0.94, 0.94, 0.94]},
-    "firstperson_righthand": {"rotation": [0, -30, -15], "translation": [1, 4, -2], "scale": [0.58, 0.58, 0.58]},
-    "firstperson_lefthand": {"rotation": [0, 30, 15], "translation": [1, 4, -2], "scale": [0.58, 0.58, 0.58]},
-    "thirdperson_righthand": {"rotation": [0, -76, 15], "translation": [0, 3.5, 1], "scale": [0.66, 0.66, 0.66]},
-    "thirdperson_lefthand": {"rotation": [0, 76, -15], "translation": [0, 3.5, 1], "scale": [0.66, 0.66, 0.66]}
-  },
-  "elements": [
-    {"from": [0, 7.2, 7.5], "to": [16, 8.8, 8.5], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "faces": {"up": {"texture": "#red"}, "down": {"texture": "#ink"}, "north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "east": {"texture": "#red"}, "west": {"texture": "#red"}}},
-    {"from": [0, 7.75, 7.4], "to": [16, 8.45, 8.6], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "shade": false, "faces": {"up": {"texture": "#edge"}, "down": {"texture": "#red"}, "north": {"texture": "#red"}, "south": {"texture": "#red"}}},
-    {"from": [2, 8.35, 7.3], "to": [16, 8.7, 8.7], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "shade": false, "faces": {"north": {"texture": "#edge"}, "south": {"texture": "#edge"}, "up": {"texture": "#edge"}, "down": {"texture": "#red"}}},
-    {"from": [2, 10.1, 7.7], "to": [14.5, 10.9, 8.3], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "faces": {"north": {"texture": "#red"}, "south": {"texture": "#red"}, "up": {"texture": "#ink"}, "down": {"texture": "#ink"}}},
-    {"from": [0, 5.3, 7.7], "to": [14.5, 6, 8.3], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": 45}, "faces": {"north": {"texture": "#red"}, "south": {"texture": "#red"}, "up": {"texture": "#ink"}, "down": {"texture": "#ink"}}},
-    {"from": [2.4, 6.2, 6.9], "to": [14, 7.2, 7.3], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": -45}, "faces": {"north": {"texture": "#ink"}, "south": {"texture": "#ink"}, "up": {"texture": "#red"}, "down": {"texture": "#red"}}},
-    {"from": [2.1, 7.2, 6.9], "to": [12.6, 7.6, 7.3], "rotation": {"origin": [8, 8, 8], "axis": "z", "angle": -45}, "faces": {"north": {"texture": "#red"}, "south": {"texture": "#red"}, "up": {"texture": "#edge"}, "down": {"texture": "#red"}}}
-  ]
+    "gui": {"rotation": [0, 0, -8], "scale": [1.0, 1.0, 1.0]},
+    "firstperson_righthand": {"rotation": [0, -18, 8], "translation": [1, 2, 0], "scale": [0.82, 0.82, 0.82]},
+    "firstperson_lefthand": {"rotation": [0, 18, -8], "translation": [1, 2, 0], "scale": [0.82, 0.82, 0.82]},
+    "thirdperson_righthand": {"rotation": [0, -32, 14], "translation": [0, 2.5, 1], "scale": [0.94, 0.94, 0.94]},
+    "thirdperson_lefthand": {"rotation": [0, 32, -14], "translation": [0, 2.5, 1], "scale": [0.94, 0.94, 0.94]},
+    "ground": {"translation": [0, 3, 0], "scale": [0.64, 0.64, 0.64]},
+    "fixed": {"scale": [0.88, 0.88, 0.88]}
+  }
 }

@@ -182,18 +182,22 @@ final class ShinjukuActorPose {
 
     private void execute() {
         float gather = smooth(0, 9, age);
-        float draw = smooth(9, 22, age);
-        float release = smooth(22, 26, age);
-        float settle = smooth(35, 51, age);
+        float draw = smooth(10, 21, age);
+        float release = smooth(22, 25, age);
+        float settle = smooth(37, 51, age);
+        float follow = smooth(25, 29, age) * (1 - settle);
         if (actor.sukuna()) {
             body(gather, -12, 5, 0, .8f, 0);
             shrine(gather);
             body(draw, -54, 13, -10, 1.9f, -.8f);
             right.to(draw, BLADE, 9, 4, 2, -62, -21, -11);
             left.to(draw, CLAW, 3, -2, 6, -36, 40, 24);
-            body(release, 46, 14, 8, 2.1f, 2.2f);
-            right.to(release, BLADE, -2, 0, 9.8f, -74, 34, 39);
+            body(release, 34, 17, 6, 2.4f, 2.6f);
+            right.to(release, BLADE, 2, 1.8f, 10.2f, -71, 13, 12);
             left.to(release, OPEN, 8, -5, -2.6f, -119, 48, 11);
+            // 斩线越过目标后继续送肩压腕，最后收回手印。
+            body(follow, 58, 10, 10, 1.65f, 1.86f);
+            right.to(follow, BLADE, -3.7f, -2.1f, 7.3f, -102, 54, 59);
         } else {
             body(gather, -4, 0, -5, .5f, 0);
             float spread = 7.2f - 6.1f * draw;
@@ -202,6 +206,9 @@ final class ShinjukuActorPose {
             body(release, 21, -8, 1, .45f, -.6f);
             right.to(release, POINT, 3.3f, 1, 10.3f, -84, -4, -12);
             left.to(release, OPEN, 7, -6, .3f, -127, 62, -33);
+            body(follow, 29, -13, -3, 1.1f, -1.05f);
+            right.to(follow, OPEN, 4, 1.25f, 9.4f, -74, 16, -29);
+            left.to(follow, CLAW, 8, -4.6f, -2, -128, 42, -18);
         }
         body(settle, -16, 1, 0, 0, 0);
         right.to(settle, OPEN, 6, -7, 2, -126, 42, 14);
@@ -209,11 +216,15 @@ final class ShinjukuActorPose {
         head += 12 * draw - 16 * release + 12 * settle;
     }
 
-    float collapse;
+    float collapse, launch;
     private void fall() {
         float stagger = smooth(0, 12, age);
-        float hit = smooth(ShinjukuNet.FINISH_HIT - 1, ShinjukuNet.FINISH_HIT + 3, age);
-        collapse = smooth(33, 48, age);
+        float hit = smooth(ShinjukuNet.FINISH_HIT - .5f, ShinjukuNet.FINISH_HIT + 1.5f, age);
+        // 先停两刻读清切点，再被推离重心；脚离地后才翻倒，落地有很短的回弹。
+        float flight = smooth(33, 46, age);
+        launch = sin(flight * Mth.PI) * (actor.sukuna() ? 4.3f : 2.4f)
+                + .72f * pulseAfterLanding(age);
+        collapse = smooth(34, 46, age);
         body(stagger, -14, 24, 9, 3.2f, .3f);
         body(hit, 8, -23 + 24 * collapse, -7, 1.4f, -1.3f);
         head += 16 * stagger - 32 * hit + 16 * collapse;
@@ -222,6 +233,10 @@ final class ShinjukuActorPose {
         left.to(stagger, OPEN, 5, -7, 2, -134, 22, 0);
         right.to(hit, OPEN, 8, -5, 2, -124, 73, 24);
         left.to(hit, OPEN, 9, -6, 3, -127, 38, -32);
+    }
+
+    private static float pulseAfterLanding(float age) {
+        return smooth(46, 47, age) * (1 - smooth(47, 49, age));
     }
 
     private void block(int kind) {

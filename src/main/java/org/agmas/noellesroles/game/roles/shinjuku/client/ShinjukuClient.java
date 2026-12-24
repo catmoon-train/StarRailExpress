@@ -48,6 +48,7 @@ public final class ShinjukuClient {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
     }
     public static void register() {
+        DismantleRenderer.register();
         ShinjukuActors.register();
         ShinjukuDomainRenderer.register();
         ShinjukuEffects.register();
