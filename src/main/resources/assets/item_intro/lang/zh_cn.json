@@ -500,7 +500,7 @@
   "item.noellesroles.courier_mail.desc": "[信使](role:courier)专属道具，对他人不可见。\\n右键打开送信页面：可书写文字、附加一种效果（[心情值恢复](effect:noellesroles:mood_regeneration) / [速度](effect:minecraft:speed) / [伪装](effect:noellesroles:disguise)），并附带一件快捷栏物品。\\n发送需消耗你的[金币](term:coins)：文字 50、效果 50、附带物品 75；选择收信人后由信鸽送出。\\n收信人可查阅并领取物品与效果，也能免费回信（回信仅含文字与附带物品）。",
   "item.noellesroles.dealer_package.desc": "[荷官](role:kawashiro_nitori)专属道具。\\n右键打开：从荷官的商店中随机抽取一件商品，放进你快捷栏的第一个空位。\\n快捷栏已满时无法打开；成功打开会消耗 1 个。",
   "item.noellesroles.scarlet_perception_sword.desc": "[比那名居天子](role:hinanawi_tenshi)专属武器，使用方法同[球棒](item:bat)。\\n蓄力满后左键命中一名玩家，会直接将其击杀。\\n攻击后进入与[左轮手枪](item:revolver)相同的冷却。\\n误杀平民会计入[小脑惩罚](term:minor_brain_penalty)。",
-  "item.noellesroles.stock.desc": "[投资者](role:investor)专属道具。\\n右键打开行情页：金币投资与游戏币投资独立计算，地图没有小游戏[任务点](term:task_point)时没有游戏币投资。\\n买入价与卖出价每 10 秒波动；每局每种[股票](item:stock)最多买入 2 份。\\n可按 Q 丢出。",
+  "item.noellesroles.stock.desc": "右键打开行情页：金币投资与游戏币投资独立计算，地图没有小游戏[任务点](term:task_point)时没有游戏币投资。\n买入价与卖出价每 10 秒波动；每局每种[股票](item:stock)最多买入 2 份。\n可按 Q 丢出。",
   "item.starrailexpress.sleeping_bag.desc": "右键躺进睡袋睡觉，持续一段时间后自动起身；受到攻击或按下潜行会提前醒来。\\n必须站在地面上才能使用。\\n起身后进入冷却。",
-  "item.starrailexpress.discount_coupon.desc": "在商店购买商品时自动消耗一张，按券面折扣扣除[金币](term:coins)。\\n折扣与原价相同或比原价更贵时，商店不会自动使用。"
+  "item.starrailexpress.discount_coupon.desc": "在商店购买商品时自动消耗一张，按券面折扣扣除[金币](term:coins)。\n折扣与原价相同或比原价更贵时，商店不会自动使用。"
 }

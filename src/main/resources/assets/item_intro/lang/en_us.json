@@ -472,5 +472,7 @@
   "item.noellesroles.bio_shop.hero_shield.desc": "Restore 2 Hero shield layers (+40 HP). Ghost Hunter / Commando only.",
   "item.noellesroles.bio_shop.gene_chip.desc": "Trigger a Rare-guaranteed 3-pick Roguelike evolution draft (max 2 per match).",
   "item.noellesroles.bio_shop.rage_syringe.desc": "Inject +50 Rage immediately to accelerate Apex Tyrant evolution.",
-  "item.noellesroles.bio_shop.evo_spore.desc": "Trigger a Rare-guaranteed Infected 3-pick mutation draft (max 2 per match)."
+  "item.noellesroles.bio_shop.evo_spore.desc": "Trigger a Rare-guaranteed Infected 3-pick mutation draft (max 2 per match).",
+  "item.noellesroles.stock.desc": "Right-click to open the market page: Coin and Game Coin investments are tracked independently, and the Game Coin market is unavailable on maps without minigame task points.\nBuy and sell prices move every 10 seconds; you can buy at most 2 units of each [stock](item:stock) per round.\nPress Q to drop it.",
+  "item.starrailexpress.discount_coupon.desc": "Automatically consumes one coupon when buying from the shop and deducts [coins](term:coins) according to the coupon's rate.\nCoupons that cost the same as or more than the base price are never used automatically."
 }

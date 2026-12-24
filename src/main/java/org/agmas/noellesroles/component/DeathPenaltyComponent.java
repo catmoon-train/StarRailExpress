@@ -61,6 +61,17 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     public boolean stickyPenalty = false;
 
     /**
+     * 亡命徒时刻临时旁观者专用死亡惩罚（仅服务端、不写入 NBT）。
+     *
+     * <p>阿蒙 / 轮盘恶魔 / 对立双刃 / 新宿决战 / 南方大蟑螂等职业在亡命徒时刻开启时会被直接切到旁观，
+     * 未经过真正死亡流程。这里给它们叠加一条无法被常规路径解除的死亡惩罚：复活回房、计时到期、
+     * 阴谋家 / 无我 / 无妄死亡、整局惩罚开关、{@link #init()} / {@link #clear()} 等均不能移除，
+     * 只有亡命徒时刻结束时由 {@code LooseEndSpectatorRules} 显式调用
+     * {@link #setLooseEndSpectatorPenalty(boolean)} 解除。</p>
+     */
+    public boolean looseEndSpectatorPenalty = false;
+
+    /**
      * 仅服务端：整局死亡惩罚生效前，「常规死亡惩罚」的快照。
      *
      * <p>整局死亡惩罚是<b>叠加</b>在常规惩罚之上的，而不是替换它：
@@ -110,6 +121,18 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     }
 
     public void check() {
+        // 亡命徒临时旁观惩罚：生效期间不接受任何自动解除条件，只在时刻结束时解除
+        if (this.looseEndSpectatorPenalty) {
+            if (isLooseEndMomentActive()) {
+                // 实时锁死为无限期，任何其它逻辑改过期限也立即纠正回来
+                this.penaltyExpiry = -1;
+                this.morePenalty = true;
+                return;
+            }
+            this.looseEndSpectatorPenalty = false;
+            this.init();
+            return;
+        }
         // 整局死亡惩罚：不接受任何自动解除条件
         if (this.stickyPenalty) {
             return;
@@ -220,6 +243,13 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         if (!(player instanceof ServerPlayer sp)) {
             return;
         }
+        if (this.looseEndSpectatorPenalty) {
+            // 亡命徒临时旁观惩罚不可被任何其它惩罚覆写
+            this.penaltyExpiry = -1;
+            this.morePenalty = true;
+            sync();
+            return;
+        }
         long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
         if (pos != null) {
             this.limitPos = pos;
@@ -252,6 +282,13 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         if (!(player instanceof ServerPlayer sp)) {
             return;
         }
+        if (this.looseEndSpectatorPenalty) {
+            // 亡命徒临时旁观惩罚不可被任何其它惩罚覆写
+            this.penaltyExpiry = -1;
+            this.morePenalty = true;
+            sync();
+            return;
+        }
         long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
         if (cameraEntity != null) {
             this.limitCameraUUID = cameraEntity.getUUID();
@@ -270,6 +307,13 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     }
 
     public void setPenalty(long durationTicks, boolean morePenalty) {
+        if (this.looseEndSpectatorPenalty) {
+            // 亡命徒临时旁观惩罚不可被任何其它惩罚覆写
+            this.penaltyExpiry = -1;
+            this.morePenalty = true;
+            sync();
+            return;
+        }
         this.morePenalty = morePenalty;
         long expiry = durationTicks < 0 ? -1 : SRE.getTicksFromGameStart() + durationTicks;
         if (this.stickyPenalty) {
@@ -283,6 +327,41 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     }
 
     /**
+     * 设置 / 取消「亡命徒时刻临时旁观死亡惩罚」。
+     *
+     * <p>开启后惩罚为无限期（{@code penaltyExpiry = -1}），且不会被复活、计时到期、
+     * 阴谋家 / 无我 / 无妄死亡、整局死亡惩罚、{@link #init()} / {@link #clear()} 等
+     * 任何常规路径解除；只有本方法显式传入 {@code false} 才会回到正常逻辑。</p>
+     *
+     * <p>仅服务端有效。</p>
+     *
+     * @param active true = 施加临时旁观死亡惩罚，false = 亡命徒时刻结束时解除
+     */
+    public void setLooseEndSpectatorPenalty(boolean active) {
+        if (player.level().isClientSide) {
+            return;
+        }
+        if (active) {
+            this.looseEndSpectatorPenalty = true;
+            this.penaltyExpiry = -1;
+            this.morePenalty = true;
+            this.chatEnabled = true;
+            sync();
+        } else {
+            if (!this.looseEndSpectatorPenalty) {
+                return;
+            }
+            this.looseEndSpectatorPenalty = false;
+            this.init();
+        }
+    }
+
+    /** 当前是否处于亡命徒时刻临时旁观死亡惩罚中。 */
+    public boolean hasLooseEndSpectatorPenalty() {
+        return this.looseEndSpectatorPenalty;
+    }
+
+    /**
      * 设置 / 取消「整局死亡惩罚」。
      * <p>
      * 开启后惩罚不限时（客户端收到 {@code penaltyExpiry = -1}），且不会被复活、计时到期、
@@ -293,6 +372,10 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
      */
     public void setStickyPenalty(boolean sticky) {
         if (player.level().isClientSide) {
+            return;
+        }
+        if (this.looseEndSpectatorPenalty) {
+            // 亡命徒临时旁观惩罚生效期间不接受整局惩罚的覆盖 / 清除
             return;
         }
         if (sticky) {
@@ -331,6 +414,10 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
      */
     public void setStickyPenaltyKeepingRegular(boolean sticky) {
         if (player.level().isClientSide) {
+            return;
+        }
+        if (this.looseEndSpectatorPenalty) {
+            // 亡命徒临时旁观惩罚生效期间不接受整局惩罚的覆盖 / 清除
             return;
         }
         if (sticky) {
@@ -381,8 +468,27 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
         sync();
     }
 
+    /** 亡命徒时刻是否仍在进行： RefugeeComponent 按维度各一份，必须全服判定。 */
+    private boolean isLooseEndMomentActive() {
+        if (!(this.player instanceof ServerPlayer sp)) {
+            return RefugeeComponent.KEY.get(this.player.level()).isAnyRevivals;
+        }
+        var server = sp.getServer();
+        if (server == null) {
+            return RefugeeComponent.KEY.get(sp.level()).isAnyRevivals;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            if (RefugeeComponent.KEY.get(level).isAnyRevivals) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean hasStrictPenalty() {
         if (isRewinding())
+            return true;
+        if (this.looseEndSpectatorPenalty)
             return true;
         return this.hasPenalty() && (!chatEnabled || (this.limitCameraUUID != null || this.limitPos != null));
     }
@@ -403,6 +509,9 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     }
 
     public boolean hasPenalty() {
+        // 亡命徒临时旁观死亡惩罚：始终视为有惩罚，只在时刻结束时解除
+        if (this.looseEndSpectatorPenalty)
+            return true;
         // 整局死亡惩罚：始终视为有惩罚，且不参与计时到期转换
         if (this.stickyPenalty)
             return true;
@@ -421,6 +530,10 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
 
     @Override
     public void init() {
+        // 亡命徒临时旁观死亡惩罚不可被任何常规清除路径解除，只在时刻结束后显式解除
+        if (this.looseEndSpectatorPenalty) {
+            return;
+        }
         // 整局死亡惩罚不能被任何常规清除路径解除（复活回房、游戏重置等）
         if (this.stickyPenalty) {
             return;
@@ -478,7 +591,7 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
     public void writeToSyncNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putLong("penaltyExpiry", this.penaltyExpiry);
         if (spectatorTeleportBlocked) tag.putBoolean("spectatorTeleportBlocked", true);
-        if (this.chatHidden || this.limitCameraUUID != null || this.limitPos != null) {
+        if (this.chatHidden || this.looseEndSpectatorPenalty || this.limitCameraUUID != null || this.limitPos != null) {
             tag.putBoolean("chatEnabled", false);
         }
         if (limitPos != null) {
@@ -501,7 +614,10 @@ public class DeathPenaltyComponent implements RoleComponent, ServerTickingCompon
             return;
 
         if (!SREGameWorldComponent.KEY.get(this.player.level()).isRunning()) {
-            // 游戏结束：整局死亡惩罚也随之结束（本局限定，不跨局残留）
+            // 游戏结束：整局 / 亡命徒临时旁观死亡惩罚也随之结束（本局限定，不跨局残留）
+            if (this.looseEndSpectatorPenalty) {
+                this.looseEndSpectatorPenalty = false;
+            }
             if (this.stickyPenalty) {
                 this.stickyPenalty = false;
                 this.init();
