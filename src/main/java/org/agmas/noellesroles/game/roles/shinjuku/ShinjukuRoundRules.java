@@ -33,7 +33,7 @@ final class ShinjukuRoundRules {
 
     boolean fall() {
         if (wait != -1) return false;
-        wait = 600;
+        wait = ShinjukuNet.REBIRTH_TICKS;
         return true;
     }
 

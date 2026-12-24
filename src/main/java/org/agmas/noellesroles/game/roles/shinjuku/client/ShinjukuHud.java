@@ -60,7 +60,8 @@ final class ShinjukuHud {
         }
         boolean redSide = self == next.red().id();
         int lost = redSide ? old.blue().hp()-next.blue().hp() : old.red().hp()-next.red().hp();
-        if (lost > 0 && pending > 0) {
+        boolean aftershock = !redSide && (next.red().flags() & ShinjukuNet.AFTERSHOCK_FLAG) != 0;
+        if (lost > 0 && (pending > 0 || aftershock && chainTicks > 0)) {
             if (chainTicks <= 0) chain = chainDamage = 0;
             chain += pending;
             chainDamage += lost;
@@ -91,7 +92,7 @@ final class ShinjukuHud {
             case ShinjukuNet.GUIDE -> { guide = fx.ticks(); body = fx.to(); bodyEntity = fx.actor(); }
             case ShinjukuNet.STOP_GUIDE -> { guide = 0; body = null; bodyEntity = -1; }
             case ShinjukuNet.REBIRTH -> rebirth = fx.ticks();
-            case ShinjukuNet.INHERIT, ShinjukuNet.REBORN -> { rebirth = 0; form = fx.kind(); banner = 32; }
+            case ShinjukuNet.INHERIT, ShinjukuNet.REBORN -> { rebirth = 0; form = fx.kind(); banner = fx.ticks(); }
             case ShinjukuNet.REMATCH -> { if (banner == 0) { form = fx.kind(); banner = 26; } }
             case 5, 14, 20, ShinjukuNet.BREAK -> {
                 var actor = ShinjukuClient.actor(fx.actor());
@@ -180,11 +181,11 @@ final class ShinjukuHud {
             center(g, hint, x, h - 59, BLUE);
         }
         if (rebirth > 0) {
-            incarnation(g, x, h, 600 - rebirth + pt);
-            int progress = 600 - rebirth;
+            int progress = ShinjukuNet.REBIRTH_TICKS - rebirth;
+            incarnation(g, x, h, (progress + pt) * 600f / ShinjukuNet.REBIRTH_TICKS);
             g.fill(x - 86, h - 61, x + 86, h - 38, 0xe50d0911);
-            g.fill(x - 84, h - 42, x - 84 + 168 * progress / 600, h - 40, RED);
-            center(g, text("rebirth" + (progress / 200), (rebirth + 19) / 20), x, h - 55, PAPER);
+            g.fill(x - 84, h - 42, x - 84 + 168 * progress / ShinjukuNet.REBIRTH_TICKS, h - 40, RED);
+            center(g, text("rebirth" + (progress * 3 / ShinjukuNet.REBIRTH_TICKS), (rebirth + 19) / 20), x, h - 55, PAPER);
             for (int i = 0; i < progress / 30; i++) {
                 int size = 1 + i % 4, side = i % 2 == 0 ? 1 : -1;
                 int px = x + side * (92 + i * 2), py = h - 51 - (int)(Math.sin(i * 2.4) * 7);
@@ -193,9 +194,14 @@ final class ShinjukuHud {
         }
         if (s == null && !mc.player.isSpectator() && !OpeningPresentationCoordinator.shouldSuppressGameplayHud()) {
             var data = RoleData.getNullable(ShinjukuData.class, mc.player);
-            if (data != null && data.stepRemaining() > 0) {
+            long left = data == null ? 0 : data.stepRemaining();
+            if (left > 0) {
                 String key = Component.keybind("key.noellesroles.ability").getString();
-                g.drawString(mc.font, "[" + key + "]  " + ((data.stepRemaining() + 19) / 20) + "s", 9, h-66, PAPER);
+                String hint = text("step_cooldown", key, ((left + 1) / 2) / 10.0);
+                int width = mc.font.width(hint) + 12;
+                g.fill(7, h-81, 7+width, h-63, INK);
+                g.fill(7, h-65, 7+(int)(width * Math.clamp(1 - left / (double)ShinjukuData.STEP_TICKS, 0, 1)), h-63, BLUE);
+                g.drawString(mc.font, hint, 13, h-77, PAPER);
             }
         }
         if (s == null || OpeningPresentationCoordinator.shouldSuppressGameplayHud() || RoundTextRenderer.isWelcomeActive()) return;

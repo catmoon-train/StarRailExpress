@@ -11,9 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 不取消整个输入循环，留给原版移动、聊天及重映射的快捷键。 */
 @Mixin(Minecraft.class)
 abstract class DuelInputMixin {
-    @Inject(method = "handleKeybinds", at = @At("HEAD"))
-    private void shinjuku$drop(CallbackInfo ci) { ShinjukuClient.keys((Minecraft)(Object)this); }
-
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void shinjuku$attack(CallbackInfoReturnable<Boolean> cir) {
         if (ShinjukuClient.press(false)) cir.setReturnValue(false);

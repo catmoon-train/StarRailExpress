@@ -173,7 +173,9 @@ public final class ShinjukuWeapons {
 
         @Override
         public String getItemSkinType() {
-            return "sukuna_dismantle";
+            // 仅复用刀的攻击逻辑。登记皮肤类型会让 GeneralModel 包装 builtin/entity，
+            // 走空的物品四边形批次而不是 DismantleRenderer。
+            return null;
         }
 
         @Override

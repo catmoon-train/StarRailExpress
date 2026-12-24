@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.mixin.client.shinjuku;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
 import org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuClient;
@@ -14,7 +15,17 @@ abstract class DuelMovementMixin extends Input {
     @Inject(method = "tick", at = @At("TAIL"))
     private void shinjuku$stage(boolean slow, float multiplier, CallbackInfo ci) {
         var state = ShinjukuClient.state();
-        if (state == null || state.time() >= 0 && !state.finishing()) return;
+        if (state == null) return;
+        if (state.time() >= 0 && !state.finishing()) {
+            var player = Minecraft.getInstance().player;
+            var actor = player == null ? null : state.actor(player.getId());
+            if (actor != null && (actor.flags() & 4) != 0) {
+                forwardImpulse *= .25f;
+                leftImpulse *= .25f;
+                jumping = false;
+            }
+            return;
+        }
         forwardImpulse = leftImpulse = 0;
         jumping = shiftKeyDown = false;
     }

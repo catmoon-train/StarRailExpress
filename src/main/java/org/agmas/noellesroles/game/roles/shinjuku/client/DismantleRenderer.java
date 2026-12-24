@@ -46,8 +46,23 @@ final class DismantleRenderer {
         try {
             poses.translate(.5, .5, .5);
             if (gui) poses.scale(.89f,.89f,.89f);
+            // 实色刃面独立于加色光晕，明亮背景和不绘制闪电层的光影下也有清晰轮廓。
+            drawCore(buffers.getBuffer(RenderType.debugQuads()), poses.last().pose(), charge);
             draw(buffers.getBuffer(RenderType.lightning()), poses.last().pose(), t, charge, gui, ShinjukuClient.reduceFlash());
         } finally { poses.popPose(); }
+    }
+
+    static void drawCore(VertexConsumer out, Matrix4f matrix, double charge) {
+        var glyph = new DismantleRenderer(out, matrix);
+        Vec3 prev = null, back = null;
+        for (int i = 0; i <= 20; i++) {
+            double x = i / 10.0 - 1, f = 1 - x*x;
+            Vec3 p = EDGE.scale(.625*x).add(NORMAL.scale(.138*(.45-f))).add(0, 0, .065*f - .012);
+            Vec3 n = NORMAL.scale((.076 + .022*charge)*f*(1+.29*x));
+            if (i > 0) glyph.band(prev, p, back, n, 0xffff6037, 0xff370420);
+            prev = p;
+            back = n;
+        }
     }
 
     static void draw(VertexConsumer out, Matrix4f matrix, double time, double charge, boolean gui, boolean quiet) {

@@ -1,9 +1,11 @@
 package org.agmas.noellesroles.game.roles.shinjuku;
 
+import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -33,6 +35,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesArenaViewer;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Fx;
@@ -149,7 +152,11 @@ public final class ShinjukuDuel {
                 var role = d.sukuna.equals(p.getUUID()) ? ModRoles.SUKUNA : ModRoles.GOJO;
                 boolean sameRole = d.game.isRole(p, role);
                 stash.restore(p, sameRole);
-                if (sameRole) ShinjukuWeapons.equip(p);
+                if (sameRole) {
+                    var data = RoleData.getNullable(ShinjukuData.class, p);
+                    if (data != null) data.startStepCooldown();
+                    ShinjukuWeapons.equip(p);
+                }
                 if (GameUtils.getPlayerRoomSpawnPos(p) != null) GameUtils.teleportBackToRoom(p);
                 else p.teleportTo(stash.origin.x, stash.origin.y, stash.origin.z);
                 return;
@@ -193,7 +200,8 @@ public final class ShinjukuDuel {
             if (!(p instanceof ServerPlayer sp)) return;
             var d = MATCHES.get(sp.serverLevel());
             if (d != null && !d.ended && d.sukuna.equals(p.getUUID()) && d.game.isRole(p, ModRoles.SUKUNA) && d.rules.fall()) {
-                send(sp, ShinjukuNet.REBIRTH, sp.position(), 600);
+                d.coverRevival(sp);
+                send(sp, ShinjukuNet.REBIRTH, sp.position(), d.rules.remaining());
             }
         });
         GameUtilityEvents.ALLOW_REVIVE.register((p, pos) -> {
@@ -219,14 +227,12 @@ public final class ShinjukuDuel {
             if (d != null && d.paused()) return false;
             if (locked(p)) return d != null && d.fight != null && d.reconnect == 0 && d.fight.expand(p);
             var data = RoleData.getNullable(ShinjukuData.class, p);
-            long now = p.level().getGameTime();
-            if (data == null || now < data.stepReady || !GameUtils.isPlayerAliveAndSurvival(p)) return false;
+            if (data == null || data.stepRemaining() > 0 || !GameUtils.isPlayerAliveAndSurvival(p)) return false;
             boolean red = role == ModRoles.SUKUNA;
             var from = p.position();
             if (!ShinjukuCombat.dash(p, red ? 4 : 5)) return false;
-            data.stepReady = now + (red ? 200 : 240);
+            data.startStepCooldown();
             ServerPlayNetworking.send(p, new Fx(7, p.getId(), from, p.position(), 7));
-            data.sync();
             return true;
         }).targetType(entity -> false).cooldownTicks(0).noAnnouncement().showOnHud(false).build());
     }
@@ -311,14 +317,28 @@ public final class ShinjukuDuel {
         ServerPlayer p = player(sukuna);
         return !ended && p != null && p.isSpectator() && game.isRole(p, ModRoles.SUKUNA) && SREGameTimeComponent.KEY.get(level).hasTime();
     }
+    /** 使用现有死亡惩罚；重连、暂停或其他职业重判后补足剩余期限，不缩短更严格的惩罚。 */
+    private void coverRevival(ServerPlayer p) {
+        var penalty = DeathPenaltyComponent.KEY.get(p);
+        long remaining = rules.remaining();
+        if (penalty.penaltyExpiry >= 0 && penalty.penaltyExpiry < SRE.getTicksFromGameStart() + remaining) {
+            // 复活由世界刻末结算，避免同一刻组件先发出解除提示。
+            penalty.setPenalty(remaining + 1, true);
+        }
+    }
+
     private void tick() {
-        if (ended || paused()) return;
-        if (retry > 0) retry--;
+        if (ended) return;
         var a = player(sukuna); var b = player(gojo);
+        if (rules.remaining() > 0 && a != null && a.isSpectator() && game.isRole(a, ModRoles.SUKUNA)) coverRevival(a);
+        if (paused()) return;
+        if (retry > 0) retry--;
         if (rules.remaining() > 0) {
-            if (a != null && !canReturn()) rules.cancelRevival();
-            else if (rules.advance() && a != null) revive(a);
-            else if (a != null && rules.remaining() % 100 == 0) send(a, ShinjukuNet.REBIRTH, a.position(), rules.remaining());
+            if (a != null && !canReturn()) {
+                rules.cancelRevival();
+                send(a, ShinjukuNet.REBIRTH, a.position(), 0);
+            } else if (rules.advance() && a != null) revive(a);
+            else if (a != null && rules.remaining() % 20 == 0) send(a, ShinjukuNet.REBIRTH, a.position(), rules.remaining());
         }
         if (litBody != null && (litBody.isRemoved() || b != null && GameUtils.isPlayerAliveAndSurvival(b))) clearGlow();
         if (bodyId != null && guide-- <= 0) updateGuide();
@@ -387,8 +407,10 @@ public final class ShinjukuDuel {
             var stash = saved.remove(p.getUUID());
             if (stash != null) stash.restore(p, sameRole && (alive || f.red()));
             arena.leave(p);
-            if (alive && sameRole && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) ShinjukuWeapons.equip(p);
-            if (data != null && alive) data.sync();
+            if (alive && sameRole && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) {
+                if (data != null) data.startStepCooldown();
+                ShinjukuWeapons.equip(p);
+            }
         }
         if (abort || rules.count() == 3 || rules.inherited() && rules.remaining() == 0) { arena.close(); arena = null; }
     }
@@ -481,7 +503,10 @@ public final class ShinjukuDuel {
             if (!gojo.equals(p.getUUID())) { body.setNonInteractable(false); rules.releaseFailedClaim(); }
         }
         var data = RoleData.getNullable(ShinjukuData.class, p);
-        if (data != null) data.update(false, true, 0);
+        if (data != null) {
+            data.update(false, true, 0);
+            data.startStepCooldown();
+        }
         send(p, ShinjukuNet.INHERIT, p.position(), 32);
         ShinjukuWeapons.equip(p);
         var a = player(sukuna);
@@ -490,8 +515,15 @@ public final class ShinjukuDuel {
     }
     private void revive(ServerPlayer p) {
         if (!canReturn()) return;
-        Vec3 pos = GameUtils.getPlayerRoomSpawnPos(p);
-        pos = pos == null ? ShinjukuArena.corridor(p) : pos.add(0, 1, 0);
+        // 先走统一随机房间选择，多房间时排除本人的包厢。未配置房间不能拿旁观相机位置复活。
+        var areas = AreasWorldComponent.KEY.get(level);
+        Vec3 pos = null;
+        if (areas.getRoomPositions().entrySet().stream().anyMatch(e -> e.getKey() > 0
+                && e.getKey() <= areas.getRoomCount() && e.getValue() != null)) {
+            GameUtils.teleportToRandomRoom(p);
+            pos = ShinjukuCorridor.canLand(level, p.position()) ? p.position() : ShinjukuCorridor.nearby(level, p.position(), 2);
+        }
+        if (pos == null) pos = ShinjukuArena.corridor(p);
         reviving = true;
         try { GameUtils.revivePlayer(p, pos.x, pos.y, pos.z); }
         finally { reviving = false; }
@@ -499,8 +531,12 @@ public final class ShinjukuDuel {
         incarnate = true;
         if (redBody != null && level.getEntity(redBody) instanceof PlayerBodyEntity body) body.discard();
         var data = RoleData.getNullable(ShinjukuData.class, p);
-        if (data != null) data.update(false, true, adapted);
-        send(p, ShinjukuNet.REBORN, pos, 32);
+        if (data != null) {
+            data.update(false, true, adapted);
+            data.startStepCooldown();
+        }
+        var announcement = new Fx(ShinjukuNet.REBORN, 0, Vec3.ZERO, Vec3.ZERO, 60);
+        for (var viewer : level.players()) if (!viewer.hasDisconnected()) ServerPlayNetworking.send(viewer, announcement);
         ShinjukuWeapons.equip(p);
     }
     private static void clear(ServerLevel level) {
