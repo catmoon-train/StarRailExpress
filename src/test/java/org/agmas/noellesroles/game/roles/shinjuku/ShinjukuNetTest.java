@@ -6,6 +6,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.*;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShinjukuNetTest {
@@ -36,21 +39,45 @@ class ShinjukuNetTest {
         try {
             var red = new Actor(271,true,false,0,0,0,ShinjukuCombat.HEALTH,120,-1,0,0,0,2,0,new int[6]);
             var blue = new Actor(307,false,false,0,0,0,ShinjukuDuel.HEALTH,120,-1,0,0,0,2,0,new int[6]);
-            var start = new Fx(ShinjukuNet.WATCH, 413, Vec3.ZERO, Vec3.ZERO, 0);
+            UUID a = UUID.randomUUID(), c = UUID.randomUUID();
+            var state = new State(413,0,0,0,0,0,.5,Vec3.ZERO,new Vec3(1,0,0),15,34,red,blue);
             var stop = new Fx(ShinjukuNet.STOP_WATCH, 413, Vec3.ZERO, Vec3.ZERO, 0);
             var guide = new Fx(ShinjukuNet.GUIDE, 3541, Vec3.ZERO, new Vec3(16.5,71.25,-214.5),45);
-            Fx.CODEC.encode(b, start);
-            State.CODEC.encode(b,new State(413,0,0,0,0,0,.5,Vec3.ZERO,new Vec3(1,0,0),15,34,red,blue));
+            View.CODEC.encode(b, new View(3, a, c, state));
+            View.CODEC.encode(b, new View(1, a, c, state));
             Fx.CODEC.encode(b,guide);
             Fx.CODEC.encode(b,stop);
-            assertEquals(start, Fx.CODEC.decode(b));
-            State received = State.CODEC.decode(b);
-            assertEquals(start.actor(), received.round());
+            View first = View.CODEC.decode(b), second = View.CODEC.decode(b);
+            assertEquals(3, first.angle());
+            assertEquals(1, second.angle());
+            assertEquals(a, first.redPlayer());
+            assertEquals(c, second.bluePlayer());
+            State received = first.state();
+            assertSame(received.red(), first.actor(a));
+            assertSame(received.blue(), first.actor(c));
+            assertNull(first.actor(UUID.randomUUID()));
+            assertEquals(stop.actor(), received.round());
             assertEquals(270, received.red().hp());
             assertEquals(270, received.blue().hp());
             assertEquals(guide, Fx.CODEC.decode(b));
             assertEquals(stop, Fx.CODEC.decode(b));
             assertEquals(0, b.readableBytes());
         } finally { b.release(); }
+    }
+
+    @Test void reconnectKeepsTheActorButAnHeirReplacesTheOldIdentity() {
+        UUID red = UUID.randomUUID(), blue = UUID.randomUUID(), heir = UUID.randomUUID();
+        Actor redActor = new Actor(10,true,true,0,0,0,270,120,-1,0,0,0,2,0,new int[6]);
+        Actor blueActor = new Actor(11,false,false,0,0,0,270,120,-1,0,0,0,2,0,new int[6]);
+        Actor newBlue = new Actor(400,false,true,0,0,0,270,120,-1,0,0,0,2,0,new int[6]);
+        var old = new View(1, red, blue, new State(1,0,0,0,0,0,.5,Vec3.ZERO,Vec3.ZERO,15,34,redActor,blueActor));
+        var updated = new State(2,0,0,0,0,0,.5,Vec3.ZERO,Vec3.ZERO,15,34,redActor,newBlue);
+        assertEquals(11, old.actor(blue).id());
+        assertEquals(400, new View(2, red, blue, updated).actor(blue).id());
+        var rematch = new View(0, red, heir, updated);
+        assertNull(rematch.actor(blue));
+        assertNull(rematch.state().actor(11));
+        assertTrue(rematch.actor(heir).evolved());
+        assertTrue(rematch.actor(red).sukuna());
     }
 }

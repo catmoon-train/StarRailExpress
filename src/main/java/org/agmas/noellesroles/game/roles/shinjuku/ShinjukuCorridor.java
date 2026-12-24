@@ -22,16 +22,29 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
 
 /** 遗体落点与房门共用房号匹配。仅五条真实遗体允许触发破门。 */
 final class ShinjukuCorridor {
     private ShinjukuCorridor() { }
 
-    static Vec3 find(ServerLevel level, ServerPlayer p) {
-        return find(level, p, false);
+    /** 处决前只确定落点，拿到属于本人的真实遗体后才撬门。 */
+    record Landing(UUID owner, Vec3 feet, @Nullable BlockPos door) {
+        void pryRoom(ServerLevel level, ServerPlayer p) {
+            Integer number = GameUtils.roomToPlayer.get(owner);
+            if (number == null || !owner.equals(p.getUUID())) return;
+            if (door != null && pry(level, door, number)) return;
+            Vec3 room = GameUtils.getPlayerRoomSpawnPos(p);
+            if (room != null) pryNearest(level, room, number);
+        }
     }
 
-    static Vec3 find(ServerLevel level, ServerPlayer p, boolean pryDoor) {
+    static Vec3 find(ServerLevel level, ServerPlayer p) {
+        return locate(level, p, null).feet();
+    }
+
+    static Landing locate(ServerLevel level, ServerPlayer p, @Nullable Vec3 entry) {
         AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
         Vec3 room = level == p.serverLevel() ? GameUtils.getPlayerRoomSpawnPos(p) : null;
         Integer number = GameUtils.roomToPlayer.get(p.getUUID());
@@ -45,10 +58,7 @@ final class ShinjukuCorridor {
                     if (level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door
                             && ShinjukuPassage.matches(door.getKeyName(), number)) {
                         Vec3 outside = outside(level, play, room, pos);
-                        if (outside != null) {
-                            if (pryDoor) pry(level, pos, number);
-                            return outside;
-                        }
+                        if (outside != null) return new Landing(p.getUUID(), outside, pos.immutable());
                     }
                 }
             }
@@ -62,16 +72,17 @@ final class ShinjukuCorridor {
                 if (!owned && (unkeyed != null || !key.isEmpty())) continue;
                 Vec3 outside = outside(level, play, room, pos);
                 if (outside == null) continue;
-                if (owned) {
-                    if (pryDoor) pry(level, pos, number);
-                    return outside;
-                }
+                if (owned) return new Landing(p.getUUID(), outside, pos.immutable());
                 unkeyed = outside;
             }
-            if (pryDoor && number != null) pryNearest(level, room, number);
-            if (unkeyed != null) return unkeyed;
+            if (unkeyed != null) return new Landing(p.getUUID(), unkeyed, null);
         }
-        // 缺房间、无门或门外封死：先选车上活人可站的位置，再退回锚点和公共出生点。
+        return new Landing(p.getUUID(), fallback(level, p, play, room, entry), null);
+    }
+
+    private static Vec3 fallback(ServerLevel level, ServerPlayer p, @Nullable AABB play,
+                                 @Nullable Vec3 room, @Nullable Vec3 entry) {
+        // 缺房间、无门或门外封死：优先用车上活人能走到的位置。
         if (play != null) {
             for (ServerPlayer other : level.players()) {
                 if (other == p || other.isSpectator() || !other.isAlive() || !play.contains(other.position())) continue;
@@ -79,8 +90,10 @@ final class ShinjukuCorridor {
                 if (point != null && play.contains(point)) return point;
             }
         }
-        Vec3 point = room == null ? null : nearby(level, room, 3);
-        if (point == null && play != null) {
+        // 单人留车或无人留车时，入场前的列车脚点比几何中心、世界出生点更可靠。
+        Vec3 point = atAnchor(play, room, entry, floor -> standingOn(level, floor));
+        if (point != null) return point;
+        if (play != null) {
             // 大地图的游玩区中心可能在车顶上方几十格；从下往上找车内的地板。
             int bottom = Math.max(level.getMinBuildHeight(), (int) Math.floor(play.minY) - 1);
             int top = Math.min(level.getMaxBuildHeight(), (int) Math.ceil(play.maxY));
@@ -93,7 +106,6 @@ final class ShinjukuCorridor {
                 }
             }
         }
-        if (point != null) return point;
         Vec3 spawn = Vec3.atBottomCenterOf(level.getSharedSpawnPos());
         point = nearby(level, spawn, 6);
         if (point != null) return point;
@@ -103,6 +115,18 @@ final class ShinjukuCorridor {
         }
         // 彻底空白且未配置任何有效锚点的维度无法凭空提供支撑，保持只读并返回公共出生点。
         return spawn;
+    }
+
+    static @Nullable Vec3 atAnchor(@Nullable AABB play, @Nullable Vec3 room, @Nullable Vec3 entry,
+                                   Function<BlockPos, Vec3> standing) {
+        for (Vec3 anchor : new Vec3[]{room, entry}) {
+            if (anchor == null) continue;
+            for (BlockPos floor : BlockPos.withinManhattan(BlockPos.containing(anchor), 3, 2, 3)) {
+                Vec3 feet = standing.apply(floor);
+                if (feet != null && (play == null || play.contains(feet))) return feet;
+            }
+        }
+        return null;
     }
 
     /** 列车死亡可能发生在别人的包厢，不能用死者自己的钥匙，更不能只看最近的一扇门。 */

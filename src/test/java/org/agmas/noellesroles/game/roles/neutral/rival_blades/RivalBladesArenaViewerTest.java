@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,6 +22,28 @@ class RivalBladesArenaViewerTest {
         // 街区中心对齐到区块内第 8 格，向每侧延伸 38 格。
         assertCameraCoverage(new BlockPos(-104, 288, 40).offset(-38, 0, -38), 77, 49);
         assertCameraCoverage(new BlockPos(8, 288, -8).offset(-38, 0, -38), 77, 49);
+    }
+
+    @Test
+    void nextAndPreviousCycleIndependentlyAndAllFixedShotsFaceTheStreet() {
+        BlockPos center = new BlockPos(-104, 288, 40);
+        BlockPos corner = center.offset(-38, 0, -38);
+        var positions = new HashSet<BlockPos>();
+        int first = 0, second = 0;
+        for (int step = 0; step < 4; step++) {
+            assertEquals(step, first);
+            assertEquals((4 - step) % 4, second);
+            BlockPos camera = RivalBladesArenaViewer.broadcastCamera(corner, 77, first);
+            assertTrue(positions.add(camera));
+            assertTrue(camera.getY() > center.getY());
+            double yaw = Math.toRadians(RivalBladesArenaViewer.broadcastYaw(first));
+            int x = camera.getX() - center.getX(), z = camera.getZ() - center.getZ();
+            assertEquals(Math.hypot(x, z), x * Math.sin(yaw) - z * Math.cos(yaw), 1e-6);
+            first = RivalBladesArenaViewer.nextAngle(first, false);
+            second = RivalBladesArenaViewer.nextAngle(second, true);
+        }
+        assertEquals(0, first);
+        assertEquals(0, second);
     }
 
     private static void assertCameraCoverage(BlockPos origin, int expectedCount) {

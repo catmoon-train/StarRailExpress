@@ -53,15 +53,17 @@ public final class ShinjukuActors {
     }
 
     private static Actor active(AbstractClientPlayer player) {
-        if (gojo == null) return null;
-        Actor actor = ShinjukuClient.actor(player.getId());
-        if (actor == null || actor.id() != player.getId() || player.isSpectator()) return null;
+        if (ShinjukuClient.scene() == null) return null;
         var level = Minecraft.getInstance().level;
-        return level != null && level == player.level() && level.getEntity(actor.id()) == player ? actor : null;
+        if (gojo == null || level == null || player.level() != level) return null;
+        var feed = ShinjukuClient.view();
+        if (feed != null) return feed.actor(player.getUUID());
+        if (player.isSpectator() || level.getEntity(player.getId()) != player) return null;
+        return ShinjukuClient.actor(player.getId());
     }
 
-    public static boolean body(AbstractClientPlayer player, float partial, PoseStack poses,
-                               MultiBufferSource buffers, int light) {
+    public static boolean body(AbstractClientPlayer player, double x, double y, double z, float partial,
+                               PoseStack poses, MultiBufferSource buffers, int light) {
         Actor actor = active(player);
         if (actor == null) return false;
         ShinjukuActorPose pose = sample(actor, player, partial);
@@ -78,9 +80,9 @@ public final class ShinjukuActors {
         // 放大只作用于世界模型。第一人称手臂沿用独立的近裁面构图，碰撞箱不变。
         float scale = player.getScale() * 1.2f / 16;
         poses.pushPose();
+        poses.translate(x, y, z);
         poses.mulPose(Axis.YP.rotationDegrees(180 - body - turn * aim));
         poses.scale(scale, scale, scale);
-        if (player.isCrouching() && !staged) poses.translate(0, 2, 0);
         new ShinjukuActorModel(poses, buffers.getBuffer(actor.sukuna() ? sukuna : gojo), light, pose)
                 .body(turn * (1 - aim), staged ? 0 : player.getViewXRot(partial));
         poses.popPose();

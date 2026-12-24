@@ -155,7 +155,13 @@ final class ShinjukuEffects {
                 scene.mesh.flush();
                 if (marker != null) {
                     RenderSystem.disableDepthTest();
-                    bodyMarker(marker.subtract(scene.eye), scene.t).flush();
+                    Vec3 offset = marker.subtract(scene.eye);
+                    // 只沿视线等比拉近整组标识，避免短视距的远裁面吞掉车尾的菱形；距离读数仍取真实位置。
+                    if (offset.lengthSqr() > 24 * 24) {
+                        RenderSystem.getModelViewStack().scale((float)(24 / offset.length()));
+                        RenderSystem.applyModelViewMatrix();
+                    }
+                    bodyMarker(offset, scene.t).flush();
                 }
             } finally {
                 RenderSystem.setProjectionMatrix(projection,sort);
@@ -189,7 +195,9 @@ final class ShinjukuEffects {
     }
 
     private void aura(WorldRenderContext c, ShinjukuNet.Actor actor, boolean finishing) {
-        var entity = c.world().getEntity(actor.id());
+        var feed = ShinjukuClient.view();
+        var entity = feed == null ? c.world().getEntity(actor.id())
+                : c.world().getPlayerByUUID(actor.sukuna() ? feed.redPlayer() : feed.bluePlayer());
         if (entity == null || entity.isSpectator()) return;
         Vec3 at = entity.getPosition((float)(t-clock)).subtract(eye);
         boolean self = entity == c.camera().getEntity() && !c.camera().isDetached();

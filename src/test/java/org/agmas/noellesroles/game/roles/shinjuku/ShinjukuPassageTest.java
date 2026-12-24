@@ -1,5 +1,8 @@
 package org.agmas.noellesroles.game.roles.shinjuku;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import static org.agmas.noellesroles.game.roles.shinjuku.ShinjukuPassage.*;
@@ -46,5 +49,32 @@ class ShinjukuPassageTest {
         assertFalse(sharesRoom(3, 0, (x,z) -> x>=1 ? 68 : 67));
         assertFalse(sharesRoom(13, 0, (x,z) -> 67));
         assertFalse(sharesRoom(0, 0, (x,z) -> Double.NaN));
+    }
+
+    @Test void missingRoomUsesTheSavedTrainFloorNotTheArenaHeight() {
+        var train = new AABB(-20, 60, -100, 20, 77, 100);
+        var entry = new Vec3(-2.1, 65.0625, 28.9);
+        var expected = new Vec3(-2.5, 65.0625, 28.5);
+        var arena = new Vec3(8.5, 289, -727.5);
+        for (Vec3 missing : new Vec3[]{null, arena}) {
+            Vec3 feet = ShinjukuCorridor.atAnchor(train, missing, entry, pos -> {
+                if (pos.equals(BlockPos.containing(arena))) return arena;
+                return pos.equals(BlockPos.containing(entry)) ? expected : null;
+            });
+            assertEquals(expected, feet);
+        }
+        assertNull(ShinjukuCorridor.atAnchor(train, null, null, pos -> arena));
+        assertNull(ShinjukuCorridor.atAnchor(train, arena, entry, pos -> arena));
+    }
+
+    @Test void nearbySafeRoomFloorWinsOverTheSavedEntryAndKeepsFractionalHeight() {
+        var room = new Vec3(12.5, 64, -10.5);
+        var entry = new Vec3(-1.5, 72, 18.5);
+        var floor = BlockPos.containing(room).east();
+        var expected = Vec3.atBottomCenterOf(floor).add(0, .5, 0);
+        assertEquals(expected, ShinjukuCorridor.atAnchor(null, room, entry, pos -> {
+            if (pos.equals(floor)) return expected;
+            return pos.equals(BlockPos.containing(entry)) ? entry : null;
+        }));
     }
 }

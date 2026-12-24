@@ -8,6 +8,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 
+import java.util.UUID;
+
 /** 客户端仅传动作意图，目标、坐标、读条和命中均在服务端计算。 */
 public final class ShinjukuNet {
     private ShinjukuNet() {}
@@ -22,7 +24,7 @@ public final class ShinjukuNet {
             BLOCKED = 45, DEFLECT = 46, HEAVY_HIT = 47, CUT_HIT = 48, BLUE_END = 49,
             RED_END = 50, PURPLE_END = 51, FIRE_END = 52, TRAIN_CUT = 53, TRAIN_RED = 54,
             CHARGED_BLUE = 55, CHARGED_RED = 56, CHARGED_PURPLE = 57, PURPLE_NOVA = 58,
-            WIN_RED = 59, WIN_BLUE = 60, WATCH = 61, STOP_WATCH = 62, SWING = 63, PURSUIT = 64;
+            WIN_RED = 59, WIN_BLUE = 60, STOP_WATCH = 62, SWING = 63, PURSUIT = 64;
 
     /** 冲刺借用输入包的槽位字节携带九宫格方向，不接受任意速度或世界坐标。 */
     public static int direction(boolean forward, boolean back, boolean left, boolean right) {
@@ -63,6 +65,10 @@ public final class ShinjukuNet {
         public boolean finishing() { return red.pose() == EXECUTE || blue.pose() == EXECUTE; }
         public Actor winner() { return red.pose() == EXECUTE ? red : blue; }
 
+        public Actor actor(int id) {
+            return red.id() == id ? red : blue.id() == id ? blue : null;
+        }
+
         void write(RegistryFriendlyByteBuf b) {
             b.writeVarInt(round); b.writeInt(time); b.writeByte(phase); b.writeByte(owner);
             b.writeVarInt(remaining); b.writeByte(pressure); b.writeDouble(share);
@@ -86,9 +92,27 @@ public final class ShinjukuNet {
         @Override public Type<Fx> type() { return ID; }
     }
 
+    /** 观战帧自带本人的机位和演员绑定，不依赖一次性的 WATCH 消息或客户端实体加载顺序。 */
+    public record View(int angle, UUID redPlayer, UUID bluePlayer, State state) implements CustomPacketPayload {
+        public static final Type<View> ID = new Type<>(Noellesroles.id("shinjuku_view"));
+        static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.ofMember((view, b) -> {
+            b.writeByte(view.angle); b.writeUUID(view.redPlayer); b.writeUUID(view.bluePlayer);
+            view.state.write(b);
+        }, b -> new View(b.readUnsignedByte(), b.readUUID(), b.readUUID(), State.read(b)));
+
+        public Actor actor(UUID player) {
+            // 重连后实体编号可能改变，不能用旧编号覆盖另一名玩家的外观。
+            if (redPlayer.equals(player)) return state.red();
+            return bluePlayer.equals(player) ? state.blue() : null;
+        }
+
+        @Override public Type<View> type() { return ID; }
+    }
+
     static void register() {
         PayloadTypeRegistry.playC2S().register(Input.ID, Input.CODEC);
         PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);
+        PayloadTypeRegistry.playS2C().register(View.ID, View.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID, (msg, ctx) -> ShinjukuDuel.input(ctx.player(), msg));
     }

@@ -19,35 +19,40 @@ public final class ShinjukuMonitor {
 
     static void reset() { previous = -1; eye = null; }
 
+    record Shot(Vec3 anchor, Vec3 focus, Vec3 target) {}
+
+    static Shot shot(int mode, Vec3 a, Vec3 b) {
+        Vec3 focus = a.lerp(b, .5).add(0, 1.16, 0);
+        double span = a.distanceTo(b);
+        if (mode == 1 || mode == 2) {
+            Vec3 axis = b.subtract(a).multiply(1,0,1).normalize();
+            if (axis.lengthSqr() < .5) axis = new Vec3(1,0,0);
+            Vec3 side = new Vec3(-axis.z, 0, axis.x);
+            boolean followRed = mode == 1;
+            Vec3 anchor = (followRed ? a : b).add(0, 1.72, 0);
+            Vec3 target = anchor.add(axis.scale(followRed ? -3.65 : 3.65))
+                    .add(side.scale(followRed ? 1.45 : -1.45)).add(0, 1.24, 0);
+            return new Shot(anchor, (followRed ? b : a).add(0, 1.3, 0), target);
+        }
+        if (mode == 3) return new Shot(focus, focus, focus.add(0, Math.clamp(span * .92 + 4, 8, 28), 2.8));
+        // 从同一侧横看双方，交换身位时不会把越肩机位一起翻转。
+        double pull = Math.clamp(span * .73 + 3.2, 5.6, 32);
+        return new Shot(focus, focus, focus.add(0, pull * .43, pull));
+    }
+
     public static boolean setup(Camera camera, float partial) {
-        if (!ShinjukuClient.watching()) return false;
+        var feed = ShinjukuClient.view();
+        if (feed == null) return false;
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return false;
-        State s = ShinjukuClient.scene();
-        var red = mc.level.getEntity(s.red().id());
-        var blue = mc.level.getEntity(s.blue().id());
-        Vec3 a = red == null ? s.center().add(-12,0,0) : red.getPosition(partial);
-        Vec3 b = blue == null ? s.center().add(12,0,0) : blue.getPosition(partial);
-        int mode = SecurityCameraClientState.getArenaAngle();
-        Vec3 focus = a.lerp(b, .5).add(0, 1.16, 0);
-        Vec3 axis = b.subtract(a).multiply(1,0,1).normalize();
-        if (axis.lengthSqr() < .5) axis = new Vec3(1,0,0);
-        Vec3 side = new Vec3(-axis.z, 0, axis.x);
-        double span = a.distanceTo(b);
-        Vec3 anchor = focus, target;
-        if (mode == 1 || mode == 2) {
-            boolean followRed = mode == 1;
-            anchor = (followRed ? a : b).add(0, 1.72, 0);
-            focus = (followRed ? b : a).add(0, 1.3, 0);
-            target = anchor.add(axis.scale(followRed ? -3.65 : 3.65))
-                    .add(side.scale(followRed ? 1.45 : -1.45)).add(0, 1.24, 0);
-        } else if (mode == 3) {
-            target = focus.add(0, Math.clamp(span * .92 + 4, 8, 28), 2.8);
-        } else {
-            // 从同一侧横看双方，交换身位时不会把越肩机位一起翻转。
-            double pull = Math.clamp(span * .73 + 3.2, 5.6, 32);
-            target = focus.add(0, pull * .43, pull);
-        }
+        State s = feed.state();
+        var red = mc.level.getPlayerByUUID(feed.redPlayer());
+        var blue = mc.level.getPlayerByUUID(feed.bluePlayer());
+        // 加载未完成时让通用监控使用该机位自己的坐标，不能把缺失的演员假定在出生点。
+        if (red == null || blue == null) { reset(); return false; }
+        int mode = feed.angle();
+        Shot shot = shot(mode, red.getPosition(partial), blue.getPosition(partial));
+        Vec3 anchor = shot.anchor(), focus = shot.focus(), target = shot.target();
         double now = mc.level.getGameTime() + (double)partial;
         double dt = now - lastFrame;
         if (previous != mode || eye == null || dt < 0 || dt > 4 || eye.distanceToSqr(target) > 400) eye = target;
@@ -64,8 +69,9 @@ public final class ShinjukuMonitor {
         var hit = mc.level.clip(new ClipContext(anchor, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() == HitResult.Type.BLOCK) {
             double length = anchor.distanceTo(hit.getLocation());
-            if (length > .45) at = anchor.add(at.subtract(anchor).normalize().scale(length - .26));
-            else at = a.add(0, 2.68, 0);
+            // 若取景锚点埋进墙里，退回当前固定机位，而不是所有角度都切到同一人头顶。
+            if (length <= .45) { reset(); return false; }
+            at = anchor.add(at.subtract(anchor).normalize().scale(length - .26));
         }
         Vec3 d = focus.subtract(at);
         float yaw = (float)Math.toDegrees(Math.atan2(-d.x, d.z));

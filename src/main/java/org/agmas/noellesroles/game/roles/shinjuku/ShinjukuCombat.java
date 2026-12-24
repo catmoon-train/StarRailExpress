@@ -115,9 +115,14 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable("shinjuku.viewer.tip", Component.keybind("key.use")))));
     }
 
-    @Override public void startWatching(ServerPlayer p) {
-        ServerPlayNetworking.send(p, new Fx(ShinjukuNet.WATCH, round, Vec3.ZERO, Vec3.ZERO, 0));
-        ServerPlayNetworking.send(p, snapshot());
+    @Override public CustomPacketPayload forAngle(CustomPacketPayload payload, int angle) {
+        if (payload instanceof State frame) return new View(angle, red.p.getUUID(), blue.p.getUUID(), frame);
+        return payload;
+    }
+
+    @Override public void startWatching(ServerPlayer p, int angle, boolean entering) {
+        ServerPlayNetworking.send(p, forAngle(snapshot(), angle));
+        if (!entering) return;
         // 补齐正在飞行的术式、残留的苍和蓄力。只在首次进入补发，不因切镜重播。
         for (Shot shot : shots) {
             int age = Math.max(0, time - shot.start);

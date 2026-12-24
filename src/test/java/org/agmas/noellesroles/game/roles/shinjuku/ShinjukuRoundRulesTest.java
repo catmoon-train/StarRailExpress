@@ -14,6 +14,19 @@ class ShinjukuRoundRulesTest {
         assertTrue(r.inherited());
     }
 
+    @Test void failedRoleChangeReleasesTheClaimButSuccessfulInheritanceSurvivesRematch() {
+        var r = new ShinjukuRoundRules();
+        assertTrue(r.start());
+        assertTrue(r.finish(2));
+        assertTrue(r.claim(true, true, false));
+        r.releaseFailedClaim();
+        assertFalse(r.inherited());
+        assertTrue(r.claim(true, true, false));
+        assertTrue(r.start());
+        assertTrue(r.finish(2));
+        assertFalse(r.claim(true, true, false));
+    }
+
     @Test void incarnationWaitsThirtySecondsAndCannotExtendTimeout() {
         var r = new ShinjukuRoundRules();
         assertTrue(r.fall());
