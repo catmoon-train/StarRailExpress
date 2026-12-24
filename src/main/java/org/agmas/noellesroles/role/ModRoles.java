@@ -4245,10 +4245,11 @@ public class ModRoles {
                     new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID))
             .setMaxSprintTime(Integer.MAX_VALUE);
 
-    /** 新宿决战：宿傩与五条悟分别占一个杀手位和警长位。 */
+    /** 新宿决战：宿傩与五条悟分别占一个杀手位和警长位；宿傩默认以 20% 概率刷新，与五条悟成对出现。 */
     public static final ResourceLocation SUKUNA_ID = Noellesroles.id("sukuna");
     public static final ResourceLocation GOJO_ID = Noellesroles.id("gojo");
-    public static final SRERole SUKUNA = TMMRoles.registerRole(new SukunaRole(SUKUNA_ID));
+    public static final SRERole SUKUNA = TMMRoles.registerRole(new SukunaRole(SUKUNA_ID))
+            .setDefaultEnableChance(2000); // 刷新概率 20%
     public static final SRERole GOJO = TMMRoles.registerRole(new GojoRole(GOJO_ID));
 
     /**
