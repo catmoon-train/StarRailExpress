@@ -425,8 +425,10 @@ public final class ShinjukuDuel {
             // 域内产生的遗体一律送回游玩区：轮次间隙或其它路径死在街区占位里时同样送走，
             // 不留等收场删除（与愚者开会区「域内不出现尸体」同一口径）。
             // 本次结算的败者已在 returnForDeath 里回到列车，走上面的精确落点分支。
-            Vec3 pos = ShinjukuCorridor.find(level, victim, isGojo);
+            var landing = ShinjukuCorridor.locate(level, victim, null);
+            Vec3 pos = landing.feet();
             body.teleportTo(pos.x, pos.y, pos.z);
+            if (isGojo) landing.pryRoom(level, victim);
         } else if (isGojo) {
             ShinjukuCorridor.pryAtBody(level, body.position(), victim.position());
         }
