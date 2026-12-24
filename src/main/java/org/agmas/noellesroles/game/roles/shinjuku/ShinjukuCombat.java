@@ -244,10 +244,17 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             f.bufferedUntil = time + 3;
             return;
         }
-        if (!canAct(f)) {
-            if (msg.action() == ShinjukuNet.RELEASE) f.stop();
+        // 硬直禁止起手，但已通过打断判定的咏唱仍可松键释放。
+        if (msg.action() == ShinjukuNet.RELEASE) {
+            if (f.held != slot) return;
+            boolean charged = time - f.began >= f.need;
+            if (f.infinity()) f.ready[4] = time + 80;
+            f.stop();
+            if (!f.red() && slot >= 1 && slot <= 3 && domain.phase != DomainClashRules.BURN
+                    && GameUtils.isPlayerAliveAndSurvival(player)) cast(f, slot, charged);
             return;
         }
+        if (!canAct(f)) return;
         boolean burn = domain.phase == DomainClashRules.BURN;
         if (msg.action() == ShinjukuNet.DASH) {
             if (burn || !f.steps.ready(time) || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
@@ -276,14 +283,6 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             f.guard = time + 1; f.guardReady = time + 12;
             f.amplify = f.red() && player.isShiftKeyDown() && !burn;
             pose(f, f.amplify ? 11 : 6, 4); return;
-        }
-        if (msg.action() == ShinjukuNet.RELEASE) {
-            if (f.held != slot) return;
-            boolean charged = time - f.began >= f.need;
-            if (f.infinity()) f.ready[4] = time + 80;
-            f.stop();
-            if (!burn && !f.red() && slot >= 1 && slot <= 3) cast(f, slot, charged);
-            return;
         }
         if (msg.action() != ShinjukuNet.PRESS || time == f.lastPress || time < f.ready[slot] || f.held >= 0) return;
         f.lastPress = time;
@@ -582,7 +581,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         }
         f.interruptMovement();
         if (!source.red() && kind >= 16) adapt(kind == 16 ? 1 : kind == 17 ? 2 : 4);
-        if (!blocked && ShinjukuTechniques.interrupts(f.red(), f.held, amount)) {
+        if (!blocked && f.held >= 0 && ShinjukuTechniques.interrupts(f.red(), f.held, amount, f.p.getRandom().nextInt(100))) {
             if (f.infinity()) f.ready[4] = time + 80;
             f.stop();
         }

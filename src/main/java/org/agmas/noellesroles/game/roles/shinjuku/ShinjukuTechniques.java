@@ -23,7 +23,9 @@ final class ShinjukuTechniques {
         return eighths / 8;
     }
 
-    static boolean interrupts(boolean red, int slot, int damage) {
+    /** 每次未格挡的有效命中只判一次，余波不会再次打断。 */
+    static boolean interrupts(boolean red, int slot, int damage, int roll) {
+        if (roll >= 20) return false;
         if (slot == 5) return damage >= 5;
         if (red) return slot == 3 || slot == 4;
         return slot >= 1 && slot <= 3 || slot == 4 && damage >= 5;

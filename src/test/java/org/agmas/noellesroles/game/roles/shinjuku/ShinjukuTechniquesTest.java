@@ -50,14 +50,21 @@ class ShinjukuTechniquesTest {
         assertFalse(sustained(14));
     }
 
-    @Test void lightHitStopsAttackChantsButHealingStillNeedsAHeavyHit() {
-        for (int slot = 1; slot <= 3; slot++) assertTrue(interrupts(false, slot, 2));
-        assertTrue(interrupts(true, 3, 2));
-        assertTrue(interrupts(true, 4, 2));
-        assertFalse(interrupts(false, 4, 2));
-        assertFalse(interrupts(false, 5, 3));
-        assertTrue(interrupts(true, 5, 5));
-        assertFalse(interrupts(false, -1, 12));
+    @Test void onlyTwentyPercentOfEligibleHitsInterruptChants() {
+        for (int roll = 0; roll < 100; roll++) {
+            boolean interrupt = roll < 20;
+            for (int slot = 1; slot <= 3; slot++) assertEquals(interrupt, interrupts(false, slot, 2, roll));
+            assertEquals(interrupt, interrupts(true, 3, 2, roll));
+            assertEquals(interrupt, interrupts(true, 4, 2, roll));
+            assertFalse(interrupts(false, 4, 2, roll));
+            assertEquals(interrupt, interrupts(false, 4, 5, roll));
+            assertFalse(interrupts(false, 5, 3, roll));
+            assertEquals(interrupt, interrupts(true, 5, 5, roll));
+            assertFalse(interrupts(false, -1, 12, roll));
+        }
+    }
+
+    @Test void staggerStillDiminishesIndependentlyOfInterruption() {
         assertTrue(stun(17, 7, 1) > stun(17, 7, 3));
         assertTrue(stun(9, 2, 1) > 0);
         assertTrue(stun(23, 2, 1) < 10);
