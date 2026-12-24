@@ -28,6 +28,11 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMEntities;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import io.wifi.starrailexpress.content.item.KnifeItem;
+import io.wifi.starrailexpress.content.item.NunchuckItem;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeBat;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties.TrainWeapon;
 import io.wifi.starrailexpress.network.TriggerStatusBarPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -51,12 +56,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.HoneyBottleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.content.item.ApprenticeWandItem;
+import org.agmas.noellesroles.content.item.BatonItem;
+import org.agmas.noellesroles.content.item.RiotShieldItem;
+import org.agmas.noellesroles.content.item.StarScepterItem;
 import org.agmas.noellesroles.game.moment.MomentManager;
 import org.agmas.noellesroles.game.moment.MomentType;
 import org.agmas.noellesroles.packet.AmonFinaleS2CPacket;
@@ -969,8 +983,12 @@ public class AmonRoleData extends SimpleRoleData {
         GameUtils.teleportToRandomRoom(amon);
     }
 
-    /** 窃取全场存活玩家的随机一件物品（钥匙/信件除外；枪械则复制而非夺走）。 */
+    /**
+     * 窃取全场存活玩家的随机一件物品（钥匙/信件/食物饮料除外）。
+     * 枪械、弓与警长阵营玩家身上的武器改为复制，目标保留原物品；其余物品夺走。
+     */
     private void stealItems(ServerPlayer amon, ServerLevel level) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         for (ServerPlayer p : level.players()) {
             if (p == amon || !GameUtils.isPlayerAliveAndSurvival(p))
                 continue;
@@ -987,12 +1005,39 @@ public class AmonRoleData extends SimpleRoleData {
             int slot = slots.get(amon.getRandom().nextInt(slots.size()));
             ItemStack stack = inv.getItem(slot);
             ItemStack stolen = stack.copy();
-            // 枪/左轮：复制给阿蒙，目标保留；其他物品：夺走。
-            if (!stack.is(TMMItemTags.GUNS) && !stack.is(Items.BOW)) {
+            // 枪械/弓，以及警长阵营玩家的武器：复制给阿蒙，目标保留；其他物品：夺走。
+            boolean copied = stack.is(TMMItemTags.GUNS) || stack.is(TMMItemTags.BOWS)
+                    || (game.isVigilanteTeam(p) && isWeapon(stack));
+            if (!copied) {
                 inv.setItem(slot, ItemStack.EMPTY);
             }
             insertStolenItem(amon, stolen);
         }
+    }
+
+    /** 判定警长阵营玩家的武器（含通用枪械、弓弩与职业专属近战/魔法武器）。 */
+    private static boolean isWeapon(ItemStack stack) {
+        if (stack.isEmpty())
+            return false;
+        Item item = stack.getItem();
+        return stack.is(TMMItemTags.GUNS)
+                || stack.is(TMMItemTags.HELD_LIKE_GUNS_ITEMS)
+                || stack.is(TMMItemTags.HELD_LIKE_BAT_ITEMS)
+                || stack.is(TMMItemTags.BOWS)
+                || stack.is(Items.BOW) || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT)
+                || item instanceof TrainWeapon
+                || item instanceof HeldLikeRevolver
+                || item instanceof HeldLikeBat
+                || item instanceof KnifeItem
+                || item instanceof BatonItem
+                || item instanceof NunchuckItem
+                || item instanceof RiotShieldItem
+                || item instanceof StarScepterItem
+                || item instanceof ApprenticeWandItem
+                || item instanceof SwordItem
+                || item instanceof AxeItem
+                || item instanceof MaceItem
+                || item instanceof TridentItem;
     }
 
     private boolean insertStolenItem(ServerPlayer amon, ItemStack stolen) {
