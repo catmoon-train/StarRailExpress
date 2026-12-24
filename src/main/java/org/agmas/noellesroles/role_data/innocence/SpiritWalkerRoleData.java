@@ -89,6 +89,11 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         return soulOut;
     }
 
+    /** 灵魂离体时留在原地的玩家傀儡实体 UUID；不在灵魂离体状态时为 {@code null}。 */
+    public @Nullable UUID bodyEntityUuid() {
+        return bodyEntityUuid;
+    }
+
     /** 本体所在的 x / y / z 坐标（供测试与外部查询）。 */
     public Vec3 bodyPosition() {
         return new Vec3(bodyX, bodyY, bodyZ);

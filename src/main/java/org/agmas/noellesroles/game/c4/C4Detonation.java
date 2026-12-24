@@ -303,6 +303,7 @@ public final class C4Detonation {
         MinecraftServer server = level.getServer();
         List<UUID> expired = null;
         List<UUID> dropOnly = null;
+        List<UUID> soulCarriers = null;
 
         for (Map.Entry<UUID, Long> e : carriers.entrySet()) {
             UUID id = e.getKey();
@@ -327,6 +328,14 @@ public final class C4Detonation {
                 dropOnly.add(id);
                 continue;
             }
+            // 灵魂离体（灵体）状态的灵界行者不能携带 C4：兜底把 C4 转到他的玩家傀儡身上
+            // （找不到傀儡时按脱落处理），保证灵体永远不会背着 C4。
+            if (isSoulStatePlayer(carrier)) {
+                if (soulCarriers == null)
+                    soulCarriers = new ArrayList<>();
+                soulCarriers.add(id);
+                continue;
+            }
             maybeBeep(comp, carrier, remaining);
         }
 
@@ -335,6 +344,15 @@ public final class C4Detonation {
                 ServerPlayer carrier = server.getPlayerList().getPlayer(carrierId);
                 if (carrier != null && !carrier.isRemoved()) {
                     dropCarrierCharge(carrier, comp);
+                }
+            }
+        }
+
+        if (soulCarriers != null) {
+            for (UUID carrierId : soulCarriers) {
+                ServerPlayer carrier = server.getPlayerList().getPlayer(carrierId);
+                if (carrier != null && !carrier.isRemoved()) {
+                    moveCarrierChargeToPuppet(carrier, spiritBodyUuid(carrier));
                 }
             }
         }
@@ -388,7 +406,9 @@ public final class C4Detonation {
     private static boolean tryAttachThrownToPlayer(ServerLevel level, ItemEntity entity, ThrownCharge charge) {
         if (!charge.canAttach())
             return false;
-        if (charge.stuck() && !charge.isStuckToEntity())
+        // 已经黏在宿主（方块 / 载具 / 小鸟 / 玩家傀儡）上的 C4 只能跟着宿主走：
+        // 宿主移动时物品实体的位置会变化，不能因此把 C4 改黏到路过的玩家身上。
+        if (charge.stuck())
             return false;
         Vec3 previous = charge.previousPos() != null ? charge.previousPos() : entity.position();
         Vec3 current = entity.position();
@@ -446,6 +466,14 @@ public final class C4Detonation {
             return false;
         SpiritWalkerRoleData data = SpiritWalkerRoleData.of(player);
         return data != null && data.isSoulOut();
+    }
+
+    /** 灵界行者灵魂离体时留在原地的玩家傀儡 UUID；不在灵魂离体状态时返回 {@code null}。 */
+    private static @Nullable UUID spiritBodyUuid(@Nullable Player player) {
+        if (player == null)
+            return null;
+        SpiritWalkerRoleData data = SpiritWalkerRoleData.of(player);
+        return data != null && data.isSoulOut() ? data.bodyEntityUuid() : null;
     }
 
     private static ItemEntity thrownChargeEntity(ServerLevel level, UUID entityId) {
@@ -1079,17 +1107,28 @@ public final class C4Detonation {
      * 灵体状态不能携带 / 黏附 C4，所以贴在傀儡上的 C4 是骑乘在傀儡身上的物品实体。
      * </p>
      *
+     * <p>
+     * 找不到可依附的玩家傀儡（傀儡已消失 / 不可贴附）时，C4 按「携带者脱落」处理，
+     * 直接贴到最近的墙面上，绝不会留在灵体身上。
+     * </p>
+     *
      * @param player   灵魂离体的灵界行者
-     * @param puppetId 留在原地的玩家傀儡实体 UUID
+     * @param puppetId 留在原地的玩家傀儡实体 UUID，可为 {@code null}
      */
     public static void moveCarrierChargeToPuppet(ServerPlayer player, @Nullable UUID puppetId) {
-        if (player == null || puppetId == null || !(player.level() instanceof ServerLevel level))
+        if (player == null || !(player.level() instanceof ServerLevel level))
             return;
         C4BackComponent comp = C4BackComponent.KEY.getNullable(level);
         if (comp == null || !comp.hasC4(player.getUUID()))
             return;
-        if (!(level.getEntity(puppetId) instanceof PuppeteerBodyEntity body) || !isPuppetAttachable(body))
+        // 找不到可依附的玩家傀儡时，灵体也不能继续背着 C4：按「携带者脱落」处理（贴到最近的墙面）。
+        PuppeteerBodyEntity body = puppetId != null
+                && level.getEntity(puppetId) instanceof PuppeteerBodyEntity candidate
+                && isPuppetAttachable(candidate) ? candidate : null;
+        if (body == null) {
+            dropCarrierCharge(player, comp);
             return;
+        }
 
         Long detonationAt = comp.getCarriers().get(player.getUUID());
         if (detonationAt == null)
