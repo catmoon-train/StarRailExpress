@@ -343,11 +343,20 @@ public class SREMurderGameMode extends GameMode {
         // 不受刷新数量 / 生成概率 / 玩家修饰符上限限制（等价于内置职业在
         // SRERole#onAssignedModifiers 里自带修饰符，例如 hinanawi_tenshi 自带夜猫子）。
         // 放在随机刷新之后、职业自带修饰符之前，保证不与 onAssignedModifiers 的添加互相覆盖。
+        //
+        // 绑定优先于随机分配：这里会把与绑定修饰符互斥的「随机分配」从临时表里剔除，
+        // 否则两者会同时留在表里，靠 HashSet 的迭代顺序（对象身份哈希）决定谁被
+        // ModifierOpposingHelper 的「后到者优先」顶掉，表现为「绑定修饰符有概率失效」。
+        // 强制修饰符不剔除：强制优先于职业绑定，冲突留给统一应用阶段由强制修饰符顶掉。
+        Map<UUID, Set<SREModifier>> boundRoleGrants = new HashMap<>();
+        Map<UUID, List<SREModifier>> effectiveForcedModifiers = resolvedForcedModifiers.effective();
         for (ServerPlayer player : players) {
             SRERole role = gameWorldComponent.getRole(player.getUUID());
             if (role == null) {
                 continue;
             }
+            Set<SREModifier> forcedForPlayer = new HashSet<>(
+                    effectiveForcedModifiers.getOrDefault(player.getUUID(), List.of()));
             for (SREModifier mod : HMLModifiers.getModifiersBoundToRole(role)) {
                 // 绑定职业只是「必然补发」，不能绕过修饰符自己的适用性限制
                 // （白名单 / 黑名单 / 阵营限制 / 杀手·平民专属 / 警长除外）：
@@ -355,7 +364,9 @@ public class SREMurderGameMode extends GameMode {
                 if (!RoleUtils.isModifierApplicable(mod, role)) {
                     continue;
                 }
+                removeOpposingAssignments(tempModifierAssignments, player.getUUID(), mod, forcedForPlayer);
                 addModifierAssignment(tempModifierAssignments, player.getUUID(), mod);
+                boundRoleGrants.computeIfAbsent(player.getUUID(), k -> new HashSet<>()).add(mod);
             }
         }
 
@@ -369,12 +380,22 @@ public class SREMurderGameMode extends GameMode {
             if (player instanceof ServerPlayer sp)
                 role.onAssignedModifiers(sp, modifiers);
 
-            // 强制修饰符最后应用：强制优先于随机分配与职业绑定修饰符，
-            // 这样互斥时留下的永远是管理员点名要的那个
+            // 应用顺序固定（数值小的先应用，数值大的后应用；互斥冲突里留下的是「后到者」）：
+            // 随机分配 / 职业自带 → 绑定职业补发的修饰符 → 自身声明了「绑定修饰符」的来源修饰符
+            // → 强制修饰符。绑定类必须晚于同批随机修饰符到达，才能兑现「必然获得」：
+            // 运行时的互斥兜底（ModifierOpposingHelper）是「后到者优先」，绑定修饰符若先应用，
+            // 就会被互斥的随机修饰符移除；而在事件里补发的绑定修饰符（ModifierBindingHelper）
+            // 同样要晚于同批随机修饰符才会赢。强制修饰符仍排最后：强制优先于随机与职业绑定。
+            // 同一档内按 identifier 排序，彻底避开 HashSet 迭代顺序（对象身份哈希）带来的随机结果。
             List<SREModifier> ordered = new ArrayList<>(modifiers);
-            ordered.sort(Comparator.comparingInt(
-                    mod -> FORCED_MODDED_MODIFIER_FLIP.containsKey(mod)
-                            && FORCED_MODDED_MODIFIER_FLIP.get(mod).contains(playerUuid) ? 1 : 0));
+            Set<SREModifier> boundHere = boundRoleGrants.getOrDefault(playerUuid, Set.of());
+            ordered.sort(Comparator
+                    .comparingInt((SREModifier mod) -> applyPriority(mod, playerUuid, boundHere,
+                            FORCED_MODDED_MODIFIER_FLIP))
+                    .thenComparing(mod -> {
+                        ResourceLocation id = mod.identifier();
+                        return id == null ? "" : id.toString();
+                    }));
 
             for (SREModifier mod : ordered) {
                 worldModifierComponent.addModifier(playerUuid, mod, false);
@@ -422,11 +443,61 @@ public class SREMurderGameMode extends GameMode {
      */
     private static void removeOpposingAssignments(Map<UUID, HashSet<SREModifier>> modifierAssignments, UUID playerUuid,
             SREModifier modifier) {
+        removeOpposingAssignments(modifierAssignments, playerUuid, modifier, Set.of());
+    }
+
+    /**
+     * 把玩家身上与指定修饰符互斥的修饰符从临时分配表里剔除，{@code kept} 里的修饰符除外。
+     *
+     * @param kept 不剔除的修饰符：绑定职业补发时传该玩家的强制修饰符，
+     *             保证「强制优先于职业绑定」（冲突留给统一应用阶段由强制修饰符顶掉），
+     *             传 {@code null} 或空集合表示「不保留任何修饰符」（强制分配的既有口径）
+     */
+    private static void removeOpposingAssignments(Map<UUID, HashSet<SREModifier>> modifierAssignments, UUID playerUuid,
+            SREModifier modifier, Set<SREModifier> kept) {
         Set<SREModifier> playerModifiers = modifierAssignments.get(playerUuid);
         if (playerModifiers == null || playerModifiers.isEmpty() || modifier == null) {
             return;
         }
-        playerModifiers.removeIf(other -> other != null && other != modifier && modifier.isOpposingModifier(other));
+        playerModifiers.removeIf(other -> other != null && other != modifier && modifier.isOpposingModifier(other)
+                && (kept == null || !kept.contains(other)));
+    }
+
+    /**
+     * 修饰符在「统一应用」阶段的优先级：数值小的先应用，数值大的后应用。
+     *
+     * <p>互斥冲突由 {@code ModifierOpposingHelper} 按「后到者优先」在运行时兜底，
+     * 所以优先级同时就是冲突时的胜负顺序：
+     * <ol>
+     * <li>0：随机分配、职业自带（{@code SRERole#onAssignedModifiers} 追加）等；</li>
+     * <li>1：本局「绑定职业」补发的修饰符；</li>
+     * <li>2：自身声明了「绑定修饰符」的来源修饰符 —— 它在 {@code ModifierAssigned} 事件里补发
+     * 被绑定的修饰符，补发出来的修饰符要晚于同批随机修饰符才会赢；</li>
+     * <li>3：强制修饰符（强制优先于随机分配与职业绑定修饰符）。</li>
+     * </ol>
+     *
+     * <p>绑定类之所以必须排在随机类之后：绑定补发（{@code ModifierBindingHelper}）只检查
+     * 「被绑定方与绑定来源」是否互斥，不会看玩家身上已有的随机修饰符；若绑定修饰符先应用，
+     * 就会被后应用的互斥随机修饰符移除，表现为「绑定有概率失效」。
+     *
+     * @param mod        待应用的修饰符
+     * @param playerUuid 正在应用的玩家
+     * @param boundHere  该玩家本局由「绑定职业」补发的修饰符
+     * @param forced     强制修饰符 → 被强制分配的玩家列表
+     * @return 应用优先级（0–3）
+     *
+     * @apiNote 包内可见：供同包的顺序单元测试直接断言；运行时只经 {@code assignModifiers} 的排序使用。
+     */
+    static int applyPriority(SREModifier mod, UUID playerUuid, Set<SREModifier> boundHere,
+            Map<SREModifier, List<UUID>> forced) {
+        List<UUID> forcedPlayers = forced.get(mod);
+        if (forcedPlayers != null && forcedPlayers.contains(playerUuid)) {
+            return 3;
+        }
+        if (mod.boundModifiers != null && !mod.boundModifiers.isEmpty()) {
+            return 2;
+        }
+        return boundHere.contains(mod) ? 1 : 0;
     }
 
     private static boolean canAssignModifierToPlayer(SREModifier modifier, ServerPlayer player,

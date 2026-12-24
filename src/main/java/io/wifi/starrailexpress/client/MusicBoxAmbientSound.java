@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.agmas.noellesroles.client.CommandBlockProgressClient;
+import org.agmas.noellesroles.init.NRSounds;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerSkinsComponent;
@@ -96,7 +97,7 @@ public final class MusicBoxAmbientSound {
                 stop(soundManager);
                 SoundInstance next = new MyBackgroundAmbientLoop(
                         player,
-                        SoundEvent.createVariableRangeEvent(soundId),
+                        NRSounds.of(soundId),
                         SoundSource.AMBIENT,
                         VOLUME,
                         MusicBoxAmbientSound::alive,
@@ -138,7 +139,7 @@ public final class MusicBoxAmbientSound {
         ResourceLocation soundId = win
                 ? MusicBoxTracks.getWinSound(skin)
                 : MusicBoxTracks.getLoseSound(skin);
-        return soundId == null ? null : SoundEvent.createVariableRangeEvent(soundId);
+        return soundId == null ? null : NRSounds.of(soundId);
     }
 
     /** 当前该播放哪首曲目对应的音乐盒皮肤；返回 {@code null} 表示不该播放。 */

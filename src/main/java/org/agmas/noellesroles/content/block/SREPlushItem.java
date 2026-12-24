@@ -29,7 +29,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -67,7 +66,7 @@ public class SREPlushItem extends BlockItem implements DropAndClearItem {
         if (stack.is(SREFumoBlocks.MILK_DRAGON_PLUSH_ITEM)) {
             sound = NRSounds.WO_SHI_NAI_LONG.getLocation();
         }
-        level.playSound(null, player.blockPosition(), SoundEvent.createVariableRangeEvent(sound), SoundSource.BLOCKS);
+        level.playSound(null, player.blockPosition(), NRSounds.of(sound), SoundSource.BLOCKS);
         player.getCooldowns().addCooldown(this, 20);
         return InteractionResultHolder.success(stack);
     }

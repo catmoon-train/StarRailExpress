@@ -26,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModSceneBlocks;
+import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.vehicle.pump.FuelPump;
 
 import java.util.HashMap;
@@ -63,12 +64,8 @@ public final class Vehicles {
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_card"), CARD);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_lock"), LOCK);
         Registry.register(BuiltInRegistries.ITEM, Noellesroles.id("vehicle_lock_key"), LOCK_KEY);
-        for (String name : List.of("engine", "start", "stop", "door_open", "door_close", "siren", "horn", "pump", "brake", "crash",
-                "rotor", "diesel", "kart", "gravel", "rotor_start", "air_brake", "truck_horn", "boost", "jump", "land", "puncture", "indicator",
-                "patrol_engine", "jeep_engine", "van_engine", "bus_engine", "tank_engine", "aether_engine", "bastion_engine",
-                "gunship_engine", "boat_engine", "motorcycle_engine", "bicycle_chain", "bike_bell", "boat_horn", "launcher", "gunship_cannon")) {
-            var id = Noellesroles.id("vehicle." + name);
-            SOUNDS.put(name, Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id)));
+        for (String name : NRSounds.vehicleSoundNames()) {
+            SOUNDS.put(name, NRSounds.vehicleSound(name));
         }
         ItemGroupEvents.modifyEntriesEvent(ModSceneBlocks.SCENE_CREATIVE_GROUP).register(entries -> {
             entries.accept(EDITOR);

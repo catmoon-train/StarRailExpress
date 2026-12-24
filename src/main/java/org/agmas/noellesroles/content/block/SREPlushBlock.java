@@ -79,7 +79,7 @@ public class SREPlushBlock extends PlushBlock {
       if (state.getBlock() instanceof SREPlushBlock cppb) {
          var res = cppb.getCustomSound(world, pos, state);
          if (res != null) {
-            ret = SoundEvent.createVariableRangeEvent(res);
+            ret = NRSounds.of(res);
          }
       }
       return ret;
