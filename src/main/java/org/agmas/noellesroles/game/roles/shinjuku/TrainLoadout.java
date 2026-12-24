@@ -2,6 +2,8 @@ package org.agmas.noellesroles.game.roles.shinjuku;
 
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREWeakArmorPlayerComponent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,9 +24,12 @@ final class TrainLoadout {
     final CompoundTag armor = new CompoundTag(), weak = new CompoundTag();
     final Map<Item, Integer> cooldowns = new HashMap<>();
     final long step;
+    private final float gojoMood;
 
     TrainLoadout(ServerPlayer p, boolean rematch) {
         origin = p.position();
+        gojoMood = SREGameWorldComponent.KEY.get(p.level()).getRole(p) instanceof GojoRole
+                ? SREPlayerMoodComponent.KEY.get(p).getMood() : -1f;
         p.closeContainer();
         p.stopUsingItem();
         var inv = p.getInventory();
@@ -60,6 +65,7 @@ final class TrainLoadout {
         dream.lastHurtGameTime = p.level().getGameTime();
         dream.sync();
         if (!keepGear) return;
+        if (gojoMood >= 0 && !p.isSpectator()) SREPlayerMoodComponent.KEY.get(p).setMood(gojoMood);
         p.getInventory().load(items);
         p.getInventory().selected = slot;
         p.inventoryMenu.broadcastChanges();

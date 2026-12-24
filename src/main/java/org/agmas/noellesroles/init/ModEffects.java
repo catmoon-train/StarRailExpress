@@ -31,6 +31,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -61,6 +62,8 @@ import org.agmas.noellesroles.game.roles.killer.wraith_assassin.WraithDimensionE
 import org.agmas.noellesroles.content.item.GroselleJourneyManager;
 import org.agmas.noellesroles.game.roles.killer.warlock.WarlockDomainManager;
 import org.agmas.noellesroles.game.roles.killer.pooler.PoolerDomainManager;
+import org.agmas.noellesroles.game.roles.shinjuku.GojoRole;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel;
 import org.agmas.noellesroles.role_data.innocence.FoolRoleData;
 
 public class ModEffects {
@@ -1084,7 +1087,11 @@ public class ModEffects {
     }
 
     public static boolean hasFullMoodLock(LivingEntity entity) {
-        return entity != null && entity.hasEffect(MENTAL_DEAFNESS);
+        if (entity == null) return false;
+        if (entity.hasEffect(MENTAL_DEAFNESS)) return true;
+        // 新宿决斗中的五条悟（含继承者）免疫自然流失和主动扣减，返车即解除。
+        return entity instanceof Player player && player.hasEffect(DOMAIN_MARK) && ShinjukuDuel.locked(player)
+                && SREGameWorldComponent.KEY.get(player.level()).getRole(player) instanceof GojoRole;
     }
 
     /** 欲望凝视的视线标记；显现期间只做弱化提示，理智扣减由职业按秒结算。 */
