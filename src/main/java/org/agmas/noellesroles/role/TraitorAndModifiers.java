@@ -506,7 +506,9 @@ public class TraitorAndModifiers {
             }
             WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(player.level());
             if (modifiers.isModifier(player.getUUID(), LAST_GASP) && !LAST_GASP_TRIGGERED.contains(player.getUUID())
-                    && !org.agmas.noellesroles.game.roles.killer.ma_chen_xu.SackGhostItems.isFinalDeath(player)) {
+                    && !org.agmas.noellesroles.game.roles.killer.ma_chen_xu.SackGhostItems.isFinalDeath(player)
+                    // 宿傩这类自身待复活的职业优先走自身复活，回光返照不抢跑。
+                    && !org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.awaitingSelfRevival(sp)) {
                 LAST_GASP_TRIGGERED.add(player.getUUID());
                 sp.setGameMode(GameType.ADVENTURE);
                 TrainVoicePlugin.resetPlayer(sp.getUUID());

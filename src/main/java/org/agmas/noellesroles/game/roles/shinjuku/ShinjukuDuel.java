@@ -90,6 +90,20 @@ public final class ShinjukuDuel {
         return d != null && !d.ended && d.arena != null && d.arena.covers(pos);
     }
     private boolean member(Player p) { return p != null && (sukuna.equals(p.getUUID()) || gojo.equals(p.getUUID())); }
+
+    /**
+     * 宿傩此刻是否处于（或即将进入）自身复活倒计时。
+     *
+     * <p>死亡事件里各监听器的先后顺序不同，所以除了 {@code remaining() > 0} 还认「败者已定、自身复活尚未排定」
+     * 这一瞬间。死亡后倒计时触发的修饰符（难民 / 自定义修饰符）与其它复活入口都要让位给自身复活；
+     * 自身复活已经用完或取消后的真正死亡，才走这些后续逻辑。</p>
+     */
+    public static boolean awaitingSelfRevival(ServerPlayer p) {
+        if (p == null) return false;
+        var d = MATCHES.get(p.serverLevel());
+        return d != null && !d.ended && d.sukuna.equals(p.getUUID())
+                && (d.rules.remaining() > 0 || d.rules.awaitingFall());
+    }
     private static boolean external(Player p, Entity target) { return locked(p) || target instanceof Player other && locked(other); }
     private static boolean allowKill(Player victim, boolean body, Player killer, ResourceLocation reason, boolean force) {
         if (!locked(victim) && !locked(killer)) return true;
@@ -184,8 +198,10 @@ public final class ShinjukuDuel {
         });
         GameUtilityEvents.ALLOW_REVIVE.register((p, pos) -> {
             var d = MATCHES.get(p.serverLevel());
-            if (d == null || d.ended || d.suspended) return true;
-            if (p.getUUID().equals(d.sukuna) && d.rules.remaining() >= 0) return d.reviving;
+            if (d == null || d.ended) return true;
+            // 宿傩自身复活倒计时期间只放行本场自己的复活，其它复活入口一律让位（含亡命徒暂停期间）。
+            if (p.getUUID().equals(d.sukuna) && d.rules.remaining() > 0) return d.reviving;
+            if (d.suspended) return true;
             return !d.rules.inherited() || !p.getUUID().equals(d.originalGojo) && !p.getUUID().equals(d.gojo);
         });
         GameplayExtensionEvents.GAME_END_RESULT.register((w, proposed, result) -> {
@@ -437,7 +453,8 @@ public final class ShinjukuDuel {
             body.setGlowingTag(true);
             litBody = body;
         }
-        if (victim.getUUID().equals(sukuna) && rules.remaining() == -1) {
+        // 只有自身复活真的在等（或即将排定）时才锁尸体：非决斗死亡与真正死亡都要能正常被交互。
+        if (victim.getUUID().equals(sukuna) && (rules.remaining() > 0 || rules.awaitingFall())) {
             redBody = body.getUUID(); body.setNonInteractable(true);
         } else if (isGojo && victim.getUUID().equals(originalGojo) && !rules.inherited()) {
             bodyId = body.getUUID();

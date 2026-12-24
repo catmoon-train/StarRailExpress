@@ -49,6 +49,11 @@ public record PlayerStatsBeforeRefugee(Vec3 pos, int money, ListTag inventory, V
             var level = victim.level();
             var worldModifierComponent = WorldModifierComponent.KEY.get(level);
             if (worldModifierComponent.isModifier(victim.getUUID(), SEModifiers.REFUGEE)) {
+                // 宿傩这类自身待复活的职业优先走自身复活：不进入亡命徒倒计时，真正死亡时才走难民逻辑。
+                if (victim instanceof ServerPlayer selfReviving
+                        && org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.awaitingSelfRevival(selfReviving)) {
+                    return;
+                }
                 var refugeeComponent = RefugeeComponent.KEY.get(level);
                 // 房间出生点统一由 getPlayerRoomSpawnPos 解析：训练场假人是它的初始点位。
                 // 没有房间映射时回退到死亡位置；登记坐标会在亡命徒复活时真正使用。

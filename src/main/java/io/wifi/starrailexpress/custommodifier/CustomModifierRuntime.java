@@ -360,6 +360,10 @@ public final class CustomModifierRuntime {
                     String label = data.displayName != null && !data.displayName.isBlank() ? data.displayName
                             : data.englishId;
                     boolean revive = type == ConditionType.DEATH_COUNTDOWN_REVIVE;
+                    // 宿傩这类自身待复活的职业优先走自身复活：不排定「死亡 N 秒后复活」倒计时。
+                    if (revive && org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.awaitingSelfRevival(player)) {
+                        continue;
+                    }
                     Countdown countdown = new Countdown(player.getUUID(), entry.identifier().getPath(), groupIndex,
                             label, type, revive, pos,
                             now + seconds * SECOND_TICKS);

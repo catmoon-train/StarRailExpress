@@ -54,7 +54,8 @@ public final class SpectatorTeleportRules {
                 || ReturnVigilantePlayerComponent.isPendingNormalRevive(player)
                 || refugee.awaitingRevival(player.getUUID()) || DreamLoopManager.active(player)
                 || CustomModifierRuntime.hasPendingRevival(player.getUUID())
-                || HalloweenCombat.hasPendingRevival(player) || FakeSteveDirector.hasPendingRevival(player)) return true;
+                || HalloweenCombat.hasPendingRevival(player) || FakeSteveDirector.hasPendingRevival(player)
+                || org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.awaitingSelfRevival(player)) return true;
 
         if (game.getGameMode() instanceof BreachMode) return BreachMode.awaitingNextRound(player);
         var bio = BiohazardSessions.active(player.serverLevel());

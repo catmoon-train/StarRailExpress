@@ -64,6 +64,11 @@ public class DefibrillatorComponent implements RoleComponent, ServerTickingCompo
     }
 
     public void triggerDeath(long resurrectionDelayTicks, UUID corpseId, Vec3 pos) {
+        // 宿傩这类自身待复活的职业优先走自身复活：起搏器保护不排定会抢跑的复活。
+        if (player instanceof ServerPlayer selfReviving
+                && org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel.awaitingSelfRevival(selfReviving)) {
+            return;
+        }
         this.protectionExpiry = 0;
         this.defibrillatorMark = false;
         this.isDead = true;
@@ -169,6 +174,11 @@ public class DefibrillatorComponent implements RoleComponent, ServerTickingCompo
                 return;
             }
             if (org.agmas.noellesroles.game.roles.innocence.decree.DecreeService.blocksRevival(player)) return;
+            // 其它复活否决（如新宿决战宿傩自身复活倒计时）：本次起搏器复活作废，不抢跑。
+            if (!io.wifi.starrailexpress.event.GameUtilityEvents.ALLOW_REVIVE.invoker().allow(serverPlayer, null)) {
+                this.init();
+                return;
+            }
             // 复活逻辑
             DeathPenaltyComponent.KEY.get(serverPlayer).init();
 

@@ -37,6 +37,9 @@ final class ShinjukuRoundRules {
         return true;
     }
 
+    /** 败者已定、自身复活尚未排定：死亡事件里各监听器先后顺序不同，用它判断「即将进入待复活」。 */
+    boolean awaitingFall() { return wait == -1 && loser == 1; }
+
     boolean advance() { return wait > 0 && --wait == 0; }
     void cancelRevival() { wait = 0; }
     boolean delayAllKilled(boolean ordinaryElimination, boolean eligible) {
