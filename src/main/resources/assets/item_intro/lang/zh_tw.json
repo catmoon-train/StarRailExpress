@@ -494,5 +494,7 @@
   "item.noellesroles.bio_shop.hero_shield.desc": "立即恢復2層英雄應急護盾（+40虛擬生命），僅限幽靈獵手/突擊英雄購買。",
   "item.noellesroles.bio_shop.gene_chip.desc": "立即開啟一次稀有保底的三選一肉鴿進化（每局最多在商店購買2次）。",
   "item.noellesroles.bio_shop.rage_syringe.desc": "立即注入50點狂暴怒氣，加速向高階暴君進化。",
-  "item.noellesroles.bio_shop.evo_spore.desc": "立即開啟一次稀有保底的感染體三選一進化（每局最多在商店購買2次）。"
+  "item.noellesroles.bio_shop.evo_spore.desc": "立即開啟一次稀有保底的感染體三選一進化（每局最多在商店購買2次）。",
+  "item.noellesroles.stock.desc": "右鍵打開行情頁：金幣投資與遊戲幣投資獨立計算，地圖沒有小遊戲[任務點](term:task_point)時沒有遊戲幣投資。\n買入價與賣出價每 10 秒波動；每局每種[股票](item:stock)最多買入 2 份。\n可按 Q 丟出。",
+  "item.starrailexpress.discount_coupon.desc": "在商店購買商品時自動消耗一張，按券面折扣扣除[金幣](term:coins)。\n折扣與原價相同或比原價更貴時，商店不會自動使用。"
 }

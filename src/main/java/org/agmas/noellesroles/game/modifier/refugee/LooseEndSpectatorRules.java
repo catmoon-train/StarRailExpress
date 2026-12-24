@@ -81,24 +81,25 @@ public final class LooseEndSpectatorRules {
         if (TEMPORARY_SPECTATORS.isEmpty()) {
             return;
         }
+        var server = level.getServer();
+        // RefugeeComponent 每个维度各一份，只有触发时刻的世界 isAnyRevivals 为真；
+        // 不能把其它维度传入的 false 当作时刻结束，否则下界 / 末地一 tick 就会把记录整批清掉。
+        boolean active = refugeeActive || anyDesperadoActive(server);
         Iterator<UUID> iterator = TEMPORARY_SPECTATORS.iterator();
         while (iterator.hasNext()) {
             UUID id = iterator.next();
-            if (level.getPlayerByUUID(id) instanceof ServerPlayer player) {
-                if (!refugeeActive) {
-                    // 时刻结束：时间回溯通常已还原整身状态，这里兜底清掉仍残留的限制。
-                    if (!player.isSpectator()) {
-                        clear(player);
-                    }
-                    iterator.remove();
-                } else if (player.isSpectator()) {
-                    apply(player);
-                } else {
-                    // 被提前复活 / 恢复存活：立即解除临时旁观限制。
+            ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(id);
+            if (player != null) {
+                if (!active) {
+                    // 亡命徒时刻结束：专用死亡惩罚与限制只在此时解除。
                     clear(player);
                     iterator.remove();
+                } else {
+                    // 时刻进行期间无论玩家当前是否仍是旁观、身处哪个维度，都持续锁死这条死亡惩罚，
+                    // 不能被复活、其它惩罚、整局惩罚开关或 init() 等任何路径解除。
+                    apply(player);
                 }
-            } else if (!refugeeActive) {
+            } else if (!active) {
                 // 掉线玩家：时刻结束后不再跟踪，重连时由整局重置清理。
                 iterator.remove();
             }
@@ -106,21 +107,38 @@ public final class LooseEndSpectatorRules {
         }
     }
 
-    /** 补齐与真正死亡旁观者一致的限制：死亡惩罚 + 玩家语音隔离 + 禁止聊天 + 禁言。可重复调用。 */
+    private static boolean anyDesperadoActive(@Nullable net.minecraft.server.MinecraftServer server) {
+        if (server == null) {
+            return false;
+        }
+        for (ServerLevel other : server.getAllLevels()) {
+            if (pro.fazeclan.river.stupid_express.modifier.refugee.cca.RefugeeComponent.KEY
+                    .get(other).isAnyRevivals) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 补齐与真正死亡旁观者一致的限制：不可解除的死亡惩罚 + 玩家语音隔离 + 禁止聊天 + 禁言。可重复调用。 */
     public static void apply(ServerPlayer player) {
-        if (player == null || player.level().isClientSide() || !player.isSpectator()) {
+        if (player == null || player.level().isClientSide()) {
             return;
         }
         DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(player);
-        if (!penalty.hasPenalty()) {
-            NRDeathEvents.handleDeathPenalty(player);
+        if (!penalty.hasLooseEndSpectatorPenalty()) {
+            // 复用统一判定补上镜头限制与提示，再锁死为不可解除的亡命徒临时旁观惩罚。
+            if (!penalty.hasPenalty()) {
+                NRDeathEvents.handleDeathPenalty(player);
+            }
+            penalty.setLooseEndSpectatorPenalty(true);
         }
         addEffect(player, ModEffects.PLAYER_VOICE_ISOLATION);
         addEffect(player, ModEffects.CHAT_BAN);
         addEffect(player, ModEffects.VOICE_SILENCE);
     }
 
-    /** 解除临时旁观限制。可重复调用。 */
+    /** 解除临时旁观限制。仅应在亡命徒时刻结束时调用。可重复调用。 */
     public static void clear(ServerPlayer player) {
         if (player == null || player.level().isClientSide()) {
             return;
@@ -129,6 +147,7 @@ public final class LooseEndSpectatorRules {
         player.removeEffect(ModEffects.CHAT_BAN);
         player.removeEffect(ModEffects.VOICE_SILENCE);
         DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(player);
+        penalty.setLooseEndSpectatorPenalty(false);
         if (penalty.hasPenalty()) {
             // init() 内部会跳过整局死亡惩罚（stickyPenalty），不会误清未参与玩家的限制。
             penalty.init();
