@@ -252,8 +252,14 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
      * 台阶边缘和落下过程会让实体的 onGround 短暂变为 false，不能把这种瞬时状态当成刹车。
      */
     private static final float AIRBORNE_ROLLING_RESISTANCE = .012f;
+    /** 差速轴承的转向响应系数。只缩放横摆输入，不影响直线驱动加速度。 */
+    private static final float DIFFERENTIAL_STEERING_RESPONSE = .55f;
 
     private final org.joml.Vector3f rollingVelocity=new org.joml.Vector3f();
+
+    private boolean hasDifferentialBearing() {
+        return modules.values().stream().anyMatch(module -> "differential_bearing".equals(behavior(module)));
+    }
 
     @Override protected net.minecraft.world.phys.Vec3 getRiddenInput(Player player, net.minecraft.world.phys.Vec3 input) {
         return new net.minecraft.world.phys.Vec3(rollingVelocity.x,0,rollingVelocity.y).normalize();
@@ -279,7 +285,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var axle=entityData.get(AXLE_FORWARD);
         var target=new org.joml.Vector3f(entityData.get(DRIVE)).sub(axle).mul(throttle);
         target.fma((leftWheel.value+rightWheel.value)*.5f,axle)
-            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL));
+            .fma((leftWheel.value-rightWheel.value)*.5f,
+                new org.joml.Vector3f(entityData.get(DIFFERENTIAL))
+                    .mul(hasDifferentialBearing() ? DIFFERENTIAL_STEERING_RESPONSE : 1f));
         var factors = entityData.get(DRIVE_FACTORS);
         if (target.lengthSquared() > 1e-7f && factors.y > 0) {
             // 换向先刹停，避免将前进动量瞬间翻转。
@@ -298,8 +306,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
         applyGrappleMotion();
+        // 车辆模拟中的横摆角速度需要受限。差速轴承在窄轮距、高动力配置下会解出很大的
+        // 瞬时角速度，直接套用会表现成原地陀螺旋转。低速保留灵活性，高速逐步收紧上限。
+        float turnSpeed = Math.abs(super.getRiddenSpeed(player)) * (float)Math.hypot(rollingVelocity.x, rollingVelocity.y);
+        float maxTurn = net.minecraft.util.Mth.clamp(7f + turnSpeed * 5f, 7f, 16f);
         float turn=entityData.get(STEERING)==2 ? 0 : net.minecraft.util.Mth.clamp(
-            (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-32f,32f);
+            (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-maxTurn,maxTurn);
         setYRot(getYRot() + turn);
         yBodyRot = yHeadRot = getYRot();
     }
