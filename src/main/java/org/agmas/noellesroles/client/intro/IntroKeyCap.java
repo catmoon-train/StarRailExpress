@@ -21,6 +21,23 @@ public record IntroKeyCap(String label, String caption, int mouseButton) {
     /** 键帽底色：比介绍页面板（#261E18）亮一档的暖灰，保证小方格能看清轮廓。 */
     private static final int BACKGROUND = 0xF03A3025;
     private static final int FOREGROUND = 0xFFFFFFFF;
+    /** 写死在代码里、玩家改不了键的按键：只画键帽，不跟键位名称。 */
+    private static final java.util.Map<String, String> LITERALS = java.util.Map.ofEntries(
+            java.util.Map.entry("esc", "Esc"),
+            java.util.Map.entry("alt", "Alt"),
+            java.util.Map.entry("ctrl", "Ctrl"),
+            java.util.Map.entry("shift", "Shift"),
+            java.util.Map.entry("enter", "Enter"),
+            java.util.Map.entry("tab", "Tab"),
+            java.util.Map.entry("space", "Space"),
+            java.util.Map.entry("backspace", "Backspace"),
+            java.util.Map.entry("delete", "Del"),
+            java.util.Map.entry("insert", "Ins"),
+            java.util.Map.entry("home", "Home"),
+            java.util.Map.entry("end", "End"),
+            java.util.Map.entry("pageup", "PgUp"),
+            java.util.Map.entry("pagedown", "PgDn"),
+            java.util.Map.entry("capslock", "Caps"));
 
     /** 解析 {@code key:xxx} 引用；无法解析时返回 null，调用方保留原文。 */
     public static IntroKeyCap resolve(String value) {
@@ -36,6 +53,12 @@ public record IntroKeyCap(String label, String caption, int mouseButton) {
             }
             default -> {
             }
+        }
+        // 写死在代码里、改不了键的按键（Esc / Alt / R …）：只画键帽，不跟键位名称。
+        String literal = LITERALS.get(value);
+        if (literal != null) return new IntroKeyCap(literal, "", -1);
+        if (value.length() == 1 && Character.isLetter(value.charAt(0))) {
+            return new IntroKeyCap(value.toUpperCase(java.util.Locale.ROOT), "", -1);
         }
         String key = switch (value) {
             case "skill", "ability" -> "key.noellesroles.ability";
