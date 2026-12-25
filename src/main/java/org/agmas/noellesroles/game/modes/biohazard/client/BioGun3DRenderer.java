@@ -263,7 +263,22 @@ public final class BioGun3DRenderer {
         ps.popPose();
     }
 
-    // 补给箱与装备共用金属调色板和方盒顶点，只有锁扣指示灯自发光。
+    static void drawGunFace(PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int mat, BioGunModel.Face face) {
+        float u = (mat & 3) * 0.25F, v = (mat >> 2) * 0.25F;
+        gunVertex(vc, pose, face, face.a(), u, v, light, overlay);
+        gunVertex(vc, pose, face, face.b(), u, v, light, overlay);
+        gunVertex(vc, pose, face, face.c(), u, v, light, overlay);
+        gunVertex(vc, pose, face, face.d(), u, v, light, overlay);
+    }
+
+    private static void gunVertex(VertexConsumer vc, PoseStack.Pose pose, BioGunModel.Face face, BioGunModel.Vertex p,
+                                  float u, float v, int light, int overlay) {
+        int shade = face.shade();
+        vc.addVertex(pose, p.x(), p.y(), p.z()).setColor(shade, shade, shade, 255).setUv(u + p.u(), v + p.v())
+                .setOverlay(overlay).setLight(light).setNormal(pose, face.nx(), face.ny(), face.nz());
+    }
+
+    // 补给箱保留独立的调色板和方盒 UV。
     static void drawSupplyCase(PoseStack ps, MultiBufferSource buffers, int light, boolean airdrop) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PALETTE_TEX));
         int ov = OverlayTexture.NO_OVERLAY;
