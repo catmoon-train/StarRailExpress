@@ -72,6 +72,7 @@ public final class ModularChairItem extends Item {
         slots.values().stream().sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name)).forEach(slot ->
             tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.slot", ChairGuide.name(slot.name()), slot.load())));
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.open_gunsmith").withStyle(net.minecraft.ChatFormatting.GOLD));
+        tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.gunsmith_key").withStyle(net.minecraft.ChatFormatting.YELLOW));
     }
     @Override public InteractionResult useOn(UseOnContext ctx) {
         var player = ctx.getPlayer();

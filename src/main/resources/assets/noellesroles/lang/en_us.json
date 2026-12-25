@@ -7090,6 +7090,7 @@
   "message.noellesroles.odm_scout.hud_kill_cd": "Kill CD %ss",
   "message.noellesroles.odm_scout.hud_dance_cd": "Blade Dance %ss",
   "chair.tip.open_gunsmith": "[Right-Click] Open 3D Wheelchair Gunsmith",
+  "chair.tip.gunsmith_key": "Press Numpad 8 to open the modification screen",
   "chair.gunsmith.title": "Wheelchair Gunsmith",
   "chair.gunsmith.mode.creative": "Creative Free",
   "chair.gunsmith.mode.survival": "Realistic",
