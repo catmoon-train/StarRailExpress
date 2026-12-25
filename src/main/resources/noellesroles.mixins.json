@@ -365,6 +365,7 @@
     "client.motion.MotionLivingMixin",
     "client.motion.MotionPartMixin",
     "client.motion.MotionHandMixin",
+    "client.motion.EmoteStickerMixin",
     "client.rival_blades.ItemInHandRendererRivalBladeMixin",
     "client.rival_blades.HumanoidModelRivalBladeMixin",
     "client.rival_blades.RivalBladeCameraShakeMixin",

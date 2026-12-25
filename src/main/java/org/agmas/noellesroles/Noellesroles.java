@@ -231,6 +231,7 @@ public class Noellesroles implements ModInitializer {
 
         // 注册网络处理器
         ModPacketsReciever.registerPackets();
+        org.agmas.noellesroles.emote.EmoteNetwork.register();
         // 初始化HSR组件
 
         // 注册商店

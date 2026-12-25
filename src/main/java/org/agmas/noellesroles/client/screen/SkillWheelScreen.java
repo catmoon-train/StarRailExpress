@@ -317,7 +317,7 @@ public class SkillWheelScreen extends Screen {
         return false;
     }
 
-    private static void drawRingSector(GuiGraphics graphics, float cx, float cy,
+    static void drawRingSector(GuiGraphics graphics, float cx, float cy,
             float rIn, float rOut, float a0, float a1, int color) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -344,7 +344,7 @@ public class SkillWheelScreen extends Screen {
         pose.popPose();
     }
 
-    private static void drawDisc(GuiGraphics graphics, float cx, float cy, float radius, int color) {
+    static void drawDisc(GuiGraphics graphics, float cx, float cy, float radius, int color) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);

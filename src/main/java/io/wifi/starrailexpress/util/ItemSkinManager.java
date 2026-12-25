@@ -207,6 +207,8 @@ public class ItemSkinManager {
         public static final String PET = "pet";
         /** MVP 专属结算场景，只改变演出，不影响胜负与奖励。 */
         public static final String MVP_ANIMATION = "mvp_animation";
+        /** 动作和头顶贴图共用一个解锁类别，轮盘布局单独保存。 */
+        public static final String EMOTE = "emote";
     }
 
     /** 皮肤选择项中的「随机」伪皮肤名：每次开局从该类型已拥有的皮肤中随机抽取。 */
@@ -240,7 +242,7 @@ public class ItemSkinManager {
                 SkinTypes.SHORT_SHOTGUN, SkinTypes.DERRINGER, SkinTypes.LOCKPICK, SkinTypes.CROWBAR,
                 SkinTypes.BODY_BAG, SkinTypes.NOTE, SkinTypes.FIRECRACKER, SkinTypes.LETTER,
                 SkinTypes.HANDCUFFS, SkinTypes.LOCK, SkinTypes.KEY, SkinTypes.BOW, SkinTypes.CROSSBOW,
-                SkinTypes.PET, SkinTypes.MVP_ANIMATION };
+                SkinTypes.PET, SkinTypes.MVP_ANIMATION, SkinTypes.EMOTE };
         for (int i = 0; i < typeOrder.length; i++) {
             registerType(typeOrder[i]);
         }

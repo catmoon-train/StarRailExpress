@@ -20,6 +20,7 @@ import com.google.gson.GsonBuilder;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.util.ItemSkinManager;
+import org.agmas.noellesroles.emote.EmoteWheel;
 import net.exmo.sre.sync.EquippedSkinsDatabaseSync;
 import net.exmo.sre.sync.MysqlPlayerDataStore;
 import net.fabricmc.api.EnvType;
@@ -647,6 +648,7 @@ public class SREPlayerSkinsComponent implements AutoSyncedComponent, ServerTicki
             // 皮肤管理功能未启用，写入空的解锁数据 + 空的随机解析
             buf.writeVarInt(0);
             buf.writeVarInt(0);
+            writeEmoteWheel(buf);
             return;
         }
         // 将解锁的皮肤数据编码为整数ID，减少网络传输量
@@ -687,6 +689,14 @@ public class SREPlayerSkinsComponent implements AutoSyncedComponent, ServerTicki
         for (Map.Entry<String, String> entry : validResolved) {
             buf.writeVarInt(ItemSkinManager.getSkinTypeId(entry.getKey()));
             buf.writeVarInt(ItemSkinManager.getSkinId(entry.getKey(), entry.getValue()));
+        }
+        writeEmoteWheel(buf);
+    }
+
+    /** 轮盘是 12 个有序皮肤而不是单一皮肤整数 ID。只给本人在原三段之后附加自定义布局。 */
+    private void writeEmoteWheel(RegistryFriendlyByteBuf buf) {
+        if (equippedSkins.containsKey(EmoteWheel.KEY)) {
+            buf.writeUtf(EmoteWheel.load(equippedSkins.get(EmoteWheel.KEY)).encode(), EmoteWheel.SIZE * (EmoteWheel.MAX_ID + 1));
         }
     }
 
@@ -745,6 +755,9 @@ public class SREPlayerSkinsComponent implements AutoSyncedComponent, ServerTicki
             if (skinName != null) {
                 resolvedRandomSkins.put(typeName, skinName);
             }
+        }
+        if (buf.isReadable()) {
+            equippedSkins.put(EmoteWheel.KEY, buf.readUtf(EmoteWheel.SIZE * (EmoteWheel.MAX_ID + 1)));
         }
     }
 

@@ -693,6 +693,7 @@ public class NoellesrolesClient implements ClientModInitializer {
         FatFishSkinHandler.register();
         HimSkinHandler.register();
         org.agmas.noellesroles.client.motion.PlayerMotion.register();
+        org.agmas.noellesroles.client.emote.EmoteClient.register();
         HimClientFx.register();
         HimItemRenderers.register();
         Error404Client.register();

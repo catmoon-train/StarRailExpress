@@ -51,6 +51,8 @@ public record UpdateSkinSelectedPayload(String id, String name) implements Custo
     public static void registerReceiver() {
         ServerPlayNetworking.registerGlobalReceiver(ID, (payload, context) -> {
             context.server().execute(() -> {
+                // 轮盘只接受专用包的单格编辑，不接受整串写入或随机皮肤。
+                if (org.agmas.noellesroles.emote.EmoteWheel.KEY.equals(PlayerSkinEconomyManager.normalizeItemName(payload.id))) return;
                 SREPlayerSkinsComponent skincca = SREPlayerSkinsComponent.KEY.get(context.player());
                 boolean random = ItemSkinManager.isRandomSkin(payload.name);
                 if (!random

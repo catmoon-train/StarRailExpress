@@ -1451,6 +1451,8 @@ public class SREClient implements ClientModInitializer {
                     } else {
                         client.setScreen(new SkinManagementScreen());
                     }
+                } else if (client.screen == null && client.player != null) {
+                    client.setScreen(SkinManagementScreen.emotes());
                 }
             }
 
