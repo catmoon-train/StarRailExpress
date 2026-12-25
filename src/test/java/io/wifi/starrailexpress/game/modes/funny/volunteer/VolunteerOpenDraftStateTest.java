@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -68,5 +69,34 @@ class VolunteerOpenDraftStateTest {
         assertEquals(0, draft.pickIndexOf(ids.get(1)));
         assertEquals(-1, draft.pickIndexOf(ids.getLast()));
         assertEquals(3, draft.picks.size());
+    }
+
+    @Test
+    void volunteerHighlightFramesEverySlotShowingTheSameDisguisedRole() {
+        List<UUID> ids = IntStream.range(0, 3).mapToObj(i -> new UUID(0, i + 1)).toList();
+        var navigator = new NormalRole(ResourceLocation.fromNamespaceAndPath("test", "navigator"),
+                0xFFFFFF, false, true, SRERole.MoodType.FAKE, 200, false);
+        var conductor = new NormalRole(ResourceLocation.fromNamespaceAndPath("test", "conductor"),
+                0xFFFFFF, true, false, SRERole.MoodType.REAL, 200, false);
+        var doctor = new NormalRole(ResourceLocation.fromNamespaceAndPath("test", "doctor"),
+                0xFFFFFF, true, false, SRERole.MoodType.REAL, 200, false);
+        // 迷航者在选角界面上完全按船长展示
+        navigator.setDisplayAliasRole(conductor);
+        var draft = VolunteerOpenDraftState.createForTest(ids,
+                List.of(new RoleInstance(UUID.randomUUID(), doctor),
+                        new RoleInstance(UUID.randomUUID(), navigator),
+                        new RoleInstance(UUID.randomUUID(), conductor)));
+
+        // 志愿了迷航者：自己那一格（迷航者）和所有展示成船长的格子（真正的船长）都要框出来
+        draft.volunteerRoleIds.put(ids.get(0), navigator.identifier().toString());
+        assertEquals(Set.of(1, 2), draft.volunteerHighlightIndices(ids.get(0)));
+
+        // 志愿普通职业（医生）：只框自己那一格
+        draft.volunteerRoleIds.put(ids.get(1), doctor.identifier().toString());
+        assertEquals(Set.of(0), draft.volunteerHighlightIndices(ids.get(1)));
+
+        // 志愿的职业不在池里：一个都不框
+        draft.volunteerRoleIds.put(ids.get(2), ResourceLocation.fromNamespaceAndPath("test", "ghost").toString());
+        assertEquals(Set.of(), draft.volunteerHighlightIndices(ids.get(2)));
     }
 }

@@ -201,6 +201,14 @@ public class CustomRoleData {
     @SerializedName("hiddenForRoleRotation")
     public Boolean hiddenForRoleRotation = null;
 
+    /**
+     * 选角界面「展示替身」：填一个职业的名称或 id（只能填一个）。
+     * 本职业在职业轮选 / 志愿海选 / 志愿模式 / 轮抽与暗牌自选等选角界面上会完全按该职业展示
+     * （名字、颜色、阵营、简介都取替身职业的）；只影响展示，职业池、名额、互斥与胜负判定仍按本职业。
+     */
+    @SerializedName("displayAliasRole")
+    public String displayAliasRole = "";
+
     @SerializedName("specialMapRole")
     public String specialMapRole = "ALL";
 

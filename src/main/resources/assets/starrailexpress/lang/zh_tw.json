@@ -3543,6 +3543,8 @@
   "sre.custom_role.custom_win_held_item": "擁有指定物品時取得獨立勝利",
   "sre.custom_role.can_see_body_name": "看到屍體名字",
   "sre.custom_role.can_use_skill_while_spectator": "旁觀時可使用技能",
+  "sre.custom_role.display_alias_role": "選角介面展示職業",
+  "sre.custom_role.hint.display_alias_role": "填一個職業名稱（如 船長）或職業 id，只能填一個職業；本職業在職業輪選、志願海選等選角介面上會完全按該職業展示（名字、顏色、陣營、簡介），只影響展示。為空不啟用",
   "sre.custom_role.hidden_for_role_rotation": "在職業輪換中隱藏",
   "sre.custom_role.mafia_team": "家族成員",
   "sre.custom_role.neutral_for_innocent": "好人方中立",

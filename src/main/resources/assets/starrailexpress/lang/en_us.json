@@ -3546,6 +3546,8 @@
   "sre.custom_role.custom_win_held_item": "Win independently by holding the specified item",
   "sre.custom_role.can_see_body_name": "See body name",
   "sre.custom_role.can_use_skill_while_spectator": "Can use skills while spectating",
+  "sre.custom_role.display_alias_role": "Role shown as in selection screens",
+  "sre.custom_role.hint.display_alias_role": "Fill in one role name (e.g. 船长) or role id - only one role allowed. This role is shown completely as that role in role rotation / volunteer open select screens (name, color, team, description); display only. Leave empty to disable",
   "sre.custom_role.hidden_for_role_rotation": "Hide from role rotation",
   "sre.custom_role.mafia_team": "Mafia member",
   "sre.custom_role.neutral_for_innocent": "Innocent-side Neutral",

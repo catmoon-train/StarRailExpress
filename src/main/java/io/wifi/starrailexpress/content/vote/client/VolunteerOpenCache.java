@@ -61,7 +61,8 @@ public class VolunteerOpenCache {
     private static final Set<Integer> hiddenRevealed = new HashSet<>();
     private static int myPickIndex = -1;
     private static final Set<Integer> chosenIndices = new HashSet<>();
-    private static int myVolunteerIndex = -1;
+    /** 海选池里要给我标蓝框的下标（志愿职业那一格 + 其展示替身对应的所有格）。 */
+    private static final Set<Integer> volunteerHighlightIndices = new HashSet<>();
     private static String myVolunteerRoleId = "";
 
     // ==================== 分组 ====================
@@ -117,7 +118,8 @@ public class VolunteerOpenCache {
         myPickIndex = packet.myPickIndex();
         chosenIndices.clear();
         chosenIndices.addAll(packet.chosenIndices());
-        myVolunteerIndex = packet.myVolunteerIndex();
+        volunteerHighlightIndices.clear();
+        volunteerHighlightIndices.addAll(packet.volunteerHighlightIndices());
         myVolunteerRoleId = packet.myVolunteerRoleId() == null ? "" : packet.myVolunteerRoleId();
 
         currentGroup = packet.currentGroup();
@@ -229,8 +231,8 @@ public class VolunteerOpenCache {
         return chosenIndices;
     }
 
-    public static int getMyVolunteerIndex() {
-        return myVolunteerIndex;
+    public static Set<Integer> getVolunteerHighlightIndices() {
+        return Collections.unmodifiableSet(volunteerHighlightIndices);
     }
 
     public static String getMyVolunteerRoleId() {
@@ -333,7 +335,7 @@ public class VolunteerOpenCache {
         hiddenRevealed.clear();
         myPickIndex = -1;
         chosenIndices.clear();
-        myVolunteerIndex = -1;
+        volunteerHighlightIndices.clear();
         myVolunteerRoleId = "";
         currentGroup = 0;
         totalGroups = 0;

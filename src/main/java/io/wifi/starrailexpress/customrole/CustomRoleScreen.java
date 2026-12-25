@@ -420,6 +420,10 @@ public class CustomRoleScreen extends CustomEditorScreen {
                 triCell(PREFIX + ".can_be_poisoned", data.canBePoisoned, value -> data.canBePoisoned = value, false),
                 triCell(PREFIX + ".hidden_for_role_rotation", data.hiddenForRoleRotation,
                         value -> data.hiddenForRoleRotation = value, false));
+        // 选角界面展示替身：填一个职业名称（如「船长」）/ 路径 / 完整 id，本职业在职业轮选、志愿海选等
+        // 选角界面上会完全按该职业展示；只影响展示，逻辑仍按本职业
+        r = textRow(r, PREFIX + ".display_alias_role", data.displayAliasRole, LIMIT_PATH,
+                PREFIX + ".hint.display_alias_role", value -> data.displayAliasRole = value.trim());
         r = cluster(r, null,
                 triCell(PREFIX + ".special_vigilante", data.specialVigilante,
                         value -> data.specialVigilante = value, false),

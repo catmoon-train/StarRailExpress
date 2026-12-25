@@ -85,6 +85,7 @@ import pro.fazeclan.river.stupid_express.modifier.lovers.LoversWinCheckEvent;
 import java.util.*;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * 自定义职业加载器
@@ -1236,6 +1237,9 @@ public class CustomRoleLoader {
             // 相关职业 / 相关修饰符（介绍页展示，需要所有职业都已注册好再解析）
             applyRelations(data, role);
 
+            // 选角界面展示替身（同样要等所有职业注册完再解析目标职业）
+            applyDisplayAlias(data, role);
+
             // 「与修饰符互斥」：把本职业写进这些修饰符的 cannotBeAppliedTo。
             // 自定义修饰符在本通道之后注册（见 ContentChannel#LOAD_ORDER），此刻解析不到的 id
             // 先静默跳过，由 CustomModifierLoader 注册完成后统一重放（那时会报未知 id 警告）
@@ -1413,6 +1417,69 @@ public class CustomRoleLoader {
                 role.removeRelatedModifier(other);
             }
         }
+    }
+
+    /**
+     * 应用「选角界面展示替身」（{@link CustomRoleData#displayAliasRole}）：
+     * 本职业在职业轮选 / 志愿海选 / 志愿模式 / 轮抽与暗牌自选界面上完全按目标职业展示。
+     *
+     * <p>
+     * 只能填<b>一个</b>职业：可以写职业名称（如「船长」）、职业路径（{@code conductor}）
+     * 或完整 id（{@code noellesroles:conductor}）。填了多个（用逗号 / 顿号等分隔）或解析不到时
+     * 只告警、不设置替身，不影响这个自定义职业的其它配置。
+     *
+     * <p>
+     * 需要在所有职业注册完成之后调用（{@link #postInit()}），否则引用不到尚未注册的自定义职业。
+     */
+    private static void applyDisplayAlias(CustomRoleData data, SRERole role) {
+        String raw = data == null ? null : data.displayAliasRole;
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        String input = raw.trim();
+        if (MULTI_ROLE_SEPARATOR.matcher(input).find()) {
+            SRE.LOGGER.warn("[CustomRole] 自定义职业 {} 的 displayAliasRole 只能填写一个职业，已忽略：{}",
+                    data.englishId, raw);
+            return;
+        }
+        SRERole alias = findRoleByInput(input);
+        if (alias == null) {
+            SRE.LOGGER.warn("[CustomRole] 自定义职业 {} 的 displayAliasRole 解析不到职业：{}",
+                    data.englishId, raw);
+            return;
+        }
+        if (alias == role) {
+            SRE.LOGGER.warn("[CustomRole] 自定义职业 {} 的 displayAliasRole 不能指向自己，已忽略", data.englishId);
+            return;
+        }
+        role.setDisplayAliasRole(alias);
+    }
+
+    /** 「只能填一个职业」的分隔符：出现任意一个即视为填了多个职业。 */
+    private static final Pattern MULTI_ROLE_SEPARATOR = Pattern.compile("[,，;；、|/]+");
+
+    /**
+     * 按「职业名称 / 路径 / 完整 id」解析一个职业（展示替身输入框用）。
+     *
+     * <p>
+     * 先按 id 与路径查（{@link #findRole(String)}），再按职业显示名匹配（忽略大小写与首尾空白）。
+     */
+    private static SRERole findRoleByInput(String input) {
+        SRERole byId = findRole(input);
+        if (byId != null) {
+            return byId;
+        }
+        String name = input.trim();
+        for (SRERole candidate : TMMRoles.ROLES.values()) {
+            if (candidate == null || candidate.identifier() == null) {
+                continue;
+            }
+            Component display = RoleUtils.getRoleName(candidate);
+            if (display != null && display.getString().trim().equalsIgnoreCase(name)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     /**

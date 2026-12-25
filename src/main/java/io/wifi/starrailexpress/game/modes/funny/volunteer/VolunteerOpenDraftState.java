@@ -1049,6 +1049,43 @@ public class VolunteerOpenDraftState {
         return firstMatch;
     }
 
+    /**
+     * 查询某玩家在海选阶段应该被蓝框标出的所有海选池下标。
+     *
+     * <p>
+     * 一般职业只框「自己志愿的那个职业」所在的那一格；当志愿的是<b>带展示替身</b>的职业
+     * （例如迷航者 → 船长）时，池里所有「展示出来和我志愿的职业一样」的格子都要框出来——
+     * 志愿了迷航者，就把池里所有显示成船长的格子都框上（含真正的船长）。
+     * 池里没有我的志愿职业（志愿没能进池）时一个都不框。
+     *
+     * @param id 玩家 UUID
+     * @return 应标注蓝框的池下标集合（按池下标升序）
+     */
+    public Set<Integer> volunteerHighlightIndices(UUID id) {
+        Set<Integer> marks = new LinkedHashSet<>();
+        int single = volunteerPoolIndexOf(id);
+        if (single < 0) {
+            return marks;
+        }
+        // 志愿职业的实例就在池里，直接取那一格的真实职业来判断要不要按展示替身铺开高亮
+        SRERole volunteer = pool.get(single).role();
+        SRERole shown = RoleDisplayDisguise.isDisguised(volunteer) ? RoleDisplayDisguise.display(volunteer) : null;
+        for (int i = 0; i < pool.size(); i++) {
+            if (i == single) {
+                marks.add(i);
+                continue;
+            }
+            if (shown == null || shown.identifier() == null) {
+                continue;
+            }
+            SRERole shownRole = RoleDisplayDisguise.display(pool.get(i).role());
+            if (shownRole != null && shown.identifier().equals(shownRole.identifier())) {
+                marks.add(i);
+            }
+        }
+        return marks;
+    }
+
     private static SRERole resolveRole(String roleId) {
         if (roleId == null || roleId.isBlank()) {
             return null;

@@ -827,7 +827,9 @@ public class VolunteerOpenSelectScreen extends Screen {
 
         if (index == VolunteerOpenCache.getMyPickIndex()) {
             g.fill(x + 1, y + 1, x + w - 1, y + 3, GREEN);
-        } else if (index == VolunteerOpenCache.getMyVolunteerIndex()) {
+            // 志愿高亮：一般只框志愿职业那一格；志愿的是带展示替身的职业（迷航者 → 船长）时，
+            // 服务端会把池里所有展示成船长的下标都下发，这里逐个框出来
+        } else if (VolunteerOpenCache.getVolunteerHighlightIndices().contains(index)) {
             g.fill(x + 1, y + 1, x + w - 1, y + 3, BLUE);
         }
 
@@ -883,7 +885,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         if (VolunteerOpenCache.getChosenIndices().contains(index)) {
             return RED;
         }
-        if (index == VolunteerOpenCache.getMyVolunteerIndex()) {
+        if (VolunteerOpenCache.getVolunteerHighlightIndices().contains(index)) {
             return BLUE;
         }
         return hover ? GOLD : CARD_BORDER;

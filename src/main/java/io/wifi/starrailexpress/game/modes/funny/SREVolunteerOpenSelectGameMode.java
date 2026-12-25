@@ -196,7 +196,7 @@ public class SREVolunteerOpenSelectGameMode extends SREMurderGameMode {
                 draftState.hiddenVisibleFor(id),
                 draftState.pickIndexOf(id),
                 draftState.chosenIndices(),
-                draftState.volunteerPoolIndexOf(id),
+                draftState.volunteerHighlightIndices(id),
                 draftState.phase == VolunteerOpenDraftState.Phase.OPEN ? draftState.groupIndex + 1 : 0,
                 draftState.currentGroupMembers(),
                 draftState.groups.size(),
@@ -221,7 +221,7 @@ public class SREVolunteerOpenSelectGameMode extends SREMurderGameMode {
                 List.of(), Map.of(), Set.of(),
                 0, 0, 0,
                 Map.of(), Set.of(), Set.of(),
-                -1, Set.of(), -1, 0, Set.of(), 0, false, "");
+                -1, Set.of(), Set.of(), 0, Set.of(), 0, false, "");
         for (ServerPlayer p : world.players()) {
             ServerPlayNetworking.send(p, packet);
         }

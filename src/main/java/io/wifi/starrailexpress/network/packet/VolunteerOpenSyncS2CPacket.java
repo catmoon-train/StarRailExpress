@@ -50,7 +50,7 @@ public record VolunteerOpenSyncS2CPacket(
         Set<Integer> hiddenRevealed, // 可见但名字要显示为「隐藏职业」
         int myPickIndex, // 我选中的池下标（-1 未选）
         Set<Integer> chosenIndices, // 所有已被选择的池下标
-        int myVolunteerIndex, // 我的志愿职业在池中的下标（-1 表示场上没有）
+        Set<Integer> volunteerHighlightIndices, // 海选池里要给我标蓝框的下标（志愿职业那一格 + 其展示替身对应的所有格）
         int currentGroup, // 当前是第几组（1 起，0 表示无）
         Set<UUID> currentGroupMembers, // 当前组内的玩家
         int totalGroups, // 总组数
@@ -100,7 +100,7 @@ public record VolunteerOpenSyncS2CPacket(
                     INT_SET_CODEC.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
                     INT_SET_CODEC.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf),
+                    INT_SET_CODEC.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
                     UUID_SET_CODEC.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
@@ -127,7 +127,7 @@ public record VolunteerOpenSyncS2CPacket(
             INT_SET_CODEC.encode(buf, pkt.hiddenRevealed);
             ByteBufCodecs.VAR_INT.encode(buf, pkt.myPickIndex);
             INT_SET_CODEC.encode(buf, pkt.chosenIndices);
-            ByteBufCodecs.VAR_INT.encode(buf, pkt.myVolunteerIndex);
+            INT_SET_CODEC.encode(buf, pkt.volunteerHighlightIndices);
             ByteBufCodecs.VAR_INT.encode(buf, pkt.currentGroup);
             UUID_SET_CODEC.encode(buf, pkt.currentGroupMembers);
             ByteBufCodecs.VAR_INT.encode(buf, pkt.totalGroups);
