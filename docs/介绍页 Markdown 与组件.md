@@ -74,11 +74,15 @@
 | 写法 | 正确索引 | 不要写成 |
 | --- | --- | --- |
 | 中毒（毒与假毒） | `[中毒](term:poison_fake_poison)` | `effect:minecraft:poison`（原版中毒：持续扣血且生命不低于 1，本项目的毒师 / 毒药 / 蜜蜂家族等走的都是独立毒系统） |
+| 解毒 / 下毒 | `[解毒](term:poison_fake_poison)`、`[下毒](term:poison_fake_poison)`（标签可自定，目标都指向「毒与假毒」） | 留成纯文字、或指向物品页 |
 | 感染 | `[感染](term:infection)` | 职业技能页（如旧的 `skill:skill.noellesroles.infected.infect`） |
 
-- 同一篇介绍里第一次出现索引即可，后面再出现不必重复加。
-- `感染体`（生化狂潮的感染者职业）走 `[感染体](role:bio_infected)`，与「感染」这个专有名词区分开。
-- 自查：`grep -c "effect:minecraft:poison" src/main/resources/assets/role_modifier_intro/lang/zh_cn.json` 应为 `0`。
+- 同一篇介绍里第一次出现索引即可，后面再出现不必重复加（按**每个词**算首次，`中毒` 与 `解毒` 各算一次）。
+- 有些词里含「毒 / 感染」但是别的东西，**不要**索引：
+  - `感染体`（生化狂潮的感染者职业）走 `[感染体](role:bio_infected)`；
+  - `解毒剂`、`解毒药丸`、`解毒药` 这类专有道具名保持原文，不要从中间切开 `[解毒]…剂`。
+- 覆盖面：职业介绍（`role_modifier_intro` 的 `info.screen.roleid.*` 与 `info.screen.modifier.*`）、技能介绍（`skill_intro`）、物品介绍（`item_intro` 的 `.desc`）都已按此规则补过一遍。
+- 自查：`grep -c "effect:minecraft:poison" src/main/resources/assets/*/lang/zh_cn.json` 应为 0；`grep -c "\[感染\](term:infection)体" …` 也应为 0。
 
 ## 排版
 
