@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.game.modes.funny.volunteer;
 
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
@@ -380,7 +381,8 @@ public class VolunteerOpenDraftState {
             applyPick(id, pool.indexOf(match), false);
             available.remove(match);
             if (player != null) {
-                SRERole role = match.role();
+                // 提示语按展示替身显示：海选池里抽到迷航者的人看到的是「船长」
+                SRERole role = RoleDisplayDisguise.display(match.role());
                 if (role != null) {
                     player.displayClientMessage(
                             Component.translatable("gui.sre.volunteer_open.selected",
@@ -576,7 +578,8 @@ public class VolunteerOpenDraftState {
             return false;
         }
         applyPick(id, index, false);
-        SRERole role = pool.get(index).role();
+        // 提示语按展示替身显示：海选池里抽到迷航者的人看到的是「船长」
+        SRERole role = RoleDisplayDisguise.display(pool.get(index).role());
         if (role != null) {
             player.displayClientMessage(
                     Component.translatable("gui.sre.volunteer_open.selected",
@@ -592,7 +595,8 @@ public class VolunteerOpenDraftState {
         pickedBy[index] = id;
         picks.put(id, index);
         SRERole role = pool.get(index).role();
-        boolean hidden = role != null && role.isHiddenForRoleRotation();
+        // 有展示替身的职业（迷航者 → 船长）不算隐藏职业：它要按替身职业明文显示在左侧列表里
+        boolean hidden = role != null && role.isHiddenForRoleRotation() && !RoleDisplayDisguise.isDisguised(role);
         if (randomMarker || hidden || !globallyRevealed.contains(index)) {
             randomChoosers.add(id);
         }
@@ -857,6 +861,10 @@ public class VolunteerOpenDraftState {
      * <p>
      * 阵营卡揭示的职业必须显示真名：否则中立卡 / 杀手卡揭示出来的那两项会被统一替换成
      * 「隐藏职业」，玩家实际上什么都没得知，卡牌等于没生效。
+     *
+     * <p>
+     * 有展示替身的职业（迷航者 → 船长）一律不放进这里：它们在界面上会按替身职业明文显示，
+     * 与一名普通船长无异，不能被再盖一层「隐藏职业」。
      */
     public Set<Integer> hiddenVisibleFor(UUID id) {
         Set<Integer> hidden = new LinkedHashSet<>();
@@ -872,7 +880,7 @@ public class VolunteerOpenDraftState {
                 continue;
             }
             SRERole role = pool.get(index).role();
-            if (role != null && role.isHiddenForRoleRotation()) {
+            if (role != null && role.isHiddenForRoleRotation() && !RoleDisplayDisguise.isDisguised(role)) {
                 hidden.add(index);
             }
         }

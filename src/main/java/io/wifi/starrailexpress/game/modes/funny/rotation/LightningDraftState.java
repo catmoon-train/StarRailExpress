@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.game.modes.funny.rotation;
 
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
@@ -552,16 +553,18 @@ public class LightningDraftState {
 
         ServerPlayer player = world.getServer().getPlayerList().getPlayer(playerUuid);
         if (player != null) {
+            // 提示语按展示替身显示：候选卡片显示为船长时，选到迷航者的人看到的也是「船长」
+            SRERole shownRole = RoleDisplayDisguise.display(chosen.role());
             if (canReplaceRole.contains(chosen.role())) {
                 player.displayClientMessage(
                         Component.translatable("gui.sre.role_rotation.selected_adjust",
-                                RoleUtils.getRoleName(chosen.role()).withColor(chosen.role().getColor()))
+                                RoleUtils.getRoleName(shownRole).withColor(shownRole.getColor()))
                                 .withStyle(ChatFormatting.GREEN),
                         true);
             } else {
                 player.displayClientMessage(
                         Component.translatable("gui.sre.role_rotation.selected",
-                                RoleUtils.getRoleName(chosen.role()).withColor(chosen.role().getColor()))
+                                RoleUtils.getRoleName(shownRole).withColor(shownRole.getColor()))
                                 .withStyle(ChatFormatting.GREEN),
                         true);
             }

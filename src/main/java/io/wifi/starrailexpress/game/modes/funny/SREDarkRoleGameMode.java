@@ -14,6 +14,7 @@ import io.wifi.starrailexpress.cca.SREGameRoundEndComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SRERoleWorldComponent;
 import io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeTeamsPlayerComponent;
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import io.wifi.starrailexpress.cca.gamemode.CustomRoleGameModeWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
@@ -367,7 +368,8 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
     private Component slotLabel(int slot) {
         if (!revealedSlots.get(slot)) return Component.literal("???");
         if (pickingTargets) return Component.literal(names.get(targetPool.get(slot)));
-        SRERole role = pool.get(slot);
+        // 暗牌格子同样按展示替身显示：迷航者完全显示为船长，不当作隐藏职业显示成 ???
+        SRERole role = RoleDisplayDisguise.display(pool.get(slot));
         if (role.isHiddenForRoleRotation()) return Component.literal("???");
         return RoleUtils.getRoleOrModifierNameWithColor(role).copy()
                 .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
@@ -497,9 +499,12 @@ public class SREDarkRoleGameMode extends SRECustomRoleGameMode {
         else if (pairVictory(chooser)) goal = "pair";
         else if (neutral(other)) goal = "neutral";
         else goal = followsKillerVictory(own, other) ? "killer" : "innocent";
+        // 目标职业与自身目标文案按展示替身显示（迷航者显示为船长），判定仍用真实职业
+        SRERole shownOther = RoleDisplayDisguise.display(other);
+        SRERole shownOwn = RoleDisplayDisguise.display(own);
         var message = Component.translatable("gui.sre.dark_pick.goal." + goal,
-                names.get(target), RoleUtils.getRoleOrModifierNameWithColor(other));
-        if (neutral(own)) message.append(" ").append(own.getGoal());
+                names.get(target), RoleUtils.getRoleOrModifierNameWithColor(shownOther));
+        if (neutral(own)) message.append(" ").append(shownOwn.getGoal());
         return message;
     }
 

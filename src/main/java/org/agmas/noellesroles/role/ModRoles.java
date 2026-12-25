@@ -3933,7 +3933,10 @@ public class ModRoles {
             .setDefaultMax(1)
             .setAddedVersion("4.5")
             .addFlag("player_voted")
-            // 迷航者不在职业轮选模式中出现（参考游侠 ELF）
+            // 迷航者开局是潜伏的船长，选角界面上一律完全按船长展示（名字/颜色/阵营/简介都与普通船长一致）
+            .setDisplayAliasRole(CONDUCTOR)
+            // 兜底：万一有界面没走展示替身，也只显示成「随机 / 隐藏职业」，不会泄漏迷航者真名；
+            // 职业池、杀手名额、互斥绑定等逻辑仍按迷航者本身（杀手阵营）走。
             .setHiddenForRoleRotation(true);
 
     public static SRERole BLOOD_FEUDIST = TMMRoles.registerRole(new NormalRole(

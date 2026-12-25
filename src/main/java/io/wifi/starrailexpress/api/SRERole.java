@@ -126,6 +126,12 @@ public abstract class SRERole extends SREAbstractInfoClass {
     protected boolean canIncreaseSurvivingKillers = false;
     /** 不计入其它职业胜利结算：该职业存活时不参与其它职业的「只剩自己」类胜利判定。 */
     protected boolean notCountedInOtherRoleVictory = false;
+    /**
+     * 选角界面上的「展示替身」职业：非 null 时，该职业在职业轮选 / 志愿海选 / 志愿模式 / 各类轮抽与暗牌自选
+     * 等选角界面上完全按这个职业展示（名字、颜色、阵营、简介、悬停提示都取替身职业的）。
+     * 只影响展示，职业池、阵营名额、互斥绑定与胜负判定一律仍用本职业。
+     */
+    protected SRERole displayAliasRole = null;
 
     /**
      * 获取职业数据。用于替代CCA。
@@ -3266,6 +3272,31 @@ public abstract class SRERole extends SREAbstractInfoClass {
     public SRERole setNotCountedInOtherRoleVictory(boolean flag) {
         this.notCountedInOtherRoleVictory = flag;
         return this;
+    }
+
+    /**
+     * 声明该职业在选角界面上要完全按哪个职业展示（展示替身）。
+     *
+     * <p>
+     * 适用于「开局先以另一个职业身份潜伏」的特殊职业，例如迷航者：抽到迷航者的玩家开局是带「迷途」修饰符的
+     * 船长，所以它在选角界面上必须与一名普通船长无异，不能出现自己的职业名，也不能显示成「随机 / 隐藏职业」。
+     *
+     * <p>
+     * <b>只影响展示</b>：职业池构成、杀手 / 平民 / 中立名额、互斥与绑定生成、阵营卡判定、轮选调整阶段的职业取舍
+     * 与胜负结算仍然使用本职业本身。选角界面的构建与渲染统一通过
+     * {@link io.wifi.starrailexpress.api.RoleDisplayDisguise#display(SRERole)} 取展示职业。
+     *
+     * @param alias 展示替身职业（传 {@code null} 或自身表示不设替身）
+     * @return this
+     */
+    public SRERole setDisplayAliasRole(SRERole alias) {
+        this.displayAliasRole = alias == this ? null : alias;
+        return this;
+    }
+
+    /** 取展示替身职业；未设置时返回 {@code null}。 */
+    public SRERole getDisplayAliasRole() {
+        return this.displayAliasRole;
     }
 
     /**

@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.client.gui.screen.gamemode.role_rotation;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.client.SREClient;
@@ -911,7 +912,18 @@ public class RoleRotationScreen extends Screen {
         calculateScroll();
     }
 
+    /**
+     * 由职业 id 取「界面上要展示的职业」。
+     *
+     * <p>候选卡片、左侧已选列表、悬停提示与简介都走这里，因此统一套用展示替身：
+     * 迷航者在这套界面上完全按船长展示（职业名、颜色、阵营、简介都与普通船长一致）。
+     */
     private SRERole getRoleByPath(String path) {
+        return RoleDisplayDisguise.display(resolveRole(path));
+    }
+
+    /** 由职业 id 取真实职业（不做展示替身转换）。 */
+    private SRERole resolveRole(String path) {
         if (path == null || path.isBlank())
             return null;
         ResourceLocation id = ResourceLocation.tryParse(path);

@@ -15,6 +15,7 @@
 
 package io.wifi.starrailexpress.game.modes.funny.rotation;
 
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -517,9 +518,11 @@ public class SingleSelectDraftState {
 
         ServerPlayer player = world.getServer().getPlayerList().getPlayer(playerUuid);
         if (player != null) {
+            // 提示语按展示替身显示：选到迷航者的人看到的是「船长」
+            SRERole shownRole = RoleDisplayDisguise.display(selectedRole);
             player.displayClientMessage(
                     Component.translatable("gui.sre.role_rotation.selected",
-                            RoleUtils.getRoleName(selectedRole).withColor(selectedRole.getColor()))
+                            RoleUtils.getRoleName(shownRole).withColor(shownRole.getColor()))
                             .withStyle(ChatFormatting.GREEN),
                     true);
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -576,10 +579,11 @@ public class SingleSelectDraftState {
 
         ServerPlayer player = world.getServer().getPlayerList().getPlayer(currentPlayerUuid);
         if (player != null) {
+            SRERole shownRandom = RoleDisplayDisguise.display(randomRole);
             player.displayClientMessage(
                     Component.translatable("gui.sre.role_rotation.selection_timeout",
                             Component.literal(String.valueOf(perPlayerTimeLimit / 20)).withStyle(ChatFormatting.RED),
-                            RoleUtils.getRoleName(randomRole).withColor(randomRole.getColor()))
+                            RoleUtils.getRoleName(shownRandom).withColor(shownRandom.getColor()))
                             .withStyle(ChatFormatting.YELLOW),
                     true);
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -697,9 +701,10 @@ public class SingleSelectDraftState {
             selectedRoles.put(targetUuid, priorityRole);
             rolePool.remove(priorityRole);
 
+            SRERole shownPriority = RoleDisplayDisguise.display(priorityRole);
             targetPlayer.displayClientMessage(
                     Component.translatable("gui.sre.role_rotation.role_adjusted",
-                            RoleUtils.getRoleName(priorityRole).withColor(priorityRole.getColor()))
+                            RoleUtils.getRoleName(shownPriority).withColor(shownPriority.getColor()))
                             .withStyle(ChatFormatting.GOLD),
                     true);
         }

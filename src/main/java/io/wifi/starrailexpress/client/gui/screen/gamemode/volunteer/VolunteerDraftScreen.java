@@ -24,6 +24,7 @@ import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.intro.IntroMarkup;
 import org.agmas.noellesroles.utils.RoleUtils;
 
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.client.gui.screen.WithParentScreenPauseScreen;
@@ -527,7 +528,16 @@ public class VolunteerDraftScreen extends Screen {
         return team != null ? team.displayName() : Component.literal("?").withStyle(ChatFormatting.GRAY);
     }
 
+    /**
+     * 由职业 id 取「界面上要展示的职业」：统一套用展示替身，迷航者完全按船长展示
+     * （志愿卡片、结果面板与职业介绍页都走这里；志愿偏好按序号提交，不影响回传服务端的选角）。
+     */
     private SRERole getRoleByPath(String path) {
+        return RoleDisplayDisguise.display(resolveRoleByPath(path));
+    }
+
+    /** 由职业 id 取真实职业（不做展示替身转换）。 */
+    private SRERole resolveRoleByPath(String path) {
         if (path == null || path.isBlank())
             return null;
         ResourceLocation id = ResourceLocation.tryParse(path);

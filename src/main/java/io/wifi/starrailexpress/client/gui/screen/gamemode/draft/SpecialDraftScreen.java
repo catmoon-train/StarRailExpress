@@ -1,5 +1,6 @@
 package io.wifi.starrailexpress.client.gui.screen.gamemode.draft;
 
+import io.wifi.starrailexpress.api.RoleDisplayDisguise;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -118,6 +119,12 @@ public abstract class SpecialDraftScreen extends Screen {
         g.renderTooltip(font, lines, mouseX, mouseY);
     }
 
+    /**
+     * 由职业 id 取「界面上要展示的职业」。
+     *
+     * <p>各类轮抽界面（禁选 / 盲拍 / 传包 / 白象 / 双袋）里的职业卡都走这里，
+     * 因此统一套用展示替身：迷航者完全按船长展示。
+     */
     protected static SRERole getRoleByPath(String path) {
         if (path == null || path.isBlank())
             return null;
@@ -125,11 +132,11 @@ public abstract class SpecialDraftScreen extends Screen {
         if (id != null) {
             SRERole role = TMMRoles.ROLES.get(id);
             if (role != null)
-                return role;
+                return RoleDisplayDisguise.display(role);
         }
         for (var entry : TMMRoles.ROLES.entrySet()) {
             if (entry.getKey().getPath().equals(path))
-                return entry.getValue();
+                return RoleDisplayDisguise.display(entry.getValue());
         }
         return null;
     }
