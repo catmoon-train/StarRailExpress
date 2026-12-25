@@ -1,4 +1,4 @@
-﻿{
+{
   "item.noellesroles.sukuna_dismantle": "解",
   "item.noellesroles.gojo_red": "術式反轉·赫",
   "skill.noellesroles.sukuna.domain": "伏魔禦廚子／短步",
@@ -7246,6 +7246,15 @@
   "message.noellesroles.odm_scout.hud_kill_cd": "擊殺冷卻 %ss",
   "message.noellesroles.odm_scout.hud_dance_cd": "迴旋刃舞 %ss",
   "chair.tip.open_gunsmith": "[右鍵] 打開 3D 輪椅改裝臺",
+  "chair.tip.gunsmith_key": "瞄準輪椅，按 %s 開啟改裝介面",
+  "chair.lock.unbound": "車鎖未綁定",
+  "chair.lock.bound": "車鎖 %s",
+  "chair.pack_vehicle": "收起車輛",
+  "chair.lock.bind": "綁定車鎖",
+  "chair.lock.clear": "車鎖 %s · 解綁",
+  "chair.lock.missing": "背包中需要一把未綁定的車鎖。",
+  "chair.lock.full": "請騰出一個背包空位領取車鎖。",
+  "chair.pack_busy": "請等乘客下車並結束拆裝後再收車。",
   "chair.gunsmith.title": "輪椅軍械工坊",
   "chair.gunsmith.mode.creative": "創造自由改",
   "chair.gunsmith.mode.survival": "擬真改裝",

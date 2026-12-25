@@ -69,7 +69,11 @@ public final class ChairData {
         }
         public ModuleInstance(ResourceLocation type,int charge,boolean enabled,List<ItemStack> cargo,Optional<Integer> cargoLimit,
                               Optional<Map<String,SlotSpec>> mounts,int mountsVersion,Optional<ItemStack> ammunition) {
-            this(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,0,Optional.empty(),35,4,Optional.empty());
+            this(type,charge,enabled,cargo,cargoLimit,mounts,mountsVersion,ammunition,0,Optional.empty(),35,defaultRate(type),Optional.empty());
+        }
+        public static float defaultRate(ResourceLocation type) {
+            return type.getNamespace().equals("noellesroles") && (type.getPath().equals("4wd_hub_bearing")
+                    || type.getPath().equals("4wd_single_hub_bearing")) ? 7f : 4f;
         }
         // 缺省沿用出厂配置，空列表表示已拆下，一件物品表示手动装入。
         // 老车的零速轮由构造器迁移为从动轮。

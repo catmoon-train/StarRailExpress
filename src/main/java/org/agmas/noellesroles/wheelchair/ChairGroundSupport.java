@@ -46,7 +46,7 @@ public final class ChairGroundSupport {
 
     /** 只采样接触带下方实际覆盖的碰撞子盒，避免楼梯上半格或侧墙误支撑。 */
     void probe(ModularWheelchairEntity chair, String id, Vec3 point, ChairData.ModuleDefinition def) {
-        if (!chair.onGround()) return;
+        if (!chair.onGround() && chair.getDeltaMovement().y > 0) return;
         // 沿上刻倾斜后的轮轴投影探测，避免在台阶边缘仍用水平车体的坐标。
         Vec3 axle = axle(point, def);
         Vec3 pos = chair.bodyPose(1).world(chair.position(), chair.getYRot(), axle);
@@ -61,7 +61,8 @@ public final class ChairGroundSupport {
                     ground = Math.max(ground, part.maxY - base);
             }
         }
-        add(id, point, def, ground);
+        // 允许轮组先于底盘触地，但不把下降途中尚未到达的路面算作支撑。
+        if (chair.onGround() || ground >= -1e-4) add(id, point, def, ground);
     }
 
     // 在不穿过支撑点的条件下，寻找支撑点中心最低的平面。
@@ -165,6 +166,13 @@ public final class ChairGroundSupport {
 
     public float loadFactor(String id) {
         return grounded(id) ? (float)(springLoad(travel(id)) * offsets.size() / totalLoad) : 0;
+    }
+
+    boolean supportsBase() {
+        for (var foot : feet) {
+            if (grounded(foot.id) && Math.abs(foot.ground) < 1e-4) return true;
+        }
+        return false;
     }
 
     public boolean grounded(String id) { return offsets.containsKey(id); }

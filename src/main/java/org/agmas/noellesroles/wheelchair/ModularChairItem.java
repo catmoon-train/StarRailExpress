@@ -50,9 +50,10 @@ public final class ModularChairItem extends Item {
         if (chair == null) return false;
         chair.moveTo(original.getX(), original.getY(), original.getZ(), original.getYRot(), 0);
         chair.yBodyRot = chair.yBodyRotO = chair.yHeadRot = chair.yHeadRotO = chair.getYRot();
-        if (level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()) return false;
         // 由装配恢复逻辑展开座椅的挂点。
         chair.restore(new ChairData.WheelchairAssembly(chassis.slots(), modules, 0, chassis.slotLimit()));
+        chair.prepareCollision();
+        if (level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()) return false;
         chair.setVehicleLock(original.getVehicleLock());
         if (!level.addFreshEntity(chair)) return false;
         original.discard();
@@ -69,9 +70,14 @@ public final class ModularChairItem extends Item {
         };
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.chassis",
             assembly != null ? assembly.modules().size() : frame == ChairFrame.STANDARD ? ChairGuide.client.installed() : 0, slots.size()));
-        slots.values().stream().sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name)).forEach(slot ->
-            tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.slot", ChairGuide.name(slot.name()), slot.load())));
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.open_gunsmith").withStyle(net.minecraft.ChatFormatting.GOLD));
+        tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.gunsmith_key",
+            net.minecraft.network.chat.Component.keybind("key.noellesroles.chair")).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        // 大装配只预览底盘直接挂点，完整层级在改装台查看。
+        slots.entrySet().stream().filter(entry -> slots.size() <= 16 || !entry.getKey().contains("/"))
+            .limit(16).map(Map.Entry::getValue).sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name))
+            .forEach(slot -> tips.add(net.minecraft.network.chat.Component.translatable(
+                "chair.tip.slot", ChairGuide.name(slot.name()), slot.load())));
     }
     @Override public InteractionResult useOn(UseOnContext ctx) {
         var player = ctx.getPlayer();
@@ -84,24 +90,23 @@ public final class ModularChairItem extends Item {
         if (!WheelchairLockItem.requireAccess(player, lockId)) return InteractionResult.FAIL;
         var chair = ModEntities.MODULAR_CHAIR.create(level);
         if (chair == null) return InteractionResult.FAIL;
-        if (player instanceof ServerPlayer serverPlayer
+        boolean adventure = player instanceof ServerPlayer serverPlayer
                 && serverPlayer.gameMode.getGameModeForPlayer() == GameType.ADVENTURE
-                && GameUtils.isGameRunning(serverPlayer)) {
+                && GameUtils.isGameRunning(serverPlayer);
+        if (adventure) {
             chair.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
-            // 玩家与轮椅共享生成位置，只检查轮椅碰撞箱是否与方块重叠。
-            if (level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()) {
-                return InteractionResult.FAIL;
-            }
         } else {
             BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
             chair.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0);
-            if (!level.noCollision(chair)) return InteractionResult.FAIL;
         }
         chair.yBodyRot = chair.yBodyRotO = chair.yHeadRot = chair.yHeadRotO = chair.getYRot();
         chair.setFrame(frame);
         chair.restore(ctx.getItemInHand().getOrDefault(ModDataComponentTypes.CHAIR_ASSEMBLY,
             frame.template()));
         chair.restoreBearingAngles(ctx.getItemInHand());
+        chair.prepareCollision();
+        if (adventure ? level.getBlockCollisions(chair, chair.getBoundingBox()).iterator().hasNext()
+                : !level.noCollision(chair)) return InteractionResult.FAIL;
         chair.setVehicleLock(lockId);
         if (!level.addFreshEntity(chair)) return InteractionResult.FAIL;
         ctx.getItemInHand().consume(1, player);
