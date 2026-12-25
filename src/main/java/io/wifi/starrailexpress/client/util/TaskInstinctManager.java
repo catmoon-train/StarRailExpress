@@ -84,6 +84,9 @@ public class TaskInstinctManager {
         result.put(25, Component.translatable("hud.noellesroles.task_instinct.render.manhole"));
         result.put(26, Component.translatable("echo.machine.tasks.filter"));
         result.put(27, Component.translatable("hud.noellesroles.task_instinct.render.christmas_tree_log"));
+        // 监控台 / 摄像头：中控员与滞时鬼的职业透视，默认常驻开启，可在「任务点透视选项」里单独开关
+        result.put(28, Component.translatable("hud.noellesroles.task_instinct.render.security_monitor"));
+        result.put(29, Component.translatable("hud.noellesroles.task_instinct.render.camera"));
         result.put(31, Component.translatable("hud.noellesroles.task_instinct.render.task.brew_tea"));
         result.put(32, Component.translatable("hud.noellesroles.task_instinct.render.task.dye_cloth"));
         result.put(33, Component.translatable("hud.noellesroles.task_instinct.render.task.write_scroll"));

@@ -3205,6 +3205,8 @@
   "hud.noellesroles.task_instinct.render.vending_machine": "售貨機",
   "hud.noellesroles.task_instinct.render.lottery_machine": "抽獎機",
   "hud.noellesroles.task_instinct.render.manhole": "井蓋",
+  "hud.noellesroles.task_instinct.render.security_monitor": "監控台",
+  "hud.noellesroles.task_instinct.render.camera": "攝像頭",
   "hud.noellesroles.task_instinct.render.christmas_tree_log": "聖誕樹",
   "msg.noellesroles.taskpoint.available": "任務點透視已可用。按下 %s 開啟或關閉。",
   "message.tip.for_taskpoint": "任務點透視 %s",
