@@ -187,6 +187,7 @@ CustomParticleHandlers.register(id, (level, origin, durationTicks, params) -> {
   - 键位名必须能在 `key.*` 翻译里查到，否则会退回原文显示；不要写「（默认Y键）」这类默认键说明，键帽会自动显示玩家当前绑定的按键。
 - **专有名词、物品、职业、药水效果都要索引**：介绍里出现的专有名词（心情值、本能透视、体力、护盾、虚拟血量、xx阵营……）、非原版物品、职业名、药水效果（原版与模组都算）都要用组件语法索引到对应页面，例如 `[护盾](term:shield)`、`[左轮手枪](item:revolver)`、`[护士](role:nurse)`、`[速度](effect:minecraft:speed)`。同一篇介绍里同一个词索引第一次出现即可，不要通篇重复索引。
   - 歧义词按语境选：`傀儡` 一般指玩家傀儡或中文语境下的「傀儡」本身，只有 `mustard`（芥末）/ `mustard_puppet`（傀儡）自己的介绍里才索引到 `role:mustard_puppet`；`骷髅` 一般索引到 `term:corpse`（尸体），只有「骸骨之书」的介绍里才索引到 `role:skeleton`。
+  - **不要把更长的词切开来索引**：先确认它是独立名词还是长词的一部分。「标记者」（标记 + 者）与 `role:awesome_binglus`（记者）无关；「保险箱」里的「保险」也不是 `item:noellesroles:insurance`；「烟花弩」是弩装烟花火箭的用法，本身不是物品。拿不准就查源码，或保持纯文本。
   - **「中毒」不是原版中毒效果**：本项目的「中毒 / 假毒」是独立的毒系统，介绍里写 **`[中毒](term:poison_fake_poison)`（专有名词「毒与假毒」）**，不要写 `effect:minecraft:poison`（那是原版中毒：持续扣血且生命不低于 1，只在讲原版药水/原版效果本身时才用）。**「解毒」「下毒」等同一套毒系统的说法也一样索引到 `term:poison_fake_poison`**（如 `[解毒](term:poison_fake_poison)`、`[下毒](term:poison_fake_poison)`）；但 `解毒剂` / `解毒药丸` / `解毒药` 是专有道具名，不要切开索引。
   - **「感染」是专有名词「感染」**：写 **`[感染](term:infection)`**，不要写成某个职业的技能页（如旧的 `skill:skill.noellesroles.infected.infect`）；`[感染体](role:bio_infected)` 是生化狂潮的职业，不要写成 `[感染]…体`。
   - 太泛的词（「技能」「阵营」「杀手」「平民」）不要索引。
