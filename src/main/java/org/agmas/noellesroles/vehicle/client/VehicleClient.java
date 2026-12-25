@@ -9,9 +9,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -32,7 +34,11 @@ import static org.agmas.noellesroles.vehicle.VehicleSpec.Setting.SPEED;
 public final class VehicleClient {
     static final KeyMapping PANEL = key("panel", GLFW.GLFW_KEY_KP_0);
     static final KeyMapping SEATS = key("change_seat", GLFW.GLFW_KEY_KP_ENTER);
-    private static boolean leaving;
+    private static final long EXIT_CONFIRM_MILLIS = 3000L;
+    private static boolean shiftHeld;
+    private static boolean jumpHeld;
+    private static int exitVehicle = -1;
+    private static long exitConfirmUntil;
     private static int previousSeat = -1;
 
     static void requestSeat(VehicleEntity car, int index) {
@@ -40,8 +46,32 @@ public final class VehicleClient {
     }
 
     static void leave(VehicleEntity car) {
+        resetExit();
         ClientPlayNetworking.send(new VehicleNetwork.Crew(car.getId(), VehicleNetwork.Crew.LEAVE));
     }
+
+    /** 第一次按 Shift 只提醒确认，短时间内再次按下才离开载具。 */
+    static void requestShiftExit(VehicleEntity car) {
+        shiftHeld = true;
+        long now = Util.getMillis();
+        if (exitVehicle == car.getId() && now <= exitConfirmUntil) {
+            leave(car);
+            return;
+        }
+        exitVehicle = car.getId();
+        exitConfirmUntil = now + EXIT_CONFIRM_MILLIS;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(Component.translatable("vehicle.exit.confirm",
+                    mc.options.keyShift.getTranslatedKeyMessage()), true);
+        }
+    }
+
+    private static void resetExit() {
+        exitVehicle = -1;
+        exitConfirmUntil = 0L;
+    }
+
     static int currentKeys() { return lastKeys; }
     static final KeyMapping DOWN = key("descend", GLFW.GLFW_KEY_KP_DECIMAL),
             SIDE_L = key("strafe_left", GLFW.GLFW_KEY_KP_7), SIDE_R = key("strafe_right", GLFW.GLFW_KEY_KP_9),
@@ -103,7 +133,11 @@ public final class VehicleClient {
     private static void tick(Minecraft mc) {
         updatePerspective(mc);
         sounds.entrySet().removeIf(e -> e.getKey().isRemoved() || e.getKey().level() != mc.level);
-        if (mc.player == null) return;
+        if (mc.player == null) {
+            resetExit();
+            shiftHeld = jumpHeld = false;
+            return;
+        }
         for (var e : sounds.entrySet()) {
             VehicleEntity car = e.getKey();
             if (car.distanceToSqr(mc.player) > 48 * 48) continue;
@@ -128,13 +162,20 @@ public final class VehicleClient {
         MechClient.tick(mc);
         if (!(mc.player.getVehicle() instanceof VehicleEntity car)) {
             lastKeys = previousSeat = -1;
-            leaving = false;
+            resetExit();
+            shiftHeld = mc.options.keyShift.isDown();
+            jumpHeld = mc.options.keyJump.isDown();
             return;
         }
-        boolean exit = mc.screen == null && mc.isWindowActive() && (mc.options.keyShift.isDown()
-                || car.onDeck(mc.player) && mc.options.keyJump.isDown());
-        if (exit && !leaving) leave(car);
-        leaving = exit;
+        boolean ready = mc.screen == null && mc.isWindowActive();
+        boolean shiftDown = mc.options.keyShift.isDown();
+        boolean jumpDown = mc.options.keyJump.isDown();
+        boolean shiftPress = ready && shiftDown && !shiftHeld;
+        boolean jumpPress = ready && jumpDown && !jumpHeld;
+        shiftHeld = shiftDown;
+        jumpHeld = jumpDown;
+        if (shiftPress) requestShiftExit(car);
+        if (jumpPress && car.onDeck(mc.player)) leave(car);
         int seat = car.seat(mc.player);
         if (seat < 0) return;
         var o = mc.options;

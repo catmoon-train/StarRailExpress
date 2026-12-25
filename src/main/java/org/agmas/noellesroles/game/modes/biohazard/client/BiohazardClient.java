@@ -206,13 +206,14 @@ public final class BiohazardClient {
             boolean selfInf = gwc.isRole(self, BiohazardRoles.BIO_INFECTED) || gwc.isRole(self, BiohazardRoles.BIO_TERMINATOR);
             boolean targetInf = gwc.isRole(tp, BiohazardRoles.BIO_INFECTED) || gwc.isRole(tp, BiohazardRoles.BIO_TERMINATOR);
             if (targetInf && (gwc.isRole(self, BiohazardRoles.BIO_HUMAN)
-                    || gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER))) {
+                    || gwc.isRole(self, BiohazardRoles.BIO_GHOST_HUNTER)
+                    || gwc.isRole(self, BiohazardRoles.BIO_ARMOR_HERO))) {
                 return TrueFalseAndCustomResult.disallow();
             }
             if (selfInf && !targetInf && GameUtils.isPlayerAliveAndSurvival(tp)
                     && (isInstinctEnabled || BiohazardClientState.phase() == 3 || BiohazardClientState.isBlackoutPulse())) {
                 if (gwc.isRole(tp, BiohazardRoles.BIO_HUMAN)) return TrueFalseAndCustomResult.custom(CIVILIAN_COLOR);
-                if (gwc.isRole(tp, BiohazardRoles.BIO_GHOST_HUNTER)) return TrueFalseAndCustomResult.custom(HERO_COLOR);
+                if (gwc.isRole(tp, BiohazardRoles.BIO_GHOST_HUNTER) || gwc.isRole(tp, BiohazardRoles.BIO_ARMOR_HERO)) return TrueFalseAndCustomResult.custom(HERO_COLOR);
             }
             return TrueFalseAndCustomResult.pass();
         });

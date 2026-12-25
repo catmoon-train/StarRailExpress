@@ -32,6 +32,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -152,6 +153,21 @@ public class StupidEventRegister {
                     // （GameMode#killPlayer）不会结算他们，这里手动补齐「殉情而亡」
                     killStashedLover(stashedLover, victim);
                 }
+            }
+        });
+        OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
+            if (killer == null || killer == victim || !(victim.level() instanceof ServerLevel serverLevel)) {
+                return;
+            }
+            RefugeeComponent refugeeComponent = RefugeeComponent.KEY.get(serverLevel);
+            if (!refugeeComponent.isAnyRevivals) {
+                return;
+            }
+            var gameWorldComponent = SREGameWorldComponent.KEY.get(serverLevel);
+            SRERole killerRole = gameWorldComponent.getRole(killer);
+            if (killerRole != null
+                    && killerRole.identifier().getPath().equals(TMMRoles.LOOSE_END.identifier().getPath())) {
+                refugeeComponent.addLooseEndTime(killer, RefugeeComponent.LOOSE_END_KILL_BONUS_TICKS);
             }
         });
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {

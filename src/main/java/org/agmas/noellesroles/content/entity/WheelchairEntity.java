@@ -60,6 +60,8 @@ import net.minecraft.world.phys.Vec3;
 public class WheelchairEntity extends Mob {
 
     // ===== 同步数据：瘫痪时间 =====
+    // 本类的同步字段编号是全部轮椅实体编号的起点；字段顺序或数量变化会让子类字段整体错位，
+    // 直接导致已发布客户端在 set_entity_data 上因字段类型不符而断开，只能新增后再做整体协议迁移。
     private static final EntityDataAccessor<Integer> DATA_STUN_TIME = SynchedEntityData.defineId(WheelchairEntity.class,
             EntityDataSerializers.INT);
     private static final EntityDataAccessor<Optional<UUID>> VEHICLE_LOCK = SynchedEntityData.defineId(

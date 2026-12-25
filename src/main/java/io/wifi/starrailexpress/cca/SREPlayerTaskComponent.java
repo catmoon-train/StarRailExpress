@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.content.block.ToiletBlock;
 import io.wifi.starrailexpress.content.block.entity.SeatEntity;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modifier.TaskModifiers;
 import io.wifi.starrailexpress.network.original.TaskCompletePayload;
 import io.wifi.starrailexpress.util.BlockTypeChecker;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -170,6 +171,11 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
         int previousNextTaskTimer = this.nextTaskTimer;
         io.wifi.starrailexpress.event.GameplayExtensionEvents.BEFORE_TASK_TIMER_DECREMENT.invoker().accept(this);
         this.nextTaskTimer = previousNextTaskTimer - 1;
+        boolean noTaskRefreshCooldown = TaskModifiers.hasNoTaskRefreshCooldown(this.player);
+        if (noTaskRefreshCooldown && this.nextTaskTimer > 1) {
+            this.nextTaskTimer = 1;
+            shouldSync = true;
+        }
         if (this.nextTaskTimer <= 0) {
             // 小游戏任务轮换模式：刷满 2~3 个普通任务后，本次刷新槽位替换为派发一个小游戏任务
 
@@ -269,8 +275,11 @@ public class SREPlayerTaskComponent implements RoleComponent, ServerTickingCompo
                     this.nextTaskTimer = (int) (this.nextTaskTimer * GameConstants.MINIGAME_ROTATION_REFRESH_SLOWDOWN);
                 }
             }
-            this.nextTaskTimer = Math.max(this.nextTaskTimer, 2);
-            shouldSync = true;
+            this.nextTaskTimer = TaskModifiers.adjustTaskRefreshCooldown(this.player, Math.max(this.nextTaskTimer, 2));
+            if (!noTaskRefreshCooldown || minigameDispatched || normalTaskType != null
+                    || previousNextTaskTimer != this.nextTaskTimer) {
+                shouldSync = true;
+            }
         }
 
         // 并列任务机制：任务超时且情绪下降30%以上时，生成一个并列任务

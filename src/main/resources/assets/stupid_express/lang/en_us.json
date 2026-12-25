@@ -115,6 +115,7 @@
   "stupid_express.config.modifiersSection.loversSection.loversWinWithCivilians.desc": "If this option is enabled and both lovers are Civilians, they win together with the Civilian team; otherwise they must be eliminated for the game to end.",
   "hud.stupid_express.necromancer.revived_player": "%s revived a Killer (%s)",
   "hud.stupid_express.refugee.revived": "Loose End has been revived",
+  "hud.stupid_express.refugee.kill_bonus": "Loose End kill! +%ss to Loose End Hour (%ss left)",
   "title.stupid_express.refugee.subtlte.active": "Embrace hell's arms. Good luck.",
   "hud.stupid_express.refugee.countdown": "Reviving in %s seconds",
   "gui.stupid_express.refugee.revival": "You will revive in your room in %s",

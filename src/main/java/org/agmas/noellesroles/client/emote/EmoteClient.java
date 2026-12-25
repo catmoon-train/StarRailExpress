@@ -72,7 +72,7 @@ public final class EmoteClient {
             Minecraft mc = Minecraft.getInstance();
             var own = STICKERS.get(mc.player);
             if (own != null && !mc.options.hideGui && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()) {
-                g.blit(own.entry.texture(), g.guiWidth() / 2 - 10, g.guiHeight() / 2 - 54, 0, 0, 20, 20, 20, 20);
+                g.blit(own.entry.texture(), g.guiWidth() / 2 - 10, g.guiHeight() / 2 - 46, 0, 0, 20, 20, 20, 20);
             }
         });
     }
@@ -118,7 +118,8 @@ public final class EmoteClient {
         if (size <= 0) return;
         stack.pushPose();
         try {
-            stack.translate(0, player.getBbHeight() + .91 + .08 * age / LIFE, 0);
+            // 头顶渲染高度较初版整体压低 15%。
+            stack.translate(0, player.getBbHeight() + (.91 + .08 * age / LIFE) * .85, 0);
             stack.mulPose(mc.gameRenderer.getMainCamera().rotation());
             var out = buffers.getBuffer(RenderType.entityTranslucentEmissive(sticker.entry.texture(), false));
             vertex(out, stack.last(), -size, size, 0, 0);

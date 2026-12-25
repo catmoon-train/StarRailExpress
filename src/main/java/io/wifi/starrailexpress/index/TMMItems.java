@@ -168,6 +168,10 @@ public interface TMMItems {
     Item SLEEPING_BAG = sreRegistrar.create("sleeping_bag",
             new io.wifi.starrailexpress.content.item.SleepingBagItem(new Item.Properties().stacksTo(1)),
             TOOLS_GROUP, SRE_ALL_GROUP);
+    /** 相位珍珠：功能同末影珍珠，带投掷轨迹与彩色拖尾，使用冷却 20 秒。 */
+    Item PHASE_PEARL = sreRegistrar.create("phase_pearl",
+            new io.wifi.starrailexpress.content.item.PhasePearlItem(new Item.Properties().stacksTo(16)),
+            TOOLS_GROUP, SRE_ALL_GROUP);
     /**
      * 折扣券：默认 5 折，折扣值存在 {@link SREDataComponentTypes#DISCOUNT} 数据组件上
      * （物品默认实例自带该组件），购买商店的金币商品时自动消耗一张并按折扣扣金币。

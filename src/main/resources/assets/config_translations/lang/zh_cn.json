@@ -301,7 +301,7 @@
   "text.autoconfig.starrailexpress.option.factionCardTypeCooldownMinutes": "固定阵营卡同种类使用间隔（分钟）",
   "text.autoconfig.starrailexpress.option.factionCardTypeCooldownMinutes.@Tooltip": "同一玩家再次使用同一种固定阵营卡所需等待时间。默认 45 分钟。设为 0 等同于关闭。",
   "text.autoconfig.starrailexpress.option.customCardRoleCooldownMinutes": "自定义阵营卡成功后职业冷却（分钟）",
-  "text.autoconfig.starrailexpress.option.customCardRoleCooldownMinutes.@Tooltip": "使用自定义阵营卡并成功在本局成为目标职业后，该玩家再次选择该职业所需等待的时间。默认 35 分钟。设为 0 等同关闭。只在成功成为目标职业后计时，未兑现退卡不触发。",
+  "text.autoconfig.starrailexpress.option.customCardRoleCooldownMinutes.@Tooltip": "使用自定义阵营卡并成功在本局成为目标职业后，该玩家再次选择该职业所需等待的时间。默认 60 分钟。设为 0 等同关闭。只在成功成为目标职业后计时，未兑现退卡不触发。",
   "text.autoconfig.starrailexpress.option.customCardDailyRoleCount": "自定义卡每日个人职业池容量",
   "text.autoconfig.starrailexpress.option.customCardDailyRoleCount.@Tooltip": "自定义阵营卡每天按玩家发放的职业候选数量。默认 30。池子按日期与玩家生成，一天一刷新；选定后只是大幅提高抽到该职业的概率，仍受地图职业限制与职业启用限制，分不到会退卡。",
   "text.autoconfig.starrailexpress.option.dailyTaskCount": "每日任务数量",

@@ -69,6 +69,10 @@ public final class DomainClashRules {
     }
 
     boolean inside() { return phase == CLASH || phase == SURE; }
+    public static boolean voidLocked(int side, int phase, int owner) {
+        return side == 1 && phase == SURE && owner == 2;
+    }
+    boolean voidLocked(int side) { return voidLocked(side, phase, owner); }
     boolean home(int side, double projection) {
         return phase == CLASH && (projection <= radius * chord(share)) == (side == 1);
     }

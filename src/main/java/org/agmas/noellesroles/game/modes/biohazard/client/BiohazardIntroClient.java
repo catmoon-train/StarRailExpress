@@ -136,6 +136,18 @@ public final class BiohazardIntroClient {
                 g.drawCenteredString(font, title, width / 2, height / 4, (ta << 24) | 0xFFD166);
                 g.drawCenteredString(font, sub, width / 2, height / 4 + 14, (ta << 24) | 0xFFF1CC);
             }
+        } else if (activeCue == BiohazardPayloads.BioIntroCueS2CPayload.CUE_ARMOR_HERO_AWAKEN) {
+            int flashAlpha = (int) (65 * Math.max(0.0F, 1.0F - t * 2.0F));
+            if (flashAlpha > 4) {
+                g.fill(0, 0, width, height, (flashAlpha << 24) | 0xFF8C00);
+            }
+            int ta = (int) (255 * fade);
+            if (ta > 8) {
+                Component title = Component.translatable("biohazard.intro.armor_hero.title");
+                Component sub = Component.translatable("biohazard.intro.armor_hero.sub");
+                g.drawCenteredString(font, title, width / 2, height / 4, (ta << 24) | 0xFFBA42);
+                g.drawCenteredString(font, sub, width / 2, height / 4 + 14, (ta << 24) | 0xFFF3CC);
+            }
         }
     }
 }

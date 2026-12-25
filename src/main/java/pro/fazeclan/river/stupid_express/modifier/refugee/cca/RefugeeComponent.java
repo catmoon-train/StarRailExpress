@@ -93,6 +93,11 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class RefugeeComponent implements AutoSyncedComponent, ServerTickingComponent, ClientTickingComponent {
+    /** 亡命徒时刻基础持续时间（90 秒）。 */
+    public static final int LOOSE_END_DURATION_TICKS = 90 * 20;
+    /** 亡命徒每击杀一人增加的持续时间（5 秒）。 */
+    public static final int LOOSE_END_KILL_BONUS_TICKS = 5 * 20;
+
     public static final ComponentKey<RefugeeComponent> KEY = ComponentRegistry.getOrCreate(
             StupidExpress.id("refugee"),
             RefugeeComponent.class);
@@ -173,7 +178,11 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                 continue;
             }
             if (timeFrozen) {
-                data.revivalTime += 1;
+                if (data.isRevive) {
+                    data.looseEndEndTime += 1;
+                } else {
+                    data.revivalTime += 1;
+                }
                 continue;
             }
             if (!data.isRevive && currentTime >= data.revivalTime) {
@@ -181,7 +190,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                 reviveLooseEnd(data);
                 data.isRevive = true;
             }
-            if (data.isRevive && !data.isDead && currentTime >= data.revivalTime + 3000) {
+            if (data.isRevive && !data.isDead && currentTime >= data.getLooseEndEndTime()) {
                 data.isDead = true;
                 {
                     if (player.getUUID().equals(data.uuid)) {
@@ -324,7 +333,10 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         TrainVoicePlugin.resetPlayer(player.getUUID());
         SREGameTimeComponent gameTimeComponent = SREGameTimeComponent.KEY.get(serverLevel);
         lastTime = gameTimeComponent.getTime();
-        gameTimeComponent.setTime(gameTimeComponent.getTime() + 120 * 20);
+        gameTimeComponent.setTime(gameTimeComponent.getTime() + LOOSE_END_DURATION_TICKS);
+        long now = serverLevel.getGameTime();
+        data.looseEndEndTime = now + LOOSE_END_DURATION_TICKS;
+        data.looseEndTotalTicks = LOOSE_END_DURATION_TICKS;
         WorldModifierComponent worldModifierComponent = WorldModifierComponent.KEY.get(serverLevel);
         worldModifierComponent.removeModifier(player.getUUID(), SEModifiers.REFUGEE);
         // 给效果前保存状态
@@ -345,7 +357,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         serverLevel.players().forEach(p -> {
             ServerPlayNetworking.send(p, new TriggerStatusBarPayload("loose_end"));
             p.playNotifySound(SoundEvents.WITHER_DEATH, SoundSource.PLAYERS, 1.0f, 1.0f);
-            p.addEffect(new MobEffectInstance(ModEffects.PURGATORY, 150 * 20, 0, false, false));
+            p.addEffect(new MobEffectInstance(ModEffects.PURGATORY, LOOSE_END_DURATION_TICKS, 0, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
             p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 1.0f, 1.0f);
 
@@ -358,10 +370,10 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         // 回放记录：难民修饰符触发亡命徒时刻
         ReplayEventLog.record("replay.event.moment.refugee", ReplayEventLog.player(player));
         var gameWorldComponent = SREGameWorldComponent.KEY.get(this.level);
-        // 给所有鹈鹕玩家施加技能禁用效果，持续时间与亡命徒时刻一致（3000 ticks = 150秒）
+        // 给所有鹈鹕玩家施加技能禁用效果，持续时间与亡命徒时刻一致
         for (var p : serverLevel.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(p) && gameWorldComponent.isRole(p, ModRoles.PELICAN)) {
-                p.addEffect(new MobEffectInstance(ModEffects.SKILL_BANED, 3000, 0, false, false, true));
+                p.addEffect(new MobEffectInstance(ModEffects.SKILL_BANED, LOOSE_END_DURATION_TICKS, 0, false, false, true));
             }
         }
         gameWorldComponent.disableSkillsAndSync();
@@ -773,6 +785,55 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         this.sync();
     }
 
+    /** 亡命徒击杀时延长当前亡命徒时刻及同步效果的剩余时间。 */
+    public void addLooseEndTime(Player killer, int bonusTicks) {
+        if (!(level instanceof ServerLevel serverLevel) || !isAnyRevivals || bonusTicks <= 0 || killer == null) {
+            return;
+        }
+        RefugeeData target = null;
+        for (RefugeeData data : pendingRevivals) {
+            if (data.isRevive && !data.isDead && data.uuid.equals(killer.getUUID())) {
+                target = data;
+                break;
+            }
+        }
+        if (target == null) {
+            return;
+        }
+        long currentTime = serverLevel.getGameTime();
+        long baseEnd = Math.max(target.getLooseEndEndTime(), currentTime);
+        target.looseEndEndTime = baseEnd + bonusTicks;
+        target.looseEndTotalTicks = Math.max(LOOSE_END_DURATION_TICKS, target.looseEndTotalTicks) + bonusTicks;
+
+        SREGameTimeComponent gameTimeComponent = SREGameTimeComponent.KEY.get(serverLevel);
+        gameTimeComponent.setTime(gameTimeComponent.getTime() + bonusTicks);
+
+        var gameWorldComponent = SREGameWorldComponent.KEY.get(serverLevel);
+        for (ServerPlayer p : serverLevel.players()) {
+            MobEffectInstance purgatory = p.getEffect(ModEffects.PURGATORY);
+            if (purgatory != null) {
+                p.addEffect(new MobEffectInstance(ModEffects.PURGATORY, purgatory.getDuration() + bonusTicks,
+                        purgatory.getAmplifier(), purgatory.isAmbient(), purgatory.isVisible()));
+            }
+            if (GameUtils.isPlayerAliveAndSurvival(p) && gameWorldComponent.isRole(p, ModRoles.PELICAN)) {
+                MobEffectInstance skillBaned = p.getEffect(ModEffects.SKILL_BANED);
+                if (skillBaned != null) {
+                    p.addEffect(new MobEffectInstance(ModEffects.SKILL_BANED, skillBaned.getDuration() + bonusTicks,
+                            skillBaned.getAmplifier(), skillBaned.isAmbient(), skillBaned.isVisible(),
+                            skillBaned.showIcon()));
+                }
+            }
+        }
+
+        int bonusSeconds = Math.max(1, bonusTicks / 20);
+        int remainingSeconds = (int) Math.max(0, (target.looseEndEndTime - currentTime + 19) / 20);
+        killer.displayClientMessage(
+                Component.translatable("hud.stupid_express.refugee.kill_bonus", bonusSeconds, remainingSeconds)
+                        .withStyle(ChatFormatting.GOLD),
+                true);
+        this.sync();
+    }
+
     public boolean awaitingRevival(UUID uuid) {
         for (RefugeeData data : pendingRevivals) {
             if (data.uuid.equals(uuid) && !data.isRevive && !data.isDead) return true;
@@ -821,11 +882,18 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                 Vec3 spawnPos = item.contains("spawn_x")
                         ? new Vec3(item.getDouble("spawn_x"), item.getDouble("spawn_y"), item.getDouble("spawn_z"))
                         : null;
-                pendingRevivals.add(new RefugeeData(
-                        item.getUUID("uuid"),
-                        item.getLong("revival_time"),
-                        item.getBoolean("is_revive"),
-                        spawnPos));
+                long revivalTime = item.getLong("revival_time");
+                boolean isRevive = item.getBoolean("is_revive");
+                long looseEndEndTime = item.contains("loose_end_end_time")
+                        ? item.getLong("loose_end_end_time")
+                        : revivalTime + LOOSE_END_DURATION_TICKS;
+                int looseEndTotalTicks = item.contains("loose_end_total_ticks")
+                        ? item.getInt("loose_end_total_ticks")
+                        : LOOSE_END_DURATION_TICKS;
+                RefugeeData data = new RefugeeData(item.getUUID("uuid"), revivalTime, isRevive, spawnPos);
+                data.looseEndEndTime = looseEndEndTime;
+                data.looseEndTotalTicks = Math.max(1, looseEndTotalTicks);
+                pendingRevivals.add(data);
             }
         }
         isAnyRevivals = tag.getBoolean("isAnyRevivals");
@@ -838,6 +906,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
             item.putUUID("uuid", data.uuid);
             item.putLong("revival_time", data.revivalTime);
             item.putBoolean("is_revive", data.isRevive);
+            item.putLong("loose_end_end_time", data.looseEndEndTime);
+            item.putInt("loose_end_total_ticks", data.looseEndTotalTicks);
             if (data.spawnPos != null) {
                 item.putDouble("spawn_x", data.spawnPos.x);
                 item.putDouble("spawn_y", data.spawnPos.y);
@@ -853,6 +923,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
     public static class RefugeeData {
         final UUID uuid;
         long revivalTime;
+        long looseEndEndTime;
+        int looseEndTotalTicks = LOOSE_END_DURATION_TICKS;
         /** 死亡时登记的出生点房间（训练场假人即初始点位）；旧数据可能为空。 */
         Vec3 spawnPos;
 
@@ -869,6 +941,14 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
             return revivalTime;
         }
 
+        public long getLooseEndEndTime() {
+            return looseEndEndTime > 0 ? looseEndEndTime : revivalTime + LOOSE_END_DURATION_TICKS;
+        }
+
+        public int getLooseEndTotalTicks() {
+            return Math.max(1, looseEndTotalTicks);
+        }
+
         public UUID getUuid() {
             return uuid;
         }
@@ -882,6 +962,8 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         RefugeeData(UUID uuid, long revivalTime, boolean isRevive, Vec3 spawnPos) {
             this.uuid = uuid;
             this.revivalTime = revivalTime;
+            this.looseEndEndTime = revivalTime + LOOSE_END_DURATION_TICKS;
+            this.looseEndTotalTicks = LOOSE_END_DURATION_TICKS;
             this.isRevive = isRevive;
             this.spawnPos = spawnPos;
         }
@@ -908,7 +990,9 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
         boolean timeFrozen = SREGameTimeComponent.KEY.get(level).timeFrozen;
         if (timeFrozen) {
             for (RefugeeData data : new ArrayList<>(pendingRevivals)) {
-                {
+                if (data.isRevive) {
+                    data.looseEndEndTime++;
+                } else {
                     data.revivalTime++;
                 }
             }

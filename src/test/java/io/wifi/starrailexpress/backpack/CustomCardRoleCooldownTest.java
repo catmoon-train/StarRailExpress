@@ -26,23 +26,23 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class CustomCardRoleCooldownTest {
     private static final String ROLE_A = "starrailexpress:doctor";
     private static final String ROLE_B = "starrailexpress:detective";
-    private static final long THIRTY_FIVE_MINUTES = 35L * 60_000L;
+    private static final long SIXTY_MINUTES = 60L * 60_000L;
 
     @Test
-    void defaultCooldownIsThirtyFiveMinutesAfterSuccess() {
+    void defaultCooldownIsSixtyMinutesAfterSuccess() {
         BackpackState state = BackpackState.createDefault().normalized();
         assertNull(state.customCardCooldownMinutes);
-        assertEquals(35, FactionCardCooldown.effectiveCustomRoleCooldownMinutes(state, 35));
+        assertEquals(60, FactionCardCooldown.effectiveCustomRoleCooldownMinutes(state, FactionCardCooldown.DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES));
         state.markCustomCardRoleUsed(ROLE_A, 1_000L);
-        assertEquals(THIRTY_FIVE_MINUTES,
-                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L, 35));
+        assertEquals(SIXTY_MINUTES,
+                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L, FactionCardCooldown.DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES));
         assertEquals(1L,
-                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L + THIRTY_FIVE_MINUTES - 1L, 35));
+                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L + SIXTY_MINUTES - 1L, FactionCardCooldown.DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES));
         assertEquals(0L,
-                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L + THIRTY_FIVE_MINUTES, 35));
+                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_A, 1_000L + SIXTY_MINUTES, FactionCardCooldown.DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES));
         // 没有成功兑现记录的职业不进入冷却
         assertEquals(0L,
-                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_B, 1_000L, 35));
+                FactionCardCooldown.remainingCustomRoleMs(state, ROLE_B, 1_000L, FactionCardCooldown.DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES));
     }
 
     @Test

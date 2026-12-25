@@ -61,4 +61,32 @@ class DomainClashRulesTest {
         assertEquals(DomainClashRules.BURN, d.phase);
         assertEquals(0, d.owner);
     }
+
+    @Test void sukunaCannotMoveOnlyDuringUnansweredUnlimitedVoid() {
+        var d = new DomainClashRules();
+        assertFalse(d.voidLocked(1));
+        assertTrue(d.open(2, 12, 200));
+        assertFalse(d.voidLocked(1));
+        for (int i = 0; i < 25; i++) d.tick(80, 40);
+        assertEquals(DomainClashRules.SURE, d.phase);
+        assertEquals(2, d.owner);
+        assertTrue(d.voidLocked(1));
+        assertFalse(d.voidLocked(2));
+        for (int i = 0; i < DomainClashRules.SURE_TICKS - 1; i++) d.tick(80, 40);
+        assertEquals(1, d.remaining);
+        assertTrue(d.voidLocked(1));
+        assertFalse(d.voidLocked(2));
+        d.tick(80, 40);
+        assertEquals(DomainClashRules.BURN, d.phase);
+        assertFalse(d.voidLocked(1));
+
+        var clash = new DomainClashRules();
+        assertTrue(clash.open(2, 12, 200));
+        assertTrue(clash.open(1, 12, 200));
+        assertEquals(DomainClashRules.CLASH, clash.phase);
+        assertFalse(clash.voidLocked(1));
+
+        assertFalse(DomainClashRules.voidLocked(1, DomainClashRules.SURE, 1));
+        assertFalse(DomainClashRules.voidLocked(2, DomainClashRules.SURE, 1));
+    }
 }

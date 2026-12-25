@@ -35,6 +35,7 @@ public final class ShinjukuClient {
     static boolean watching() {
         return feed != null && state == null && io.wifi.starrailexpress.client.SecurityCameraClientState.isArenaViewer();
     }
+    public static boolean cinematic() { return ShinjukuCinema.active(); }
     public static boolean highlightsBody(int entityId) { return ShinjukuHud.guided(entityId); }
     public static Actor actor(int id) {
         State view = scene();

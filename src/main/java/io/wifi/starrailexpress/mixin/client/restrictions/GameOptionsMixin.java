@@ -37,8 +37,8 @@ public class GameOptionsMixin {
 
     @ModifyReturnValue(method = "getCameraType", at = @At("RETURN"))
     public CameraType getPerspective(CameraType original) {
-        // 斗场只临时覆盖渲染视角，不写入原选项，也不把结果留在限制规则的缓存里。
-        if (SecurityCameraClientState.isArenaViewer()) return CameraType.THIRD_PERSON_BACK;
+        // 斗场观众与宿傩五条过场镜头只临时覆盖渲染视角，不写入原选项，也不把结果留在限制规则的缓存里。
+        if (SecurityCameraClientState.isArenaViewer() || org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuClient.cinematic()) return CameraType.THIRD_PERSON_BACK;
         if (SREClient.isInLobby) {
             return original;
         }

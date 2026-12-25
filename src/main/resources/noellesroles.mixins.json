@@ -149,6 +149,7 @@
     "roles.director.CameraStandEntityMixin",
     "vehicle.VehicleAttackMixin",
     "vehicle.VehicleCooldownMixin",
+    "vehicle.VehicleDismountMixin",
     "vehicle.VehicleStartMixin"
   ],
   "injectors": {

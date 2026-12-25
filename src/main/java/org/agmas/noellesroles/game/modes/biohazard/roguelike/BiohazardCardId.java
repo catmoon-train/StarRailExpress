@@ -141,7 +141,11 @@ public enum BiohazardCardId {
     H_REFUGE("h_refuge", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.FORTRESS, 35, 0xFF80ED99),
     H_RESUPPLY("h_resupply", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.FORTRESS, 60, 0xFF80ED99),
     H_BANDAGE("h_bandage", BioFaction.HUMAN, Rarity.COMMON, BiohazardSynergy.FORTRESS, 95, 0xFF80ED99),
-    H_BEACON("h_beacon", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.FORTRESS, 60, 0xFF80ED99);
+    H_BEACON("h_beacon", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.FORTRESS, 60, 0xFF80ED99),
+    H_RPG_ORDNANCE("h_rpg_ordnance", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.BALLISTIC, 60, 0xFFFF7F50),
+    H_VEHICLE_LICENSE("h_vehicle_license", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.FORTRESS, 60, 0xFF56CFE1),
+    H_TACTICAL_AIRLIFT("h_tactical_airlift", BioFaction.HUMAN, Rarity.RARE, BiohazardSynergy.EXECUTION, 55, 0xFF64DFDF),
+    H_HEAVY_ARMOR_DROP("h_heavy_armor_drop", BioFaction.HUMAN, Rarity.LEGENDARY, BiohazardSynergy.FORTRESS, 35, 0xFFFFB703);
 
     public enum Rarity {
         COMMON(0xFFD8DEE9),

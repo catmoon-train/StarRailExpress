@@ -60,6 +60,15 @@ public interface TMMEntities {
                     .sized(.2f, .2f)
                     .clientTrackingRange(128)
     );
+    EntityType<PhasePearlEntity> PHASE_PEARL = net.minecraft.core.Registry.register(
+            net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
+            SRE.id("phase_pearl"),
+            EntityType.Builder.<PhasePearlEntity>of(PhasePearlEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(128)
+                    .updateInterval(2)
+                    .build("phase_pearl")
+    );
 
     /**
      * 自定义列车物品·投掷物的实体：拉栓 / 粘附 / 拆除 / 延迟 / 爆炸 / 区域等行为

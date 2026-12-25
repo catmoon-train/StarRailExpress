@@ -16,6 +16,7 @@ import org.agmas.noellesroles.game.motion.Gesture;
 import org.agmas.noellesroles.game.motion.SkillMotion;
 import org.agmas.noellesroles.client.motion.PoseClip.Bone;
 import org.agmas.noellesroles.client.motion.PoseClip.Pose;
+import org.joml.Vector3f;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -83,9 +84,28 @@ public final class PlayerMotion {
     }
 
     public record Frame(PlayerModel<?> rig, Pose pose, boolean left) {
+        public void anchor(ModelPart part, PoseStack stack) {
+            Bone bone = bone(part);
+            if (bone != Bone.TORSO && bone != Bone.HEAD && bone != Bone.MAIN_ARM && bone != Bone.OFF_ARM) return;
+            var turn = pose.rotation(Bone.TORSO);
+            if (turn == null) return;
+
+            float x = (rig.rightLeg.x + rig.leftLeg.x) * .5f;
+            float y = (rig.rightLeg.y + rig.leftLeg.y) * .5f;
+            float z = (rig.rightLeg.z + rig.leftLeg.z) * .5f;
+            if (bone == Bone.TORSO) {
+                stack.rotateAround(turn, x / 16, y / 16, z / 16);
+            } else {
+                // 头和手臂的轨道已给出独立朝向，只让颈肩锚点随腰转动。
+                float dx = part.x - x, dy = part.y - y, dz = part.z - z;
+                var shift = turn.transform(new Vector3f(dx, dy, dz)).sub(dx, dy, dz);
+                stack.translate(shift.x / 16, shift.y / 16, shift.z / 16);
+            }
+        }
+
         public void apply(ModelPart part, PoseStack stack) {
             Bone bone = bone(part);
-            if (bone != null) pose.applyPart(stack, bone, part);
+            if (bone != null && bone != Bone.TORSO) pose.applyPart(stack, bone, part);
         }
 
         private Bone bone(ModelPart p) {
@@ -99,6 +119,12 @@ public final class PlayerMotion {
         }
     }
 
+    public static void anchor(ModelPart part, PoseStack stack) {
+        if (ACTIVE.isEmpty()) return;
+        Frame frame = CURRENT.get();
+        if (frame != null) frame.anchor(part, stack);
+    }
+
     public static void part(ModelPart part, PoseStack stack) {
         if (ACTIVE.isEmpty()) return;
         Frame frame = CURRENT.get();
@@ -108,6 +134,15 @@ public final class PlayerMotion {
     public static float lift() {
         Frame frame = CURRENT.get();
         return frame == null ? 0 : frame.pose.lift();
+    }
+
+    static boolean localArmsActive() {
+        if (ACTIVE.isEmpty()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (player == null || player.isInvisible() || player.isUsingItem()) return false;
+        var pose = sample(player, mc.getTimer().getGameTimeDeltaPartialTick(true));
+        return pose != null && (pose.armWeight(Bone.MAIN_ARM) > 0 || pose.armWeight(Bone.OFF_ARM) > 0);
     }
 
     public static Pose hand(AbstractClientPlayer player, float partial) {

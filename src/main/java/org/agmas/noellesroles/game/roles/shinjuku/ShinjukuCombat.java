@@ -195,7 +195,10 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
     }
     private void sure() {
         if (domain.owner == 2) {
-            red.stop(); immobilize(red, DomainClashRules.VOID_BIND_TICKS);
+            red.stop();
+            red.interruptMovement();
+            red.anchor = red.p.position();
+            immobilize(red, DomainClashRules.VOID_BIND_TICKS);
             adapt(8);
         }
     }
@@ -260,7 +263,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (!canAct(f)) return;
         boolean burn = domain.phase == DomainClashRules.BURN;
         if (msg.action() == ShinjukuNet.DASH) {
-            if (burn || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
+            if (burn || domain.voidLocked(f.side) || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
             f.queuedDirection = slot;
             f.queuedUntil = time + 3;
             tryDash(f);
@@ -300,7 +303,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
     private void tryDash(Fighter f) {
         if (time > f.queuedUntil || !f.steps.ready(time) || !canAct(f)) return;
         f.queuedUntil = -1;
-        if (domain.phase == DomainClashRules.BURN || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
+        if (domain.phase == DomainClashRules.BURN || domain.voidLocked(f.side)
+                || domain.phase == DomainClashRules.SIGN && domain.owner == f.side) return;
         Vec3 dir = ShinjukuMotion.direction(f.p.getYRot(), f.queuedDirection);
         double reach = ShinjukuMotion.dashRange(f.red(), dir, rival(f).p.position().subtract(f.p.position()));
         if (!stride(f, dir, reach, 6)) return;
@@ -316,6 +320,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
 
     /** 由短脉冲驱动普通碰撞移动，决斗中不以传送代替冲刺。 */
     private boolean stride(Fighter f, Vec3 dir, double distance, int ticks) {
+        if (domain.voidLocked(f.side)) return false;
         ServerPlayer p = f.p;
         Vec3 offset = p.position().subtract(arena.center());
         double cap = domain.inside() ? Math.sqrt(Math.max(0, domain.radius * domain.radius
@@ -581,6 +586,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             fx(blue, ShinjukuNet.BLUE_END, well.center(), well.center(), 12);
             well = null;
         } else if (reachable) {
+            if (domain.voidLocked(red.side)) return;
             Vec3 pull = well.pull(target, time < red.protectedUntil || red.dashDirection != 0);
             if (pull == null) return;
             red.p.setDeltaMovement(pull);
@@ -599,7 +605,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
     }
     private void immobilize(Fighter f, int ticks) {
         if (time + ticks <= f.stunned) return;
-        f.stunned = time + ticks; f.anchor = f.p.position();
+        f.stunned = time + ticks;
+        if (!domain.voidLocked(f.side)) f.anchor = f.p.position();
     }
     private boolean hit(Fighter source, int amount, int kind, Vec3 push, boolean pierce, boolean sure) {
         if (over()) return false;
@@ -645,8 +652,10 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (kind <= 5) {
             Vec3 recoil = ShinjukuMotion.recoil(kind, f.p.position().subtract(source.p.position()),
                     ShinjukuMotion.forward(source.p.getYRot()), blocked);
-            f.p.setDeltaMovement(recoil);
-            f.p.hurtMarked = true;
+            if (!domain.voidLocked(f.side)) {
+                f.p.setDeltaMovement(recoil);
+                f.p.hurtMarked = true;
+            }
             if (!blocked) {
                 source.pursueUntil = time + 12;
                 source.closeUntil = Math.min(time + 5, source.ready[0] - 1);
@@ -657,7 +666,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             aftershocks.add(wave);
             pulse(wave, 0);
             return true;
-        } else if (push.lengthSqr() > 0) {
+        } else if (push.lengthSqr() > 0 && !domain.voidLocked(f.side)) {
             f.p.setDeltaMovement(push.add(0, .1, 0)); f.p.hurtMarked = true;
         }
         damage(f, amount);
@@ -667,6 +676,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
 
     private void pulse(Aftershock wave, int index) {
         if (time < wave.controlUntil && red.lastHit == wave.start && time >= red.protectedUntil && red.strideTicks == 0
+                && !domain.voidLocked(red.side)
                 && (wave.attraction == null || wave.attraction.distanceToSqr(chest(red)) < 36
                 && clearLine(red.p, chest(red), wave.attraction))) {
             // 苍往内收，赫与茈沿原弹道推开；只在本次硬直内施力，不续锁、不覆盖脱身冲刺。
@@ -711,9 +721,14 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             strike(f);
             if (over()) return;
         }
-        if (f.red() && domain.phase == DomainClashRules.SURE && domain.owner == 2
-                && domain.remaining > DomainClashRules.SURE_TICKS - DomainClashRules.VOID_BIND_TICKS
-                && p.distanceToSqr(f.anchor) > .01) move(p, f.anchor);
+        if (domain.voidLocked(f.side)) {
+            f.interruptMovement();
+            if (p.distanceToSqr(f.anchor) > .01) move(p, f.anchor);
+            else if (p.getDeltaMovement().lengthSqr() > 1.0E-6) {
+                p.setDeltaMovement(Vec3.ZERO);
+                p.hurtMarked = true;
+            }
+        }
         if (domain.inside()) {
             Vec3 delta = p.position().subtract(arena.center());
             double cap = Math.sqrt(Math.max(0, domain.radius * domain.radius - Math.pow(delta.y + 1.8, 2))) - .45;

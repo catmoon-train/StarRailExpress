@@ -41,18 +41,18 @@ public final class EmoteCatalog {
 
     static void register() {
         var loader = FabricLoader.getInstance();
-        add(loader.getModContainer("starrailexpress").orElseThrow().findPath("assets/noellesroles/emotes.json").orElseThrow(), "noellesroles");
+        add(loader.getModContainer("starrailexpress").orElseThrow().findPath("assets/noellesroles/emotes.json").orElseThrow(), "noellesroles", false);
         loader.getModContainer("starrail-express-item-skin-mod").flatMap(mod -> mod.findPath("assets/sre_emotes/emotes.json"))
-                .ifPresent(path -> add(path, "sre_emotes"));
+                .ifPresent(path -> add(path, "sre_emotes", true));
         for (Entry entry : all()) {
             var quality = entry.requiresUnlock() ? ItemSkinManager.QualityColor.RARE : ItemSkinManager.QualityColor.COMMON;
             ItemSkinManager.registerACustomSkin(TYPE, entry.id(), quality.getColor());
         }
     }
 
-    private static void add(Path path, String namespace) {
+    private static void add(Path path, String namespace, boolean defaultLocked) {
         try (var reader = Files.newBufferedReader(path)) {
-            read(reader, namespace).forEach((id, entry) -> {
+            read(reader, namespace, defaultLocked).forEach((id, entry) -> {
                 if (ENTRIES.putIfAbsent(id, entry) != null) throw new IllegalArgumentException("表情重复：" + id);
             });
         } catch (IOException e) {
@@ -61,13 +61,17 @@ public final class EmoteCatalog {
     }
 
     static Map<String, Entry> read(Reader reader, String namespace) {
+        return read(reader, namespace, false);
+    }
+
+    static Map<String, Entry> read(Reader reader, String namespace, boolean defaultLocked) {
         var entries = new LinkedHashMap<String, Entry>();
         for (var element : JsonParser.parseReader(reader).getAsJsonArray()) {
             var data = element.getAsJsonObject();
             String id = data.get("id").getAsString();
             if (!EmoteWheel.ID.matcher(id).matches() || entries.containsKey(id) || id.equals("default") || id.equals("random"))
                 throw new IllegalArgumentException("无效或重复表情：" + id);
-            boolean locked = data.has("requires_unlock") && data.get("requires_unlock").getAsBoolean();
+            boolean locked = data.has("requires_unlock") ? data.get("requires_unlock").getAsBoolean() : defaultLocked;
             var tracks = new LinkedHashMap<String, List<Key>>();
             if (data.has("pose")) {
                 for (var track : data.getAsJsonObject("pose").entrySet()) {

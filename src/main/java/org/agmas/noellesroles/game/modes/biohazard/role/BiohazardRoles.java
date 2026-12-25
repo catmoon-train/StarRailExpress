@@ -15,6 +15,7 @@ import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 public final class BiohazardRoles {
     public static final ResourceLocation BIO_HUMAN_ID = Noellesroles.id("bio_human");
     public static final ResourceLocation BIO_GHOST_HUNTER_ID = Noellesroles.id("bio_ghost_hunter");
+    public static final ResourceLocation BIO_ARMOR_HERO_ID = Noellesroles.id("bio_armor_hero");
     public static final ResourceLocation BIO_INFECTED_ID = Noellesroles.id("bio_infected");
     public static final ResourceLocation BIO_TERMINATOR_ID = Noellesroles.id("bio_terminator");
 
@@ -22,6 +23,8 @@ public final class BiohazardRoles {
             TMMRoles.registerRole(new BioHumanRole(BIO_HUMAN_ID)));
     public static final SRERole BIO_GHOST_HUNTER = configure(
             TMMRoles.registerRole(new BioGhostHunterRole(BIO_GHOST_HUNTER_ID)));
+    public static final SRERole BIO_ARMOR_HERO = configure(
+            TMMRoles.registerRole(new BioArmorHeroRole(BIO_ARMOR_HERO_ID)));
     public static final SRERole BIO_INFECTED = configure(
             TMMRoles.registerRole(new BioInfectedRole(BIO_INFECTED_ID)));
     public static final SRERole BIO_TERMINATOR = configure(
@@ -68,8 +71,24 @@ public final class BiohazardRoles {
         var ability = ctx.abilityCCA();
         int remaining = skill == null ? 0 : ability.getSkillState(identityId(BIO_HUMAN, skill)).cooldown;
         if (!session.tryAwakenGhostHunter(player)) return false;
-        if (remaining > 0) ability.setSkillCooldown(identityId(BIO_GHOST_HUNTER, skill), remaining);
-        ability.selectSkill(0, RoleSkill.getSelectableDefinitions(BIO_GHOST_HUNTER, player));
+        SRERole targetRole = session.isArmorHero(player.getUUID()) ? BIO_ARMOR_HERO : BIO_GHOST_HUNTER;
+        if (remaining > 0) ability.setSkillCooldown(identityId(targetRole, skill), remaining);
+        ability.selectSkill(0, RoleSkill.getSelectableDefinitions(targetRole, player));
+        return true;
+    }
+
+    private static boolean awakenArmorHero(RoleSkill.RoleSkillContext ctx) {
+        var player = ctx.player();
+        var session = BiohazardSessions.active(player.serverLevel());
+        if (session == null || session.isTransforming(player.getUUID())) return false;
+        var state = session.state(player.getUUID());
+        if (state == null) return false;
+        var skill = state.humanSkill;
+        var ability = ctx.abilityCCA();
+        int remaining = skill == null ? 0 : ability.getSkillState(identityId(BIO_HUMAN, skill)).cooldown;
+        if (!session.tryAwakenArmorHero(player)) return false;
+        if (remaining > 0) ability.setSkillCooldown(identityId(BIO_ARMOR_HERO, skill), remaining);
+        ability.selectSkill(0, RoleSkill.getSelectableDefinitions(BIO_ARMOR_HERO, player));
         return true;
     }
 
@@ -116,6 +135,12 @@ public final class BiohazardRoles {
                         .showOnHud(true)
                         .visibleWhen(p -> BiohazardSessions.canClientAwakenHunter(p))
                         .build(),
+                RoleSkill.skill(Noellesroles.id("bio_awaken_armor_hero"),
+                                "skill.noellesroles.bio_human.awaken_armor", BiohazardRoles::awakenArmorHero)
+                        .cooldownSeconds(2)
+                        .showOnHud(true)
+                        .visibleWhen(p -> BiohazardSessions.canClientAwakenHunter(p))
+                        .build(),
                 RoleSkill.skill(Noellesroles.id("bio_stasis_field"),
                                 "skill.noellesroles.bio_human.stasis",
                                 ctx -> {
@@ -130,6 +155,28 @@ public final class BiohazardRoles {
 
         registerHuman(BIO_GHOST_HUNTER,
                 RoleSkill.skill(Noellesroles.id("bio_hunter_stasis"),
+                                "skill.noellesroles.bio_human.stasis",
+                                ctx -> {
+                                    var session = BiohazardSessions.active(ctx.player().serverLevel());
+                                    return session != null && session.castHumanStasisSkill(ctx.player());
+                                })
+                        .cooldownSeconds(20)
+                        .shifted(true)
+                        .showOnHud(true)
+                        .visibleWhen(p -> BiohazardSessions.clientHasCard(p, BiohazardCardId.H_CLOCK_STASIS))
+                        .build());
+
+        registerHuman(BIO_ARMOR_HERO,
+                RoleSkill.skill(Noellesroles.id("bio_armor_airdrop"),
+                                "skill.noellesroles.bio_armor_hero.airdrop",
+                                ctx -> {
+                                    var session = BiohazardSessions.active(ctx.player().serverLevel());
+                                    return session != null && session.castArmorHeroAirdrop(ctx.player());
+                                })
+                        .cooldownSeconds(45)
+                        .showOnHud(true)
+                        .build(),
+                RoleSkill.skill(Noellesroles.id("bio_armor_stasis"),
                                 "skill.noellesroles.bio_human.stasis",
                                 ctx -> {
                                     var session = BiohazardSessions.active(ctx.player().serverLevel());

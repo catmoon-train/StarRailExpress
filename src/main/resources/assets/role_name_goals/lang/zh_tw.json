@@ -930,6 +930,8 @@
   "announcement.star.goals.rival_blades": "我們的戰爭，是改變世界的旋律",
   "announcement.star.modifier.starrailexpress.discount_master": "優惠大師",
   "announcement.star.modifier.starrailexpress.veteran_sleeper": "資深睡眠者",
+  "announcement.star.modifier.starrailexpress.task_manager": "任務管理大師",
+  "announcement.star.modifier.starrailexpress.disordered": "無序者",
   "announcement.star.role.eagle": "老鷹",
   "announcement.star.goals.eagle": "借鐳射充能展開雙翼，燒盡所有對手。",
   "announcement.star.win.eagle": "老鷹勝利！",
@@ -1049,5 +1051,7 @@
   "game.win.star.door_mode.killers": "詭門酒店 · 全員淪陷",
   "game.win.star.door_mode.killers_sub": "沒有任何闖關者從詭門酒店生還",
   "game.win.star.door_mode.timeout": "詭門酒店 · 迷失永恆",
-  "game.win.star.door_mode.timeout_sub": "倒計時歸零，眾人未能逃出第 100 關"
+  "game.win.star.door_mode.timeout_sub": "倒計時歸零，眾人未能逃出第 100 關",
+  "announcement.star.role.bio_armor_hero": "重裝英雄",
+  "announcement.star.goals.bio_armor_hero": "駕馭坦克、機甲與武裝直升機，用重火力清剿所有感染體！"
 }

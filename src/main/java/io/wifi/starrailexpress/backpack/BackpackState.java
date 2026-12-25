@@ -38,7 +38,7 @@ public final class BackpackState {
     public Map<String, Long> customCardRoleLastUsedAt = new LinkedHashMap<>();
     /**
      * 玩家自定义卡职业冷却时长覆盖（分钟）。{@code null} 表示跟随全局配置
-     * {@code customCardRoleCooldownMinutes}（默认 35 分钟）；{@code 0} 表示关闭该玩家的自定义卡冷却。
+     * {@code customCardRoleCooldownMinutes}（默认 60 分钟）；{@code 0} 表示关闭该玩家的自定义卡冷却。
      */
     public Integer customCardCooldownMinutes = null;
     /**

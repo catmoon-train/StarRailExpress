@@ -438,6 +438,7 @@ public class SREClient implements ClientModInitializer {
         EntityRendererRegistry.register(TMMEntities.GRENADE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(TMMEntities.STICKY_GRENADE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(TMMEntities.TIMED_GRENADE, ThrownItemRenderer::new);
+        EntityRendererRegistry.register(TMMEntities.PHASE_PEARL, ThrownItemRenderer::new);
         EntityRendererRegistry.register(TMMEntities.CUSTOM_THROWABLE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(TMMEntities.NOTE, NoteEntityRenderer::new);
         EntityRendererRegistry.register(TMMEntities.ZIPLINE_RIDER, NoopRenderer::new);
@@ -1375,6 +1376,7 @@ public class SREClient implements ClientModInitializer {
         // while a Letter is held.
         // 雪/沙尘的 2D 飘带层：用几何体补足天气的体积感（参数见客户端配置 weather 分类）
         io.wifi.starrailexpress.client.render.weather.TrainWeatherRibbonRenderer.register();
+        io.wifi.starrailexpress.client.render.PhasePearlTrajectoryRenderer.register();
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width,
                 height) -> net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register(
                         (renderedScreen, graphics, mouseX, mouseY,

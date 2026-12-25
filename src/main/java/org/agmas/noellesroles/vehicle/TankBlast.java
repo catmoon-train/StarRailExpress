@@ -46,6 +46,12 @@ final class TankBlast {
             if (player.getRootVehicle() instanceof VehicleEntity) continue;
             if (!player.isAlive() || player.isSpectator() || player.isCreative() || !GameUtils.isPlayerAliveAndSurvival(player)
                     || !TrainingRules.canInteract(shooter, player) || bio != null && bio.isTransforming(player.getUUID())) continue;
+            if (bio != null && shooter != null) {
+                var shooterState = bio.state(shooter.getUUID());
+                var victimState = bio.state(player.getUUID());
+                if (shooterState != null && victimState != null
+                        && shooterState.faction.isHumanAligned() && victimState.faction.isHumanAligned()) continue;
+            }
             Vec3 offset = player.position().subtract(at);
             if (offset.lengthSqr() > RADIUS * RADIUS) continue;
             Vec3 velocity = impulse(offset, incoming);

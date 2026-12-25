@@ -166,7 +166,7 @@ public class ImmersiveFilterShader {
         styles = List.of(new Style(Program.LANTERN_NOIR, ModEffects.LANTERN_NOIR_FILTER, 1f),
                 new Style(Program.CARTOON_WORLD, ModEffects.CARTOON_FILTER, .97f),
                 new Style(Program.GUOFENG_LANDSCAPE, ModEffects.GUOFENG_FILTER, .90f),
-                new Style(Program.INK_WASH, ModEffects.INK_WASH_FILTER, .98f));
+                new Style(Program.INK_WASH, ModEffects.INK_WASH_FILTER, .90f));
         for (Style style : styles) {
             artStylePost.addLazySinglePassEntry(style.program.path, () -> activeStyle == style,
                     pass -> ShaderRegistry.bindDepth(pass, mc.getMainRenderTarget()), pass -> {

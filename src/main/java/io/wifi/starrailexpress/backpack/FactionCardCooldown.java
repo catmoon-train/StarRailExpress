@@ -24,8 +24,8 @@ import net.minecraft.resources.ResourceLocation;
  * 阵营卡使用间隔（真实墙钟，跨对局）。
  *
  * <p>
- * 固定阵营卡沿用卡种维度的「同种类使用间隔」，开关与分钟数来自 {@link SREConfig}。
- * 自定义阵营卡不再使用卡种间隔，而是按玩家 + 目标职业记录：只有本局真正成功成为
+ * 固定阵营卡与自定义阵营卡共用卡种维度的「同种类使用间隔」，开关与分钟数来自 {@link SREConfig}（默认 45 分钟）。
+ * 自定义阵营卡另外按玩家 + 目标职业记录单职业冷却：只有本局真正成功成为
  * 该职业后才开始冷却（默认 {@value #DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES} 分钟），
  * 分不到退卡不触发；每名玩家可单独覆盖时长。
  */
@@ -34,7 +34,7 @@ public final class FactionCardCooldown {
     }
 
     /** 自定义卡成功成为目标职业后的默认冷却（分钟）。 */
-    public static final int DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES = 35;
+    public static final int DEFAULT_CUSTOM_CARD_COOLDOWN_MINUTES = 60;
 
     /** 单人覆盖时允许的最大自定义卡冷却（分钟），同时是配置项上限。 */
     public static final int MAX_CUSTOM_CARD_COOLDOWN_MINUTES = 10080;
@@ -47,11 +47,10 @@ public final class FactionCardCooldown {
     }
 
     /**
-     * 固定阵营卡实际生效的同种类冷却时长（毫秒）。
-     * 自定义卡改走成功后按职业记录的冷却，这里始终返回 {@code 0}。
+     * 阵营卡实际生效的同种类总冷却时长（毫秒）。
      */
     public static long durationMs(FactionCardType type, boolean enabled, int minutes) {
-        if (!enabled || type == FactionCardType.CUSTOM) {
+        if (!enabled) {
             return 0L;
         }
         return durationMs(true, minutes);

@@ -27,12 +27,13 @@ public final class EmoteIcon {
         stack.pushPose();
         stack.translate(x, y, 0);
         stack.scale(size / 36f, size / 36f, 1);
-        limb(g, p, OFF_ARM, 5, -5, SRETheme.GOLD);
         limb(g, p, OFF_LEG, 2.5f, 5, SRETheme.GOLD_DIM);
         limb(g, p, MAIN_LEG, -2.5f, 5, SRETheme.GOLD);
-        stack.pushPose();
-        stack.translate(0, -6, 0);
+        stack.translate(0, 5, 0);
         stack.mulPose(Axis.ZP.rotationDegrees(p.roll(TORSO) + .4f * p.pitch(TORSO)));
+        stack.translate(0, -11, 0);
+        limb(g, p, OFF_ARM, 5, 1, SRETheme.GOLD);
+        stack.pushPose();
         g.fill(-4, 0, 4, 11, SRETheme.BRASS_BRIGHT);
         stack.mulPose(Axis.ZP.rotationDegrees(p.roll(HEAD)));
         g.fill(-5, -10, 5, -1, SRETheme.TITLE);
@@ -40,7 +41,7 @@ public final class EmoteIcon {
         g.fill(dx - 2, dy - 7, dx, dy - 5, SRETheme.INK);
         g.fill(dx + 1, dy - 7, dx + 3, dy - 5, SRETheme.INK);
         stack.popPose();
-        limb(g, p, MAIN_ARM, -5, -5, SRETheme.TITLE);
+        limb(g, p, MAIN_ARM, -5, 1, SRETheme.TITLE);
         stack.popPose();
     }
 

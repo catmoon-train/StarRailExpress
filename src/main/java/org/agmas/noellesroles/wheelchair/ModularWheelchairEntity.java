@@ -24,6 +24,47 @@ import static org.agmas.noellesroles.wheelchair.ChairData.*;
 import static org.agmas.noellesroles.wheelchair.ModuleInteractionCondition.*;
 
 public final class ModularWheelchairEntity extends WheelchairEntity {
+    // 同步字段编号按静态声明顺序分配，直接对应网络包字段下标；只能在末尾追加，
+    // 禁止插入、删除或重排，否则新服务端与已发布客户端会在 set_entity_data 上因字段类型不符而断开。
+    private static final EntityDataAccessor<org.joml.Vector3f> BODY_POSE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> GROUNDED_TRACKS =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> BODY_SIZE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> CLEARANCE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<org.joml.Vector3f> DRIVE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> STEERING =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> PIVOT =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DIFFERENTIAL =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DRIVER_ID =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> AXLE_FORWARD =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> WHEEL_INERTIA =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<org.joml.Vector3f> DRIVE_FACTORS =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> ROTOR_ACTIVE =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BOOLEAN);
+    // 锚点拆分为整数坐标和局部偏移，避免远离世界原点时丢失精度。
+    private static final EntityDataAccessor<BlockPos> GRAPPLE_BLOCK =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> GRAPPLE_OFFSET =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> ROPE_LENGTH =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<String> FRAME =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<CompoundTag> SEAT_ANCHORS =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> VIEW_LOCKS =
+        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.COMPOUND_TAG);
     final Map<String, SlotSpec> slots = new TreeMap<>();
     final Map<String, ModuleInstance> modules = new TreeMap<>();
     private final Map<String, WheelchairModuleEntity> parts = new HashMap<>();
@@ -36,8 +77,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         assemblyState.setSlotLimit(limit);
         revision++;
     }
-    private static final EntityDataAccessor<org.joml.Vector3f> BODY_POSE =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
     private ChairBodyPose previousPose = ChairBodyPose.LEVEL;
     private ChairBodyPose currentPose = ChairBodyPose.LEVEL;
 
@@ -45,11 +84,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return level().isClientSide ? previousPose.lerp(currentPose, delta) : currentPose;
     }
 
-    private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<org.joml.Vector3f> BODY_SIZE =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Float> CLEARANCE =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
     /** 不可跳跃地图下的步高上限：低于一格，履带可以提供提升但不能直接越过一格高。 */
     private static final float NO_JUMP_MAX_UP_STEP = 0.9F;
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -78,17 +112,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return step;
     }
     // Chassis-local lateral and forward drive, followed by the longitudinal left/right difference.
-    private static final EntityDataAccessor<org.joml.Vector3f> DRIVE =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
 
     private final BearingKinematics bearings = new BearingKinematics();
     private String riddenSeat = "";
-    private static final EntityDataAccessor<Integer> STEERING =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<org.joml.Vector3f> PIVOT =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<org.joml.Vector3f> DIFFERENTIAL =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
 
     @Override protected void steerRidden(Player player) {
         switch (entityData.get(STEERING)) {
@@ -104,15 +130,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         }
     }
 
-    private static final EntityDataAccessor<Integer> DRIVER_ID=SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.INT);
-    private static final EntityDataAccessor<org.joml.Vector3f> AXLE_FORWARD=SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Float> WHEEL_INERTIA =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<org.joml.Vector3f> DRIVE_FACTORS =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
     private float driveSpeed;
-    private static final EntityDataAccessor<Boolean> ROTOR_ACTIVE =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BOOLEAN);
     private static final double MAX_FLIGHT_HEIGHT = 12;
     private int verticalInput;
 
@@ -179,13 +197,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         void reset() { value=0; duration=0; }
     }
     private final WheelCommand leftWheel=new WheelCommand(), rightWheel=new WheelCommand();
-    // 锚点拆分为整数坐标和局部偏移，避免远离世界原点时丢失精度。
-    private static final EntityDataAccessor<BlockPos> GRAPPLE_BLOCK =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.BLOCK_POS);
-    private static final EntityDataAccessor<org.joml.Vector3f> GRAPPLE_OFFSET =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Float> ROPE_LENGTH =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
     private long moduleWeight;
     private float poweredMotorOutput;
 
@@ -326,8 +337,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         setYRot(getYRot() + turn);
         yBodyRot = yHeadRot = getYRot();
     }
-    private static final EntityDataAccessor<String> FRAME =
-        SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.STRING);
     public ChairFrame frame() { return ChairFrame.parse(entityData.get(FRAME)); }
     public boolean isFourWheel() { return frame() == ChairFrame.FOUR_WHEEL; }
     void setFrame(ChairFrame frame) { entityData.set(FRAME, frame.name()); }
@@ -461,10 +470,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     @Override protected boolean passengerNeedsKey() { return false; }
 
     private final Map<UUID,String> passengerSeats=new HashMap<>();
-    private static final EntityDataAccessor<CompoundTag> SEAT_ANCHORS=
-        SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.COMPOUND_TAG);
-    private static final EntityDataAccessor<CompoundTag> VIEW_LOCKS=
-        SynchedEntityData.defineId(ModularWheelchairEntity.class,EntityDataSerializers.COMPOUND_TAG);
     public boolean isViewLockedFor(Player player) {
         return entityData.get(VIEW_LOCKS).getBoolean(player.getStringUUID());
     }

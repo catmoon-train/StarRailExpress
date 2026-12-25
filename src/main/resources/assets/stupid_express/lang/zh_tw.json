@@ -115,6 +115,7 @@
   "stupid_express.config.modifiersSection.loversSection.loversWinWithCivilians.desc": "如果此選項為開啟狀態，且兩位戀人的身份都為平民時，那麼戀人與平民會共同獲勝，否則他們必須被淘汰遊戲才會結束",
   "hud.stupid_express.necromancer.revived_player": "%s復活了一名殺手%s",
   "hud.stupid_express.refugee.revived": "亡命徒已復活",
+  "hud.stupid_express.refugee.kill_bonus": "亡命徒擊殺！亡命徒時刻 +%s 秒（剩餘 %s 秒）",
   "title.stupid_express.refugee.subtlte.active": "迎接地獄的懷抱，祝你好運。",
   "hud.stupid_express.refugee.countdown": "還有 %s 秒後復活",
   "gui.stupid_express.refugee.revival": "你將在 %s 後復活在你的房間",

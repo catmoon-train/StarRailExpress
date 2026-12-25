@@ -17,7 +17,7 @@ public final class PunchyHands {
         present = FabricLoader.getInstance().isModLoaded("punchy");
         if (!present) return;
         try {
-            bind(Class.forName("punchy.api.PunchyApi"), PunchyHands::delegated, stack -> ShinjukuClient.state() != null);
+            bind(Class.forName("punchy.api.PunchyApi"), PunchyHands::delegated, stack -> delegateBoth());
             registered = true;
         } catch (ReflectiveOperationException | LinkageError ex) {
             SRE.LOGGER.warn("Punchy 未提供兼容的手持过滤接口，保留其第一人称动作", ex);
@@ -33,8 +33,12 @@ public final class PunchyHands {
         }
     }
 
+    private static boolean delegateBoth() {
+        return ShinjukuClient.state() != null || PlayerMotion.localArmsActive();
+    }
+
     private static boolean delegated(Object item) {
-        if (ShinjukuClient.state() != null) return true;
+        if (delegateBoth()) return true;
         return item instanceof ItemStack stack && !stack.isEmpty() && (stack.is(ModItems.HIM_SWORD)
                 || stack.is(ModItems.HIM_FIREBALL) || stack.is(ModItems.HIM_DOMAIN)
                 || stack.is(ModItems.SUKUNA_DISMANTLE) || stack.is(ModItems.GOJO_RED));

@@ -78,6 +78,14 @@ public final class BiohazardIntroService {
         }
     }
 
+    public static void sendArmorHeroAwakening(ServerLevel level, ServerPlayer hero, List<ServerPlayer> allPlayers) {
+        ParticleFx.sendCustom(level, FX_HUNTER_WAVE, hero.position(), 55, 4.0F, 1.0F);
+        for (ServerPlayer p : allPlayers) {
+            ServerPlayNetworking.send(p, new BiohazardPayloads.BioIntroCueS2CPayload(
+                    BiohazardPayloads.BioIntroCueS2CPayload.CUE_ARMOR_HERO_AWAKEN, 75));
+        }
+    }
+
     private static AdvancedCameraSequence buildOpeningSequence(ServerPlayer player, Vec3 center, Vec3 spawnFocus) {
         List<AdvancedCameraNode> nodes = new ArrayList<>();
         Vec3 overview = center.add(28.0D, 22.0D, 28.0D);

@@ -103,12 +103,18 @@ public final class VehicleCollision {
 
     static boolean canTransform(VehicleEntity car) {
         Pose pose = new Pose(car.position(), car.getYRot());
-        AABB[] sweep = MechControl.sweep(car.model());
-        AABB region = bounds(sweep, pose);
-        if (!new VehicleCollision(car, region, sweep, car.model()).free(car.model(), pose)) return false;
-        Box envelope = pose.box(sweep[0]);
-        return car.level().getEntities(car, region, e -> e instanceof net.minecraft.world.entity.LivingEntity
-                && e.isAlive() && !e.isSpectator() && !car.hasPassenger(e) && envelope.overlaps(WORLD.box(e.getBoundingBox()))).isEmpty();
+        AABB[] target = MechControl.targetHull(car);
+        AABB region = bounds(target, pose);
+        if (!new VehicleCollision(car, region, target, car.model()).free(car.model(), pose)) return false;
+        Box[] boxes = new Box[target.length];
+        for (int i = 0; i < target.length; i++) boxes[i] = pose.box(target[i]);
+        return car.level().getEntities(car, region, e -> {
+            if (!(e instanceof net.minecraft.world.entity.LivingEntity)
+                    || !e.isAlive() || e.isSpectator() || car.hasPassenger(e)) return false;
+            Box body = WORLD.box(e.getBoundingBox());
+            for (Box part : boxes) if (part.overlaps(body)) return true;
+            return false;
+        }).isEmpty();
     }
 
     private static AABB disc(Vec3 p) {
