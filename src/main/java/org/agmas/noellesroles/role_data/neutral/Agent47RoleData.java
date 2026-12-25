@@ -26,6 +26,13 @@ public class Agent47RoleData extends SimpleRoleData {
     public final List<UUID> explicitTargets = new ArrayList<>();
     public final List<UUID> hiddenTargets = new ArrayList<>();
     /**
+     * 是否已经向代号47 播报过开局契约目标（仅服务端状态，不参与同步）。
+     *
+     * <p>开局时若所有候选者都暂时处于无敌 / 隐身等状态，目标名额会先空着，
+     * 等后续补位成功后再补播报一次，避免玩家一直看不到明确目标。</p>
+     */
+    public boolean contractAnnounced = false;
+    /**
      * 已死亡但尚未完成击杀结算的"曾是我的目标"快照（仅服务端使用，不参与同步）。
      *
      * <p>死亡管线会先触发 {@code OnPlayerDeath}、再触发 {@code OnPlayerDeathWithKiller}，

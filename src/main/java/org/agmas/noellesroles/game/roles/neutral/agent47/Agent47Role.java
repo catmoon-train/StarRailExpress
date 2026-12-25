@@ -189,7 +189,6 @@ public final class Agent47Role extends CustomWinnerRole {
                     boolean invincible = isInvincibleTarget(target);
                     boolean invisible = !invincible && isInvisibleTarget(target);
                     data.explicitTargets.remove(i);
-                    addReplacementTarget(agent47, data, true);
                     changed = true;
                     if (invincible) {
                         invincibleReplaced = true;
@@ -207,7 +206,6 @@ public final class Agent47Role extends CustomWinnerRole {
                     boolean invincible = isInvincibleTarget(target);
                     boolean invisible = !invincible && isInvisibleTarget(target);
                     data.hiddenTargets.remove(i);
-                    addReplacementTarget(agent47, data, false);
                     changed = true;
                     if (invincible) {
                         invincibleReplaced = true;
@@ -218,21 +216,31 @@ public final class Agent47Role extends CustomWinnerRole {
                 }
             }
 
+            // 无论是首次选目标时候选者暂时都不可选，还是目标失效后当场没有合适的补位人选，
+            // 都按名额持续补满；否则 initialized 会永久定死在 0/0，HUD 与本能透视都看不到目标。
+            boolean refilled = fillMissingTargets(agent47, data);
+            if (refilled) {
+                changed = true;
+            }
+
             if (changed) {
                 data.sync();
-                if (invincibleReplaced) {
-                    agent47.displayClientMessage(
-                            Component.translatable("message.noellesroles.agent47.target_invincible_replaced")
-                                    .withStyle(ChatFormatting.YELLOW),
-                            true);
-                }
-                if (invisibleReplaced) {
-                    agent47.displayClientMessage(
-                            Component.translatable("message.noellesroles.agent47.target_invisible_replaced")
-                                    .withStyle(ChatFormatting.YELLOW),
-                            true);
+                if (refilled) {
+                    if (invincibleReplaced) {
+                        agent47.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.target_invincible_replaced")
+                                        .withStyle(ChatFormatting.YELLOW),
+                                true);
+                    }
+                    if (invisibleReplaced) {
+                        agent47.displayClientMessage(
+                                Component.translatable("message.noellesroles.agent47.target_invisible_replaced")
+                                        .withStyle(ChatFormatting.YELLOW),
+                                true);
+                    }
                 }
             }
+            announceContractIfNeeded(agent47, data);
         }
 
         if (data.hasMetKillGoal() && isSleepingOnBed(agent47)) {
@@ -249,31 +257,82 @@ public final class Agent47Role extends CustomWinnerRole {
             startingCount = level.getPlayers(GameUtils::isPlayerAliveAndSurvival).size();
         }
         int total = Math.max(1, startingCount / 6);
-        int explicitQuota = (total + 1) / 2;
-        int hiddenQuota = total / 2;
 
         data.explicitTargets.clear();
         data.hiddenTargets.clear();
         data.pendingTargetDeaths.clear();
         data.requiredKills = total;
         data.killedTargets = 0;
-        data.initialized = true;
+        data.contractAnnounced = false;
 
         // 候选者分两档：优先档（无护盾 / 不在里世界 / 不在领域里）排在前面，
         // 名额不够时才用兜底档补齐；两档各自洗牌，避免总是同一批人。
+        fillMissingTargets(agent47, data);
+        // 放在选目标之后：即使选目标过程中途异常，也不会把 initialized 卡死在空名单状态。
+        data.initialized = true;
+        data.sync();
+        announceContractIfNeeded(agent47, data);
+    }
+
+    /**
+     * 按当前契约名额补齐缺失的明确 / 隐藏目标。
+     *
+     * <p>优先从「没有护盾、不在里世界、不在领域里」的候选者中挑选，优先档不够时才用兜底档；
+     * 候选者暂时全是无敌 / 隐身 / 未存活时返回 {@code false}，由下一次检查继续重试。</p>
+     */
+    private static boolean fillMissingTargets(ServerPlayer agent47, Agent47RoleData data) {
+        if (data.requiredKills <= 0) {
+            return false;
+        }
+        int explicitQuota = (data.requiredKills + 1) / 2;
+        int hiddenQuota = data.requiredKills / 2;
+        int explicitNeed = Math.max(0, explicitQuota - data.explicitTargets.size());
+        int hiddenNeed = Math.max(0, hiddenQuota - data.hiddenTargets.size());
+        if (explicitNeed <= 0 && hiddenNeed <= 0) {
+            return false;
+        }
+
         CandidatePool pool = collectCandidates(agent47, data);
         Collections.shuffle(pool.preferred());
         Collections.shuffle(pool.fallback());
         List<ServerPlayer> candidates = new ArrayList<>(pool.preferred());
         candidates.addAll(pool.fallback());
+
         int idx = 0;
-        for (int i = 0; i < explicitQuota && idx < candidates.size(); i++) {
+        boolean added = false;
+        for (int i = 0; i < explicitNeed && idx < candidates.size(); i++) {
             data.explicitTargets.add(candidates.get(idx++).getUUID());
+            added = true;
         }
-        for (int i = 0; i < hiddenQuota && idx < candidates.size(); i++) {
+        for (int i = 0; i < hiddenNeed && idx < candidates.size(); i++) {
             data.hiddenTargets.add(candidates.get(idx++).getUUID());
+            added = true;
         }
-        data.sync();
+        return added;
+    }
+
+    /** 首次拿到明确目标后，把明确目标姓名与隐藏目标数量播报给代号47。 */
+    private static void announceContractIfNeeded(ServerPlayer agent47, Agent47RoleData data) {
+        if (data.contractAnnounced || data.explicitTargets.isEmpty()) {
+            return;
+        }
+        data.contractAnnounced = true;
+        var names = Component.empty();
+        boolean first = true;
+        for (UUID targetId : data.explicitTargets) {
+            ServerPlayer target = agent47.serverLevel().getServer().getPlayerList().getPlayer(targetId);
+            Component name = target != null ? target.getName() : Component.literal(targetId.toString());
+            if (!first) {
+                names.append(Component.literal(", "));
+            }
+            names.append(name);
+            first = false;
+        }
+        agent47.displayClientMessage(
+                Component.translatable("message.noellesroles.agent47.contract_started",
+                        names, Integer.toString(data.hiddenTargets.size()))
+                        .withStyle(ChatFormatting.GOLD),
+                false);
     }
 
     private static void handlePlayerKilled(ServerLevel level, ServerPlayer victim, @Nullable ServerPlayer killer) {
