@@ -76,6 +76,8 @@
 | 中毒（毒与假毒） | `[中毒](term:poison_fake_poison)` | `effect:minecraft:poison`（原版中毒：持续扣血且生命不低于 1，本项目的毒师 / 毒药 / 蜜蜂家族等走的都是独立毒系统） |
 | 解毒 / 下毒 | `[解毒](term:poison_fake_poison)`、`[下毒](term:poison_fake_poison)`（标签可自定，目标都指向「毒与假毒」） | 留成纯文字、或指向物品页 |
 | 感染 | `[感染](term:infection)` | 职业技能页（如旧的 `skill:skill.noellesroles.infected.infect`） |
+| 隔离 | `[隔离](effect:noellesroles:player_isolation)`（玩家隔离） | 留成纯文字 |
+| 裂隙 | **不索引**（只是描述用词） | `item:noellesroles:bio_rift`（裂隙物品） |
 
 - 同一篇介绍里第一次出现索引即可，后面再出现不必重复加（按**每个词**算首次，`中毒` 与 `解毒` 各算一次）。
 - 有些词里含「毒 / 感染」但是别的东西，**不要**索引：
