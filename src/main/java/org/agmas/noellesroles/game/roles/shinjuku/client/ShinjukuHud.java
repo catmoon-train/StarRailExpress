@@ -259,6 +259,12 @@ final class ShinjukuHud {
             g.fill(x-38,h-54,x+38,h-51,INK);
             g.fill(x-38,h-54,x-38+Math.min(76,76*me.charge()/me.need()),h-51,accent);
         }
+        // 三段充能分开显示，精准格挡补回时即时点亮。
+        for (int i=0; i<3; i++) {
+            int px = x - 24 + 17*i;
+            g.fill(px-1,h-38,px+15,h-34,INK);
+            g.fill(px,h-37,px+14,h-35,i < me.dashes() ? accent : 0xff4b4554);
+        }
         String hint = text("dash", mc.options.keyDrop.getTranslatedKeyMessage(), me.dashes());
         if (me.sukuna()) hint += "   " + text("wheel", me.adaptation());
         String prompt = Component.keybind("key.noellesroles.ability").getString() + "  " + text("domain") + "  " + me.energy() + "/200";

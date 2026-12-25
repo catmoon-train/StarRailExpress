@@ -70,8 +70,8 @@ class ProceduralMapPlacementTest {
                 "诡门酒店与结算舞台不允许重叠");
     }
 
-    /** 新宿决战场的半宽（{@code ShinjukuArena} 的 {@code EXTENT}，占地 77×77）。 */
-    private static final int SHINJUKU_HALF = 38;
+    /** 包含外围城市立面的完整占位。 */
+    private static final int SHINJUKU_HALF = 102;
     private static final int SHINJUKU_SIZE = SHINJUKU_HALF * 2 + 1;
 
     @Test

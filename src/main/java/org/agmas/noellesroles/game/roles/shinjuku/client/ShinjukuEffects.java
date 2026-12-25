@@ -22,7 +22,7 @@ final class ShinjukuEffects {
     private static final int BLOOD = 0xff2449, ELECTRIC = 0x41e6ff, VIOLET = 0xb038ff, BONE = 0xfff1cf;
     private static final List<Trace> LIVE = new ArrayList<>();
     private static int clock;
-    private record Trace(Fx fx, int start) {
+    private record Trace(Fx fx, int start, List<Vec3> path) {
         int lifetime() {
             return fx.ticks() + switch (fx.kind()) {
                 case 9 -> 8;
@@ -46,7 +46,19 @@ final class ShinjukuEffects {
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ShinjukuEffects::render);
     }
     static void clear() { LIVE.clear(); ShinjukuLighting.clear(); }
-    static void tick() { clock++; LIVE.removeIf(e -> clock - e.start >= e.lifetime()); }
+    static void tick() {
+        clock++;
+        LIVE.removeIf(e -> clock - e.start >= e.lifetime());
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        for (Trace e : LIVE) {
+            if (e.path == null || clock - e.start > 7) continue;
+            var actor = level.getEntity(e.fx.actor());
+            if (actor == null) continue;
+            double gap = actor.position().distanceToSqr(e.path.getLast());
+            if (gap > .01 && gap < 36) e.path.add(actor.position());
+        }
+    }
     private static int baseKind(int kind) {
         return kind >= ShinjukuNet.CHARGED_BLUE && kind <= ShinjukuNet.CHARGED_PURPLE
                 ? 16 + kind - ShinjukuNet.CHARGED_BLUE : kind;
@@ -97,7 +109,12 @@ final class ShinjukuEffects {
                 || fx.kind() == ShinjukuNet.MERGE && e.fx.kind() == ShinjukuNet.GATHER));
         if (fx.kind() >= 30 && fx.kind() <= 33 || fx.kind()==ShinjukuNet.COLLAPSE || fx.ticks()<=0) return;
         if (LIVE.size() >= 48) LIVE.removeFirst();
-        LIVE.add(new Trace(fx,clock));
+        List<Vec3> path = null;
+        if (fx.kind() == 7 && ShinjukuClient.scene() != null) {
+            path = new ArrayList<>(8);
+            path.add(fx.from());
+        }
+        LIVE.add(new Trace(fx,clock,path));
     }
     private static void lighting(WorldRenderContext c) {
         var s = ShinjukuClient.scene();
@@ -119,7 +136,7 @@ final class ShinjukuEffects {
     private static void render(WorldRenderContext c) {
         var s = ShinjukuClient.scene();
         boolean finishing = s != null && s.finishing();
-        boolean border = !finishing && s != null && s.safe() < 34 && (s.phase() < 2 || s.phase() == 4);
+        boolean border = !finishing && s != null && s.safe() < ShinjukuNet.ARENA_RADIUS && (s.phase() < 2 || s.phase() == 4);
         boolean actors = s != null && (s.time() >= 0 || s.opening());
         Vec3 marker = s == null ? ShinjukuHud.guidedBody() : null;
         if (!actors && LIVE.isEmpty() && marker == null) return;
@@ -134,6 +151,7 @@ final class ShinjukuEffects {
                 RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.disableCull();
                 RenderSystem.enableDepthTest(); RenderSystem.depthMask(false); RenderSystem.setShaderColor(1,1,1,1);
                 var scene = new ShinjukuEffects(c.camera().getPosition(), (double) clock + c.tickCounter().getGameTimeDeltaPartialTick(false));
+                if (actors && !finishing && s.phase() < 2) scene.perimeter(s.center().subtract(scene.eye));
                 if (border) {
                     var at = s.center().subtract(scene.eye);
                     scene.ring(at.add(0,.1,0),X,Z,s.safe(),.16,0xd7ff5f25);
@@ -150,7 +168,11 @@ final class ShinjukuEffects {
                     ShinjukuFinale.draw(scene.mesh, s.center().subtract(scene.eye), s.winner().sukuna(),
                             ShinjukuCinema.frame((float)(scene.t - clock)), scene.low, scene.soft);
                 } else {
-                    for (Trace trace : LIVE) scene.draw(trace.fx, Math.max(0, scene.t - trace.start));
+                    for (Trace trace : LIVE) {
+                        double age = Math.max(0, scene.t - trace.start);
+                        if (trace.path != null) scene.wake(trace, clamp(age / trace.fx.ticks()));
+                        else scene.draw(trace.fx, age);
+                    }
                 }
                 scene.mesh.flush();
                 if (marker != null) {
@@ -259,6 +281,63 @@ final class ShinjukuEffects {
             } else ray(start,end,.014+.05*(1-k),tint(i%3==0?BONE:color,1-k));
         }
     }
+    /** 只有贴近外墙时显出眼前一小段咒纹，避免用整圈光幕挡住城市。 */
+    private void perimeter(Vec3 center) {
+        double r = ShinjukuNet.ARENA_RADIUS - .85;
+        double alpha = clamp((center.horizontalDistance() - r + 10) / 9) * (soft ? .36 : .68);
+        if (alpha <= 0) return;
+        double facing = Math.atan2(-center.z, -center.x);
+        for (int i=-14; i<14; i++) {
+            Vec3 a = center.add(radial(X,Z,facing+i/r).scale(r));
+            Vec3 b = center.add(radial(X,Z,facing+(i+1)/r).scale(r));
+            double fade = alpha * (1 - Math.abs(i+.5)/14);
+            ray(a.add(0,.08,0), b.add(0,.08,0), .05, tint(0xffd37d,fade));
+            double h = .75 + .22*Math.sin(i*.5+t*.11);
+            Vec3 mid = a.lerp(b,.5).add(0,h,0);
+            ray(a,mid,.023,tint(VIOLET,fade));
+            ray(mid,b,.023,tint(ELECTRIC,fade));
+            if (!low && i%3==0) ray(a,a.add(0,h+1.5,0),.022,tint(BONE,fade*.56));
+        }
+    }
+
+    /** 按真实移动采样连缀轨迹，受击停步或急转不会继续画到预测终点。 */
+    private void wake(Trace trace, double k) {
+        var actor = ShinjukuClient.actor(trace.fx.actor());
+        if (actor == null) return;
+        boolean red = actor.sukuna();
+        int hue = red ? BLOOD : ELECTRIC;
+        double fade = (1-k*k) * (soft ? .46 : .88);
+        Vec3 start = trace.path.getFirst().subtract(eye);
+        ring(start.add(0,.06,0),X,Z,.25+1.65*Math.sqrt(k),.055,tint(hue,fade));
+        for (int i=1; i<trace.path.size(); i++) {
+            Vec3 a = trace.path.get(i-1).subtract(eye), b = trace.path.get(i).subtract(eye);
+            Vec3 axis = b.subtract(a).normalize(), side = tangent(axis);
+            double intensity = fade * i / trace.path.size();
+            for (int j=0; j<(low?4:10); j++) {
+                double sign = (j&1)==0 ? 1 : -1;
+                double height = .14 + 1.38*hash(18+j);
+                double width = sign*(.28 + .42*hash(42+j));
+                Vec3 tail = a.add(side.scale(width)).add(0,height,0);
+                Vec3 tip = b.add(side.scale(width*.92)).add(0,height+.08*sign,0);
+                ray(tail,tip,.105,tint(red ? 0x220416 : 0x235fff,intensity));
+                ray(tail,tip,.043,tint(hue,intensity));
+                if (!low) ray(tail,tip,.012,tint(BONE,intensity));
+            }
+            if ((i&1)==0 && b.lengthSqr()>2) {
+                Vec3 core = b.add(0,1,0);
+                if (red) {
+                    Vec3 blade = side.scale(1.08).add(0,(i%4==0 ? .72 : -.72),0);
+                    mesh.tri(core.subtract(blade),core.add(blade),core.subtract(axis.scale(.7)),
+                            tint(BLOOD,0),tint(BLOOD,0),tint(BLOOD,intensity));
+                    ray(core.subtract(blade),core.add(blade),.04,tint(BONE,intensity));
+                } else {
+                    ring(core,side,UP,.3+.77*k,.045,tint(ELECTRIC,intensity));
+                    ring(core,side,UP,.2+.63*k,.021,tint(0xe1faff,intensity));
+                }
+            }
+        }
+    }
+
     private void draw(Fx fx,double age) {
         double k=clamp(age/fx.ticks());
         Vec3 a=fx.from().subtract(eye), b=fx.to().subtract(eye), d=b.subtract(a).normalize();
@@ -298,6 +377,12 @@ final class ShinjukuEffects {
                 int hue = kind == 22 ? 0xffca55 : kind == ShinjukuNet.DEFLECT ? ELECTRIC : 0xe0edff;
                 sparks(at,k,kind==22?2.1:1.22,hue,false);
                 for(int i=0;i<3;i++) ring(at,side,up,.15+.87*k+i*.12,.036,tint(hue,1-k));
+                if (kind==22) {
+                    for (int i=0;i<6;i++) {
+                        Vec3 spoke = radial(side,up,i*Math.PI/3+k*.63);
+                        ray(at.add(spoke.scale(.32+k)),at.add(spoke.scale(.63+1.53*k)),.065,tint(hue,1-k));
+                    }
+                }
             }
             case ShinjukuNet.IMPACT, ShinjukuNet.HEAVY_HIT, ShinjukuNet.CUT_HIT -> {
                 boolean heavy = fx.ticks()>=9;
@@ -311,6 +396,17 @@ final class ShinjukuEffects {
                 sparks(b,k,4.4,BLOOD,true);
                 ring(b,side,up,3*k,.16,tint(0x0b0510,1-k));
                 ring(b,side,up,3*k+.16,.05,tint(BLOOD,1-k));
+            }
+            case ShinjukuNet.BRAKE -> {
+                Vec3 foot = a.add(0,.07,0);
+                double fade = (1-k)*(soft?.45:.9);
+                ring(foot,X,Z,.27+1.75*Math.sqrt(k),.07,tint(color,fade));
+                for (int i=0;i<(low?6:16);i++) {
+                    Vec3 dir = radial(d,side,(hash(i+9)-.5)*2.9);
+                    Vec3 tip = foot.add(dir.scale((.45+hash(i+2)*1.8)*Math.sqrt(k)))
+                            .add(0,Math.sin(k*Math.PI)*(.14+.52*hash(i)),0);
+                    ray(foot.lerp(tip,.57),tip,.047,tint(i%3==0?BONE:color,fade));
+                }
             }
             case 7 -> {
                 Vec3 end = a.lerp(b, smooth(k*1.7));

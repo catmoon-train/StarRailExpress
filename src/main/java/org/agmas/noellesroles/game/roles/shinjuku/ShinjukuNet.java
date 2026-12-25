@@ -15,6 +15,8 @@ public final class ShinjukuNet {
     private ShinjukuNet() {}
     public static final int PRESS = 0, RELEASE = 1, BLOCK = 2, UNBLOCK = 3, DASH = 4, CANCEL = 5;
     public static final int HEALTH = 270;
+    public static final int BRAKE = 65;
+    public static final int ARENA_RADIUS = 85;
     public static final int REBIRTH_TICKS = 35 * 20;
     public static final int AFTERSHOCK_FLAG = 16;
     public static final int INTRO_POSE = 23, EXECUTE = 24, FALL = 25;

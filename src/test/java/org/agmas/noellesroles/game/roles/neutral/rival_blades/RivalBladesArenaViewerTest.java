@@ -19,21 +19,21 @@ class RivalBladesArenaViewerTest {
 
     @Test
     void shinjukuIncludesTheOuterRingAtNegativeAndPositiveCoordinates() {
-        // 街区中心对齐到区块内第 8 格，向每侧延伸 38 格。
-        assertCameraCoverage(new BlockPos(-104, 288, 40).offset(-38, 0, -38), 77, 49);
-        assertCameraCoverage(new BlockPos(8, 288, -8).offset(-38, 0, -38), 77, 49);
+        // 13×13 场地区块和一圈邻区，覆盖两个实际落点。
+        assertCameraCoverage(new BlockPos(-25998, 288, 24002), 205, 225);
+        assertCameraCoverage(new BlockPos(-25998, 288, -24078), 205, 225);
     }
 
     @Test
     void nextAndPreviousCycleIndependentlyAndAllFixedShotsFaceTheStreet() {
         BlockPos center = new BlockPos(-104, 288, 40);
-        BlockPos corner = center.offset(-38, 0, -38);
+        BlockPos corner = center.offset(-102, 0, -102);
         var positions = new HashSet<BlockPos>();
         int first = 0, second = 0;
         for (int step = 0; step < 4; step++) {
             assertEquals(step, first);
             assertEquals((4 - step) % 4, second);
-            BlockPos camera = RivalBladesArenaViewer.broadcastCamera(corner, 77, first);
+            BlockPos camera = RivalBladesArenaViewer.broadcastCamera(corner, 205, first);
             assertTrue(positions.add(camera));
             assertTrue(camera.getY() > center.getY());
             double yaw = Math.toRadians(RivalBladesArenaViewer.broadcastYaw(first));

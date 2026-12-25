@@ -72,10 +72,16 @@ final class ShinjukuActorPose {
             case 1, 2, 3, 4, 5 -> melee(actor.pose());
             case 6, 11, 22 -> block(actor.pose());
             case 7 -> {
-                dash = pulse(.9f, 3.7f, 7);
-                body(dash, -22, 43, 9, 2.8f, 1.2f);
-                right.to(dash, OPEN, 7.2f, -6.5f, -6, -135, 32, 5);
-                left.to(dash, FIST, 3.7f, -.7f, 6.2f, -33, 54, 18);
+                dash = pulse(.65f, 4.2f, 8);
+                if (actor.sukuna()) {
+                    body(dash, -27, 49, 12, 3.3f, 1.5f);
+                    right.to(dash, CLAW, 7.2f, -6.5f, -6, -135, 32, 5);
+                    left.to(dash, BLADE, 3.7f, -.7f, 6.2f, -33, 54, 18);
+                } else {
+                    body(dash, 32, 26, -13, 1.5f, .65f);
+                    right.to(dash, CROSS, 3.3f, 1.2f, 5.5f, -12, 9, -6);
+                    left.to(dash, OPEN, 8.3f, -5, -5.8f, -117, 24, 31);
+                }
             }
             case 8 -> {
                 float heal = pulse(4, 17, 20);

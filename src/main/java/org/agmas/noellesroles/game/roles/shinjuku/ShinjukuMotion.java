@@ -79,23 +79,46 @@ final class ShinjukuMotion {
         return Math.max(0, Math.sqrt(Math.max(0, along * along + radius * radius - relative.horizontalDistanceSqr())) - along);
     }
 
+    /** 冲刺跟随本人转头，保留按下时的侧移方向，不自动锁定敌人。 */
+    static Vec3 steer(Vec3 current, Vec3 desired, boolean red) {
+        double angle = Math.atan2(current.x * desired.z - current.z * desired.x, current.dot(desired));
+        double limit = Math.toRadians(red ? 10 : 17);
+        return current.yRot((float)-Math.clamp(angle, -limit, limit)).normalize();
+    }
+
+    static double dashRange(boolean red, Vec3 direction, Vec3 target) {
+        double range = red ? 8.4 : 9.6;
+        double gap = target.horizontalDistance();
+        // 宿傩正面接敌留出拳距；侧移和贴身突围时允许穿过对方身侧。
+        if (red && gap > 2 && Math.abs(target.y) < 1.75 && direction.dot(target) > gap*.97)
+            return Math.min(range, gap-1.25);
+        return range;
+    }
+
+    /** 前段爆发、末段收速。每一刻按剩余路程分配，不受回包延迟拖长。 */
+    static double dashSpeed(double left, int remaining, boolean red) {
+        double weight = red ? 1.45 : 1.15;
+        return left * (1 + weight*(remaining-1)) / (remaining * (1 + weight*(remaining-1)/2));
+    }
+
     static final class Steps {
         private final int interval, refill;
-        private int charges = 2, next, recover;
+        private int charges = 3, next, recover;
         Steps(boolean sukuna) {
-            interval = sukuna ? 15 : 10;
-            refill = sukuna ? 54 : 46;
+            interval = sukuna ? 8 : 6;
+            refill = sukuna ? 32 : 28;
         }
         int charges() { return charges; }
         boolean ready(int tick) { return tick >= next && charges > 0; }
         boolean spend(int tick) {
             if (!ready(tick)) return false;
-            if (charges-- == 2) recover = tick + refill;
+            if (charges-- == 3) recover = tick + refill;
             next = tick + interval;
             return true;
         }
+        void parry() { charges = Math.min(3, charges + 1); }
         void tick(int tick) {
-            if (charges < 2 && tick >= recover) {
+            if (charges < 3 && tick >= recover) {
                 charges++;
                 recover = tick + refill;
             }

@@ -7,6 +7,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.shinjuku.DomainClashRules;
+import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.State;
 
 /** 只读转播镜头。用本地已插值的演员坐标取景，既不传送观众，也不向服务端发送坐标。 */
@@ -34,10 +35,11 @@ public final class ShinjukuMonitor {
                     .add(side.scale(followRed ? 1.45 : -1.45)).add(0, 1.24, 0);
             return new Shot(anchor, (followRed ? b : a).add(0, 1.3, 0), target);
         }
-        if (mode == 3) return new Shot(focus, focus, focus.add(0, Math.clamp(span * .92 + 4, 8, 28), 2.8));
-        // 从同一侧横看双方，交换身位时不会把越肩机位一起翻转。
-        double pull = Math.clamp(span * .73 + 3.2, 5.6, 32);
-        return new Shot(focus, focus, focus.add(0, pull * .43, pull));
+        if (mode == 3) return new Shot(focus, focus, focus.add(0, Math.clamp(span * .92 + 4, 8, 156), 2.8));
+        // 远距离逐渐升高，镜头不沿地面退进外围楼群。
+        double pull = Math.clamp(span * .73 + 3.2, 5.6, 48);
+        double lift = Math.max(pull * .43, span * .86 - 15);
+        return new Shot(focus, focus, focus.add(0, lift, pull));
     }
 
     public static boolean setup(Camera camera, float partial) {
@@ -53,6 +55,10 @@ public final class ShinjukuMonitor {
         int mode = feed.angle();
         Shot shot = shot(mode, red.getPosition(partial), blue.getPosition(partial));
         Vec3 anchor = shot.anchor(), focus = shot.focus(), target = shot.target();
+        Vec3 horizontal = target.subtract(s.center()).multiply(1,0,1);
+        if (horizontal.length() > ShinjukuNet.ARENA_RADIUS - 2) {
+            target = target.add(horizontal.normalize().scale(ShinjukuNet.ARENA_RADIUS - 2 - horizontal.length()));
+        }
         double now = mc.level.getGameTime() + (double)partial;
         double dt = now - lastFrame;
         if (previous != mode || eye == null || dt < 0 || dt > 4 || eye.distanceToSqr(target) > 400) eye = target;

@@ -73,17 +73,41 @@ class ShinjukuMotionTest {
         assertTrue(ShinjukuMotion.recoil(1, Vec3.ZERO, facing, false).dot(facing) > .3);
     }
 
-    @Test void bothFightersHaveTwoStepsButCannotChainForever() {
+    @Test void steeringIsBoundedAndTheSixPulsesSpendOnlyTheTravelBudget() {
+        Vec3 forward = new Vec3(0,0,1), side = new Vec3(1,0,0);
+        for (boolean red : new boolean[]{true,false}) {
+            Vec3 turn = ShinjukuMotion.steer(forward,side,red);
+            assertEquals(red ? 10 : 17, Math.toDegrees(Math.atan2(turn.x,turn.z)), .01);
+            assertEquals(1,turn.length(),1e-6);
+            double left = ShinjukuMotion.dashRange(red, forward, side.scale(5));
+            assertEquals(red ? 8.4 : 9.6, left);
+            double last = 3.9;
+            for (int tick=6; tick>0; tick--) {
+                double speed = ShinjukuMotion.dashSpeed(left, tick, red);
+                assertTrue(speed > 0 && speed < last);
+                left -= speed;
+                last = speed;
+            }
+            assertEquals(0,left,1e-8);
+        }
+        assertEquals(3.75,ShinjukuMotion.dashRange(true,forward,forward.scale(5)));
+        assertEquals(9.6,ShinjukuMotion.dashRange(false,forward,forward.scale(5)));
+    }
+
+    @Test void tripleDashAndParryRespectRecoveryAndChargeCap() {
         for (boolean sukuna : new boolean[]{true,false}) {
             var steps = new ShinjukuMotion.Steps(sukuna);
-            int interval = sukuna ? 15 : 10, refill = sukuna ? 54 : 46;
+            int interval = sukuna ? 8 : 6, refill = sukuna ? 32 : 28;
             assertTrue(steps.spend(0));
             assertFalse(steps.spend(interval-1));
             assertTrue(steps.spend(interval));
-            assertFalse(steps.spend(2*interval));
+            assertTrue(steps.spend(2*interval));
+            assertFalse(steps.spend(3*interval));
             steps.tick(refill-1); assertEquals(0,steps.charges());
             steps.tick(refill); assertEquals(1,steps.charges());
             steps.tick(2*refill); assertEquals(2,steps.charges());
+            steps.parry(); steps.parry();
+            assertEquals(3,steps.charges());
         }
     }
 }

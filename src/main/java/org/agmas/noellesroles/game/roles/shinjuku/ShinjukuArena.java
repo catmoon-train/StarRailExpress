@@ -61,7 +61,7 @@ public final class ShinjukuArena {
         BlockPos floor = findFloor(level);
         if (floor == null) return null;
         ShinjukuArena arena = new ShinjukuArena(level, floor);
-        // 街区占 5×5 区块，观战客户端还需要外围一圈完整的邻区光照数据。
+        // 街区占 13×13 区块，观战客户端另需一圈光照邻区。
         level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(floor), CHUNK_RADIUS + 1, arena.ticket);
         boolean built = false;
         try {
@@ -100,7 +100,7 @@ public final class ShinjukuArena {
         return box != null && nearMap(pos.getX(), pos.getZ(), box.minX, box.minZ, box.maxX, box.maxZ);
     }
 
-    /** 先验整块空区，绝不靠清山、填海或覆盖地图造场。段对齐后只需检查 50 个段的非空气计数；残留实体由开局清场移除。 */
+    /** 逐段验证整块空区，不覆盖地图建筑。 */
     private static boolean empty(ServerLevel level, BlockPos origin) {
         ChunkPos middle = new ChunkPos(origin);
         int bottom = level.getSectionIndex(origin.getY());
@@ -120,8 +120,9 @@ public final class ShinjukuArena {
             int wx = floor.getX() + x, wz = floor.getZ() + z;
             var chunk = erase ? level.getChunk(wx >> 4, wz >> 4) : null;
             // 先放屋面、最后拆屋面，避免高楼每写一层都改变天光高度。
-            for (int step = 0; step < HEIGHT; step++) {
-                int y = erase ? step : HEIGHT - 1 - step;
+            int highest = top(x, z);
+            for (int step = 0; step <= highest; step++) {
+                int y = erase ? step : highest - step;
                 Tile target = erase ? Tile.AIR : tile(x, y, z);
                 if (!erase && target == Tile.AIR) continue;
                 pos.set(wx, floor.getY() + y, wz);
@@ -176,7 +177,7 @@ public final class ShinjukuArena {
         if (closed) return;
         p.fallDistance = 0;
         if (p.serverLevel() == level && contains(p.position()) && !p.isInWall()) {
-            if (p.onGround() && p.position().subtract(center).horizontalDistanceSqr() < 32 * 32) {
+            if (p.onGround() && p.position().subtract(center).horizontalDistanceSqr() < (RADIUS-1) * (RADIUS-1)) {
                 lastGround.put(p.getUUID(), p.position());
             }
             return;
@@ -303,6 +304,7 @@ public final class ShinjukuArena {
         }
         Block block = switch (tile) {
             case AIR -> Blocks.AIR;
+            case BARRIER -> Blocks.BARRIER;
             case ROAD -> Blocks.GRAY_CONCRETE;
             case PATCH -> Blocks.CYAN_TERRACOTTA;
             case CURB -> Blocks.POLISHED_ANDESITE;

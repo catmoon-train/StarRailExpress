@@ -45,13 +45,13 @@ public final class ProceduralMapPlacement {
     public static final BlockPos SETTLEMENT_STAGE_CENTER = new BlockPos(-100000, 0, 24000);
 
     /**
-     * 新宿决战场落点（{@code 77×32×77}，由 {@code ShinjukuArena} 现场搭好再拆掉）：
-     * 占 X {@code -25998..-25922}、Z {@code 24002..24078}；Y 由世界最大建筑高度推出（默认 288..319）。
+     * 新宿决战场落点（{@code 205×32×205}，含中心直径 170 格的开放区及外围楼群）：
+     * 占 X {@code -25998..-25794}、Z {@code 24002..24206}；Y 由世界最大建筑高度推出（默认 288..319）。
      */
     public static final BlockPos SHINJUKU_ARENA_ORIGIN = new BlockPos(-25998, 288, 24002);
 
     /**
-     * 新宿决战场备用落点（与主落点同 X 带、Z 换到负侧）：占 Z {@code -24078..-24002}。
+     * 新宿决战场备用落点（与主落点同 X 带、Z 换到负侧）：占 Z {@code -24078..-23874}。
      * 主落点被世界边界或既有建筑挡住时才使用。
      */
     public static final BlockPos SHINJUKU_ARENA_SOUTH_ORIGIN = new BlockPos(-25998, 288, -24078);
