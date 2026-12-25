@@ -247,6 +247,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         driveSpeed = next;
     }
 
+    /**
+     * 轮组暂时没有接地点时，车辆仍应保留平移惯性。
+     * 台阶边缘和落下过程会让实体的 onGround 短暂变为 false，不能把这种瞬时状态当成刹车。
+     */
+    private static final float AIRBORNE_ROLLING_RESISTANCE = .012f;
+
     private final org.joml.Vector3f rollingVelocity=new org.joml.Vector3f();
 
     @Override protected net.minecraft.world.phys.Vec3 getRiddenInput(Player player, net.minecraft.world.phys.Vec3 input) {
@@ -286,9 +292,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         } else if (factors.z > 0 || factors.y > 0) {
             coast(factors.z);
         } else {
-            // 离地后只保留原版实体惯性，禁止继续施加地面驱动。
-            rollingVelocity.zero();
-            driveSpeed = 0;
+            // 没有接地点时停止施加地面驱动，但保留车辆的平移惯性。
+            // 这覆盖跨台阶、短暂落空和从高处落下的过程，避免接地采样丢帧造成瞬间刹车。
+            coast(AIRBORNE_ROLLING_RESISTANCE);
         }
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
         applyGrappleMotion();
