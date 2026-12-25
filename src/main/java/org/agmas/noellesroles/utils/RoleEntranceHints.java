@@ -111,7 +111,10 @@ public final class RoleEntranceHints {
             new Rule(() -> ModRoles.DICTATOR, null,
                     "message.noellesroles.dictator.entry", ChatFormatting.AQUA),
             new Rule(() -> ModRoles.LEADER, null,
-                    "message.noellesroles.leader.entry", ChatFormatting.YELLOW));
+                    "message.noellesroles.leader.entry", ChatFormatting.YELLOW),
+            // 年兽：开局发放鞭炮时播报（文案与发放逻辑共用同一翻译键）
+            new Rule(() -> ModRoles.NIAN_SHOU, null,
+                    "message.noellesroles.nianshou.firecrackers_distributed", ChatFormatting.GOLD));
 
     private RoleEntranceHints() {
     }

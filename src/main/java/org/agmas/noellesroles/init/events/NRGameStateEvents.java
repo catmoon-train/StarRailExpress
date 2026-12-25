@@ -446,6 +446,7 @@ public class NRGameStateEvents {
                     });
                 }));
             }
+            // 年兽：开局发放鞭炮（出场提示文本由 RoleEntranceHints 统一广播，与 U 键介绍页共用）
             if (hasNianShou && !nianShouFirecrackersDistributedThisGame) {
                 nianShouFirecrackersDistributedThisGame = true;
                 for (var player : all_players) {
@@ -453,9 +454,6 @@ public class NRGameStateEvents {
                     firecrackerStack.set(DataComponents.MAX_STACK_SIZE, 4);
                     firecrackerStack.setCount(4);
                     player.getInventory().add(firecrackerStack);
-                    BroadcastCommand.BroadcastMessage(player, Component
-                            .translatable("message.noellesroles.nianshou.firecrackers_distributed")
-                            .withStyle(ChatFormatting.GOLD));
                 }
             }
         });
