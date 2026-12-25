@@ -122,6 +122,12 @@ public class JiangnanBronzeBellBlock extends BaseEntityBlock implements TaskInst
         return new Color(255, 215, 0);
     }
 
+    /**
+     * 任务点透视类型编号：铜锣。
+     * <p>
+     * 与地图扫描器给原版钟（{@code Blocks.BELL}）登记的 {@code 24} 共用同一编号：两者都是
+     * 「摇铃会议」的触发点，渲染判定与颜色一致，共用是有意为之。
+     */
     @Override
     public int taskInstinctId() {
         return 24;

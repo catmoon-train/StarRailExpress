@@ -106,6 +106,14 @@ public class MapScanner {
                 GameUtils.taskBlocks.size(), collectedMinigameIds.size(), sabotageMinigameIds.size());
     }
 
+    /**
+     * 判断单个方块属于哪种任务点，并把类型编号写进 {@code GameUtils.taskBlocks}。
+     * <p>
+     * 下面写死的数字必须与 {@code TaskInstinctShowableInterface#taskInstinctId()} 里的
+     * 编号分配表一致，且不得重复：编号重复会让渲染器把一种方块当成另一种任务点来画
+     * （例如未损坏的反应堆被当成炉灶）。实现 {@code TaskInstinctShowableInterface} 的方块
+     * 走接口分支取编号，不要再在这里补写死数字。
+     */
     public static void testTaskBlocksAndAddToGameUtils(HashSet<String> sabotageMinigameIds,
             HashSet<String> collectedMinigameIds, ServerLevel level, BlockPos checkPos, BlockPos savePos) {
         var blockState = level.getBlockState(checkPos);

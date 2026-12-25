@@ -60,6 +60,12 @@ public class TaskInstinctManager {
         return getOrLoadTaskStatus().getOrDefault(type, true);
     }
 
+    /**
+     * 任务点透视类型编号 → 「任务点透视选项」里的显示名。
+     * <p>
+     * 这里登记过的编号才会出现在选项界面里、可以单独开关；编号分配表与唯一性约定见
+     * {@code TaskInstinctShowableInterface#taskInstinctId()}。新增编号时两边要一起改。
+     */
     static HashMap<Integer, Component> defaultTaskInstincts() {
         HashMap<Integer, Component> result = new HashMap<>();
         result.put(-1, Component.translatable("hud.noellesroles.task_instinct.render.door"));

@@ -54,6 +54,8 @@ abstract class SREClientAudioOptionsMixin extends OptionsSubScreen {
                 new OptionInstance.IntRange(0, 100, true), Math.clamp(initial, 0, 100), value -> {
                     update.accept(value);
                     SREClientAudioVolume.markConfigDirty();
+                    // 像原版滑块一样立刻生效：不等下一 tick 的 SoundEngine#tickNonPaused（暂停时那一 tick 不会跑）。
+                    SREClientAudioVolume.refreshPlayingSounds();
                 });
     }
 }

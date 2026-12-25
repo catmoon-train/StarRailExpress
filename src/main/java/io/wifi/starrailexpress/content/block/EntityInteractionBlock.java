@@ -199,7 +199,14 @@ public class EntityInteractionBlock extends BaseEntityBlock implements TaskInsti
         return 0;
     }
 
-    // 任务路标ID - 不用于MapScanner扫描识别（没什么用）
+    /**
+     * 任务路标编号：与 {@code EntityInteractionPanelBlock} 共用 {@code 13}（同一语义的任务路标，
+     * 渲染判定一致，共用编号是有意为之）。编号分配表见
+     * {@code TaskInstinctShowableInterface#taskInstinctId()}。
+     * <p>
+     * 注意：BlockEntity 里还有一个可编辑的自定义编号（默认 {@code 100}），但地图扫描器只取
+     * 这里的 {@code 13}，自定义编号目前不参与渲染判定。
+     */
     public static final int TASK_MARKER_INSTINCT_ID = 13;
 
     @Override

@@ -44,7 +44,14 @@ import java.util.function.Consumer;
  */
 public class WaterValveBlock extends PanelBlock implements EntityBlock, TaskInstinctShowableInterface {
 
-    public static final int TASK_INSTINCT_ID = 17;
+    /**
+     * 任务点透视类型编号：水阀（损坏修复点）。
+     * <p>
+     * 不能复用 {@code 17}（灰尘）：编号重复时，未损坏的水阀会被
+     * {@code TaskBlockOverlayRenderer} 当成「清扫灰尘」任务点画成灰色框。
+     * 损坏修复点本身由渲染器的「修复点优先」分支处理，不参与类型开关。
+     */
+    public static final int TASK_INSTINCT_ID = 37;
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty CLOSED = BooleanProperty.create("closed");
