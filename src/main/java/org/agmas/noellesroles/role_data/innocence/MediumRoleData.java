@@ -42,6 +42,8 @@ import org.agmas.noellesroles.ConfigWorldComponent;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.content.entity.DoomedSinnerBodyEntity;
 import org.agmas.noellesroles.content.entity.SaltedFishBodyEntity;
+import org.agmas.noellesroles.game.modifier.vengeful_spirit.VengefulSpiritManager;
+import org.agmas.noellesroles.game.roles.vigilante.returnvigilante.ReturnVigilantePlayerComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.packet.MediumSeanceCloseS2CPacket;
 import org.agmas.noellesroles.packet.MediumSeanceOpenS2CPacket;
@@ -192,6 +194,15 @@ public class MediumRoleData extends SimpleRoleData {
         if (GameUtils.isPlayerAliveAndSurvival(spirit)) {
             medium.displayClientMessage(
                     Component.translatable("message.noellesroles.medium.not_dead")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+        // 死者灵魂正附身在其它玩家身上（返魂义警附魂、怨灵修饰符附身等）时，尸体无法通灵：
+        // 此时不扣金币、不进入技能冷却。
+        if (isSpiritPossessingOtherPlayer(spirit)) {
+            medium.displayClientMessage(
+                    Component.translatable("message.noellesroles.medium.spirit_possessing")
                             .withStyle(ChatFormatting.RED),
                     true);
             return false;
@@ -448,6 +459,33 @@ public class MediumRoleData extends SimpleRoleData {
 
     private static Vec3 corpsePos(PlayerBodyEntity body) {
         return new Vec3(body.getX(), body.getY() + 0.2, body.getZ());
+    }
+
+    /**
+     * 该尸体的玩家当前是否正「附身」在其它玩家身上（返魂义警附魂、怨灵修饰符附身等）。
+     *
+     * <p>附身期间死者的灵魂不在尸体上，通灵师无法借这具尸体询问死者。</p>
+     */
+    private static boolean isSpiritPossessingOtherPlayer(ServerPlayer spirit) {
+        if (spirit == null) {
+            return false;
+        }
+        // 怨灵：死亡后附身到击杀者身上（跟随视角，且语音 / 聊天只通向被附身者）。
+        if (VengefulSpiritManager.isPossessing(spirit.getUUID())) {
+            return true;
+        }
+        // 返魂义警：附魂后以旁观视角附身在目标玩家身上。
+        if (ReturnVigilantePlayerComponent.isPossessing(spirit)) {
+            return true;
+        }
+        // 兜底：其它附身 / 灵魂跟随系统也会把死者的镜头挂到另一名玩家身上；
+        // 死亡惩罚的旁观视角锁定（limitCameraUUID）只是观战限制，不算附身。
+        DeathPenaltyComponent penalty = DeathPenaltyComponent.KEY.get(spirit);
+        if (penalty != null && penalty.limitCameraUUID != null) {
+            return false;
+        }
+        Entity camera = spirit.getCamera();
+        return camera instanceof Player other && other != spirit;
     }
 
     @Override

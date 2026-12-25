@@ -5934,6 +5934,7 @@
   "message.noellesroles.medium.invalid_body": "无法与这具尸体通灵",
   "message.noellesroles.medium.spirit_offline": "死者已离线",
   "message.noellesroles.medium.not_dead": "这名玩家还活着",
+  "message.noellesroles.medium.spirit_possessing": "此尸体无法被通灵",
   "message.noellesroles.medium.already_questioned": "这名死者正在被询问",
   "message.noellesroles.medium.seance_started": "你开始询问 %s，剩余 %s 秒",
   "message.noellesroles.medium.spirit_summoned": "%s 正在通过尸体询问你，请在 %s 秒内作答",

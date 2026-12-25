@@ -6183,6 +6183,7 @@
   "message.noellesroles.medium.invalid_body": "Cannot commune with this corpse",
   "message.noellesroles.medium.spirit_offline": "The dead player went offline",
   "message.noellesroles.medium.not_dead": "This player is still alive",
+  "message.noellesroles.medium.spirit_possessing": "This corpse cannot be communed with",
   "message.noellesroles.medium.already_questioned": "This dead player is already being asked",
   "message.noellesroles.medium.seance_started": "You begin asking %s; %s s remaining",
   "message.noellesroles.medium.spirit_summoned": "%s is asking you through the corpse; please answer within %s s",

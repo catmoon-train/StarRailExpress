@@ -302,6 +302,17 @@ public class ReturnVigilantePlayerComponent implements RoleComponent, ServerTick
         return KEY.maybeGet(player).map(c -> c.trulyDead).orElse(false);
     }
 
+    /** 当前是否正附魂在其它玩家身上（以附身旁观视角跟随目标）。 */
+    public boolean isPossessing() {
+        return possessionTargetUuid != null;
+    }
+
+    /** 该玩家当前是否正附魂在其它玩家身上；非返魂义警或客户端侧返回 false。 */
+    public static boolean isPossessing(Player player) {
+        if (player == null || player.level().isClientSide()) return false;
+        return KEY.maybeGet(player).map(ReturnVigilantePlayerComponent::isPossessing).orElse(false);
+    }
+
     /**
      * 是否正在等待「普通复活」救回：心脏起搏器 / 除颤器的待复活倒计时、蕾米莉亚血仆等
      * 走 {@link DefibrillatorComponent} 的复活入口。
