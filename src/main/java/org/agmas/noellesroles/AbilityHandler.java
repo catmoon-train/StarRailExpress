@@ -28,6 +28,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -451,6 +453,7 @@ public class AbilityHandler {
                 we.discard();
                 player.stopRiding();
                 player.getCooldowns().addCooldown(ModItems.WHEELCHAIR, 40);
+                SkillMotion.play(player, Gesture.PULL);
                 player.displayClientMessage(
                         Component.translatable("message.oldman.get_back").withStyle(ChatFormatting.GOLD), true);
             }

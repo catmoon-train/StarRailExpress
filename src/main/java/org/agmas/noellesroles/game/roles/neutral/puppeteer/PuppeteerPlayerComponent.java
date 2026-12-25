@@ -33,6 +33,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -313,6 +315,7 @@ public class PuppeteerPlayerComponent implements RoleComponent, ServerTickingCom
         isControllingPuppet = true;
         puppetControlTimer = PUPPET_CONTROL_TIME;
         usedPuppetCount++;
+        SkillMotion.play(serverPlayer, Gesture.STRING);
 
         // 设置玩家为假人角色（临时更改角色以获得杀手能力）
         RoleUtils.changeRole(player, puppetRole, true, false);

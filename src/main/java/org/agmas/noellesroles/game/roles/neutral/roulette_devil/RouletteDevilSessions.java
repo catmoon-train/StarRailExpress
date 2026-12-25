@@ -23,6 +23,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -170,6 +172,7 @@ public final class RouletteDevilSessions {
                 RouletteDevilRole.title(p, "entry_title", "entry_subtitle");
             }
             data.manifestUntil = 0; data.sync(); RouletteDevilRole.removeVoices(demon);
+            SkillMotion.play(demon, Gesture.SIGNAL);
             syncAll(demon.getServer()); return true;
         } catch (RuntimeException error) {
             close(s, demon.getServer()); Noellesroles.LOGGER.error("轮盘恶魔入场失败，已返还玩家", error); return false;

@@ -24,6 +24,8 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -592,6 +594,7 @@ public class OdmScoutRole extends NormalRole {
 
         data.lastOdmUseGameTime = serverLevel.getGameTime();
         data.startGrapple(sp, leftAnchor, rightAnchor);
+        SkillMotion.play(sp, Gesture.PULL);
         serverLevel.playSound(null, eye.x, eye.y, eye.z, SoundEvents.CROSSBOW_SHOOT,
                 SoundSource.PLAYERS, 0.85F, 1.45F);
         serverLevel.playSound(null, centerHit.x, centerHit.y, centerHit.z, SoundEvents.CHAIN_PLACE,
@@ -717,6 +720,7 @@ public class OdmScoutRole extends NormalRole {
         }
         int cd = psycho ? OdmScoutPhysics.BLADE_DANCE_COOLDOWN_TICKS / 2 : OdmScoutPhysics.BLADE_DANCE_COOLDOWN_TICKS;
         data.startBladeDance(sp, cd);
+        SkillMotion.play(sp, Gesture.SLASH);
     }
 
     /** 执行一轮 Shift+左键回旋刃舞脉冲斩击。 */

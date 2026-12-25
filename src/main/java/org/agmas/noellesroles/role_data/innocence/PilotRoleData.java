@@ -23,6 +23,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.ModRoles;
@@ -130,6 +132,7 @@ public class PilotRoleData extends SimpleRoleData {
         }
 
         this.sync();
+        if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.GRAB);
         return true;
     }
 

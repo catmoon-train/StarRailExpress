@@ -35,6 +35,8 @@ import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -52,6 +54,16 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 
 public class WizardRoleData extends SimpleRoleData {
+
+    private static Gesture gesture(Spell spell) {
+        return switch (spell) {
+            case ARMOR -> Gesture.WARD;
+            case FROST -> Gesture.WAVE;
+            case SHADOW -> Gesture.VEIL;
+            case EXPLOSION -> Gesture.SLAM;
+            case BLINK -> Gesture.WARP;
+        };
+    }
 
     public enum Spell {
         ARMOR,
@@ -226,6 +238,7 @@ public class WizardRoleData extends SimpleRoleData {
             case BLINK -> castBlink(sp);
         };
         if (used) {
+            SkillMotion.play(sp, gesture(selectedSpell));
             SkillCastAnnounce.tryAnnounce(sp, ModRoles.WIZARD, null);
 
             ConfigWorldComponent.onPlayerUsedSkill(sp);
@@ -245,6 +258,7 @@ public class WizardRoleData extends SimpleRoleData {
             case BLINK -> castBlink(sp);
         };
         if (used) {
+            SkillMotion.play(sp, gesture(spell));
             ConfigWorldComponent.onPlayerUsedSkill(sp);
         }
         return used;
@@ -280,6 +294,7 @@ public class WizardRoleData extends SimpleRoleData {
         caster.getCooldowns().addCooldown(ModItems.WIZARD_STAFF,
                 io.wifi.starrailexpress.game.GameConstants.ITEM_COOLDOWNS.get(
                         io.wifi.starrailexpress.index.TMMItems.KNIFE));
+        SkillMotion.play(caster, Gesture.WARD);
         ConfigWorldComponent.onPlayerUsedSkill(caster);
         return true;
     }

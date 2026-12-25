@@ -36,6 +36,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -133,6 +135,7 @@ public class ConductorRoleData extends SimpleRoleData {
         }
 
         windupEndGameTime = sp.level().getGameTime() + windup;
+        SkillMotion.play(sp, Gesture.MARK);
         awaitingPick = false;
         sp.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, windup + 10, 0, false, false, false));
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.45f,
@@ -212,6 +215,7 @@ public class ConductorRoleData extends SimpleRoleData {
         sp.removeEffect(ModEffects.MOVE_BANED);
         float yaw = destYawTowardDoor(sp.serverLevel(), door, dest);
         sp.teleportTo(sp.serverLevel(), dest.x, dest.y, dest.z, yaw, 0f);
+        SkillMotion.play(sp, Gesture.WARP);
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9f,
                 1.1f);
         sp.displayClientMessage(Component.translatable("message.noellesroles.conductor.warped")

@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -109,6 +111,7 @@ public final class LenderRoleHandler {
                     PENDING_BY_LENDER.put(lender.getUUID(), REQUESTS.get(target.getUUID()));
                     target.displayClientMessage(Component.translatable("message.noellesroles.loan.request", lender.getName())
                             .withStyle(ChatFormatting.GOLD), true);
+                    SkillMotion.play(lender, Gesture.OFFER);
                     lender.displayClientMessage(Component.translatable("message.noellesroles.loan.request_sent", target.getName())
                             .withStyle(ChatFormatting.AQUA), true);
                     return false;

@@ -24,6 +24,8 @@ import io.wifi.starrailexpress.network.SkillCastAnnouncePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.SkillGestures;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -39,6 +41,12 @@ public final class SkillCastAnnounce {
     public static void tryAnnounce(ServerPlayer player, SRERole role, @Nullable RoleSkill.Definition definition) {
         if (player == null || role == null) {
             return;
+        }
+        // 仅成功的按下、独立确认及模仿者会走这里；动作与下方通告开关无关。巫师在法术生效处单独选动作。
+        if (definition != null) {
+            SkillMotion.play(player, SkillGestures.skill(definition.id().getPath(), definition.modeSwitch(), definition.withTarget()));
+        } else if (!role.identifier().getPath().equals("wizard")) {
+            SkillMotion.play(player, SkillGestures.legacy(role.identifier().getPath()));
         }
         SREConfig config = SREConfig.instance();
         if (config == null || !shouldSkillCast(player, config)) {

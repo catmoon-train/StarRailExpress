@@ -25,6 +25,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
@@ -401,6 +403,7 @@ public class ReturnVigilanteRole extends NormalRole {
         RoleUtils.changeRole(sp, TMMRoles.VIGILANTE, true, false, false, false, true);
         RoleUtils.sendWelcomeAnnouncement(sp, TMMRoles.VIGILANTE);
         component.markReborn(sp);
+        SkillMotion.play(sp, Gesture.RISE);
         broadcastRebirth(sp);
     }
 

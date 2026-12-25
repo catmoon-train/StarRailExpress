@@ -10,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -102,6 +104,7 @@ public class MushroomScholarRole extends NormalRole {
             data.essenceCooldownTicks = MushroomScholarRoleData.ESSENCE_COOLDOWN_TICKS;
             data.sync();
         }
+        SkillMotion.play(player, Gesture.BREW);
         return true;
     }
 
@@ -132,6 +135,7 @@ public class MushroomScholarRole extends NormalRole {
             data.cultivationCooldownTicks = MushroomScholarRoleData.CULTIVATION_COOLDOWN_TICKS;
             data.sync();
         }
+        SkillMotion.play(player, Gesture.PLANT);
         player.displayClientMessage(Component.translatable("screen.noellesroles.mushroom.finished"), true);
     }
 

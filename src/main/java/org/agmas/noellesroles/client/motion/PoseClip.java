@@ -1,11 +1,12 @@
 package org.agmas.noellesroles.client.motion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Quaternionf;
 
 import java.util.Objects;
 
-/** 以刻为单位，角度为度。采样器只写局部增量，不持有玩家、模型或上次绘制的状态。 */
+/** 以刻为单位，角度为度。只写当前帧的姿态，不持有玩家或模型。 */
 public record PoseClip(float duration, Sampler sampler) {
     public enum Bone { HEAD, TORSO, MAIN_ARM, OFF_ARM, MAIN_LEG, OFF_LEG, VIEW }
     @FunctionalInterface public interface Sampler { void sample(Pose out, float age); }
@@ -24,6 +25,23 @@ public record PoseClip(float duration, Sampler sampler) {
     public static final class Pose {
         private static final int SIZE = Bone.values().length * 3;
         private final float[] angles = new float[SIZE];
+        private final float[] control = new float[SIZE / 3];
+        private float lift;
+        private float armReach;
+
+        /** 视觉离地量（格）。不写实体位置、碰撞箱或相机。 */
+        public void lift(float blocks) { lift = blocks; }
+        public float lift() { return lift; }
+
+        /** 双腕沿手臂局部轴收放（格），不缩放手持物，袖子与物品层使用同一位移。 */
+        public void armReach(float blocks) { armReach = blocks; }
+
+        /** 蓄力、接触、收势期间逐渐接管某根骨骼；不接管时完整保留走路和资源包姿势。 */
+        public void aim(Bone bone, float weight, float pitch, float yaw, float roll) {
+            float w = Math.clamp(weight, 0f, 1f);
+            control[bone.ordinal()] = w;
+            rotate(bone, pitch*w, yaw*w, roll*w);
+        }
 
         public void rotate(Bone bone, float pitch, float yaw, float roll) {
             int i = bone.ordinal() * 3;
@@ -38,6 +56,9 @@ public record PoseClip(float duration, Sampler sampler) {
 
         void blendFrom(Pose start, float weight) {
             for (int i = 0; i < SIZE; i++) angles[i] = start.angles[i] * (1 - weight) + angles[i] * weight;
+            for (int i = 0; i < control.length; i++) control[i] = start.control[i] * (1 - weight) + control[i] * weight;
+            lift = start.lift * (1 - weight) + lift * weight;
+            armReach = start.armReach * (1 - weight) + armReach * weight;
         }
 
         void mirror() {
@@ -45,6 +66,17 @@ public record PoseClip(float duration, Sampler sampler) {
                 angles[i + 1] *= -1;
                 angles[i + 2] *= -1;
             }
+        }
+
+        public void applyPart(PoseStack stack, Bone bone, ModelPart part) {
+            float w = control[bone.ordinal()];
+            if (w > 0) {
+                // 仅抵消本帧的局部旋转，保留细臂、EMF 和手持物已经算好的肩部锚点。
+                var inverse = new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot).conjugate();
+                stack.mulPose(w == 1 ? inverse : new Quaternionf().slerp(inverse, w));
+            }
+            apply(stack, bone, false);
+            if (armReach != 0 && (bone == Bone.MAIN_ARM || bone == Bone.OFF_ARM)) stack.translate(0, armReach, 0);
         }
 
         /** 在 EMF 等完成本次局部变换后叠加；不改 ModelPart，不影响下一个实体。 */

@@ -35,6 +35,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -391,6 +393,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
             // 公共 Cooldown
             addGlobalBlackoutCooldown(player.level());
 
+            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.SIGNAL);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.BLACKOUT));
             player.getCooldowns().addCooldown(TMMItems.BLACKOUT,
                     GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.BLACKOUT, 0));
@@ -415,6 +418,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                                     GameConstants.getMonitorBrokenCooldownGlobal());
                     });
 
+            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.SLAM);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(),
                     BuiltInRegistries.ITEM.getKey(TMMItems.MONITOR_BROKEN));
             player.getCooldowns().addCooldown(TMMItems.MONITOR_BROKEN,
@@ -457,6 +461,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
             player.getCooldowns().addCooldown(TMMItems.PSYCHO_MODE,
                     GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.PSYCHO_MODE, 0));
             addGlobalPsychoCooldown(player);
+            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.ROAR);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.PSYCHO_MODE));
         }
         return started;
@@ -475,6 +480,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                 GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.PSYCHO_MODE, 0));
         boolean started = SREPlayerPsychoComponent.KEY.get(player).startPsycho_time(time, armour, false);
         if (started) {
+            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.ROAR);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.PSYCHO_MODE));
         }
         return started;

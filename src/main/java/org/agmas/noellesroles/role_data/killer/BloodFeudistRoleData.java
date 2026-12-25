@@ -24,6 +24,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -269,6 +271,7 @@ public class BloodFeudistRoleData extends SimpleRoleData {
 
         // 如果有任何一个效果开启，就全部关闭；否则全部打开
         boolean newState = !anyEnabled;
+        if (newState && player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.BRACE);
 
         if (gotSpeed1 || gotSpeed2) {
             speedEnabled = newState;

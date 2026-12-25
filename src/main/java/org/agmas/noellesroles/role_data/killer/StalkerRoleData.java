@@ -34,6 +34,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -437,6 +439,7 @@ public class StalkerRoleData extends SimpleRoleData {
         refreshNoCollide();
 
         if (player instanceof ServerPlayer serverPlayer) {
+            SkillMotion.play(serverPlayer, Gesture.TRANSFORM);
             serverPlayer.displayClientMessage(
                     Component.translatable("message.noellesroles.stalker.phase3_advance")
                             .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),

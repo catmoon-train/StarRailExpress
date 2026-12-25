@@ -31,6 +31,8 @@ import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -272,6 +274,7 @@ public class TouhouHandlers {
       return;
     }
     if (score >= 85) {
+      SkillMotion.play(player, Gesture.SING);
       SREPlayerMoodComponent.KEY.get(player).addMood(0.4f);
       {
         SREPlayerShopComponent.KEY.get(player).addToBalance(25);

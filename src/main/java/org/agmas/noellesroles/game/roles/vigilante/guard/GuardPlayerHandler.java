@@ -23,6 +23,8 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -92,6 +94,7 @@ public class GuardPlayerHandler {
             ItemStack copy = off.copy();
             boolean inserted = RoleUtils.insertStackInFreeSlot(player, copy);
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            SkillMotion.play(player, Gesture.GRAB);
             if (!inserted) {
                 // 无法插入则直接丢出世界
                 ItemEntity ent = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), copy);
@@ -105,6 +108,7 @@ public class GuardPlayerHandler {
         if (main != null && main.is(ModItems.RIOT_SHIELD)) {
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.setItemInHand(InteractionHand.OFF_HAND, main);
+            SkillMotion.play(player, Gesture.GUARD);
             return;
         }
 
@@ -117,6 +121,7 @@ public class GuardPlayerHandler {
                 s.shrink(1);
                 if (s.isEmpty()) player.getInventory().setItem(i, ItemStack.EMPTY);
                 player.setItemInHand(InteractionHand.OFF_HAND, one);
+                SkillMotion.play(player, Gesture.GUARD);
                 return;
             }
         }

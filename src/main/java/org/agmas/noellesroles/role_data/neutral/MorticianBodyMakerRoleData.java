@@ -35,6 +35,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -215,6 +217,7 @@ public class MorticianBodyMakerRoleData extends SimpleRoleData {
                     Component.translatable("message.noellesroles.mortician_bodymaker.drag.release")
                             .withStyle(ChatFormatting.GOLD),
                     true);
+            SkillMotion.play(serverPlayer, Gesture.PLANT);
             return true;
         }
 
@@ -242,6 +245,7 @@ public class MorticianBodyMakerRoleData extends SimpleRoleData {
                 Component.translatable("message.noellesroles.mortician_bodymaker.drag.start")
                         .withStyle(ChatFormatting.GOLD),
                 true);
+        SkillMotion.play(serverPlayer, Gesture.PULL);
         return true;
     }
 
@@ -294,6 +298,7 @@ public class MorticianBodyMakerRoleData extends SimpleRoleData {
                 Component.translatable("message.noellesroles.mortician_bodymaker.funeral.used", affected)
                         .withStyle(ChatFormatting.RED),
                 true);
+        SkillMotion.play(serverPlayer, Gesture.BELL);
         return true;
     }
 
@@ -312,6 +317,7 @@ public class MorticianBodyMakerRoleData extends SimpleRoleData {
                 Component.translatable("message.noellesroles.mortician_bodymaker.clean.used")
                         .withStyle(ChatFormatting.AQUA),
                 true);
+        SkillMotion.play(serverPlayer, Gesture.WAVE);
         return true;
     }
 
@@ -434,6 +440,7 @@ public class MorticianBodyMakerRoleData extends SimpleRoleData {
 
                 bodyComponent.sync();
                 serverPlayer.level().addFreshEntity(playerBody);
+                SkillMotion.play(serverPlayer, Gesture.BUILD);
 
                 // 进入造尸冷却
                 this.bodyCreationCooldown = BODY_CREATION_COOLDOWN;

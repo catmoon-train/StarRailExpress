@@ -32,6 +32,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -158,6 +160,7 @@ public class ImitatorRoleData extends SimpleRoleData {
         }
 
         tempCopiedRoleId = roleId;
+        SkillMotion.play(self, Gesture.GRAB);
         tempCopiedUsesRemaining = 3;
         tempSkillCooldown = 0;
         useTemp = true; // 复制后自动切到临时技能
@@ -186,6 +189,7 @@ public class ImitatorRoleData extends SimpleRoleData {
             return;
         }
         isCharging = true;
+        if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.SCAN);
         chargeTicks = 0;
         chargingCorpseUuid = corpseEntityUuid;
         if (player instanceof ServerPlayer sp) {

@@ -44,6 +44,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -558,7 +560,9 @@ public class ModPacketsReciever {
         return;
       if (gameWorldComponent.isRole(actor, ModRoles.SILENCER)) {
         RoleData.getOptional(SilencerRoleData.class, actor)
-            .ifPresent(silencer -> silencer.startSkill(payload.targetPlayer()));
+            .ifPresent(silencer -> {
+              if (silencer.startSkill(payload.targetPlayer())) SkillMotion.play(actor, Gesture.CURSE);
+            });
       }
     });
 
@@ -598,6 +602,7 @@ public class ModPacketsReciever {
         return;
       if (RoleData.getOptional(NinjaRoleData.class, actor)
           .map(NinjaRoleData::useAbility).orElse(false)) {
+        SkillMotion.play(actor, Gesture.GUARD);
         ConfigWorldComponent.onPlayerUsedSkill(actor);
       }
     });
@@ -854,6 +859,7 @@ public class ModPacketsReciever {
         if (SREGameWorldComponent.KEY.get(player.level()).isRole(player.getUUID(), ModRoles.STALKER)) {
           StalkerRoleData stalkerPlayerComponent = RoleData.getNullable(StalkerRoleData.class, player);
           if (stalkerPlayerComponent != null && stalkerPlayerComponent.tryStartNormalDash()) {
+            SkillMotion.play(player, Gesture.DASH);
             ConfigWorldComponent.onPlayerUsedSkill(player);
           }
         }
@@ -906,6 +912,7 @@ public class ModPacketsReciever {
             VultureRoleData vulturePlayerComponent = RoleData.getNullable(VultureRoleData.class, player);
             if (vulturePlayerComponent != null) {
               vulturePlayerComponent.bodiesEaten++;
+              SkillMotion.play(player, Gesture.DEVOUR);
               vulturePlayerComponent.sync();
               player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
               if (vulturePlayerComponent.bodiesEaten >= vulturePlayerComponent.bodiesRequired) {
@@ -1076,6 +1083,7 @@ public class ModPacketsReciever {
             playerShopComponent.sync();
 
             // 记录广播员发送的消息
+            SkillMotion.play(actor, Gesture.SHOUT);
             Noellesroles.LOGGER.info("[Broadcaster] {} sent broadcast: {}", actor.getName().getString(),
                 message);
 
@@ -1167,6 +1175,7 @@ public class ModPacketsReciever {
           return;
 
         component.toggleAbility();
+        if (component.isActive) SkillMotion.play(player, Gesture.ROAR);
         component.sync();
       }
       RoleSkill.afterUse(player, ModRoles.INSANE_KILLER);
@@ -1322,6 +1331,7 @@ public class ModPacketsReciever {
           if (gameWorldComponent.isRole(player, BounsRoles.CREEPER)) {
             if (RoleData.getOptional(CreeperRoleData.class, player)
                 .map(CreeperRoleData::ignite).orElse(false)) {
+              SkillMotion.play(player, Gesture.BRACE);
               ConfigWorldComponent.onPlayerUsedSkill(player);
             }
           }
@@ -1372,6 +1382,7 @@ public class ModPacketsReciever {
             }
             // 使用技能
             if (shadowFalconData.map(ShadowFalconRoleData::useAbility).orElse(false)) {
+              SkillMotion.play(player, Gesture.LEAP);
               ConfigWorldComponent.onPlayerUsedSkill(player);
             }
           }
@@ -1448,6 +1459,7 @@ public class ModPacketsReciever {
             // 记录到组件
             pc.addAffectedTarget(target.getUUID());
             pc.schedulePartySound(6 * 20); // 6秒后从当前位置播放
+            SkillMotion.play(player, Gesture.THROW);
             pc.sync();
 
             // 回放记录：派对狂对玩家使用氦气变声
@@ -1503,7 +1515,7 @@ public class ModPacketsReciever {
               }
             }
             if (target != null) {
-              comp.tryEat(target);
+              if (comp.tryEat(target)) SkillMotion.play(player, Gesture.DEVOUR);
             } else {
               player.displayClientMessage(
                   Component.translatable("message.noellesroles.pelican.no_target").withStyle(ChatFormatting.RED), true);
@@ -1596,6 +1608,7 @@ public class ModPacketsReciever {
               skillUsed = builderComponent.useDemolishAbility();
             }
             if (skillUsed) {
+              SkillMotion.play(player, Gesture.BUILD);
               ConfigWorldComponent.onPlayerUsedSkill(player);
             }
           }
@@ -1809,6 +1822,7 @@ public class ModPacketsReciever {
             comp.get().stolenSkin = body.getPlayerUuid();
             body.getComponent().setSkinUuid(prev);
             comp.get().stealCooldown = SkincrawlerRoleData.STEAL_COOLDOWN;
+            SkillMotion.play(player, Gesture.VEIL);
             // 广播皮肤给所有玩家
             for (ServerPlayer p : player.serverLevel().getPlayers(p2 -> true)) {
               ServerPlayNetworking.send(p,
