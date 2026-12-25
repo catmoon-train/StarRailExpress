@@ -543,6 +543,8 @@ public class BounsRoles {
             .setNeutrals(true)
             .setNeutralForInnocent(false)
             .setNeutralForKiller(false)
+            // 其它独立胜利中立无需击杀紫怪即可完成结算（与黑白、轮盘恶魔、幻灵一致）
+            .setNotCountedInOtherRoleVictory(true)
             .setDefaultMax(0)
             .setCanBeRandomedByOtherRoles(false)
             .setSpecialMapRolesCondition(features -> features.contains(MapSpecialFeatures.LAB))

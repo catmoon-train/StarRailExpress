@@ -76,4 +76,13 @@ class MustardMechanicsTest {
         assertTrue(renderer.lastIndexOf("dummy.tickCount = player.tickCount;") < renderer.indexOf(".invoker().copied(player, dummy)"));
         assertTrue(source("role_data/killer/MustardPuppetRoleData.java").contains("MustardRole.endPuppet(self)"));
     }
+
+    @Test
+    void wipeOutReviveNeverBringsBackAPuppet() throws Exception {
+        String director = source("game/command_block/CommandBlockDirector.java");
+        assertTrue(director.contains("role != ModRoles.MUSTARD_PUPPET"));
+        assertTrue(director.contains("isRevivable(player, game.getRole(player))"));
+        // 只剩死傀儡时不再挂复活计时，避免全灭播报空转
+        assertTrue(director.contains("!evilSideAllDead(level) || !hasRevivableDead(level)"));
+    }
 }

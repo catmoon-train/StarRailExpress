@@ -228,9 +228,20 @@ public final class CommandBlockDirector {
         return session != null && session.active && session.levelKey.equals(level.dimension().location());
     }
 
+    /** 是否处于「邪恶方全灭后等着被复活」的状态（傀儡不参与复活，见 {@link #isRevivable}）。 */
     public static boolean awaitingRevival(ServerPlayer player, SRERole role) {
-        return holdsTheRound(player.serverLevel()) && session.reviveAt > 0 && role != null
-                && (role.isKiller() || role == ModRoles.ABNORMAL || session.abnormals.contains(player.getUUID()));
+        return holdsTheRound(player.serverLevel()) && session.reviveAt > 0 && isRevivable(player, role);
+    }
+
+    /**
+     * 该玩家是否能被「邪恶方全灭复活」挑中：邪恶方（杀手 / 异常 / 带异常修饰符）的死者。
+     *
+     * <p>傀儡不算：它只是芥末的造物，芥末死亡时会一起倒下，单独复活会变成没有主人的傀儡。</p>
+     */
+    private static boolean isRevivable(ServerPlayer player, SRERole role) {
+        return role != null && role != ModRoles.MUSTARD_PUPPET
+                && (role.isKiller() || role == ModRoles.ABNORMAL
+                        || session.abnormals.contains(player.getUUID()));
     }
 
     public static boolean holdsTheRound(ServerLevel level) {
@@ -1071,7 +1082,7 @@ public final class CommandBlockDirector {
         if (session.destructionHalves >= session.quotaHalves) {
             return;
         }
-        if (!evilSideAllDead(level)) {
+        if (!evilSideAllDead(level) || !hasRevivableDead(level)) {
             return;
         }
         session.reviveAt = session.tick + REVIVE_DELAY;
@@ -1101,7 +1112,21 @@ public final class CommandBlockDirector {
         return true;
     }
 
-    /** 复活计时到点：从已死的邪恶方里随机挑一名复活，并立刻变成随机杀手。 */
+    /** 是否还有可被复活的邪恶方死者；只剩死傀儡时不挂复活计时，避免广播空转。 */
+    private static boolean hasRevivableDead(ServerLevel level) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        for (ServerPlayer player : level.players()) {
+            if (GameUtils.isPlayerAliveAndSurvival(player)) {
+                continue;
+            }
+            if (isRevivable(player, game.getRole(player))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 复活计时到点：从已死的邪恶方里随机挑一名复活（傀儡不参与），并立刻变成随机杀手。 */
     private static void tickRevive(ServerLevel level, long now) {
         if (session.reviveAt <= 0L) {
             // 没人死亡时也要能发现「全灭」：每 20 tick 复查一次。
@@ -1127,11 +1152,7 @@ public final class CommandBlockDirector {
             if (GameUtils.isPlayerAliveAndSurvival(player)) {
                 continue;
             }
-            SRERole role = game.getRole(player);
-            if (role == null) {
-                continue;
-            }
-            if (role.isKiller() || role == ModRoles.ABNORMAL || session.abnormals.contains(player.getUUID())) {
+            if (isRevivable(player, game.getRole(player))) {
                 candidates.add(player);
             }
         }
