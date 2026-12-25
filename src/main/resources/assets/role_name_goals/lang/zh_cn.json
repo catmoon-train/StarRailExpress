@@ -930,6 +930,8 @@
   "announcement.star.goals.rival_blades": "我们的战争，是改变世界的旋律",
   "announcement.star.modifier.starrailexpress.discount_master": "优惠大师",
   "announcement.star.modifier.starrailexpress.veteran_sleeper": "资深睡眠者",
+  "announcement.star.modifier.starrailexpress.task_manager": "任务管理大师",
+  "announcement.star.modifier.starrailexpress.disordered": "无序者",
   "announcement.star.role.eagle": "老鹰",
   "announcement.star.goals.eagle": "借激光充能展开双翼，烧尽所有对手。",
   "announcement.star.win.eagle": "老鹰胜利！",
@@ -1049,5 +1051,7 @@
   "game.win.star.door_mode.killers": "诡门酒店 · 全员沦陷",
   "game.win.star.door_mode.killers_sub": "没有任何闯关者从诡门酒店生还",
   "game.win.star.door_mode.timeout": "诡门酒店 · 迷失永恒",
-  "game.win.star.door_mode.timeout_sub": "倒计时归零，众人未能逃出第 100 关"
+  "game.win.star.door_mode.timeout_sub": "倒计时归零，众人未能逃出第 100 关",
+  "announcement.star.role.bio_armor_hero": "重装英雄",
+  "announcement.star.goals.bio_armor_hero": "驾驭坦克、机甲与武装直升机，用重火力清剿所有感染体！"
 }

@@ -929,8 +929,10 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
         if (player.isSpectator() || player.isCreative())
             return;
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(player.level());
-        // 领域位于地图外（咒术师在负 Z，愚者/祈月者在正 Z），不能按地图高度、水域等规则处死。
-        if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player)) {
+        // 领域位于地图外（咒术师在负 Z，愚者/祈月者在正 Z），压路机下砸穿层期间也可能短暂入水或越界，
+        // 这些状态都不按地图高度、水域等环境规则处死，也不累计禁用方块与黑暗计时。
+        if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player)
+                || org.agmas.noellesroles.game.dio.RoadRollerAttack.isActive(player.getUUID())) {
             gameCCA.playerBannedBlockTime.remove(player.getUUID());
             perPlayerDarknessTime.remove(player.getUUID());
             return;

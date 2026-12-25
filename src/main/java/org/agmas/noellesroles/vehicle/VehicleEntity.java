@@ -367,7 +367,21 @@ public final class VehicleEntity extends Entity {
         if (bio == null) return false;
         var state = bio.state(player.getUUID());
         return state != null && state.faction.isHumanAligned() && !bio.isTransforming(player.getUUID())
-                && !state.permanentlyDead && state.respawnAtTick <= 0;
+                && !state.permanentlyDead && state.respawnAtTick <= 0
+                && bio.canOperateBioVehicle(player.getUUID(), model());
+    }
+
+    private Component bioDenyMessage(ServerPlayer player) {
+        var bio = org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions.active(player.serverLevel());
+        if (bio != null) {
+            var state = bio.state(player.getUUID());
+            if (state != null && state.faction.isHumanAligned() && !bio.isTransforming(player.getUUID())
+                    && !state.permanentlyDead && state.respawnAtTick <= 0
+                    && !bio.canOperateBioVehicle(player.getUUID(), model())) {
+                return Component.translatable("message.noellesroles.biohazard.need_vehicle_upgrade");
+            }
+        }
+        return Component.translatable("vehicle.bio_denied");
     }
 
     boolean boardDeck(ServerPlayer player, Vec3 relative) {
@@ -594,7 +608,7 @@ public final class VehicleEntity extends Entity {
         var held = sp.getMainHandItem();
         if (!held.isEmpty() && !(held.is(Vehicles.LOCK_KEY) && !sp.isShiftKeyDown())) return;
         if (!mayRide(sp)) {
-            sp.displayClientMessage(Component.translatable("vehicle.bio_denied"), true);
+            sp.displayClientMessage(bioDenyMessage(sp), true);
             return;
         }
         Vec3 eye = sp.getEyePosition();
@@ -723,7 +737,7 @@ public final class VehicleEntity extends Entity {
         if (player.getMainHandItem().is(Vehicles.EDITOR) && player.isCreative()) {
             VehicleNetwork.open(sp, this);
         } else if (!mayRide(sp)) {
-            sp.displayClientMessage(Component.translatable("vehicle.bio_denied"), true);
+            sp.displayClientMessage(bioDenyMessage(sp), true);
         } else if (!player.isPassenger() && fuse() == 0 && Math.abs(speed()) < .1) {
             if (model().doors() > 0 && !isCarriage()) {
                 interactExterior(sp, relative);

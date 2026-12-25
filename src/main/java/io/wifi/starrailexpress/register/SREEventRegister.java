@@ -71,6 +71,8 @@ public class SREEventRegister {
         io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.registerEvents();
         // 商店/折扣券相关修饰符（资深睡眠者：开局给睡袋；优惠大师：定时发折扣券）
         io.wifi.starrailexpress.game.modifier.ShopModifiers.init();
+        // 任务刷新相关修饰符（任务管理大师 / 无序者，两者互斥）
+        io.wifi.starrailexpress.game.modifier.TaskModifiers.init();
         registerRoleEventEnableHandlers();
 
         // 远距离监控摄像头：开局按游玩区域强加载其视野区块，结束时立即撤销票据（release 可重复调用）。

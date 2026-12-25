@@ -1,11 +1,15 @@
 package org.agmas.noellesroles.emote;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Vector3f;
 import org.agmas.noellesroles.client.emote.EmoteClips;
+import org.agmas.noellesroles.client.motion.PlayerMotion;
 import org.agmas.noellesroles.client.motion.PoseClip.Bone;
 import org.agmas.noellesroles.client.motion.PoseMixer;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
@@ -51,6 +55,51 @@ class EmoteClipsTest {
             assertTrue(actions.size() >= 12);
             assertTrue(actions.containsAll(Set.of("salute", "wave", "point")));
         }
+    }
+
+    @Test void gesturesKeepTheWaistAtTheLegRootsAndCarryTheNeckAndShoulders() throws Exception {
+        try (var reader = new InputStreamReader(getClass().getResourceAsStream("/assets/noellesroles/emotes.json"), StandardCharsets.UTF_8)) {
+            var catalog = EmoteCatalog.read(reader, "noellesroles");
+            assertTrue(catalog.containsKey("bow"));
+            for (boolean slim : new boolean[]{false, true}) {
+                var rig = new PlayerModel<>(PlayerModel.createMesh(CubeDeformation.NONE, slim).getRoot().bake(64, 64), slim);
+                rig.rightArm.setRotation(.6f, -.1f, .05f);
+                rig.rightSleeve.copyFrom(rig.rightArm);
+                rig.leftSleeve.copyFrom(rig.leftArm);
+                for (var entry : catalog.values()) {
+                    if (entry.kind() != EmoteCooldowns.Kind.ACTION) continue;
+                    var clip = EmoteClips.build(entry);
+                    var mixer = new PoseMixer();
+                    mixer.play(clip, 0, 0);
+                    for (float t = 0; t <= clip.duration(); t += .5f) {
+                        var frame = new PlayerMotion.Frame(rig, mixer.sample(t, slim), slim);
+                        String at = entry.id() + " @ " + t;
+                        var body = render(frame, rig.body);
+                        var hips = render(frame, rig.rightLeg).getTranslation(new Vector3f())
+                                .lerp(render(frame, rig.leftLeg).getTranslation(new Vector3f()), .5f);
+                        assertEquals(0, hips.distance(body.transformPosition(new Vector3f(0, 12 / 16f, 0))), 1e-5, at);
+                        assertEquals(body, render(frame, rig.jacket), at);
+                        for (var part : List.of(rig.head, rig.hat, rig.rightArm, rig.leftArm, rig.rightSleeve, rig.leftSleeve)) {
+                            var joint = body.transformPosition(new Vector3f(part.x, part.y, part.z).div(16));
+                            assertEquals(0, joint.distance(render(frame, part).getTranslation(new Vector3f())), 1e-5, at);
+                        }
+                        if (entry.id().equals("bow") && t == 9) {
+                            assertEquals(-12 * Math.sin(Math.toRadians(22)), body.m32() * 16, .001);
+                            assertEquals(Math.sin(Math.toRadians(38)), render(frame, rig.head).m12(), .001);
+                        }
+                        if (t == clip.duration()) assertEquals(new Matrix4f(), body, at);
+                    }
+                }
+            }
+        }
+    }
+
+    private static Matrix4f render(PlayerMotion.Frame frame, ModelPart part) {
+        var stack = new PoseStack();
+        frame.anchor(part, stack);
+        part.translateAndRotate(stack);
+        frame.apply(part, stack);
+        return stack.last().pose();
     }
 
     @Test void pointingKeepsTheArmForwardDuringTheWalkAndReturnsItUnchanged() throws Exception {

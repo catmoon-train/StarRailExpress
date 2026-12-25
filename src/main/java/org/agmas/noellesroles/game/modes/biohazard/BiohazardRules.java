@@ -224,6 +224,14 @@ public final class BiohazardRules {
         };
     }
 
+    public static int armorHeroShields(int totalPlayers) {
+        return switch (tierForPlayers(totalPlayers)) {
+            case TACTICAL_12 -> 8;
+            case ASSAULT_24 -> 11;
+            case CATACLYSM_32 -> 14;
+        };
+    }
+
     public static int climaxRemainingTicks(int totalPlayers) {
         return switch (tierForPlayers(totalPlayers)) {
             case TACTICAL_12 -> 35 * 20;

@@ -15,6 +15,8 @@ import org.agmas.noellesroles.game.modes.biohazard.content.BioGunItem;
 import org.agmas.noellesroles.game.modes.biohazard.content.BiohazardItems;
 import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.vehicle.Vehicles;
 
 import java.util.List;
 
@@ -91,6 +93,16 @@ public class BioHumanRole extends BioHumanBaseRole {
                 gunEntry(BiohazardGunSpec.LMG),
                 gunEntry(BiohazardGunSpec.HEAVY_RIFLE),
                 gunEntry(BiohazardGunSpec.PLASMA_RIFLE),
+                createBioShopEntry(
+                        new ItemStack(Vehicles.AMMO, 2),
+                        "item.noellesroles.bio_shop.rpg_ammo",
+                        70,
+                        dev.doctor4t.wathe.util.ShopEntry.Type.WEAPON,
+                        sp -> {
+                            var session = BiohazardSessions.active(sp.serverLevel());
+                            return session != null && session.canUseBioRpg(sp.getUUID());
+                        },
+                        sp -> RoleUtils.insertStackInFreeSlot(sp, new ItemStack(Vehicles.AMMO, 2))),
                 createBioShopEntry(
                         Items.EMERALD.getDefaultInstance(),
                         "item.noellesroles.bio_shop.gene_chip",

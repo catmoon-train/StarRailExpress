@@ -61,6 +61,7 @@
   "effect.noellesroles.used_baned.desc": "无法使用物品与多数按键交互。",
   "effect.noellesroles.interact_baned.desc": "交互键（[key:right_click]）完全禁用：不能使用物品，也不能与方块或生物交互。",
   "effect.noellesroles.attack_baned.desc": "攻击键（[key:left_click]）完全禁用：不能[key:left_click]攻击或挖掘。",
+  "effect.noellesroles.role_item_baned.desc": "效果持续期间，手持职业物品时无法使用它，也不能用它[key:right_click]与方块、生物交互，或用[key:left_click]攻击。\n只影响职业技能道具、专属武器等职业物品，普通物品不受影响。\n通常由[破法者](role:spellbreaker)的[破法领域](skill:skill.noellesroles.spellbreaker.silence)施加，并同时获得[技能封印](effect:noellesroles:skill_baned)和[背包封印](effect:noellesroles:inventory_baned)；杀手阵营不受此效果限制。",
   "effect.noellesroles.mouse_upside_down.desc": "鼠标上下方向颠倒。",
   "effect.noellesroles.weapon_pass.desc": "持有期间按药水等级获得额外的武器使用资格。\n1 级：可以使用特殊原版武器，削减其他玩家的虚拟血量并将其击杀。\n2 级：在 1 级基础上可以使用[弓](item:minecraft:bow)与[弩](item:minecraft:crossbow)击杀。\n3 级：在 2 级基础上可以使用[三叉戟](item:minecraft:trident)击杀。\n效果结束时立刻失去这些资格。",
   "effect.noellesroles.climb.desc": "持有期间可以用空手对准紧贴身体的墙面[key:right_click]开始攀爬。\n攀爬时朝视线方向移动，并持续消耗体力，体力耗尽会自动松手。\n按[key:jump]或[key:sneak]松手；面前的墙面到头时会自动改抓紧邻的另一面墙。\n效果结束时立刻松手。",

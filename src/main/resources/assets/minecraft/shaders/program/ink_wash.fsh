@@ -43,11 +43,15 @@ void main() {
 
     float scale = max(1.0, OutSize.y / 900.0);
     vec2 p = texCoord * OutSize / scale;
-    // 纸纤维和笔锋固定在纸面，只让远处云烟缓慢移动。
-    float grain = hash21(floor(p)) - 0.5;
-    float pool = noise2d(p * 0.036);
-    float fiber = noise2d(vec2(p.x * 0.08, p.y * 0.68 + pool * 3.0));
-    vec3 paper = vec3(0.975, 0.951, 0.886) + 0.052 * grain + 0.045 * (fiber - 0.5);
+    // 纸纤维固定在纸面，但以抖动网格和分层细粒打散规则网点；整体保持淡透明度不遮画面。
+    vec2 grainCell = floor(p * vec2(0.86, 0.92));
+    float grain = (hash21(grainCell + vec2(17.3, 5.1)) - 0.5)
+            * (0.45 + 0.55 * hash21(grainCell * 0.37 + vec2(3.7, 29.4)));
+    float grainFine = hash21(floor(p * vec2(1.42, 1.31) + vec2(23.1, 11.7))) - 0.5;
+    float pool = noise2d(p * vec2(0.036, 0.031) + vec2(4.7, 1.9));
+    float fiber = noise2d(vec2(p.x * 0.08, p.y * 0.68 + pool * 3.0) + vec2(12.5, 7.3));
+    vec3 paper = vec3(0.975, 0.951, 0.886) + 0.020 * grain + 0.008 * grainFine
+            + 0.018 * (fiber - 0.5) * (0.55 + 0.45 * pool);
     vec3 ink = vec3(0.036, 0.048, 0.062);
 
     // 蘸墨量控制线宽。对透视深度取二阶差分，避免整块斜面被描黑。
@@ -70,7 +74,7 @@ void main() {
     vec2 weights = 1.0 - smoothstep(vec2(0.04), vec2(0.28), abs(ends - base));
     float wash = (base + dot(ends, weights)) / (1.0 + weights.x + weights.y);
     float bleed = max(0.0, base - min(min(values.x, values.y), min(values.z, values.w)));
-    wash += (pool - 0.5) * 0.105 + (fiber - 0.5) * 0.054 - bleed * (0.12 + pool * 0.26);
+    wash += (pool - 0.5) * 0.070 + (fiber - 0.5) * 0.032 - bleed * (0.12 + pool * 0.26);
     float tone = 0.08 + 0.23 * smoothstep(0.025, 0.135, wash) + 0.25 * smoothstep(0.17, 0.3, wash)
                       + 0.26 * smoothstep(0.335, 0.50, wash) + 0.18 * smoothstep(0.56, 0.75, wash);
     float dry = smoothstep(0.57, 0.92, fiber + grain * 0.28);
@@ -82,6 +86,6 @@ void main() {
     float cloud = noise2d(p * vec2(0.004, 0.018) - vec2(Time * 0.032, 0));
     float mist = z >= 0.99999 ? 0.88 : smoothstep(13.0, 68.0, dist) * 0.78;
     if (HandPass < 0.5) tone = mix(tone, 1.0, mist * (0.67 + 0.33 * cloud));
-    vec3 result = mix(ink, paper, tone) + 0.025 * grain;
+    vec3 result = mix(ink, paper, tone) + 0.008 * grain + 0.004 * grainFine;
     fragColor = vec4(mix(src.rgb, clamp(result, 0.0, 1.0), Strength), src.a);
 }

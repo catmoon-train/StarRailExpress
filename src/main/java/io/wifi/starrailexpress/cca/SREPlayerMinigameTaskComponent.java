@@ -26,6 +26,7 @@ import io.wifi.starrailexpress.content.block_entity.MinigameQuestBlockEntity;
 import io.wifi.starrailexpress.content.minigame.QuestMinigame;
 import io.wifi.starrailexpress.content.minigame.QuestMinigames;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modifier.TaskModifiers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -260,14 +261,19 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
             this.minigameTaskTimer = SREConfig.instance().minigameTaskIntervalSeconds * 20;
             return;
         }
+        boolean noMinigameCooldown = TaskModifiers.hasNoTaskRefreshCooldown(sp);
+        if (noMinigameCooldown && this.minigameTaskTimer > 1) {
+            this.minigameTaskTimer = 1;
+        }
         this.minigameTaskTimer--;
         if (this.minigameTaskTimer <= 0) {
             if (this.pendingMinigameTasks < 1) {
                 dispatchMinigameTask(sp, serverLevel);
             }
             float multiplier = gameMode != null ? gameMode.getMinigameTaskIntervalMultiplier() : 1f;
-            this.minigameTaskTimer = Math.max(2,
+            int baseCooldown = Math.max(2,
                     (int) (SREConfig.instance().minigameTaskIntervalSeconds * 20 * multiplier));
+            this.minigameTaskTimer = TaskModifiers.adjustTaskRefreshCooldown(sp, baseCooldown);
         }
     }
 

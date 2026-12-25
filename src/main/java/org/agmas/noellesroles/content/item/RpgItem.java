@@ -52,8 +52,13 @@ public final class RpgItem extends Item implements ChargeableItem {
         var bio = BiohazardSessions.active(owner.serverLevel());
         if (bio == null) return true;
         var state = bio.state(owner.getUUID());
-        return state != null && state.faction.isHumanAligned() && !bio.isTransforming(owner.getUUID())
-                && !state.permanentlyDead && state.respawnAtTick <= 0;
+        if (state == null || !state.faction.isHumanAligned() || bio.isTransforming(owner.getUUID())
+                || state.permanentlyDead || state.respawnAtTick > 0) return false;
+        if (!bio.canUseBioRpg(owner.getUUID())) {
+            owner.displayClientMessage(Component.translatable("message.noellesroles.biohazard.need_rpg_upgrade"), true);
+            return false;
+        }
+        return true;
     }
 
     private static ItemStack ammunition(Player player) {

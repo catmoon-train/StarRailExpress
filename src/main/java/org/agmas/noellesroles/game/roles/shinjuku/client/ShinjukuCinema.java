@@ -24,6 +24,8 @@ final class ShinjukuCinema {
         age = 0;
     }
 
+    static boolean active() { return ownsCamera; }
+
     static float frame(float partial) { return age + partial; }
 
     static void tick(Minecraft mc, State s) {

@@ -3,6 +3,7 @@ package org.agmas.noellesroles.mixin.client.shinjuku;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
+import org.agmas.noellesroles.game.roles.shinjuku.DomainClashRules;
 import org.agmas.noellesroles.game.roles.shinjuku.client.ShinjukuClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +20,11 @@ abstract class DuelMovementMixin extends Input {
         if (state.time() >= 0 && !state.finishing()) {
             var player = Minecraft.getInstance().player;
             var actor = player == null ? null : state.actor(player.getId());
+            if (actor != null && DomainClashRules.voidLocked(actor.sukuna() ? 1 : 2, state.phase(), state.owner())) {
+                forwardImpulse = leftImpulse = 0;
+                jumping = false;
+                return;
+            }
             if (actor != null && (actor.flags() & 4) != 0) {
                 forwardImpulse *= .25f;
                 leftImpulse *= .25f;

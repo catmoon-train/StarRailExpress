@@ -301,6 +301,7 @@ public final class BiohazardPayloads {
         public static final byte CUE_OUTBREAK = 1;
         public static final byte CUE_HUNTER_AWAKEN = 2;
         public static final byte CUE_COMMANDO_AWAKEN = 3;
+        public static final byte CUE_ARMOR_HERO_AWAKEN = 4;
 
         public static final Type<BioIntroCueS2CPayload> ID = new Type<>(Noellesroles.id("bio_intro_cue"));
         public static final StreamCodec<FriendlyByteBuf, BioIntroCueS2CPayload> CODEC = StreamCodec.of(

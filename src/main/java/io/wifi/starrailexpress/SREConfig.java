@@ -567,14 +567,14 @@ public class SREConfig implements ConfigData {
     @Tooltip
     public int factionCardTypeCooldownMinutes = 45;
     /**
-     * 自定义阵营卡成功成为目标职业后的默认冷却（分钟）。默认 35；0 表示关闭。
+     * 自定义阵营卡成功成为目标职业后的默认冷却（分钟）。默认 60；0 表示关闭。
      * 仅在真正成为目标职业后开始计时，分不到退卡不触发。
      */
     @ConfigEntry.Category(value = "progression")
     @ConfigSync(shouldSync = true)
     @Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = 10080)
-    public int customCardRoleCooldownMinutes = 35;
+    public int customCardRoleCooldownMinutes = 60;
     /**
      * 自定义阵营卡的每日个人职业池容量。默认 30。
      *

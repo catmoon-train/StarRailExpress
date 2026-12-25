@@ -1,9 +1,12 @@
 package org.agmas.noellesroles.vehicle;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.CompoundTagArgument;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +28,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardVehicles;
+import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.init.NRSounds;
 import org.agmas.noellesroles.vehicle.pump.FuelPump;
@@ -99,13 +104,63 @@ public final class Vehicles {
                                 double distance = spec.model().flying() ? 6.5 : Math.max(3.5, spec.model().length / 2 + 1);
                                 pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(distance + spec.carriages() * TrainPath.SPACING));
                             }
-                            if (spawn(source.getLevel(), pos, yaw, spec)) return 1;
+                            if (spawnVehicle(source.getLevel(), pos, yaw, spec)) return 1;
                             source.sendFailure(Component.translatable("vehicle.space"));
                             return 0;
-                        })))));
+                        })))
+                        .then(Commands.literal("bio").then(Commands.argument("preset", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(BiohazardVehicles.Preset.values()).map(p -> p.id), builder))
+                                .executes(c -> {
+                                    var source = c.getSource();
+                                    var preset = BiohazardVehicles.Preset.byId(StringArgumentType.getString(c, "preset"));
+                                    if (preset == null) {
+                                        source.sendFailure(Component.translatable("commands.noellesroles.biohazard.unknown_vehicle"));
+                                        return 0;
+                                    }
+                                    float yaw = source.getRotation().y;
+                                    Vec3 pos = source.getPosition();
+                                    if (source.getEntity() instanceof Player) {
+                                        double distance = preset.model.flying() ? 6.5 : Math.max(3.5, preset.model.length / 2 + 1);
+                                        pos = pos.add(Vec3.directionFromRotation(0, yaw).scale(distance));
+                                    }
+                                    if (!BiohazardVehicles.spawnPreset(source.getLevel(), pos, yaw, preset)) {
+                                        source.sendFailure(Component.translatable("vehicle.space"));
+                                        return 0;
+                                    }
+                                    Vec3 finalPos = pos;
+                                    source.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.vehicle_spawned",
+                                            Component.translatable("vehicle.biohazard." + preset.id),
+                                            (int) Math.floor(finalPos.x), (int) Math.floor(finalPos.y), (int) Math.floor(finalPos.z)), true);
+                                    return 1;
+                                })))
+                        .then(Commands.literal("biocard").then(Commands.argument("preset", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(BiohazardVehicles.Preset.values()).map(p -> p.id), builder))
+                                .executes(c -> {
+                                    var source = c.getSource();
+                                    var target = source.getPlayerOrException();
+                                    return giveBioCard(source, target, StringArgumentType.getString(c, "preset"));
+                                })
+                                .then(Commands.argument("target", EntityArgument.player()).executes(c -> {
+                                    var source = c.getSource();
+                                    return giveBioCard(source, EntityArgument.getPlayer(c, "target"), StringArgumentType.getString(c, "preset"));
+                                }))))));
     }
 
-    private static boolean spawn(ServerLevel level, Vec3 pos, float yaw, VehicleSpec spec) {
+    private static int giveBioCard(net.minecraft.commands.CommandSourceStack source, ServerPlayer target, String id) {
+        var preset = BiohazardVehicles.Preset.byId(id);
+        if (preset == null) {
+            source.sendFailure(Component.translatable("commands.noellesroles.biohazard.unknown_vehicle"));
+            return 0;
+        }
+        target.addItem(preset.card());
+        source.sendSuccess(() -> Component.translatable("commands.noellesroles.biohazard.vehicle_card_given",
+                Component.translatable("vehicle.biohazard." + preset.id), target.getScoreboardName()), true);
+        return 1;
+    }
+
+    public static boolean spawnVehicle(ServerLevel level, Vec3 pos, float yaw, VehicleSpec spec) {
         if (spec.model().aquatic()) {
             double surface = BoatWater.surface(level, pos.add(0, 1, 0), 4);
             if (!Double.isFinite(surface)) return false;
@@ -147,7 +202,12 @@ public final class Vehicles {
             if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
                     || !level.getFluidState(hit.getBlockPos()).is(net.minecraft.tags.FluidTags.WATER)) return InteractionResultHolder.pass(stack);
             if (level instanceof ServerLevel server) {
-                if (!spawn(server, hit.getLocation(), player.getYRot(), config)) {
+                var bio = BiohazardSessions.active(server);
+                if (bio != null && (!(player instanceof ServerPlayer sp) || !bio.canOperateBioVehicle(sp.getUUID(), config.model()))) {
+                    player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.need_vehicle_upgrade"), true);
+                    return InteractionResultHolder.fail(stack);
+                }
+                if (!spawnVehicle(server, hit.getLocation(), player.getYRot(), config)) {
                     player.displayClientMessage(Component.translatable("vehicle.space"), true);
                     return InteractionResultHolder.fail(stack);
                 }
@@ -161,6 +221,11 @@ public final class Vehicles {
             if (player == null || player.isSpectator()) return InteractionResult.PASS;
             if (context.getLevel() instanceof ServerLevel level) {
                 VehicleSpec config = spec(context.getItemInHand());
+                var bio = BiohazardSessions.active(level);
+                if (bio != null && (!(player instanceof ServerPlayer sp) || !bio.canOperateBioVehicle(sp.getUUID(), config.model()))) {
+                    player.displayClientMessage(Component.translatable("message.noellesroles.biohazard.need_vehicle_upgrade"), true);
+                    return InteractionResult.FAIL;
+                }
                 Vec3 pos = context.getClickLocation().add(0, .01, 0);
                 if (config.carriages() > 0) {
                     // 玩家放车以最后一节为落点，不能把三十多格的编组铺在放车人身上。
@@ -168,7 +233,7 @@ public final class Vehicles {
                     double gap = Math.max(0, 3.2 - pos.subtract(player.position()).dot(forward));
                     pos = pos.add(forward.scale(config.carriages() * TrainPath.SPACING + gap));
                 }
-                if (!spawn(level, pos, player.getYRot(), config)) {
+                if (!spawnVehicle(level, pos, player.getYRot(), config)) {
                     player.displayClientMessage(Component.translatable("vehicle.space"), true);
                     return InteractionResult.FAIL;
                 }

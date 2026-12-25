@@ -9,6 +9,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardVehicles;
+import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 
 import java.util.UUID;
 
@@ -144,12 +146,15 @@ public final class GunshipControl {
             }
             return;
         }
+        boolean bioActive = BiohazardSessions.active(level) != null;
+        int gunDamage = bioActive ? BiohazardVehicles.GUNSHIP_BIO_GUN_DAMAGE : 5;
+        int rocketDamage = bioActive ? BiohazardVehicles.GUNSHIP_BIO_ROCKET_DAMAGE : 32;
         if (weapon == Weapon.HEAVY) {
             var shell = new TankShell(Vehicles.SHELL, level);
             shell.launchGunship(p, car, tip, direction);
             if (!level.addFreshEntity(shell)) return;
         } else if (!MechArsenal.shoot(car, p, 0, weapon == Weapon.GUN ? MechWeapon.CANNON : MechWeapon.ROCKET,
-                weapon == Weapon.GUN ? 5 : 32, pivot, tip, direction)) return;
+                weapon == Weapon.GUN ? gunDamage : rocketDamage, pivot, tip, direction)) return;
         String sound = weapon == Weapon.ROCKET ? "launcher" : "gunship_cannon";
         level.playSound(null, tip.x, tip.y, tip.z, Vehicles.SOUNDS.get(sound), SoundSource.PLAYERS,
                 weapon == Weapon.GUN ? .9f : 2, weapon == Weapon.GUN ? 1.26f : weapon == Weapon.HEAVY ? .65f : .95f);

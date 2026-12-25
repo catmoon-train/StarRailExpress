@@ -26,6 +26,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardVehicles;
+import org.agmas.noellesroles.game.modes.biohazard.session.BiohazardSessions;
 
 import java.util.UUID;
 
@@ -54,12 +56,15 @@ public final class TankShell extends ThrowableItemProjectile {
     }
 
     public void launchGunship(ServerPlayer owner, VehicleEntity helicopter, Vec3 muzzle, Vec3 direction) {
-        launch(owner, helicopter.getUUID(), muzzle, direction, SHELL_CENTER.initial, SHELL_EDGE.initial);
+        launch(owner, helicopter.getUUID(), muzzle, direction, helicopter.spec().get(SHELL_CENTER), helicopter.spec().get(SHELL_EDGE));
         protectedAircraft = helicopter.getUUID();
     }
 
     public void launchRpg(ServerPlayer owner, Vec3 muzzle, Vec3 direction) {
-        launch(owner, owner.getRootVehicle().getUUID(), muzzle, direction, SHELL_CENTER.initial, SHELL_EDGE.initial);
+        boolean bio = BiohazardSessions.active(owner.serverLevel()) != null;
+        int center = bio ? BiohazardVehicles.RPG_BIO_CENTER : SHELL_CENTER.initial;
+        int edge = bio ? BiohazardVehicles.RPG_BIO_EDGE : SHELL_EDGE.initial;
+        launch(owner, owner.getRootVehicle().getUUID(), muzzle, direction, center, edge);
     }
 
     // 发射时固定来源和伤害，射手换座、下车或切换物品不改变飞行中的弹药。

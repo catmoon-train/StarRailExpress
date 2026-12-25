@@ -471,8 +471,6 @@ public final class CinematicFeelClient {
             level.playLocalSound(player.getX(), player.getY(), player.getZ(),
                     SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.65f, 0.85f, false);
         }
-        Vec3 burstPos = player.getEyePosition(1.0f).add(player.getLookAngle().scale(1.65));
-        spawnCrimsonImpactParticles(level, burstPos, player.getLookAngle(), 10, 4);
     }
 
     public static void onRoundFinishing() {

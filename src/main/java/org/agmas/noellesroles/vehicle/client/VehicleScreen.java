@@ -87,7 +87,7 @@ abstract class VehicleScreen extends Screen {
         if (VehicleClient.SEATS.matches(key, scan)) page(true);
         else if (VehicleClient.PANEL.matches(key, scan)) page(false);
         else if (minecraft.options.keyShift.matches(key, scan)) {
-            if (aboard()) VehicleClient.leave(car);
+            if (aboard()) VehicleClient.requestShiftExit(car);
             onClose();
         }
         else return super.keyPressed(key, scan, modifiers);

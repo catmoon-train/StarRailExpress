@@ -165,18 +165,16 @@ public final class BackpackManager {
                 || FactionCardForcing.hasPending(player.getUUID())) {
             return ActivateResult.ALREADY_ACTIVE;
         }
-        if (consumed == FactionCardType.CUSTOM) {
-            if (FactionCardCooldown.isCustomRoleOnCooldown(entry.state, role.identifier())) {
-                return ActivateResult.ROLE_ON_COOLDOWN;
-            }
-        } else if (FactionCardCooldown.isOnCooldown(entry.state, consumed)) {
+        if (FactionCardCooldown.isOnCooldown(entry.state, consumed)) {
             return ActivateResult.ON_COOLDOWN;
+        }
+        if (consumed == FactionCardType.CUSTOM
+                && FactionCardCooldown.isCustomRoleOnCooldown(entry.state, role.identifier())) {
+            return ActivateResult.ROLE_ON_COOLDOWN;
         }
         FactionCardForcing.registerRole(player.getUUID(), consumed, role);
         entry.state.cards.put(consumed, current - 1);
-        if (consumed != FactionCardType.CUSTOM) {
-            entry.state.markUsed(consumed, System.currentTimeMillis());
-        }
+        entry.state.markUsed(consumed, System.currentTimeMillis());
         markDirty(player, entry);
         sendPendingCard(player);
         Component message = Component.translatable("message.sre.progression.custom_card_role_activated",
@@ -425,17 +423,14 @@ public final class BackpackManager {
                 || FactionCardForcing.hasPending(player.getUUID())) {
             return ActivateResult.ALREADY_ACTIVE;
         }
-        if (consumed != FactionCardType.CUSTOM
-                && FactionCardCooldown.isOnCooldown(entry.state, consumed)) {
+        if (FactionCardCooldown.isOnCooldown(entry.state, consumed)) {
             return ActivateResult.ON_COOLDOWN;
         }
         int roleType = target.getTypeRoleId();
         PlayerRoleWeightManager.ForcePlayerTeam.put(player.getUUID(), new ForceTeamInfo(roleType, ForceTeamType.CARD));
         FactionCardForcing.register(player.getUUID(), consumed, roleType);
         entry.state.cards.put(consumed, current - 1);
-        if (consumed != FactionCardType.CUSTOM) {
-            entry.state.markUsed(consumed, System.currentTimeMillis());
-        }
+        entry.state.markUsed(consumed, System.currentTimeMillis());
         markDirty(player, entry);
         sendPendingCard(player);
         Component message = consumed == FactionCardType.CUSTOM

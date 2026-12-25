@@ -32,6 +32,7 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.game.modes.biohazard.BioFaction;
 import org.agmas.noellesroles.game.modes.biohazard.BiohazardRules;
+import org.agmas.noellesroles.game.modes.biohazard.BiohazardVehicles;
 import org.agmas.noellesroles.game.modes.biohazard.BioStrain;
 import org.agmas.noellesroles.game.modes.biohazard.InfectedGrowth;
 import org.agmas.noellesroles.game.modes.biohazard.cinematic.BiohazardIntroService;
@@ -52,6 +53,9 @@ import org.agmas.noellesroles.game.modes.biohazard.role.BioHumanSkill;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.vehicle.VehicleEntity;
+import org.agmas.noellesroles.vehicle.VehicleModel;
+import org.agmas.noellesroles.vehicle.Vehicles;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -126,6 +130,8 @@ public final class BiohazardSession {
         public int recentDmgWindow = 0;
         public long recentDmgStartTick = 0L;
         public boolean commandoHero = false;
+        public boolean armorHero = false;
+        public long lastRpgResupplyTick = 0L;
         public long spawnProtectUntilTick = 0L;
         public long crowdArmorUntilTick = 0L;
         public int gunHitsWindowCount = 0;
@@ -160,6 +166,8 @@ public final class BiohazardSession {
     private long lastZoneSyncTick = 0L;
     private long lastInfectionOrOutbreakTick = 0L;
     private int mutationWavesTriggered = 0;
+    private long nextAutoVehicleTick = 0L;
+    private int autoVehicleIndex = 0;
     private boolean blackoutPulseState = false;
     private boolean resultFrozen = false;
     private boolean humansWon = false;
@@ -191,6 +199,28 @@ public final class BiohazardSession {
     public boolean isCommandoHero(UUID uuid) {
         PlayerState st = states.get(uuid);
         return st != null && st.commandoHero;
+    }
+
+    public boolean isArmorHero(UUID uuid) {
+        PlayerState st = states.get(uuid);
+        return st != null && st.armorHero;
+    }
+
+    public boolean canUseBioRpg(UUID uuid) {
+        PlayerState st = states.get(uuid);
+        return st != null && st.faction.isHumanAligned() && !st.permanentlyDead
+                && st.respawnAtTick <= 0 && st.cocoonUntilTick <= 0L
+                && (st.armorHero || st.ownedCards.contains(BiohazardCardId.H_RPG_ORDNANCE));
+    }
+
+    public boolean canOperateBioVehicle(UUID uuid, VehicleModel model) {
+        PlayerState st = states.get(uuid);
+        return st != null && st.faction.isHumanAligned() && !st.permanentlyDead
+                && st.respawnAtTick <= 0 && st.cocoonUntilTick <= 0L
+                && (st.armorHero
+                || st.ownedCards.contains(BiohazardCardId.H_VEHICLE_LICENSE)
+                || st.ownedCards.contains(BiohazardCardId.H_HEAVY_ARMOR_DROP)
+                || st.ownedCards.contains(BiohazardCardId.H_TACTICAL_AIRLIFT));
     }
 
     public boolean hasCrowdArmor(UUID uuid, long now) {
@@ -299,6 +329,8 @@ public final class BiohazardSession {
         lastZoneSyncTick = 0L;
         lastInfectionOrOutbreakTick = now;
         mutationWavesTriggered = 0;
+        nextAutoVehicleTick = 0L;
+        autoVehicleIndex = 0;
         crisisDirector.reset(now + BiohazardRules.INTRO_TICKS + BiohazardRules.INCUBATION_TICKS, totalPlayers);
 
         gameComp.clearRoleMap();
@@ -469,6 +501,7 @@ public final class BiohazardSession {
     private void tickActiveMatch(ServerLevel level, SREGameWorldComponent gameComp, long now) {
         doorManager.tick(level);
         crisisDirector.tick(level, this);
+        tickRpgResupplyAndArmorDrops(level, now);
 
         if (now - lastIncomeTick >= BiohazardRules.PASSIVE_INCOME_INTERVAL_TICKS) {
             lastIncomeTick = now;
@@ -694,13 +727,37 @@ public final class BiohazardSession {
 
     public boolean tryAwakenGhostHunter(ServerPlayer player) {
         if (!canAwakenGhostHunter(player)) return false;
-        PlayerState st = states.get(player.getUUID());
-        ServerLevel level = player.serverLevel();
-
-        boolean awakenCommando = player.getMainHandItem().getItem() instanceof BioGunItem heldGun
+        ItemStack held = player.getMainHandItem();
+        if (held.is(ModItems.RPG) || held.is(Vehicles.CARD)) {
+            return applyArmorHeroAwakening(player);
+        }
+        boolean awakenCommando = held.getItem() instanceof BioGunItem heldGun
                 && heldGun.spec().profile != BiohazardGunSpec.PISTOL;
+        return applyHunterAwakening(player, awakenCommando);
+    }
+
+    public boolean tryAwakenArmorHero(ServerPlayer player) {
+        if (!canAwakenGhostHunter(player)) return false;
+        return applyArmorHeroAwakening(player);
+    }
+
+    public boolean forceAwakenArmorHero(ServerPlayer player) {
+        if (resultFrozen || !states.containsKey(player.getUUID())) return false;
+        return applyArmorHeroAwakening(player);
+    }
+
+    public boolean forceAwakenHunter(ServerPlayer player, boolean commando) {
+        if (resultFrozen || !states.containsKey(player.getUUID())) return false;
+        return applyHunterAwakening(player, commando);
+    }
+
+    private boolean applyHunterAwakening(ServerPlayer player, boolean awakenCommando) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null) return false;
+        ServerLevel level = player.serverLevel();
         st.faction = BioFaction.GHOST_HUNTER;
         st.commandoHero = awakenCommando;
+        st.armorHero = false;
         int shields = awakenCommando
                 ? BiohazardRules.commandoHeroShields(totalPlayers)
                 : BiohazardRules.ghostHunterShields(totalPlayers);
@@ -740,10 +797,109 @@ public final class BiohazardSession {
         return true;
     }
 
+    private boolean applyArmorHeroAwakening(ServerPlayer player) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null) return false;
+        ServerLevel level = player.serverLevel();
+        st.faction = BioFaction.GHOST_HUNTER;
+        st.commandoHero = false;
+        st.armorHero = true;
+        st.terminator = false;
+        st.respawnAtTick = 0L;
+        st.cocoonUntilTick = 0L;
+        st.permanentlyDead = false;
+        int shields = BiohazardRules.armorHeroShields(totalPlayers);
+        st.maxShields = shields;
+        SREGameWorldComponent gameComp = SREGameWorldComponent.KEY.get(level);
+        gameComp.addRole(player, BiohazardRoles.BIO_ARMOR_HERO, true);
+        ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, BiohazardRoles.BIO_ARMOR_HERO);
+        player.getInventory().clearContent();
+        for (ItemStack item : BiohazardRoles.BIO_ARMOR_HERO.getDefaultItems()) {
+            player.addItem(item.copy());
+        }
+        syncVirtualHealthAndShields(player, shields, true);
+        for (ServerPlayer p : level.players()) {
+            p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.armor_hero_awakened",
+                    player.getDisplayName()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+        }
+        BiohazardIntroService.sendArmorHeroAwakening(level, player, level.players());
+        broadcastTacticalCue(level, BiohazardPayloads.BioTacticalCueS2CPayload.KIND_FEED_AWAKEN,
+                1, player.getScoreboardName(), "");
+        level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.1F, 0.9F);
+        deployVehicleForHero(level, player, BiohazardVehicles.Preset.TANK);
+        deployVehicleForHero(level, player, BiohazardVehicles.Preset.BASTION);
+        deployVehicleForHero(level, player, BiohazardVehicles.Preset.GUNSHIP);
+        nextAutoVehicleTick = level.getGameTime() + BiohazardVehicles.AUTO_DEPLOY_INTERVAL_TICKS;
+        syncAllPlayers(level);
+        return true;
+    }
+
+    public boolean castArmorHeroAirdrop(ServerPlayer player) {
+        PlayerState st = states.get(player.getUUID());
+        if (st == null || !st.armorHero || st.permanentlyDead || st.respawnAtTick > 0L
+                || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        BiohazardVehicles.Preset preset = BiohazardVehicles.AUTO_DEPLOY_CYCLE[
+                autoVehicleIndex++ % BiohazardVehicles.AUTO_DEPLOY_CYCLE.length];
+        deployVehicleForHero(player.serverLevel(), player, preset);
+        return true;
+    }
+
+    private void deployVehicleForHero(ServerLevel level, ServerPlayer hero, BiohazardVehicles.Preset preset) {
+        Vec3 spawned = BiohazardVehicles.spawnNearPlayer(level, hero, preset);
+        Component name = Component.translatable("vehicle.biohazard." + preset.id);
+        if (spawned != null) {
+            int bx = (int) Math.floor(spawned.x);
+            int by = (int) Math.floor(spawned.y);
+            int bz = (int) Math.floor(spawned.z);
+            ParticleFx.sendCustom(level, BiohazardIntroService.FX_HUNTER_WAVE, spawned, 25, 2.5F, 1.0F);
+            level.playSound(null, bx, by, bz, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 1.05F);
+            for (ServerPlayer p : level.players()) {
+                p.displayClientMessage(Component.translatable("message.noellesroles.biohazard.auto_vehicle_deployed",
+                        name, bx, by, bz).withStyle(ChatFormatting.GOLD), false);
+            }
+        } else {
+            hero.getInventory().placeItemBackInInventory(preset.card());
+            hero.displayClientMessage(Component.translatable("message.noellesroles.biohazard.auto_vehicle_card_fallback",
+                    name).withStyle(ChatFormatting.YELLOW), true);
+        }
+    }
+
+    private void tickRpgResupplyAndArmorDrops(ServerLevel level, long now) {
+        List<ServerPlayer> aliveArmorHeroes = null;
+        for (ServerPlayer sp : level.players()) {
+            PlayerState st = states.get(sp.getUUID());
+            if (st == null || st.permanentlyDead || st.respawnAtTick > 0L || st.cocoonUntilTick > 0L
+                    || !st.faction.isHumanAligned() || !GameUtils.isPlayerAliveAndSurvival(sp)) continue;
+            if ((st.armorHero || st.ownedCards.contains(BiohazardCardId.H_RPG_ORDNANCE))
+                    && now - st.lastRpgResupplyTick >= 900L) {
+                st.lastRpgResupplyTick = now;
+                if (sp.getInventory().countItem(Vehicles.AMMO) < 4) {
+                    sp.getInventory().placeItemBackInInventory(new ItemStack(Vehicles.AMMO, 1));
+                }
+            }
+            if (st.armorHero) {
+                if (aliveArmorHeroes == null) aliveArmorHeroes = new ArrayList<>();
+                aliveArmorHeroes.add(sp);
+            }
+        }
+        if (aliveArmorHeroes != null && !aliveArmorHeroes.isEmpty()
+                && (phase == Phase.ACTIVE || phase == Phase.CLIMAX)
+                && now >= nextAutoVehicleTick) {
+            if (BiohazardVehicles.countActiveVehicles(level) < BiohazardVehicles.MAX_ACTIVE_BIO_VEHICLES) {
+                ServerPlayer hero = aliveArmorHeroes.get(autoVehicleIndex % aliveArmorHeroes.size());
+                BiohazardVehicles.Preset preset = BiohazardVehicles.AUTO_DEPLOY_CYCLE[
+                        autoVehicleIndex++ % BiohazardVehicles.AUTO_DEPLOY_CYCLE.length];
+                deployVehicleForHero(level, hero, preset);
+            }
+            nextAutoVehicleTick = now + BiohazardVehicles.AUTO_DEPLOY_INTERVAL_TICKS;
+        }
+    }
+
     public void promoteToInfected(ServerLevel level, SREGameWorldComponent gameComp, ServerPlayer player, boolean terminator) {
         PlayerState st = states.computeIfAbsent(player.getUUID(), k -> new PlayerState());
         st.faction = BioFaction.INFECTED;
         st.commandoHero = false;
+        st.armorHero = false;
         st.terminator = terminator;
         st.humanSkill = null;
         st.cards = new BioCardState();
@@ -1432,6 +1588,23 @@ public final class BiohazardSession {
                 player.addItem(ModItems.ALARM_TRAP.getDefaultInstance());
             }
             case H_BARTENDER_MIXOLOGY -> grantHumanShield(player, 2);
+            case H_RPG_ORDNANCE -> {
+                if (player.getInventory().countItem(ModItems.RPG) == 0) {
+                    player.getInventory().placeItemBackInInventory(ModItems.RPG.getDefaultInstance());
+                }
+                player.getInventory().placeItemBackInInventory(new ItemStack(Vehicles.AMMO, 4));
+                st.lastRpgResupplyTick = player.level().getGameTime();
+            }
+            case H_VEHICLE_LICENSE -> player.getInventory().placeItemBackInInventory(BiohazardVehicles.Preset.JEEP.card());
+            case H_TACTICAL_AIRLIFT -> {
+                player.getInventory().placeItemBackInInventory(BiohazardVehicles.Preset.HELICOPTER.card());
+                player.getInventory().placeItemBackInInventory(new ItemStack(Vehicles.AMMO, 2));
+            }
+            case H_HEAVY_ARMOR_DROP -> {
+                BiohazardVehicles.Preset preset = BiohazardVehicles.AUTO_DEPLOY_CYCLE[
+                        player.getRandom().nextInt(BiohazardVehicles.AUTO_DEPLOY_CYCLE.length)];
+                player.getInventory().placeItemBackInInventory(preset.card());
+            }
             case Z_THICK_CARAPACE -> {
                 syncInfectedVirtualHealth(player, st.maxVirtualHp + 80, false);
                 healInfectedHp(player, 80);
@@ -1485,6 +1658,10 @@ public final class BiohazardSession {
             damage += cardEffects.hitInfected(attacker, victim, vst, reason, isHeadshot, now);
             if (isCommandoHero(attacker.getUUID())) {
                 damage = Math.round(damage * BiohazardRules.COMMANDO_ALL_DAMAGE_SCALE);
+            }
+            if (attacker.getRootVehicle() instanceof VehicleEntity
+                    && hasCard(attacker.getUUID(), BiohazardCardId.H_TACTICAL_AIRLIFT)) {
+                damage = Math.round(damage * 1.15F);
             }
         }
         if (vst.strain == BioStrain.WARDEN && isMelee) damage = Math.round(damage * 0.90F);
@@ -1956,6 +2133,8 @@ public final class BiohazardSession {
         // 用旧的 phaseStartedTick 一直每 20 tick 播一次。这里与 finishRound 对齐，统一停在 ENDED。
         resultFrozen = true;
         phase = Phase.ENDED;
+        nextAutoVehicleTick = 0L;
+        autoVehicleIndex = 0;
         SREGameTimeComponent.KEY.get(level).setTimeFrozen(false);
         if (level.getServer() != null) {
             MorphApi.clearAllMorphs(level.getServer());

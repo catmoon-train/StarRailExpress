@@ -156,17 +156,17 @@ public class BiohazardRulesAndDraftTest {
                     ids.add(card.id);
                 }
             }
-            assertEquals(faction.isInfected() ? 42 : 76, ids.size());
+            assertEquals(faction.isInfected() ? 42 : 80, ids.size());
         }
     }
 
     @Test
     void draftOffersSynergiesAndRerollExclusionsWork() {
         assertEquals(8, BiohazardRules.MAX_DRAFT_SLOTS);
-        assertEquals(125, BiohazardCardId.values().length);
+        assertEquals(129, BiohazardCardId.values().length);
         assertEquals(BiohazardCardId.Z_BREAKTHROUGH, BiohazardCardId.byOrdinal(52));
         for (var card : BiohazardCardId.values()) {
-            assertSame(card, BiohazardCardId.byOrdinal((byte) card.ordinal()));
+            assertSame(card, BiohazardCardId.byOrdinal(Byte.toUnsignedInt((byte) card.ordinal())));
             assertEquals(card.faction, card.synergy.faction);
         }
 
