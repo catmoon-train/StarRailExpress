@@ -8,34 +8,21 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.client.motion.PoseClock;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
 
 /** 只替换当前世界、当前决斗的两个实体；不修改玩家皮肤、原版骨骼或相机。 */
 public final class ShinjukuActors {
     private static RenderType gojo, sukuna;
-    private static final Clock BLUE = new Clock(), RED = new Clock();
+    private static final PoseClock BLUE = new PoseClock(), RED = new PoseClock();
 
-    /** 非动作事件每两刻同步一次。填平包间空刻，避免 partial 每刻归零导致回摆。 */
-    private static final class Clock {
-        int id, kind = -1, age, tick;
-        float sample;
-
-        float interpolate(Actor actor, int now, float partial) {
-            if (id != actor.id() || kind != actor.pose() || age > actor.age() || now < tick || now - tick > 4) {
-                id = actor.id();
-                kind = actor.pose();
-                sample = age = actor.age();
-                tick = now;
-            } else if (age != actor.age()) {
-                age = actor.age();
-                tick = now;
-            }
-            return sample = Math.max(sample, age + Math.min(2, now - tick + partial));
-        }
+    static void reset() {
+        BLUE.reset();
+        RED.reset();
     }
 
     private static ShinjukuActorPose sample(Actor actor, AbstractClientPlayer player, float partial) {
-        float age = (actor.sukuna() ? RED : BLUE).interpolate(actor, player.tickCount, partial);
+        float age = (actor.sukuna() ? RED : BLUE).sample(actor.id(), actor.pose(), actor.age(), player.tickCount, partial);
         return new ShinjukuActorPose(actor, age, player.tickCount + partial, player.walkAnimation.speed(partial),
                 player.walkAnimation.position(partial), player.isCrouching());
     }

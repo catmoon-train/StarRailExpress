@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.client.motion.fx.FxMesh;
+import org.agmas.noellesroles.client.motion.fx.FxParticles;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
 
@@ -11,11 +13,11 @@ final class TechniqueMesh {
     private static final Vec3 UP = new Vec3(0, 1, 0), X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1);
     private static final int RED = 0xff173e, BLUE = 0x159fff, CYAN = 0x67faff, PURPLE = 0xb551ff, INK = 0x100416;
     private static final double TAU = Math.PI * 2;
-    private final DomainMesh mesh;
+    private final FxMesh mesh;
     private final double time;
     private final boolean low, quiet;
 
-    TechniqueMesh(DomainMesh mesh, double time, boolean low, boolean quiet) {
+    TechniqueMesh(FxMesh mesh, double time, boolean low, boolean quiet) {
         this.mesh = mesh;
         this.time = time;
         this.low = low;
@@ -117,29 +119,29 @@ final class TechniqueMesh {
             double elapsed = age - (net ? flight * .36 * n : 0);
             if (elapsed < 0) continue;
             double phase = clamp(elapsed / length);
-            double fade = 1 - smooth((elapsed - length) / (net ? 6.0 : train ? 5 : 8));
+            // 连斩只保留短暂余像，不让上一组刃面盖住下一次切入。
+            double fade = 1 - smooth((elapsed - length) / (net && n < 2 ? 2.4 : net ? 6 : train ? 5 : 8));
             Vec3 tip = from.lerp(to, Math.min(1, Math.max(1.4/distance, phase)));
             double alpha = (quiet ? .76 : 1) * fade * smooth((tip.length()-.37)/1.22);
             if (alpha < .015) continue;
             double angle = (n==1 ? -roll : roll + .185*n) + .24*(phase-.5);
             Vec3 along = polar(side, up, angle), edge = along.cross(d);
-            double span = reach * Math.min(4.46, (net ? 1.62 : 2.32) + tip.length()*.064);
+            double span = reach * (net ? 1.88 : 2.52) * (.76 + .24*smooth(phase*3));
             span = Math.min(span, tip.length()*.71 + .58);
-            double width = reach * Math.min(.55,.24 + .009 * tip.length());
-            int count = net ? 3 : 1;
-            for (int j=0;j<count;j++) {
-                double lane = net ? j-1 : 0;
-                Vec3 center = tip.add(edge.scale(lane*.72)).add(along.scale(lane*.23));
-                blade(center,along,edge,d,span*(1-.17*Math.abs(lane)),width*(net?.59:1),
-                        alpha*(1-.29*Math.abs(lane)),n==1?0xff5526:RED);
-            }
-            if (!net) {
-                blade(tip.subtract(edge.scale(.49*reach)).subtract(d.scale(.38*reach)), along,edge,d,
-                        span*.82,width*.16,alpha*.64,0xff672e);
+            double width = reach * (net ? .17 : .245) * (.48 + .52*fade);
+            blade(tip,along,edge,d,span,width,alpha,n==1?0xff5526:RED);
+            if (net) {
+                // 单条主刃带两条细切痕。第二拍交叉，最后一拍横向收束。
+                for (int j=-1; j<=1; j+=2) {
+                    Vec3 center = tip.add(edge.scale(j*.66)).subtract(d.scale(.27));
+                    blade(center,along,edge,d,span*.74,width*.24,alpha*.61,RED);
+                }
+            } else {
                 glint(tip.add(edge.scale(span*.18)),along,edge,width*2,alpha,RED);
             }
             // 侧视的飞行尾迹只延伸最近几格，不跨越整条街。
-            for (int j=0; j<(low ? 3 : 9); j++) {
+            int trails = mesh.particles.take(low ? 2 : net ? 3 : 6, tip.length());
+            for (int j=0; j<trails; j++) {
                 double x = hash(13*j+27*n)*1.84-.92;
                 Vec3 head = tip.add(along.scale(x*span)).add(edge.scale((.16-.53*x*x)*span))
                         .subtract(d.scale(x*x*.29*span));
@@ -230,10 +232,12 @@ final class TechniqueMesh {
             case 7, 11, 15 -> .65;
             default -> 0;
         };
-        double fuel = (.82 + .19 * clamp(actor.energy() / 300.0) + .19 * cast) * life;
+        boolean staged = actor.pose() == ShinjukuNet.INTRO_POSE || actor.pose() == ShinjukuNet.EXECUTE || actor.pose() == ShinjukuNet.FALL;
+        double fuel = (.66 + .16 * clamp(actor.energy() / 300.0) + .22 * cast) * life;
         double seed = TAU * hash(actor.id() * 31);
         double clock = time * (red ? .36 : .29) * (quiet ? .66 : 1);
-        double alpha = life * (quiet ? .68 : 1) * (1 - smooth((distance - 75) / 25));
+        double alpha = life * (quiet ? .62 : 1) * (1 - smooth((distance - 75) / 25));
+        if (!staged) alpha *= .36 + .46 * cast;
         double visible = firstPerson ? 0 : smooth((feet.add(0, 1.2, 0).length() - .54) / 1.12);
         double ankle = alpha * (.29 + .71 * visible);
         if (grounded) footprint(feet.add(0, .036, 0), fire, clock + seed, fuel, ankle, sparse);
@@ -250,7 +254,7 @@ final class TechniqueMesh {
                 double swell = Math.sin(clock * .69 + phase);
                 double flick = Math.sin(clock * .94 - phase * 1.7);
                 // 先画向外分叉的焰舌，再用贴身主焰收住根部。两侧波峰错开，不做整圈同步缩放。
-                if (!sparse) {
+                if (!sparse && (staged || cast > .5)) {
                     tongue(rear.add(out.scale(.39)).add(0, .16 * life, 0), out, (.69 + .2 * flick) * life,
                             .14 * fuel, .43 * fuel, clock, phase + 4, 8, fire, .77 * heat);
                     tongue(rear.add(out.scale(.37)).add(0, 1.26 * life, 0), out, (.87 - .17 * swell + .13 * cast) * life,
@@ -260,14 +264,15 @@ final class TechniqueMesh {
                         .2 * fuel, .48 * fuel, clock, phase - 1, sparse ? 6 : 12, fire, .86 * heat);
                 tongue(feet.add(out.scale(.18)).add(0, .04, 0), out, (1.14 - .24 * flick + .14 * cast) * life,
                         .26 * fuel, .51 * fuel, clock, phase + 2.7, sparse ? 6 : 12, fire, .86 * heat);
-                tongue(rear.add(out.scale(.14)).add(0, .03, 0), out, (2.38 + .22 * swell + .13 * flick + .24 * cast) * life,
-                        .36 * fuel, .28 * fuel, clock, phase, sparse ? 10 : 20, fire, .91 * heat);
+                if (staged || cast > .5) tongue(rear.add(out.scale(.14)).add(0,.03,0), out,
+                        (1.98 + .22*swell + .13*flick + .24*cast)*life, .29*fuel, .28*fuel,
+                        clock, phase, sparse ? 10 : 20, fire, .82*heat);
             }
             embers(feet, side, away, fire, clock, seed, fuel, heat, sparse);
         }
 
         // 短焰在脚踝前后错落，抬头或平视时不会扫过第一人称镜头。
-        int count = sparse ? 4 : 7;
+        int count = firstPerson ? 0 : sparse ? 2 : 4;
         for (int i = 0; i < count; i++) {
             double a = i * TAU / count + seed + clock * (red ? .09 : -.08);
             Vec3 axis = polar(X, Z, a);
@@ -330,7 +335,8 @@ final class TechniqueMesh {
 
     private void embers(Vec3 feet, Vec3 side, Vec3 away, Flame fire, double clock, double phase,
                         double fuel, double alpha, boolean sparse) {
-        for (int i = 0; i < (sparse ? 7 : 24); i++) {
+        int count = mesh.particles.take(sparse ? 5 : 15,feet.length());
+        for (int i = 0; i < count; i++) {
             double seed = hash(i + 89);
             double life = (hash(i + 11) + clock * (.09 + .074 * seed) + phase) % 1;
             double fade = smooth(life * 6) * smooth((1 - life) * 3.4);
@@ -367,73 +373,93 @@ final class TechniqueMesh {
         }
     }
 
-    /** 苍的光丝向内卷，赫的交错冲击环向外排斥，茈保留红蓝两股螺旋。 */
+    /** 一个明确主体 + 一个有方向的运动层，不靠多层同心圆分辨招式。 */
     void sphere(Vec3 p, Vec3 direction, int kind, double r, double strength, boolean charged) {
-        if (strength<=.01 || p.lengthSqr() < .01) return;
-        boolean blue=kind==16, purple=kind==18;
-        int color=blue?BLUE:purple?PURPLE:RED;
-        Vec3 normal=p.normalize(), x=cross(normal), y=normal.cross(x);
-        double near=clamp((p.length()/r-.75)*.53), alpha=strength*near*(quiet?.78:1);
-        if (alpha<=.01) return;
-        int n=low?20:42;
-        // 逐层实体色形成不依赖光影包的光晕、暗核与边缘高光。
-        for(int j=0;j<n;j++) {
-            Vec3 l=polar(x,y,TAU*j/n), q=polar(x,y,TAU*(j+1)/n);
-            for(int i=low?1:3;i>0;i--) {
-                double glow=r*(1.8+i*.46);
-                mesh.tri(p,p.add(l.scale(glow)),p.add(q.scale(glow)),tint(color,.67*alpha),color,color);
+        if (strength <= .01 || r < .002 || p.length() <= r*.86) return;
+        boolean blue = kind == 16, purple = kind == 18;
+        int hue = blue ? BLUE : purple ? PURPLE : RED;
+        double alpha = strength * smooth((p.length()/r-.86)/1.26) * (quiet ? .58 : .96);
+        Vec3 normal = p.normalize(), x = cross(normal), y = normal.cross(x);
+        double angle = time * (quiet ? .068 : .125);
+        if (blue) {
+            // 两股错位的引力弧，远端宽、近端收进暗核。
+            for (int i=0; i<2; i++) {
+                Vec3 a = polar(x,y,.32), b = normal.cross(a).scale(.58);
+                mesh.arc(p,a,b,r*(charged?2.34:1.87),r*.15,-angle+i*Math.PI,2.61,tint(CYAN,alpha*.76));
             }
-            Vec3 a=p.add(l.scale(r)), b=p.add(q.scale(r));
-            int heart=tint(blue?0x010318:0xfffbff,alpha);
-            int edge=tint(blue?0x13cfff:purple?0x9a0dff:0xff123a,alpha);
-            mesh.tri(p,a,b,heart,edge,edge);
-            int corona=tint(blue?0x000116:purple?0xd870ff:0xff8a30,alpha);
-            mesh.tri(p,p.add(l.scale(r*.68)),p.add(q.scale(r*.68)),heart,corona,corona);
-            if (!blue) mesh.tri(p,p.add(l.scale(r*.36)),p.add(q.scale(r*.36)),heart);
-            mesh.quad(a,b,p.add(q.scale(r*1.08)),p.add(l.scale(r*1.08)),tint(blue?0xa4ffff:0xffedde,alpha));
+        } else if (purple) {
+            mesh.arc(p,x,y,r*1.48,r*.19,angle,2.85,tint(0xff387c,alpha));
+            mesh.arc(p,x,y,r*1.48,r*.19,angle+Math.PI,2.85,tint(0x538aff,alpha));
+        } else {
+            double wave = (time*.084)%1;
+            Vec3 axis = direction.lengthSqr()<.5 ? normal : direction.normalize();
+            Vec3 side = cross(axis), up = axis.cross(side);
+            Vec3 back = p.subtract(axis.scale(wave*r*1.6));
+            for (int i=0; i<3; i++) mesh.arc(back,side,up,r*(1.1+wave*1.18),r*.16,
+                    .14+i*TAU/3,1.84,tint(RED,alpha*(1-wave)));
         }
-        int arms=low?3:charged?9:6;
-        for(int i=0;i<arms;i++) {
-            double base=i*TAU/arms + time*(blue?-.21:.18);
-            Vec3 prev=null;
-            int ink=purple?(i%2==0?BLUE:RED):color;
-            for(int j=0;j<=12;j++) {
-                double u=j/12.0;
-                double radius=r*(.63+u*(charged?1.9:1.35));
-                Vec3 pt=p.add(polar(x,y,base+(blue?3.5:-2.1)*u).scale(radius))
-                        .add(normal.scale(Math.sin(i+u*5)*r*.27));
-                if(prev!=null)stroke(prev,pt,r*(.12-.081*u),ink,alpha*(1-u*.74));
-                prev=pt;
-            }
+        mesh.core(blue ? FxMesh.Core.WELL : purple ? FxMesh.Core.CONFLUENCE : FxMesh.Core.SUN, p,r,hue,strength);
+        if (charged && !low && strength>.5) {
+            Vec3 dir = polar(x,y,blue ? -angle : angle);
+            glint(p.add(dir.scale(r*.89)),dir,normal.cross(dir),r*.64,alpha,hue);
         }
-        if (!blue && direction.lengthSqr()>.5) {
-            Vec3 u=cross(direction),v=direction.cross(u);
-            for (int ring=0;ring<(charged?3:2);ring++) {
-                double q=(time*.09+ring*.37)%1, rad=r*(1.2+q*1.6);
-                Vec3 center=p.subtract(direction.scale(q*r*3));
-                for(int j=0;j<n;j++) {
-                    if(j%6==0) continue;
-                    Vec3 a=center.add(polar(u,v,TAU*j/n).scale(rad)),b=center.add(polar(u,v,TAU*(j+1)/n).scale(rad));
-                    stroke(a,b,r*.075,ring==1 && purple?CYAN:color,alpha*(1-q));
+    }
+
+    /** 共边色带沿真实飞行方向拖尾，侧视有纵深，正面留出准星。 */
+    void wake(Vec3 a, Vec3 p, Vec3 d, int kind, double radius, boolean charged) {
+        double len = Math.min(p.distanceTo(a),radius*(charged?7:5));
+        if (len<.05 || d.lengthSqr()<.5) return;
+        Vec3 side=cross(d), up=d.cross(side);
+        int steps = low?7:16;
+        for (int i=0; i<2; i++) {
+            int c = switch (kind) {
+                case 13 -> i==0 ? 0xff6419 : 0xffce45;
+                case 16 -> CYAN;
+                case 17 -> RED;
+                default -> i==0 ? 0x688cff : 0xff428c;
+            };
+            Vec3 left=null, right=null;
+            int last=0;
+            for (int j=0; j<=steps; j++) {
+                double u=(double)j/steps, phase=i*Math.PI+time*.14+u*(kind==18?5.1:2.6);
+                Vec3 out=polar(side,up,phase);
+                Vec3 at=p.subtract(d.scale(len*u)).add(out.scale(radius*(kind==16?.38+u*.87:1-u*.85)));
+                Vec3 wing=out.scale(radius*(i==0?.21:.14)*(1-u));
+                Vec3 l=at.subtract(wing), h=at.add(wing);
+                int color=tint(c,(quiet?.44:.87)*(1-u)*smooth((at.length()-.53)*1.4));
+                if (j>0) {
+                    mesh.tri(left,right,h,last,last,color);
+                    mesh.tri(left,h,l,last,color,color);
                 }
+                left=l; right=h; last=color;
             }
         }
     }
 
-    void wake(Vec3 a, Vec3 p, Vec3 d, int kind, double radius, boolean charged) {
-        Vec3 side=cross(d),up=d.cross(side);
-        int count=low?2:charged?6:4;
-        double len=Math.min(p.distanceTo(a),radius*8);
-        for (int i=0;i<count;i++) {
-            int c=kind==13?i%2==0?0xff5700:0xffcc28:kind==16?CYAN:kind==17?RED:i%2==0?BLUE:RED;
-            Vec3 prev=p;
-            for (int j=1;j<=12;j++) {
-                double u=j/12.0;
-                Vec3 track=p.subtract(d.scale(len*u));
-                Vec3 next=track.add(polar(side,up,i*TAU/count+time*.22+u*6.3).scale(radius*(1-u)*1.16));
-                if (next.lengthSqr()>.66 && prev.lengthSqr()>.66) stroke(prev,next,radius*(.17-.11*u),c,(1-u)*.86);
-                prev=next;
-            }
+    private static final Flame INFERNO = new Flame(0x4c081a, 0xff3413, 0xff8927, 0xfff1a0);
+
+    void detonate(Vec3 p, double k, double radius, int color, boolean fire, boolean inward, boolean purple) {
+        double u = inward ? 1-k : k, size = radius*Math.sqrt(u), fade = 1-smooth(k);
+        if (purple) sphere(p,UP,18,1.3*(1-k),fade,true);
+        else if (fire) mesh.core(FxMesh.Core.CINDER,p.add(0,size*.17,0),Math.min(size,2.1)*fade,color,fade);
+        double alpha = fade * (quiet ? .49 : .88);
+        for (int i=0; i<3; i++) {
+            double phase = i*TAU/3 + u*.63;
+            mesh.arc(p,X,Z,size,.07+size*.07,phase,2.07,tint(color,alpha));
+            mesh.arc(p,X,Z,size,.024+size*.016,phase,1.56,tint(0xfff4de,alpha));
+        }
+        FxParticles.burst(mesh,FxParticles.Style.STREAK,p,u,radius*.93,color,14,23);
+        if (!inward) FxParticles.burst(mesh,FxParticles.Style.PIXEL,p,k,radius*.79,color,fire?42:18,32);
+        if (!fire) return;
+        // 火柱沿冲击前沿分批抬起，避免一圈同高三角形遮住整个落点。
+        for (int i=0; i<(low?6:13); i++) {
+            double h = 5.4*Math.sin(Math.PI*smooth((k-hash(i)*.18)/.82))*(.46+.54*hash(i+6));
+            if (h<.02) continue;
+            Vec3 dir=polar(X,Z,i*2.39996), root=p.add(dir.scale(size*.86));
+            Vec3 broad = new Vec3(root.x,0,root.z).normalize().cross(UP);
+            double lean = broad.dot(dir) * 1.52;
+            tongue(root,broad,h,.58+.46*hash(i+11),lean,time*.21,i*2.7,low?5:10,INFERNO,alpha);
+            if (!low) tongue(root.add(dir.scale(.73)),broad,h*.62,.47,lean*.63,time*.18,i,7,INFERNO,alpha*.84);
         }
     }
 }

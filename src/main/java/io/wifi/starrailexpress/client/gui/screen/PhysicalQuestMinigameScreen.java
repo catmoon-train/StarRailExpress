@@ -15,7 +15,6 @@
 
 package io.wifi.starrailexpress.client.gui.screen;
 
-import com.mojang.math.Axis;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.client.ui.UiText;
@@ -26,6 +25,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.agmas.noellesroles.client.motion.Ease;
+import org.agmas.noellesroles.client.motion.ui.UiFeedback;
+import org.agmas.noellesroles.client.motion.ui.UiPanel;
+import org.agmas.noellesroles.client.motion.ui.UiTransform;
 import org.agmas.noellesroles.init.ModItems;
 
 import java.util.ArrayList;
@@ -52,18 +55,17 @@ public class PhysicalQuestMinigameScreen extends Screen {
     private static final int WHITE = MinigameUI.WHITE;
     private static final int YELLOW = MinigameUI.GOLD;
     private static final int GREEN = MinigameUI.GREEN;
-    private static final int INTRO_TICKS = 7;
 
     private final Runnable onSuccess;
     private final Kind kind;
+    private final UiPanel panel = new UiPanel(.82f, .35f, .25f, Ease.OUT_CUBIC);
+    private final UiFeedback tool = new UiFeedback();
     private int ticks;
-    private int introTicks;
     private int successTicks = -1;
 
     // --- 灭火 ---
     private float fireSize = 1f;
     private boolean extinguisherHeld;
-    private double lastMouseX, lastMouseY;
 
     // --- 弹球 ---
     private float plunger;
@@ -130,7 +132,6 @@ public class PhysicalQuestMinigameScreen extends Screen {
         birdHeld = false;
         birdFlying = false;
         stableInBucket = 0;
-        introTicks = 0;
 
         ingredients.add(new DragItem(new ItemStack(Items.ICE), l + 28, t + 210));
         ingredients.add(new DragItem(new ItemStack(Items.KELP), l + 78, t + 210));
@@ -150,7 +151,6 @@ public class PhysicalQuestMinigameScreen extends Screen {
     @Override
     public void tick() {
         ticks++;
-        if (introTicks < INTRO_TICKS) introTicks++;
         if (successTicks >= 0 && ++successTicks > 14) {
             minecraft.setScreen(null);
             return;
@@ -179,6 +179,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
         if (by > t + 225) {
             int slot = Mth.clamp((int)((bx - (l + 40)) / 58), 0, 5);
             score += new int[]{5,10,15,15,10,5}[slot];
+            tool.hit();
             ballActive = false;
             if (score >= 20) complete();
         }
@@ -236,29 +237,28 @@ public class PhysicalQuestMinigameScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        // 全屏遮罩只由原来的背景绘制负责，成功提示和内容一起退场。
+        if (successTicks >= 10 && !panel.reducedMotion()) panel.close();
+        panel.draw(g, W, H, () -> renderContent(g, panel.local(mouseX, mouseY)));
+    }
+
+    private void renderContent(GuiGraphics g, UiTransform.Point mouse) {
         int l = left(), t = top();
-
-        float intro = MinigameUI.easeOut((introTicks + partialTick) / INTRO_TICKS);
-        float scale = 0.82f + 0.18f * intro;
-        float cx = width / 2f, cy = t + H / 2f;
-        g.pose().pushPose();
-        g.pose().translate(cx, cy, 0);
-        g.pose().scale(scale, scale, 1f);
-        g.pose().translate(-cx, -cy, 0);
-
+        int mx = (int) Math.round(mouse.x()), my = (int) Math.round(mouse.y());
+        boolean held = extinguisherHeld || plungerHeld || cupHeld || pumpHeld || birdHeld;
+        boolean hover = dragging == null ? overTool(mouse) : overCupDrop(mouse);
+        var state = panel.feedback(tool, successTicks < 0 && hover, held);
         MinigameUI.panel(g, l, t, l + W, t + H, HEADER_H);
         UiText.drawCentered(g, font, title, width / 2, t + 8, MinigameUI.TITLE);
 
         switch (kind) {
-            case EXTINGUISH -> renderExtinguish(g, l, t, mouseX, mouseY);
-            case PACHINKO -> renderPachinko(g, l, t);
-            case MIX_DRINK -> renderMixDrink(g, l, t);
-            case BALLOON_PUMP -> renderBalloon(g, l, t);
-            case THROW_BALL -> renderThrowBall(g, l, t, mouseX, mouseY);
+            case EXTINGUISH -> renderExtinguish(g, l, t, mx, my, state);
+            case PACHINKO -> renderPachinko(g, l, t, state);
+            case MIX_DRINK -> renderMixDrink(g, l, t, mouse, state);
+            case BALLOON_PUMP -> renderBalloon(g, l, t, state);
+            case THROW_BALL -> renderThrowBall(g, l, t, mx, my, state);
         }
-        g.pose().popPose();
 
-        // success overlay (outside scale transform)
         if (successTicks >= 0) {
             UiSurface.roundRect(g, l, t, l + W, t + H, UiSurface.RADIUS_CARD, 0xB8120E0B);
             UiSurface.card(g, l + 105, t + 108, W - 210, 48, SRETheme.SURFACE_TOP, GREEN);
@@ -269,9 +269,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 灭火 ====================
 
-    private void renderExtinguish(GuiGraphics g, int l, int t, int mx, int my) {
+    private void renderExtinguish(GuiGraphics g, int l, int t, int mx, int my, UiFeedback.State state) {
         int fcx = l + 160, fcy = t + 145;
-        float flick = 1f + 0.08f * Mth.sin(ticks * 0.5f);
+        float flick = panel.reducedMotion() ? 1 : 1f + 0.08f * Mth.sin(ticks * 0.5f);
         float base = fireSize * flick;
         MinigameUI.filledCircle(g, fcx, fcy - (int)(6*base), (int)(52*base), 0xFFFF6020);
         MinigameUI.filledCircle(g, fcx, fcy, (int)(36*base), 0xFFFF9020);
@@ -279,27 +279,20 @@ public class PhysicalQuestMinigameScreen extends Screen {
         MinigameUI.filledCircle(g, fcx, fcy + (int)(12*base), (int)(9*base), 0xFFFFF5E0);
 
         // 灭火器 5x 放大
-        MinigameUI.subCard(g, l + 318, t + 88, l + 382, t + 152);
+        UiSurface.card(g, l + 318, t + 88, 64, 64, MinigameUI.SUB_CARD,
+                state.tint(MinigameUI.CARD_BORDER, MinigameUI.GOLD));
         ItemStack ext = new ItemStack(ModItems.EXTINGUISHER);
-        int exX = l + 326, exY = t + 96;
-        g.pose().pushPose();
-        g.pose().translate(exX + 8, exY + 8, 0);
-        g.pose().scale(5f, 5f, 1f);
-        g.renderItem(ext, -8, -8);
-        g.pose().popPose();
+        UiPanel.draw(g, UiTransform.around(0, 0).translate(l + 350, t + 120).scale(5), () -> g.renderItem(ext, -8, -8));
         UiText.draw(g, font, Component.translatable("item.noellesroles.extinguisher"),
-                exX - 4, exY + 58, MinigameUI.MUTED);
+                l + 322, t + 154, state.tint(MinigameUI.MUTED, MinigameUI.TITLE));
 
         if (extinguisherHeld) {
-            g.pose().pushPose();
-            g.pose().translate(mx, my, 0);
-            g.pose().scale(5f, 5f, 1f);
-            g.renderItem(ext, -8, -8);
-            g.pose().popPose();
+            UiPanel.draw(g, UiTransform.around(0, 0).translate(mx, my).scale(5), () -> g.renderItem(ext, -8, -8));
+            float phase = panel.reducedMotion() ? 0 : ticks * .3f;
             for (int i = 0; i < 6; i++) {
                 float pct = i / 5f;
-                int sprayX = (int)(mx + (fcx - mx) * pct + Mth.sin(ticks * 0.3f + i) * 8);
-                int sprayY = (int)(my + (fcy - my) * pct + Mth.cos(ticks * 0.3f + i) * 8);
+                int sprayX = (int)(mx + (fcx - mx) * pct + Mth.sin(phase + i) * 8);
+                int sprayY = (int)(my + (fcy - my) * pct + Mth.cos(phase + i) * 8);
                 MinigameUI.filledCircle(g, sprayX, sprayY, 5 - (int)(pct * 3),
                         ((int)(0x60*(1f - pct*0.5f)) << 24) | 0xDDEEFF);
             }
@@ -311,8 +304,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 弹球 ====================
 
-    private void renderPachinko(GuiGraphics g, int l, int t) {
-        UiText.draw(g, font, UiText.literal(score + " / 20"), l + 20, t + 38, YELLOW);
+    private void renderPachinko(GuiGraphics g, int l, int t, UiFeedback.State state) {
+        UiPanel.draw(g, UiTransform.around(l + 20, t + 42).scale(1 + .22f * state.hit()), () ->
+                UiText.draw(g, font, UiText.literal(score + " / 20"), l + 20, t + 38, YELLOW));
         int pegCx = l + 140; // 阻碍物区域中心在左侧
         // 画弧线
         int arcColor = MinigameUI.withAlpha(MinigameUI.GOLD, 0.25f);
@@ -340,11 +334,12 @@ public class PhysicalQuestMinigameScreen extends Screen {
         }
         // 发射管（右侧，不重叠）
         int tubeX = l + W - 68;
-        UiSurface.card(g, tubeX - 6, t + 56, 12, 159, MinigameUI.SUB_CARD, MinigameUI.BORDER, UiSurface.RADIUS_ROW);
+        UiSurface.card(g, tubeX - 6, t + 56, 12, 159, MinigameUI.SUB_CARD,
+                state.tint(MinigameUI.BORDER, MinigameUI.GOLD), UiSurface.RADIUS_ROW);
         // 拉杆
         int handleTop = (int)(t + 80 + plunger * 100);
         g.fill(tubeX - 4, handleTop, tubeX + 4, handleTop + 26, MinigameUI.BORDER);
-        g.fill(tubeX - 9, handleTop - 3, tubeX + 9, handleTop, MinigameUI.GOLD);
+        g.fill(tubeX - 9, handleTop - 3, tubeX + 9, handleTop, state.tint(MinigameUI.GOLD, MinigameUI.TITLE));
         if (!ballActive) {
             MinigameUI.filledCircle(g, tubeX, t + 68, 10, 0xFFEDEDED);
             MinigameUI.ring(g, tubeX, t + 68, 10, 1, MinigameUI.GOLD);
@@ -372,13 +367,19 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 调酒 ====================
 
-    private void renderMixDrink(GuiGraphics g, int l, int t) {
+    private void renderMixDrink(GuiGraphics g, int l, int t, UiTransform.Point mouse, UiFeedback.State state) {
         MinigameUI.subCard(g, l + 18, t + 190, l + 162, t + 242);
         UiText.draw(g, font, Component.translatable("minigame.starrailexpress.mix_drink.desk"),
                 l + 28, t + 194, MinigameUI.MUTED);
 
         for (DragItem item : ingredients) {
             if (!item.used) {
+                var itemState = panel.feedback(item.feedback, dragging == null && item.contains(mouse), dragging == item);
+                if (itemState.emphasis() > 0) {
+                    int x = Math.round(item.x), y = Math.round(item.y);
+                    UiSurface.roundBorder(g, x - 4, y - 4, x + 20, y + 20, UiSurface.RADIUS_ROW, 1,
+                            MinigameUI.withAlpha(MinigameUI.GOLD, itemState.emphasis()));
+                }
                 g.renderItem(item.stack, Math.round(item.x), Math.round(item.y));
                 g.renderItemDecorations(font, item.stack, Math.round(item.x), Math.round(item.y));
             }
@@ -386,8 +387,10 @@ public class PhysicalQuestMinigameScreen extends Screen {
         // 调酒杯（可拖拽跟随鼠标）
         int cX = (int) cupX, cY = (int) cupY;
         drawCocktailGlass(g, cX, cY, shakeCount >= 3 ? 0x88FFFF60 : 0x00000000);
-        if (cupHeld) {
-            UiSurface.roundBorder(g, cX - 2, cY - 2, cX + 50, cY + 60, UiSurface.RADIUS_ROW, 1, MinigameUI.GOLD);
+        if (state.emphasis() > 0) {
+            int accent = SRETheme.blendColors(MinigameUI.GOLD, GREEN, state.hit());
+            UiSurface.roundBorder(g, cX - 2, cY - 2, cX + 50, cY + 60, UiSurface.RADIUS_ROW, 1,
+                    MinigameUI.withAlpha(accent, state.emphasis()));
         }
 
         // 高脚杯
@@ -404,7 +407,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
                 shakeCount >= 3 ? GREEN : YELLOW);
 
         if (dragging != null) {
-            g.renderItem(dragging.stack, (int) lastMouseX - 8, (int) lastMouseY - 8);
+            g.renderItem(dragging.stack, (int) Math.round(mouse.x()) - 8, (int) Math.round(mouse.y()) - 8);
         }
     }
 
@@ -438,7 +441,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 打气 ====================
 
-    private void renderBalloon(GuiGraphics g, int l, int t) {
+    private void renderBalloon(GuiGraphics g, int l, int t, UiFeedback.State state) {
         int bcx = l + 145, bcy = t + 140;
         // 虚线目标框
         for (int angle = 0; angle < 360; angle += 15) {
@@ -453,7 +456,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
         }
         // 气球
         float r = 48 * balloon;
-        float pulse = 1f + 0.03f * Mth.sin(ticks * 0.3f);
+        float pulse = panel.reducedMotion() ? 1 : 1f + 0.03f * Mth.sin(ticks * 0.3f);
         int cr = Math.round(r * pulse);
         MinigameUI.filledCircle(g, bcx, bcy, cr, 0xFFFF5C8A);
         MinigameUI.filledCircle(g, bcx - (int)(cr*0.28f), bcy - (int)(cr*0.28f), (int)(cr*0.2f), 0x44FFFFFF);
@@ -468,7 +471,8 @@ public class PhysicalQuestMinigameScreen extends Screen {
         UiSurface.card(g, pX, pTop + 28, pW, pBot - pTop - 28, MinigameUI.CARD, MinigameUI.BORDER, UiSurface.RADIUS_ROW);
         int hY = (int) pumpHandleY;
         int barW = pW + 16;
-        UiSurface.card(g, pMid - barW / 2, hY, barW, 10, MinigameUI.GOLD, MinigameUI.TITLE, UiSurface.RADIUS_CHIP);
+        int handle = SRETheme.blendColors(state.tint(MinigameUI.GOLD, MinigameUI.TITLE), GREEN, state.hit());
+        UiSurface.card(g, pMid - barW / 2, hY, barW, 10, handle, MinigameUI.TITLE, UiSurface.RADIUS_CHIP);
         g.fill(pMid - 3, hY + 10, pMid + 3, pTop + 28, MinigameUI.BORDER);
         g.fill(pX - 14, pTop + 44, pX, pTop + 50, MinigameUI.CARD_BORDER);
 
@@ -479,16 +483,14 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 投球 ====================
 
-    private void renderThrowBall(GuiGraphics g, int l, int t, int mx, int my) {
+    private void renderThrowBall(GuiGraphics g, int l, int t, int mx, int my, UiFeedback.State state) {
         // 桶：-45°倾斜，开口朝右上
-        g.pose().pushPose();
-        g.pose().translate(l + 70, t + 150, 0);
-        g.pose().mulPose(Axis.ZP.rotationDegrees(-45));
-        g.fill(-45, -32, 45, -28, 0xFFB08048);
-        g.fill(-45, -28, 45, 32, 0xFF8A5A32);
-        g.renderOutline(-45, -28, 90, 60, 0xFFB08048);
-        g.fill(-50, -36, 50, -30, 0xFFC09058);
-        g.pose().popPose();
+        UiPanel.draw(g, UiTransform.around(0, 0).translate(l + 70, t + 150).rotate(-45), () -> {
+            g.fill(-45, -32, 45, -28, 0xFFB08048);
+            g.fill(-45, -28, 45, 32, 0xFF8A5A32);
+            g.renderOutline(-45, -28, 90, 60, 0xFFB08048);
+            g.fill(-50, -36, 50, -30, 0xFFC09058);
+        });
 
         // 球篮（加深，开口朝左）
         int basketX = l + W - 78;
@@ -504,6 +506,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
         float rx = birdHeld ? mx : birdX;
         float ry = birdHeld ? my : birdY;
         int cbr = 16;
+        if (state.emphasis() > 0) {
+            MinigameUI.ring(g, Math.round(rx), Math.round(ry), 22, 1, MinigameUI.withAlpha(YELLOW, state.emphasis()));
+        }
         MinigameUI.filledCircle(g, Math.round(rx), Math.round(ry), cbr, 0xFFFF4E45);
         MinigameUI.filledCircle(g, Math.round(rx - 6), Math.round(ry - 5), 6, 0x44FFFFFF);
         MinigameUI.filledCircle(g, Math.round(rx + 5), Math.round(ry - 6), 5, WHITE);
@@ -530,34 +535,45 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     // ==================== 鼠标事件 ====================
 
+    /** 悬停和按下复用同一套判定；拖动后释放仍按落点而非按下时的位置判定。 */
+    private boolean overTool(UiTransform.Point mouse) {
+        int l = left(), t = top();
+        return switch (kind) {
+            case EXTINGUISH -> mouse.inside(l + 320, t + 90, 60, 60);
+            case PACHINKO -> mouse.inside(l + W - 78, t + 56, 24, 170);
+            case MIX_DRINK -> mouse.inside(cupX - 4, cupY - 4, 56, 66);
+            case BALLOON_PUMP -> mouse.inside(l + 268 - 28, pumpHandleY - 4, 56, 20);
+            case THROW_BALL -> !birdFlying && dist((float) mouse.x(), (float) mouse.y(), birdX, birdY) < 24;
+        };
+    }
+
+    private boolean overCupDrop(UiTransform.Point mouse) {
+        return mouse.inside(cupX - 8, cupY - 8, 64, 74);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0 || successTicks >= 0) return super.mouseClicked(mouseX, mouseY, button);
-        int l = left(), t = top();
+        var mouse = panel.local(mouseX, mouseY);
+        boolean hit = overTool(mouse);
         switch (kind) {
-            case EXTINGUISH -> {
-                extinguisherHeld = inRect(mouseX, mouseY, l + 320, t + 90, 60, 60);
-                lastMouseX = mouseX; lastMouseY = mouseY;
-            }
-            case PACHINKO -> plungerHeld = inRect(mouseX, mouseY, l + W - 78, t + 56, 24, 170);
+            case EXTINGUISH -> extinguisherHeld = hit;
+            case PACHINKO -> plungerHeld = hit;
             case MIX_DRINK -> {
                 // 先检查是否点击调酒杯
-                if (inRect(mouseX, mouseY, cupX - 4, cupY - 4, 56, 66)) {
-                    cupHeld = true; lastMouseX = mouseX; lastMouseY = mouseY; return true;
+                if (hit) {
+                    cupHeld = true; return true;
                 }
                 for (DragItem item : ingredients) {
-                    if (!item.used && inRect(mouseX, mouseY, item.x - 4, item.y - 4, 28, 28)) {
-                        dragging = item; lastMouseX = mouseX; lastMouseY = mouseY; break;
+                    if (!item.used && item.contains(mouse)) {
+                        dragging = item; break;
                     }
                 }
             }
-            case BALLOON_PUMP -> {
-                int pMid = l + 248 + 20;
-                pumpHeld = inRect(mouseX, mouseY, pMid - 28, pumpHandleY - 4, 56, 20);
-            }
+            case BALLOON_PUMP -> pumpHeld = hit;
             case THROW_BALL -> {
-                if (!birdFlying && dist((float)mouseX, (float)mouseY, birdX, birdY) < 24) {
-                    birdHeld = true; dragStartX = (float)mouseX; dragStartY = (float)mouseY;
+                if (hit) {
+                    birdHeld = true; dragStartX = (float) mouse.x(); dragStartY = (float) mouse.y();
                 }
             }
         }
@@ -566,7 +582,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        lastMouseX = mouseX; lastMouseY = mouseY;
+        var mouse = panel.local(mouseX, mouseY);
+        mouseX = mouse.x();
+        mouseY = mouse.y();
         int l = left(), t = top();
         switch (kind) {
             case EXTINGUISH -> {
@@ -589,6 +607,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
                     float oldY = pumpHandleY;
                     pumpHandleY = Mth.clamp((float)mouseY, t + PUMP_TOP - 10, t + PUMP_BOT - 30);
                     if (pumpHandleY - oldY > 5) { // 向下拉→充气
+                        tool.hit();
                         balloon = Math.min(1f, balloon + 0.07f);
                         if (balloon >= 0.98f) complete();
                     }
@@ -601,6 +620,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        var mouse = panel.local(mouseX, mouseY);
         int l = left(), t = top();
         switch (kind) {
             case PACHINKO -> {
@@ -611,7 +631,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
             }
             case MIX_DRINK -> {
                 if (dragging != null) {
-                    if (inRect(mouseX, mouseY, cupX - 8, cupY - 8, 64, 74)) {
+                    if (overCupDrop(mouse)) {
                         // 必须按顺序（冰 → 海带 → 金苹果）放入调酒杯：
                         // 只有下一份应放的材料会被消耗，放错顺序的材料归回原位而不是消失
                         int expectedIndex = -1;
@@ -623,6 +643,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
                         }
                         if (ingredients.indexOf(dragging) == expectedIndex) {
                             dragging.used = true;
+                            tool.hit();
                             cupLoaded = ingredients.stream().allMatch(i -> i.used);
                         }
                     }
@@ -631,7 +652,7 @@ public class PhysicalQuestMinigameScreen extends Screen {
                 if (cupHeld) {
                     cupHeld = false;
                     // 摇晃满3次后放到高脚杯上方→倒酒
-                    if (cupLoaded && shakeCount >= 3 && inRect(mouseX, mouseY, l + 335, t + 80, 60, 100)) {
+                    if (cupLoaded && shakeCount >= 3 && mouse.inside(l + 335, t + 80, 60, 100)) {
                         pouring = true;
                     }
                 }
@@ -639,8 +660,9 @@ public class PhysicalQuestMinigameScreen extends Screen {
             case THROW_BALL -> {
                 if (birdHeld) {
                     birdHeld = false; birdFlying = true;
-                    birdVelX = (birdX - (float)mouseX) * 0.2f;
-                    birdVelY = (birdY - (float)mouseY) * 0.2f;
+                    birdVelX = (birdX - (float) mouse.x()) * 0.2f;
+                    birdVelY = (birdY - (float) mouse.y()) * 0.2f;
+                    tool.hit();
                 }
             }
             default -> {}
@@ -652,15 +674,14 @@ public class PhysicalQuestMinigameScreen extends Screen {
     // ==================== 工具 ====================
 
     private void complete() { if (successTicks >= 0) return; successTicks = 0; onSuccess.run(); }
-    private static boolean inRect(double x, double y, double rx, double ry, double rw, double rh) {
-        return x >= rx && x <= rx + rw && y >= ry && y <= ry + rh;
-    }
     private static float dist(float ax, float ay, float bx, float by) {
         float dx = ax - bx, dy = ay - by; return (float)Math.sqrt(dx*dx + dy*dy);
     }
 
     private static final class DragItem {
+        final UiFeedback feedback = new UiFeedback();
         final ItemStack stack; final float x; final float y; boolean used;
         DragItem(ItemStack stack, float x, float y) { this.stack = stack; this.x = x; this.y = y; }
+        boolean contains(UiTransform.Point mouse) { return mouse.inside(x - 4, y - 4, 28, 28); }
     }
 }

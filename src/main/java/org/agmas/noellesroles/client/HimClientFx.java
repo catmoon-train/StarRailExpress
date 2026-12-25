@@ -1,6 +1,5 @@
 package org.agmas.noellesroles.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
@@ -15,18 +14,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.client.motion.CombatClips;
+import org.agmas.noellesroles.client.motion.PlayerMotion;
+import org.agmas.noellesroles.client.motion.fx.FxMesh;
+import org.agmas.noellesroles.client.motion.fx.FxParticles;
+import org.agmas.noellesroles.client.motion.fx.WorldFx;
+import org.agmas.noellesroles.client.motion.fx.FxTimeline;
 import org.agmas.noellesroles.packet.HimFxS2CPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -51,18 +53,10 @@ import java.util.UUID;
  */
 @Environment(EnvType.CLIENT)
 public final class HimClientFx {
-    private static final DustParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(0.95F, 0.98F, 1.0F), 1.4F);
-    private static final DustParticleOptions VOID_DUST = new DustParticleOptions(new Vector3f(0.06F, 0.03F, 0.12F), 1.6F);
-    private static final DustParticleOptions CRIMSON_DUST = new DustParticleOptions(new Vector3f(0.95F, 0.08F, 0.10F), 1.8F);
-    private static final DustParticleOptions CYAN_DUST = new DustParticleOptions(new Vector3f(0.60F, 0.90F, 1.0F), 1.25F);
+    private static final WorldFx ACCENTS = new WorldFx();
+    private static final int FROST = 0x91eaff, CRIMSON = 0xff4b27;
 
-    private static final List<BlinkFx> BLINKS = new ArrayList<>();
-    private static final List<CloneFx> CLONES = new ArrayList<>();
-    private static final List<SpearFx> SPEARS = new ArrayList<>();
-    private static final List<MeteorFx> METEORS = new ArrayList<>();
-    private static final List<DomainFx> DOMAINS = new ArrayList<>();
-    private static final List<BoltFx> BOLTS = new ArrayList<>();
-    private static final List<ExecutionFx> EXECUTIONS = new ArrayList<>();
+    private static final FxTimeline<Shape> SHAPES = new FxTimeline<>(96);
     private static final Map<Integer, MarkFx> MARKS = new HashMap<>();
     private static final Map<UUID, EyeTrail> EYE_TRAILS = new HashMap<>();
 
@@ -80,6 +74,7 @@ public final class HimClientFx {
                 (packet, context) -> context.client().execute(() -> handlePacket(packet)));
         ClientTickEvents.END_CLIENT_TICK.register(HimClientFx::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearAll());
+        io.wifi.starrailexpress.event.client.OnGameFinishedClient.EVENT.register(HimClientFx::clearAll);
         io.wifi.starrailexpress.event.AllowItemShowInHand.EVENT.register((player, stack, mainHand) -> {
             if (player != null && player.isInvisible() && player.level() != null
                     && SREGameWorldComponent.KEY.get(player.level()).isRole(player, ModRoles.HIM)) {
@@ -90,13 +85,12 @@ public final class HimClientFx {
     }
 
     public static void clearAll() {
-        BLINKS.clear();
-        CLONES.clear();
-        SPEARS.clear();
-        METEORS.clear();
-        DOMAINS.clear();
-        BOLTS.clear();
-        EXECUTIONS.clear();
+        ACCENTS.clear();
+        PlayerMotion.stop(CombatClips.BLINK);
+        PlayerMotion.stop(CombatClips.SPEAR);
+        PlayerMotion.stop(CombatClips.METEOR);
+        PlayerMotion.stop(CombatClips.DOMAIN);
+        SHAPES.clear();
         MARKS.clear();
         EYE_TRAILS.clear();
         localPressure = 0.0F;
@@ -110,45 +104,84 @@ public final class HimClientFx {
         if (level == null) {
             return;
         }
+        if (trackedLevel != level) {
+            clearAll();
+            trackedLevel = level;
+        }
         Vec3 p1 = new Vec3(p.x1(), p.y1(), p.z1());
         Vec3 p2 = new Vec3(p.x2(), p.y2(), p.z2());
 
         switch (p.kind()) {
             case HimFxS2CPacket.CLEAR_ALL -> clearAll();
             case HimFxS2CPacket.VOID_BLINK -> {
-                BLINKS.add(new BlinkFx(p1, p2, p.param1(), 18, level.random.nextLong()));
-                CLONES.add(new CloneFx(p1, p.param1(), Math.max(20, p.durationTicks()), p.entityId(),
-                        level.random.nextLong()));
-                spawnBlinkParticles(level, p1, p2);
+                PlayerMotion.play(p.entityId(), CombatClips.BLINK, .75f);
+                show(new BlinkFx(p1, p2, p.param1(), 18, level.random.nextLong()), 1);
+                show(new CloneFx(p1, p.param1(), Math.max(20, p.durationTicks()), level.random.nextLong()), 1);
+                ACCENTS.play(p1,Math.max(20,p.durationTicks()),0,(m,at,age,k) ->
+                        FxParticles.motes(m,at,age,.46,1.86,FROST,7));
+                ACCENTS.play(p1.add(0,1,0), 9, 1, (m,at,age,k) -> {
+                    m.core(FxMesh.Core.ECLIPSE,at,.52*(1-k),FROST,1-k);
+                    FxParticles.burst(m,FxParticles.Style.PIXEL,at,1-k,1.34,FROST,12,2);
+                });
+                ACCENTS.play(p2.add(0,.32,0), 12, 1, (m,at,age,k) ->
+                        FxParticles.burst(m,FxParticles.Style.PIXEL,at,k,1.86,FROST,20,3));
                 triggerNearShake(mc, p2, 14.0D, 8, 1, 0.25F, 0xD8F2FF);
             }
             case HimFxS2CPacket.SPEAR_VOLLEY -> {
+                // 本体三支枪分三包，分身也会跟射；只在第一支抬臂。
+                if (p.param2() <= .5f && p.param1() == 6) PlayerMotion.play(p.entityId(), CombatClips.SPEAR, 1);
                 int delay = Math.max(1, Math.round(p.param1()));
                 boolean clone = p.param2() > 0.5F;
-                SPEARS.add(new SpearFx(p1, p2, delay, Math.max(delay + 12, p.durationTicks()), clone,
-                        level.random.nextLong()));
-                level.addAlwaysVisibleParticle(clone ? VOID_DUST : CYAN_DUST, true, p1.x, p1.y, p1.z, 0, 0.04, 0);
+                show(new SpearFx(p1, p2, delay, Math.max(delay + 12, p.durationTicks()), clone,
+                        level.random.nextLong()), clone ? 0 : 1);
+                ACCENTS.play(p1,delay+7,clone ? 0 : 1,(m,at,age,k) -> {
+                    if (age < delay) m.core(FxMesh.Core.ECLIPSE,at,.21,clone ? 0x9473ff : FROST,age/delay);
+                    else FxParticles.burst(m,FxParticles.Style.STREAK,at,(age-delay)/7,.87,FROST,7,delay);
+                });
             }
             case HimFxS2CPacket.METEOR_STRIKE -> {
+                PlayerMotion.play(p.entityId(), CombatClips.METEOR, 1);
                 int fallTicks = Math.max(8, p.durationTicks());
-                METEORS.add(new MeteorFx(p2, p1, Math.max(3.0F, p.param1()), fallTicks, fallTicks + 34,
-                        level.random.nextLong()));
+                show(new MeteorFx(p2, p1, Math.max(3.0F, p.param1()), fallTicks, fallTicks + 34,
+                        level.random.nextLong()), 2);
+                Vec3 height = p2.subtract(p1);
+                ACCENTS.play(p1,fallTicks+19,2,(m,at,age,k) -> {
+                    if (age < fallTicks) {
+                        double u = age/fallTicks;
+                        FxParticles.motes(m,at.add(height.scale(1-u*u)),age,1.76,2.65,CRIMSON,24);
+                    } else {
+                        double u = (age-fallTicks)/19;
+                        FxParticles.burst(m,FxParticles.Style.PIXEL,at.add(0,.5,0),u,5.6,CRIMSON,40,8);
+                        m.core(FxMesh.Core.CINDER,at.add(0,1,0),1.7*(1-u),CRIMSON,1-u);
+                    }
+                });
             }
             case HimFxS2CPacket.VOID_DOMAIN -> {
-                DOMAINS.removeIf(d -> d.ownerId == p.entityId());
-                DOMAINS.add(new DomainFx(p1, Math.max(4.0F, p.param1()), Math.max(40, p.durationTicks()),
-                        p.entityId(), level.random.nextLong()));
+                PlayerMotion.play(p.entityId(), CombatClips.DOMAIN, 1);
+                SHAPES.removeIf(shape -> shape instanceof DomainFx d && d.ownerId == p.entityId());
+                show(new DomainFx(p1, Math.max(4.0F, p.param1()), Math.max(40, p.durationTicks()),
+                        p.entityId(), level.random.nextLong()), 3);
+                double radius = Math.max(4,p.param1());
+                ACCENTS.play(p.entityId(),p1,Math.max(40,p.durationTicks()),2,(m,at,age,k) -> {
+                    double r = radius * Math.min(1,age/14);
+                    FxParticles.motes(m,at,age,r,4.3,FROST,42);
+                    m.core(FxMesh.Core.ECLIPSE,at.add(0,r*.72,0),1.38,FROST,Math.min(1,age/14)*(1-FxMesh.smooth((k-.9)*10)));
+                });
                 triggerNearShake(mc, p1, 22.0D, 14, 2, 0.35F, 0xC8D8FF);
             }
             case HimFxS2CPacket.JUDGMENT_BOLT -> {
-                BOLTS.add(new BoltFx(p1, Math.max(0.5F, p.param1()), Math.max(12, p.durationTicks()),
-                        p.param2() > 0.5F, level.random.nextLong()));
-                spawnBoltImpactParticles(level, p1, false);
+                show(new BoltFx(p1, Math.max(0.5F, p.param1()), Math.max(12, p.durationTicks()),
+                        p.param2() > 0.5F, level.random.nextLong()), 1);
+                ACCENTS.play(p1.add(0,.3,0),11,1,(m,at,age,k) ->
+                        FxParticles.burst(m,FxParticles.Style.LIGHTNING,at,k,1.8,FROST,6,4));
                 triggerNearShake(mc, p1, 16.0D, 10, 1, 0.30F, 0xFFFFFF);
             }
             case HimFxS2CPacket.EXECUTION_ASCENSION -> {
-                EXECUTIONS.add(new ExecutionFx(p1, Math.max(24, p.durationTicks()), level.random.nextLong()));
-                spawnBoltImpactParticles(level, p1, true);
+                show(new ExecutionFx(p1, Math.max(24, p.durationTicks()), level.random.nextLong()), 2);
+                ACCENTS.play(p1,Math.max(24,p.durationTicks()),2,(m,at,age,k) -> {
+                    FxParticles.burst(m,FxParticles.Style.STREAK,at.add(0,.37,0),k,3.3,FROST,22,8);
+                    FxParticles.motes(m,at,age,1.65,5.6,FROST,26);
+                });
                 triggerNearShake(mc, p1, 32.0D, 18, 2, 0.52F, 0xFFFFFF);
             }
             case HimFxS2CPacket.MARK_STATE -> {
@@ -176,7 +209,7 @@ public final class HimClientFx {
 
     private static void triggerNearShake(Minecraft mc, Vec3 origin, double maxRange, int ticks, int strength,
             float flash, int color) {
-        if (mc.player == null) {
+        if (mc.player == null || WorldFx.quiet()) {
             return;
         }
         double dist = mc.player.position().distanceTo(origin);
@@ -185,7 +218,7 @@ public final class HimClientFx {
             CommandBlockImpactClient.triggerCustomShake(
                     Math.max(4, Math.round(ticks * (0.4F + 0.6F * factor))), strength);
             if (flash * factor > flashAlpha) {
-                flashAlpha = Mth.clamp(flash * factor, 0.0F, 0.65F);
+                flashAlpha = Mth.clamp(flash * factor, 0.0F, 0.21F);
                 flashColor = color;
             }
         }
@@ -197,7 +230,7 @@ public final class HimClientFx {
             trackedLevel = client.level;
         }
         ClientLevel level = client.level;
-        if (level == null || client.player == null) {
+        if (level == null || client.player == null || client.isPaused()) {
             return;
         }
 
@@ -209,89 +242,17 @@ public final class HimClientFx {
 
         tickEyeTrails(level);
 
-        BLINKS.removeIf(b -> ++b.age >= b.duration);
-        CLONES.removeIf(c -> {
-            c.age++;
-            if (c.age % 3 == 0) {
-                level.addAlwaysVisibleParticle(c.age % 6 == 0 ? VOID_DUST : CYAN_DUST, true,
-                        c.pos.x + (level.random.nextDouble() - 0.5D) * 0.65D,
-                        c.pos.y + 0.15D + level.random.nextDouble() * 1.65D,
-                        c.pos.z + (level.random.nextDouble() - 0.5D) * 0.65D,
-                        0.0D, 0.035D, 0.0D);
-            }
-            return c.age >= c.duration;
-        });
-
-        SPEARS.removeIf(s -> {
-            s.age++;
-            if (s.age == s.delayTicks) {
-                level.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, s.origin.x, s.origin.y, s.origin.z, 0, 0, 0);
-                for (int i = 0; i < 10; i++) {
-                    double t = i / 9.0D;
-                    Vec3 pt = s.origin.lerp(s.target, t);
-                    level.addAlwaysVisibleParticle(i % 2 == 0 ? WHITE_DUST : CYAN_DUST, true, pt.x, pt.y, pt.z, 0, 0, 0);
-                }
-            }
-            return s.age >= s.duration;
-        });
-
-        METEORS.removeIf(m -> {
-            m.age++;
-            if (m.age < m.fallTicks) {
-                float t = (float) m.age / m.fallTicks;
-                Vec3 pos = m.sky.lerp(m.impact, t * t);
-                for (int i = 0; i < 7; i++) {
-                    level.addAlwaysVisibleParticle(
-                            i % 3 == 0 ? VOID_DUST : (i % 3 == 1 ? CRIMSON_DUST : ParticleTypes.FLAME), true,
-                            pos.x + (level.random.nextDouble() - 0.5D) * 1.6D,
-                            pos.y + (level.random.nextDouble() - 0.5D) * 1.6D,
-                            pos.z + (level.random.nextDouble() - 0.5D) * 1.6D,
-                            0.0D, 0.06D, 0.0D);
-                }
-            } else if (m.age == m.fallTicks) {
-                spawnMeteorExplosionParticles(level, m.impact);
+        SHAPES.tick();
+        for (var entry : SHAPES) {
+            if (entry.value() instanceof MeteorFx m && entry.age(0) == m.fallTicks) {
                 triggerNearShake(client, m.impact, 26.0D, 18, 2, 0.55F, 0xFF3322);
-            }
-            return m.age >= m.duration;
-        });
-
-        DOMAINS.removeIf(d -> {
-            d.age++;
-            if (client.player != null && client.player.position().distanceToSqr(d.center) <= d.radius * d.radius) {
+            } else if (entry.value() instanceof DomainFx d && client.player.position().distanceToSqr(d.center) <= d.radius*d.radius) {
                 SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
                 if (game == null || !game.isRole(client.player, ModRoles.HIM)) {
                     localPressure = Math.max(localPressure, 0.85F);
                 }
             }
-            if (d.age % 2 == 0) {
-                for (int i = 0; i < 8; i++) {
-                    double ang = level.random.nextDouble() * Math.PI * 2.0D;
-                    double rad = (i < 5) ? d.radius : level.random.nextDouble() * d.radius;
-                    double x = d.center.x + Math.cos(ang) * rad;
-                    double z = d.center.z + Math.sin(ang) * rad;
-                    level.addAlwaysVisibleParticle(i % 2 == 0 ? VOID_DUST : WHITE_DUST, true,
-                            x, d.center.y + 0.15D + level.random.nextDouble() * 4.5D, z, 0.0D, 0.09D, 0.0D);
-                }
-            }
-            return d.age >= d.duration;
-        });
-
-        BOLTS.removeIf(b -> ++b.age >= b.duration);
-        EXECUTIONS.removeIf(e -> {
-            e.age++;
-            if (e.age % 2 == 0) {
-                for (int i = 0; i < 6; i++) {
-                    double ang = level.random.nextDouble() * Math.PI * 2.0D;
-                    double rad = 0.4D + level.random.nextDouble() * 2.6D;
-                    level.addAlwaysVisibleParticle(i % 2 == 0 ? WHITE_DUST : VOID_DUST, true,
-                            e.pos.x + Math.cos(ang) * rad,
-                            e.pos.y + level.random.nextDouble() * 5.0D,
-                            e.pos.z + Math.sin(ang) * rad,
-                            0.0D, 0.18D, 0.0D);
-                }
-            }
-            return e.age >= e.duration;
-        });
+        }
 
         Iterator<Map.Entry<Integer, MarkFx>> markIt = MARKS.entrySet().iterator();
         while (markIt.hasNext()) {
@@ -335,45 +296,36 @@ public final class HimClientFx {
     /** 在 WorldRenderEvents.AFTER_TRANSLUCENT 中渲染双层 3D 特效（先暗黑虚空层，再加色发光层）。 */
     public static void renderWorld(WorldRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || context.matrixStack() == null) {
+        if (mc.level == null || mc.level != trackedLevel || context.matrixStack() == null) {
             return;
         }
-        if (EYE_TRAILS.isEmpty() && BLINKS.isEmpty() && CLONES.isEmpty() && SPEARS.isEmpty()
-                && METEORS.isEmpty() && DOMAINS.isEmpty() && BOLTS.isEmpty() && EXECUTIONS.isEmpty()
-                && MARKS.isEmpty()) {
+        if (EYE_TRAILS.isEmpty() && SHAPES.isEmpty() && MARKS.isEmpty()) {
             return;
         }
 
         Vec3 cam = context.camera().getPosition();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-        PoseStack poseStack = context.matrixStack();
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
 
-        poseStack.pushPose();
-        poseStack.translate(-cam.x, -cam.y, -cam.z);
-        Matrix4f mat = poseStack.last().pose();
+        // 两个原版材质层各自提交，不借用或改写下一个世界回调的矩阵栈。
+        Matrix4f mat = new Matrix4f(context.matrixStack().last().pose()).translate((float)-cam.x, (float)-cam.y, (float)-cam.z);
 
         // ==================== PASS 1: 漆黑虚空 / 实体暗影层（标准 Alpha 混合） ====================
         VertexConsumer darkVc = buffer.getBuffer(RenderType.debugQuads());
 
-        for (BlinkFx b : BLINKS) {
-            renderBlinkDark(darkVc, mat, cam, b, partial);
-        }
-        for (CloneFx c : CLONES) {
-            float fade = c.age > c.duration - 20 ? Mth.clamp((c.duration - c.age - partial) / 20.0F, 0.0F, 1.0F) : 1.0F;
-            renderVoidCloneDark(darkVc, mat, c.pos, c.yaw, fade);
-        }
-        for (MeteorFx m : METEORS) {
-            renderMeteorDark(darkVc, mat, cam, m, partial);
-        }
-        for (DomainFx d : DOMAINS) {
-            renderDomainDark(darkVc, mat, d, partial);
-        }
-        for (ExecutionFx e : EXECUTIONS) {
-            float life = 1.0F - (e.age + partial) / e.duration;
-            if (life > 0.0F) {
-                drawFilledDisc(darkVc, mat, e.pos.add(0, 0.04, 0), 4.4F * (1.1F - 0.2F * life), 24,
-                        10, 4, 16, (int) (185 * life));
+        for (var entry : SHAPES) {
+            float age = (float) entry.age(partial);
+            switch (entry.value()) {
+                case BlinkFx b -> renderBlinkDark(darkVc,mat,cam,b,age);
+                case CloneFx c -> renderVoidCloneDark(darkVc,mat,c.pos,c.yaw,c.fade(age));
+                case MeteorFx m -> renderMeteorDark(darkVc,mat,cam,m,age);
+                case DomainFx d -> renderDomainDark(darkVc,mat,d,age);
+                case ExecutionFx e -> {
+                    float life = 1 - (float) entry.progress(partial);
+                    drawFilledDisc(darkVc,mat,e.pos.add(0,.04,0),4.4F*(1.1F-.2F*life),24,10,4,16,(int)(185*life));
+                }
+                case BoltFx b -> { }
+                case SpearFx s -> { }
             }
         }
         buffer.endBatch(RenderType.debugQuads());
@@ -387,43 +339,17 @@ public final class HimClientFx {
             renderEyeRibbon(glowVc, mat, trail.right, cam);
         }
 
-        // 2. 虚空雷闪裂空闪电
-        for (BlinkFx b : BLINKS) {
-            renderBlinkGlow(glowVc, mat, cam, b, partial);
-        }
-
-        // 3. 白瞳虚影分身（白眼 + 缠绕电弧 + 脚下雷环）
-        for (CloneFx c : CLONES) {
-            float fade = c.age > c.duration - 20 ? Mth.clamp((c.duration - c.age - partial) / 20.0F, 0.0F, 1.0F) : 1.0F;
-            renderVoidCloneGlow(glowVc, mat, cam, c, partial, fade);
-        }
-
-        // 4. 雷霆万钧·悬浮苍白雷枪
-        for (SpearFx s : SPEARS) {
-            renderSpear(glowVc, mat, cam, s, partial);
-        }
-
-        // 5. 星陨天火（发光裂隙纹路 + 无缝螺旋尾焰 + 3D 陨石火环 + 核爆）
-        for (MeteorFx m : METEORS) {
-            renderMeteorGlow(glowVc, mat, cam, m, partial);
-        }
-
-        // 6. 虚空雷狱（平滑弧线穹顶经纬 + 神明之眼核心 + 巨型法阵 + 动态游走穹顶闪电）
-        for (DomainFx d : DOMAINS) {
-            renderDomainGlow(glowVc, mat, cam, d, partial);
-        }
-
-        // 7. 神罚连环天雷
-        for (BoltFx b : BOLTS) {
-            float life = 1.0F - (b.age + partial) / b.duration;
-            if (life > 0.0F) {
-                renderSkyPillarBolt(glowVc, mat, cam, b.pos, b.scale, life, b.seed, b.chain);
+        for (var entry : SHAPES) {
+            float age = (float) entry.age(partial);
+            switch (entry.value()) {
+                case BlinkFx b -> renderBlinkGlow(glowVc,mat,cam,b,age);
+                case CloneFx c -> renderVoidCloneGlow(glowVc,mat,cam,c,age,c.fade(age));
+                case SpearFx s -> renderSpear(glowVc,mat,cam,s,age);
+                case MeteorFx m -> renderMeteorGlow(glowVc,mat,cam,m,age);
+                case DomainFx d -> renderDomainGlow(glowVc,mat,cam,d,age);
+                case BoltFx b -> renderSkyPillarBolt(glowVc,mat,cam,b.pos,b.scale,1-(float)entry.progress(partial),b.seed,b.chain);
+                case ExecutionFx e -> renderExecution(glowVc,mat,cam,e,age);
             }
-        }
-
-        // 8. 击杀专属处决「神罚升天·裂空贯雷」
-        for (ExecutionFx e : EXECUTIONS) {
-            renderExecution(glowVc, mat, cam, e, partial);
         }
 
         // 9. 头顶「神罚雷印」
@@ -437,7 +363,6 @@ public final class HimClientFx {
             }
         }
 
-        poseStack.popPose();
         buffer.endBatch(RenderType.lightning());
     }
 
@@ -450,9 +375,11 @@ public final class HimClientFx {
         int w = graphics.guiWidth();
         int h = graphics.guiHeight();
 
+        if (localPressure <= .01F && flashAlpha <= .01F) return;
+        boolean quiet = WorldFx.quiet();
         if (localPressure > 0.01F) {
             float time = (mc.level.getGameTime() + deltaTracker.getGameTimeDeltaPartialTick(false)) * 0.25F;
-            float pulse = 0.75F + 0.25F * Mth.sin(time * 2.2F);
+            float pulse = quiet ? .65F : .75F + .25F * Mth.sin(time * 2.2F);
             int maxAlpha = (int) (135 * localPressure * pulse);
             int border = (int) (Math.min(w, h) * (0.09F + 0.08F * localPressure));
 
@@ -462,6 +389,7 @@ public final class HimClientFx {
             graphics.fill(0, 0, Math.max(4, border / 3), h, ((maxAlpha / 2) << 24) | 0x090414);
             graphics.fill(w - Math.max(4, border / 3), 0, w, h, ((maxAlpha / 2) << 24) | 0x090414);
 
+            if (quiet) return;
             long arcSeed = mc.level.getGameTime() / 2L;
             Random rand = new Random(arcSeed * 7919L);
             int arcAlpha = (int) (175 * localPressure);
@@ -474,7 +402,7 @@ public final class HimClientFx {
             }
         }
 
-        if (flashAlpha > 0.01F) {
+        if (!quiet && flashAlpha > 0.01F) {
             int a = (int) (Mth.clamp(flashAlpha, 0.0F, 0.7F) * 255.0F);
             graphics.fill(0, 0, w, h, (a << 24) | (flashColor & 0xFFFFFF));
         }
@@ -482,8 +410,8 @@ public final class HimClientFx {
 
     // ==================== 虚空雷闪 + 完整人形虚影分身 ====================
 
-    private static void renderBlinkDark(VertexConsumer darkVc, Matrix4f mat, Vec3 cam, BlinkFx b, float partial) {
-        float life = 1.0F - (b.age + partial) / b.duration;
+    private static void renderBlinkDark(VertexConsumer darkVc, Matrix4f mat, Vec3 cam, BlinkFx b, float age) {
+        float life = 1 - age / b.duration;
         if (life <= 0.0F) {
             return;
         }
@@ -504,8 +432,8 @@ public final class HimClientFx {
                 b.seed, 10, 6, 22, (int) (175 * life));
     }
 
-    private static void renderBlinkGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, BlinkFx b, float partial) {
-        float life = 1.0F - (b.age + partial) / b.duration;
+    private static void renderBlinkGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, BlinkFx b, float age) {
+        float life = 1 - age / b.duration;
         if (life <= 0.0F) {
             return;
         }
@@ -523,9 +451,9 @@ public final class HimClientFx {
             renderCloneEyes(glowVc, mat, ghostPos, b.yaw, life * (0.45F + 0.18F * i));
         }
 
-        drawMagicCircle(glowVc, mat, b.start.add(0, 0.07, 0), 2.6F * (1.2F - 0.3F * life), (b.age + partial) * 0.14F,
+        drawMagicCircle(glowVc, mat, b.start.add(0, 0.07, 0), 2.6F * (1.2F - 0.3F * life), age * 0.14F,
                 180, 230, 255, (int) (200 * life));
-        drawMagicCircle(glowVc, mat, b.end.add(0, 0.07, 0), 3.3F * (1.3F - 0.4F * life), -(b.age + partial) * 0.18F,
+        drawMagicCircle(glowVc, mat, b.end.add(0, 0.07, 0), 3.3F * (1.3F - 0.4F * life), -age * 0.18F,
                 255, 255, 255, (int) (235 * life));
     }
 
@@ -561,15 +489,15 @@ public final class HimClientFx {
                 0.24D, 0.24D, 0.24D, 6, 4, 14, Math.min(240, (int) (235 * fade)));
     }
 
-    private static void renderVoidCloneGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, CloneFx c, float partial,
+    private static void renderVoidCloneGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, CloneFx c, float t,
             float fade) {
-        float t = c.age + partial;
         // 贴合在漆黑头部脸部表面的纯白发光双瞳 + 横向耀斑
         renderCloneEyes(glowVc, mat, c.pos, c.yaw, fade);
         // 脚下旋转苍白神明小法阵
         drawMagicCircle(glowVc, mat, c.pos.add(0.0D, 0.06D, 0.0D), 1.25F, t * 0.09F, 175, 225, 255, (int) (185 * fade));
         // 周身动态跳跃的苍白细电弧
-        long arcTick = c.age / 4;
+        if (WorldFx.quiet() || WorldFx.low()) return;
+        long arcTick = (int)t / 4;
         Random rand = new Random(c.seed + arcTick * 911L);
         for (int i = 0; i < 2; i++) {
             double a0 = rand.nextDouble() * Math.PI * 2.0D;
@@ -604,8 +532,7 @@ public final class HimClientFx {
 
     // ==================== 星陨天火（无缝连接 + 真 3D 黑红灭世陨石） ====================
 
-    private static void renderMeteorDark(VertexConsumer darkVc, Matrix4f mat, Vec3 cam, MeteorFx m, float partial) {
-        float t = m.age + partial;
+    private static void renderMeteorDark(VertexConsumer darkVc, Matrix4f mat, Vec3 cam, MeteorFx m, float t) {
         if (t < m.fallTicks) {
             float p = t / m.fallTicks;
             float intro = Math.min(1.0F, p * 2.4F);
@@ -642,8 +569,7 @@ public final class HimClientFx {
         }
     }
 
-    private static void renderMeteorGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, MeteorFx m, float partial) {
-        float t = m.age + partial;
+    private static void renderMeteorGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, MeteorFx m, float t) {
         if (t < m.fallTicks) {
             float p = t / m.fallTicks;
             float intro = Math.min(1.0F, p * 2.4F);
@@ -711,10 +637,9 @@ public final class HimClientFx {
 
     // ==================== 虚空雷狱（漆黑穹顶天幕 + 平滑弧线经纬 + 动态游走闪电） ====================
 
-    private static void renderDomainDark(VertexConsumer darkVc, Matrix4f mat, DomainFx d, float partial) {
-        float t = d.age + partial;
+    private static void renderDomainDark(VertexConsumer darkVc, Matrix4f mat, DomainFx d, float t) {
         float intro = Mth.clamp(t / 14.0F, 0.0F, 1.0F);
-        float outro = d.age > d.duration - 20 ? Mth.clamp((d.duration - t) / 20.0F, 0.0F, 1.0F) : 1.0F;
+        float outro = Mth.clamp((d.duration - t) / 20.0F, 0.0F, 1.0F);
         float alphaScale = intro * outro;
         if (alphaScale <= 0.01F) {
             return;
@@ -768,10 +693,9 @@ public final class HimClientFx {
         drawSphere3D(darkVc, mat, d.center.add(0, height, 0), 1.15F * intro, 10, 6, 6, 2, 14, (int) (225 * alphaScale));
     }
 
-    private static void renderDomainGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, DomainFx d, float partial) {
-        float t = d.age + partial;
+    private static void renderDomainGlow(VertexConsumer glowVc, Matrix4f mat, Vec3 cam, DomainFx d, float t) {
         float intro = Mth.clamp(t / 14.0F, 0.0F, 1.0F);
-        float outro = d.age > d.duration - 20 ? Mth.clamp((d.duration - t) / 20.0F, 0.0F, 1.0F) : 1.0F;
+        float outro = Mth.clamp((d.duration - t) / 20.0F, 0.0F, 1.0F);
         float alphaScale = intro * outro;
         if (alphaScale <= 0.01F) {
             return;
@@ -779,14 +703,13 @@ public final class HimClientFx {
         float r = d.radius * intro;
         float height = r * 0.72F;
 
-        // 1. 地面三层复合旋转神明法阵
-        drawMagicCircle(glowVc, mat, d.center.add(0, 0.07, 0), r, t * 0.032F, 165, 225, 255, (int) (210 * alphaScale));
-        drawMagicCircle(glowVc, mat, d.center.add(0, 0.11, 0), r * 0.74F, -t * 0.052F, 145, 75, 245, (int) (185 * alphaScale));
-        drawMagicCircle(glowVc, mat, d.center.add(0, 0.15, 0), r * 0.36F, t * 0.085F, 255, 255, 255, (int) (200 * alphaScale));
-
-        // 2. 平滑弧线经线（12 条，每条 8 段真正贴合穹顶曲面）
-        int meridians = 12;
-        int arcSegs = 8;
+        // 优先保留实际边界；低档不再叠加第二层符文和高频电弧。
+        boolean low = WorldFx.low();
+        boolean quiet = WorldFx.quiet();
+        drawMagicCircle(glowVc, mat, d.center.add(0, .07, 0), r, t*.021F, 165, 225, 255, (int)(185*alphaScale));
+        if (!low) drawMagicCircle(glowVc, mat, d.center.add(0, .11, 0), r*.56F, -t*.03F, 145, 75, 245, (int)(118*alphaScale));
+        int meridians = low ? 4 : 8;
+        int arcSegs = low ? 6 : 10;
         for (int i = 0; i < meridians; i++) {
             double ang = (Math.PI * 2.0D * i / meridians) + t * 0.012D;
             double cosA = Math.cos(ang);
@@ -807,11 +730,11 @@ public final class HimClientFx {
         }
 
         // 3. 穹顶脉动纬线环
-        for (int layer = 1; layer <= 4; layer++) {
+        for (int layer = low ? 3 : 1; layer <= 4; layer += 2) {
             float phi = (float) (Math.PI * 0.5D * layer / 5.0D);
             float lr = r * Mth.cos(phi);
             float ly = height * Mth.sin(phi);
-            float pulse = 0.75F + 0.25F * Mth.sin(t * 0.18F + layer * 1.1F);
+            float pulse = quiet ? .5f : .65F + .18F * Mth.sin(t*.18F + layer*1.1F);
             drawRing3D(glowVc, mat, d.center.add(0, ly, 0), lr, 0.08F, 36,
                     layer % 2 == 0 ? 200 : 135, layer % 2 == 0 ? 238 : 90, 255,
                     (int) (145 * pulse * alphaScale));
@@ -822,10 +745,10 @@ public final class HimClientFx {
         drawTiltedRing3D(glowVc, mat, apex, 2.2F * intro, 0.14F, 24, t * 0.16F, 0.55F, 255, 255, 255, (int) (230 * alphaScale));
         drawTiltedRing3D(glowVc, mat, apex, 2.8F * intro, 0.10F, 24, -t * 0.12F, -0.65F, 150, 215, 255, (int) (185 * alphaScale));
 
-        // 5. 动态沿穹顶表面疯狂游走的 5 道实时苍白锯齿闪电！
-        long boltTick = d.age / 4;
+        if (quiet || low) return;
+        long boltTick = (int)t / 6;
         Random rand = new Random(d.seed + boltTick * 1337L);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 2; i++) {
             double ang0 = rand.nextDouble() * Math.PI * 2.0D;
             double ang1 = ang0 + (rand.nextDouble() - 0.5D) * 1.1D;
             double phi0 = 0.08D + rand.nextDouble() * 0.45D;
@@ -860,15 +783,14 @@ public final class HimClientFx {
         }
     }
 
-    private static void renderSpear(VertexConsumer vc, Matrix4f mat, Vec3 cam, SpearFx s, float partial) {
-        float t = s.age + partial;
+    private static void renderSpear(VertexConsumer vc, Matrix4f mat, Vec3 cam, SpearFx s, float t) {
         Vec3 dir = s.target.subtract(s.origin);
         if (dir.lengthSqr() < 1.0E-4D) {
             return;
         }
         Vec3 unit = dir.normalize();
-        int cr = s.clone ? 195 : 255;
-        int cg = s.clone ? 180 : 255;
+        int cr = s.echo ? 195 : 255;
+        int cg = s.echo ? 180 : 255;
         int cb = 255;
 
         if (t < s.delayTicks) {
@@ -908,8 +830,7 @@ public final class HimClientFx {
                 255, 255, 255, (int) (210 * life));
     }
 
-    private static void renderExecution(VertexConsumer vc, Matrix4f mat, Vec3 cam, ExecutionFx e, float partial) {
-        float t = e.age + partial;
+    private static void renderExecution(VertexConsumer vc, Matrix4f mat, Vec3 cam, ExecutionFx e, float t) {
         float life = 1.0F - t / e.duration;
         if (life <= 0.0F) {
             return;
@@ -1230,41 +1151,6 @@ public final class HimClientFx {
         drawCameraBeam(vc, mat, cam, right, top, 0.055F, r, g, b, alpha);
     }
 
-    private static void spawnBlinkParticles(ClientLevel level, Vec3 start, Vec3 end) {
-        level.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, start.x, start.y + 1.0, start.z, 0, 0, 0);
-        level.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, end.x, end.y + 1.0, end.z, 0, 0, 0);
-        for (int i = 0; i < 24; i++) {
-            double ang = Math.PI * 2.0D * i / 24.0D;
-            level.addAlwaysVisibleParticle(i % 2 == 0 ? WHITE_DUST : VOID_DUST, true,
-                    end.x + Math.cos(ang) * 1.4D, end.y + 0.2D, end.z + Math.sin(ang) * 1.4D,
-                    Math.cos(ang) * 0.16D, 0.08D, Math.sin(ang) * 0.16D);
-        }
-    }
-
-    private static void spawnBoltImpactParticles(ClientLevel level, Vec3 pos, boolean execution) {
-        level.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, pos.x, pos.y + 1.2, pos.z, 0, 0, 0);
-        int count = execution ? 44 : 24;
-        for (int i = 0; i < count; i++) {
-            double ang = Math.PI * 2.0D * i / count;
-            double spd = execution ? 0.28D : 0.16D;
-            level.addAlwaysVisibleParticle(i % 3 == 0 ? WHITE_DUST : (execution ? CRIMSON_DUST : CYAN_DUST), true,
-                    pos.x, pos.y + 0.3D, pos.z,
-                    Math.cos(ang) * spd, 0.12D + level.random.nextDouble() * 0.2D, Math.sin(ang) * spd);
-        }
-    }
-
-    private static void spawnMeteorExplosionParticles(ClientLevel level, Vec3 pos) {
-        level.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, pos.x, pos.y + 1.5, pos.z, 0, 0, 0);
-        level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION_EMITTER, true, pos.x, pos.y + 0.8, pos.z, 0, 0, 0);
-        for (int i = 0; i < 52; i++) {
-            double ang = Math.PI * 2.0D * i / 52.0D;
-            double spd = 0.22D + level.random.nextDouble() * 0.28D;
-            level.addAlwaysVisibleParticle(i % 3 == 0 ? VOID_DUST : (i % 3 == 1 ? CRIMSON_DUST : ParticleTypes.FLAME),
-                    true, pos.x, pos.y + 0.4D, pos.z,
-                    Math.cos(ang) * spd, 0.15D + level.random.nextDouble() * 0.28D, Math.sin(ang) * spd);
-        }
-    }
-
     private static final class EyeTrail {
         private static final int MAX = 14;
         private final Deque<Vec3> left = new ArrayDeque<>(MAX);
@@ -1278,119 +1164,18 @@ public final class HimClientFx {
         }
     }
 
-    private static final class BlinkFx {
-        private final Vec3 start, end;
-        private final float yaw;
-        private final int duration;
-        private final long seed;
-        private int age;
+    private sealed interface Shape { int duration(); }
+    private static void show(Shape shape, int priority) { SHAPES.add(shape, shape.duration(), priority); }
 
-        private BlinkFx(Vec3 start, Vec3 end, float yaw, int duration, long seed) {
-            this.start = start;
-            this.end = end;
-            this.yaw = yaw;
-            this.duration = duration;
-            this.seed = seed;
-        }
+    private record BlinkFx(Vec3 start, Vec3 end, float yaw, int duration, long seed) implements Shape {}
+    private record CloneFx(Vec3 pos, float yaw, int duration, long seed) implements Shape {
+        float fade(float age) { return Mth.clamp((duration - age) / 20, 0f, 1f); }
     }
-
-    private static final class CloneFx {
-        private final Vec3 pos;
-        private final float yaw;
-        private final int duration;
-        private final int ownerId;
-        private final long seed;
-        private int age;
-
-        private CloneFx(Vec3 pos, float yaw, int duration, int ownerId, long seed) {
-            this.pos = pos;
-            this.yaw = yaw;
-            this.duration = duration;
-            this.ownerId = ownerId;
-            this.seed = seed;
-        }
-    }
-
-    private static final class SpearFx {
-        private final Vec3 origin, target;
-        private final int delayTicks, duration;
-        private final boolean clone;
-        private final long seed;
-        private int age;
-
-        private SpearFx(Vec3 origin, Vec3 target, int delayTicks, int duration, boolean clone, long seed) {
-            this.origin = origin;
-            this.target = target;
-            this.delayTicks = delayTicks;
-            this.duration = duration;
-            this.clone = clone;
-            this.seed = seed;
-        }
-    }
-
-    private static final class MeteorFx {
-        private final Vec3 sky, impact;
-        private final float radius;
-        private final int fallTicks, duration;
-        private final long seed;
-        private int age;
-
-        private MeteorFx(Vec3 sky, Vec3 impact, float radius, int fallTicks, int duration, long seed) {
-            this.sky = sky;
-            this.impact = impact;
-            this.radius = radius;
-            this.fallTicks = fallTicks;
-            this.duration = duration;
-            this.seed = seed;
-        }
-    }
-
-    private static final class DomainFx {
-        private final Vec3 center;
-        private final float radius;
-        private final int duration;
-        private final int ownerId;
-        private final long seed;
-        private int age;
-
-        private DomainFx(Vec3 center, float radius, int duration, int ownerId, long seed) {
-            this.center = center;
-            this.radius = radius;
-            this.duration = duration;
-            this.ownerId = ownerId;
-            this.seed = seed;
-        }
-    }
-
-    private static final class BoltFx {
-        private final Vec3 pos;
-        private final float scale;
-        private final int duration;
-        private final boolean chain;
-        private final long seed;
-        private int age;
-
-        private BoltFx(Vec3 pos, float scale, int duration, boolean chain, long seed) {
-            this.pos = pos;
-            this.scale = scale;
-            this.duration = duration;
-            this.chain = chain;
-            this.seed = seed;
-        }
-    }
-
-    private static final class ExecutionFx {
-        private final Vec3 pos;
-        private final int duration;
-        private final long seed;
-        private int age;
-
-        private ExecutionFx(Vec3 pos, int duration, long seed) {
-            this.pos = pos;
-            this.duration = duration;
-            this.seed = seed;
-        }
-    }
+    private record SpearFx(Vec3 origin, Vec3 target, int delayTicks, int duration, boolean echo, long seed) implements Shape {}
+    private record MeteorFx(Vec3 sky, Vec3 impact, float radius, int fallTicks, int duration, long seed) implements Shape {}
+    private record DomainFx(Vec3 center, float radius, int duration, int ownerId, long seed) implements Shape {}
+    private record BoltFx(Vec3 pos, float scale, int duration, boolean chain, long seed) implements Shape {}
+    private record ExecutionFx(Vec3 pos, int duration, long seed) implements Shape {}
 
     private static final class MarkFx {
         private final int entityId;

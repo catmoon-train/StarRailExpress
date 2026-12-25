@@ -35,6 +35,7 @@ public final class ShaderRegistry {
         SETTLEMENT_PORTRAIT(POSITION_TEX_COLOR), FLASHLIGHT_BEAM(POSITION),
         ANNIVERSARY_SKY(POSITION_TEX_COLOR), ANNIVERSARY_WORLD(POSITION_TEX_COLOR),
         ANNIVERSARY_COMPOSITE(POSITION_TEX_COLOR),
+        MOTION_INK("noellesroles", POSITION_TEX_COLOR, "Motion"),
         SHINJUKU_DOMAIN("noellesroles", POSITION_TEX_COLOR, "Boundary", "Surface", "Eye");
 
         public final ResourceLocation id;
