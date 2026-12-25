@@ -181,7 +181,9 @@ public final class ChairClient {
                 }
             }
         });
-        ClientPlayNetworking.registerGlobalReceiver(ChairManagement.View.ID, (view, ctx) -> {
+        ClientPlayNetworking.registerGlobalReceiver(ChairManagement.View.ID, (packet, ctx) -> {
+            var view = joinView(packet);
+            if (view == null) return;
             var mc = ctx.client();
             if (mc.screen instanceof ChairScreen screen && screen.entity == view.entity()) {
                 if (view.json().isEmpty()) mc.setScreen(screen.parentScreen());
@@ -194,5 +196,30 @@ public final class ChairClient {
             opening = false;
             if (view.json().isEmpty()) pendingParent = null;
         });
+    }
+
+    private static StringBuilder chunks;
+    private static int nextPart, chunkEntity, chunkRevision;
+
+    private static ChairManagement.View joinView(ChairManagement.View packet) {
+        if (packet.part() == 0) {
+            chunks = null;
+            if (!packet.more()) return packet;
+            chunks = new StringBuilder();
+            nextPart = 0;
+            chunkEntity = packet.entity();
+            chunkRevision = packet.revision();
+        }
+        if (chunks == null || packet.part() != nextPart || chunkEntity != packet.entity()
+                || chunkRevision != packet.revision()) {
+            chunks = null;
+            return null;
+        }
+        chunks.append(packet.json());
+        nextPart++;
+        if (packet.more()) return null;
+        var result = new ChairManagement.View(chunkEntity, chunkRevision, packet.editable(), chunks.toString());
+        chunks = null;
+        return result;
     }
 }

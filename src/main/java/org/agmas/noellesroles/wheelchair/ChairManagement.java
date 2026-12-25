@@ -15,8 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomData;
+import org.agmas.noellesroles.init.ModItems;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.ModDataComponentTypes;
@@ -37,11 +36,14 @@ public final class ChairManagement {
         public Type<Request> type() { return ID; }
     }
 
-    public record View(int entity, int revision, boolean editable, String json) implements CustomPacketPayload {
+    public record View(int entity, int revision, boolean editable, String json, int part, boolean more) implements CustomPacketPayload {
+        public View(int entity, int revision, boolean editable, String json) {
+            this(entity, revision, editable, json, 0, false);
+        }
         public static final Type<View> ID = new Type<>(Noellesroles.id("chair_view"));
         public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.of(
-            (b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.revision); b.writeBoolean(p.editable); b.writeUtf(p.json, 262144); },
-            b -> new View(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(262144)));
+            (b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.revision); b.writeBoolean(p.editable); b.writeUtf(p.json, 262144); b.writeVarInt(p.part); b.writeBoolean(p.more); },
+            b -> new View(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(262144), b.readVarInt(), b.readBoolean()));
         public Type<View> type() { return ID; }
     }
 
@@ -74,6 +76,7 @@ public final class ChairManagement {
 
     private static final class Session {
         final @Nullable UUID chairUuid;
+        private ItemStack editedStack;
         final int menuSlot;
         final int chairContainerSlot;
         final int viewEntityId;
@@ -109,7 +112,7 @@ public final class ChairManagement {
             Slot slot = p.inventoryMenu.getSlot(menuSlot);
             if (slot.container != p.getInventory()) return null;
             ItemStack stack = slot.getItem();
-            return stack.getItem() instanceof ModularChairItem ? stack : null;
+            return stack == editedStack && stack.getItem() instanceof ModularChairItem ? stack : null;
         }
 
         boolean isValid(ServerPlayer p) {
@@ -162,12 +165,6 @@ public final class ChairManagement {
             return chair == null ? ChairFrame.STANDARD : chair.frame();
         }
 
-        long weight(ServerPlayer p, String path) {
-            if (isItemMode()) return itemState.weight(path);
-            var chair = resolveEntity(p);
-            return chair == null ? 0 : chair.weight(path);
-        }
-
         boolean hasChildren(ServerPlayer p, String path) {
             if (isItemMode()) return itemState.hasChildren(path);
             var chair = resolveEntity(p);
@@ -191,14 +188,13 @@ public final class ChairManagement {
         }
 
         boolean canInstall(ServerPlayer p, String id, ModuleInstance module, boolean ignoreRules) {
-            if (isItemMode()) return itemState.canInstall(id, module, ignoreRules);
-            var chair = resolveEntity(p);
-            return chair != null && chair.canInstall(id, module, ignoreRules);
+            var state = isItemMode() ? itemState : resolveEntity(p).assemblyState;
+            return state.canInstall(id, module, ignoreRules, p.isCreative());
         }
 
         boolean installTree(ServerPlayer p, String id, ModuleInstance root, ItemStack stack, boolean ignoreRules) {
-            if (isItemMode()) return itemState.installTree(id, root, stack, ignoreRules);
-            return resolveEntity(p).installTree(id, root, stack, ignoreRules);
+            var state = isItemMode() ? itemState : resolveEntity(p).assemblyState;
+            return state.installTree(id, root, stack, ignoreRules, p.isCreative());
         }
 
         void replaceModule(ServerPlayer p, String id, @Nullable ModuleInstance next, boolean ignoreRules) {
@@ -459,6 +455,7 @@ public final class ChairManagement {
                     WheelchairLockItem.requireAccess(p, lockId);
                 }
                 Session session = new Session(menuSlot, slot.getContainerSlot(), ChairAssemblyState.fromStack(stack));
+                session.editedStack = stack;
                 sessions.put(p, session);
                 sendView(p, session, null);
                 return;
@@ -512,7 +509,17 @@ public final class ChairManagement {
             return;
         }
         try {
-            edit(p, session, req);
+            if ("pack".equals(req.action)) {
+                var chair = session.resolveEntity(p);
+                if (chair == null) throw new IllegalArgumentException();
+                if (chair.packVehicle(p)) {
+                    sessions.remove(p);
+                    ServerPlayNetworking.send(p, new View(req.entity, -1, false, ""));
+                    return;
+                }
+            } else {
+                edit(p, session, req);
+            }
         } catch (RuntimeException invalid) {
             ModularWheelchairEntity.tell(p, "invalid");
         }
@@ -524,9 +531,17 @@ public final class ChairManagement {
         JsonObject slots = new JsonObject();
         var slotMap = session.slots(p);
         var modMap = session.modules(p);
+        // 每个模块的重量只向祖先累加一次，避免每个挂点都扫描整车。
+        var weights = new HashMap<String, Long>();
+        modMap.forEach((path, module) -> {
+            var definition = ChairCatalog.INSTANCE.definitions.get(module.type());
+            long weight = definition == null ? 1001 : definition.weight();
+            for (String key = path; !key.isEmpty(); key = ChairAssemblyState.parent(key))
+                weights.merge(key, weight, Long::sum);
+        });
         slotMap.forEach((key, slot) -> {
             JsonObject entry = new JsonObject();
-            entry.addProperty("weight", session.weight(p, key));
+            entry.addProperty("weight", weights.getOrDefault(key, 0L));
             entry.add("spec", SlotSpec.CODEC.encodeStart(JsonOps.INSTANCE, slot).getOrThrow());
             var m = modMap.get(key);
             if (m != null) {
@@ -603,53 +618,75 @@ public final class ChairManagement {
             data.add("work", workObj);
         }
 
-        ServerPlayNetworking.send(p, new View(session.viewEntityId, session.revision(p), session.isEditable(p), data.toString()));
+        String json = data.toString();
+        int revision = session.revision(p);
+        boolean editable = session.isEditable(p);
+        // 同一连接按序传送，分片时不切断 UTF-16 代理对。
+        for (int start = 0, part = 0; start < json.length(); part++) {
+            int end = Math.min(start + 262144, json.length());
+            if (Character.isHighSurrogate(json.charAt(end - 1))) end--;
+            ServerPlayNetworking.send(p, new View(session.viewEntityId, revision, editable,
+                    json.substring(start, end), part, end < json.length()));
+            start = end;
+        }
+    }
+
+    static boolean isWorkingOn(ModularWheelchairEntity chair) {
+        return sessions.values().stream().anyMatch(s -> s.work != null && chair.getUUID().equals(s.chairUuid));
+    }
+
+    private static void editLock(ServerPlayer p, Session session, boolean clear) {
+        if (session.work != null || (clear && !p.isCreative())) throw new IllegalArgumentException();
+        var chair = session.resolveEntity(p);
+        var target = session.resolveChairStack(p);
+        if (chair == null && target == null) throw new IllegalArgumentException();
+        var current = chair != null ? chair.getVehicleLock() : target.get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+        if (clear != (current != null)) {
+            ModularWheelchairEntity.tell(p, "stale");
+            return;
+        }
+        UUID id = null;
+        if (!clear) {
+            var inv = p.getInventory();
+            ItemStack lock = ItemStack.EMPTY;
+            if (p.isCreative()) {
+                if (inv.getFreeSlot() < 0) {
+                    ModularWheelchairEntity.tell(p, "lock.full");
+                    return;
+                }
+                lock = new ItemStack(ModItems.WHEELCHAIR_LOCK);
+            } else {
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var candidate = inv.getItem(i);
+                    if (candidate.is(ModItems.WHEELCHAIR_LOCK) && !candidate.has(ModDataComponentTypes.WHEELCHAIR_LOCK)) {
+                        lock = candidate;
+                        break;
+                    }
+                }
+                if (lock.isEmpty()) {
+                    ModularWheelchairEntity.tell(p, "lock.missing");
+                    return;
+                }
+            }
+            id = UUID.randomUUID();
+            lock.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
+            if (p.isCreative()) inv.placeItemBackInInventory(lock);
+        }
+        if (chair != null) chair.setVehicleLock(id);
+        else {
+            if (clear) target.remove(ModDataComponentTypes.WHEELCHAIR_LOCK);
+            else target.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
+            session.itemState.bumpRevision();
+        }
+        p.getInventory().setChanged();
+        p.inventoryMenu.broadcastChanges();
+        if (clear) ModularWheelchairEntity.tell(p, "lock.unlocked");
+        else ModularWheelchairEntity.tell(p, "lock.locked", WheelchairLockItem.label(id));
     }
 
     private static void edit(ServerPlayer p, Session session, Request req) {
         if ("lock_bind".equals(req.action) || "lock_clear".equals(req.action)) {
-            if (!p.isCreative() && !session.isEditable(p)) throw new IllegalArgumentException();
-            boolean clear = "lock_clear".equals(req.action);
-            UUID id = clear ? null : (p.isCreative() ? UUID.randomUUID() : null);
-            ItemStack target = session.isItemMode() ? session.resolveChairStack(p) : null;
-            ModularWheelchairEntity chair = session.isItemMode() ? null : session.resolveEntity(p);
-            if (!clear && !p.isCreative()) {
-                for (ItemStack stack : p.getInventory().items) {
-                    if (stack.is(org.agmas.noellesroles.init.ModItems.WHEELCHAIR_LOCK)
-                            && stack.get(ModDataComponentTypes.WHEELCHAIR_LOCK) == null) {
-                        id = UUID.randomUUID();
-                        stack.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
-                        break;
-                    }
-                }
-                if (id == null) throw new IllegalArgumentException();
-            }
-            if (target != null) target.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
-            if (chair != null) chair.setVehicleLock(id);
-            if (!clear && p.isCreative()) {
-                ItemStack lock = new ItemStack(org.agmas.noellesroles.init.ModItems.WHEELCHAIR_LOCK);
-                lock.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
-                p.getInventory().placeItemBackInInventory(lock);
-            }
-            session.commitAndSyncItem(p);
-            sendView(p, session, null);
-            return;
-        }
-        if ("pack".equals(req.action)) {
-            if (session.isItemMode() || !p.isAlive() || p.isSpectator()) throw new IllegalArgumentException();
-            var chair = session.resolveEntity(p);
-            if (chair == null || !chair.isAlive() || !chair.getPassengers().isEmpty()
-                    || !chair.requireLockAccess(p)) throw new IllegalArgumentException();
-            ItemStack stack = new ItemStack(chair.frame().item());
-            stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, chair.assembly());
-            chair.storeVehicleLock(stack);
-            var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            chair.writeBearingAngles(data);
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-            p.getInventory().placeItemBackInInventory(stack);
-            chair.discard();
-            sessions.remove(p);
-            ServerPlayNetworking.send(p, new View(req.entity, -1, false, ""));
+            editLock(p, session, "lock_clear".equals(req.action));
             return;
         }
         if ("slot_limit".equals(req.action)) {
