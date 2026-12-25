@@ -2885,6 +2885,7 @@
   "screen.roleintroduce.category.modifier": "Modifier",
   "screen.roleintroduce.category.back": "Back",
   "screen.roleintroduce.detail.type": "Type:",
+  "screen.roleintroduce.detail.entrance_hint": "Entrance Hint",
   "screen.roleintroduce.detail.flags": "Tags",
   "screen.roleintroduce.detail.modifier_type": "Modifier type",
   "screen.roleintroduce.modifier_type.positive": "Positive Modifier",

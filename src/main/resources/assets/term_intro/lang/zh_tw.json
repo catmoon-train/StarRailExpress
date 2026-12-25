@@ -1,4 +1,4 @@
-{
+﻿{
   "term_intro.category": "專有名詞",
   "term_intro.type": "專有名詞",
   "term_intro.faction.name": "陣營",
@@ -100,5 +100,21 @@
   "term_intro.event.name": "事件",
   "term_intro.event.desc": "事件通常由事件中立產生，且事件發生時會影響一整局遊戲。",
   "term_intro.disguise.name": "偽裝",
-  "term_intro.disguise.desc": "一個玩家變成其他玩家的皮膚或變成其他生物的外觀時稱作偽裝。\n處於偽裝狀態時，其他玩家無法得知你本體的皮膚狀態。\n變成其他玩家的外觀時，別人靠近你會顯示對應皮膚的玩家名稱而不是你自己的名稱。"
+  "term_intro.disguise.desc": "一個玩家變成其他玩家的皮膚或變成其他生物的外觀時稱作偽裝。\n處於偽裝狀態時，其他玩家無法得知你本體的皮膚狀態。\n變成其他玩家的外觀時，別人靠近你會顯示對應皮膚的玩家名稱而不是你自己的名稱。",
+  "term_intro.status_effect.name": "狀態效果",
+  "term_intro.status_effect.desc": "狀態效果（也稱“藥水效果”）是角色在一段時間內獲得的增益或負面效果，例如[速度](effect:minecraft:speed)、[緩慢](effect:minecraft:slowness)、[失明](effect:minecraft:blindness)與[黑暗](effect:minecraft:darkness)。\n狀態效果可來自藥水、食物、職業技能或地圖機關，通常帶有持續時間，部分效果可疊加等級。\n> 不同職業或道具可能免疫、延長、縮短或清除特定狀態效果，具體以對應介紹爲準。",
+  "term_intro.crowd_control.name": "控制效果",
+  "term_intro.crowd_control.desc": "控制效果會讓玩家在一段時間內無法正常移動、行動或使用物品，常見表現包括定身、眩暈與禁錮。\n部分控制效果還會附帶擊退、沉默或禁用交互；控制效果通常有持續時間。\n> 免傷、無敵或特定職業技能可能抵禦或清除控制效果，具體以對應職業和效果介紹爲準。",
+  "term_intro.stealth.name": "隱身",
+  "term_intro.stealth.desc": "隱身會讓其他玩家無法直接看見你的外觀與輪廓，但不同職業、道具和形態的隱身規則並不相同。\n移動、攻擊、施法或交互是否會導致顯形，以及哪些玩家或透視能力可以發現隱身，均以對應介紹爲準。\n> 隱身通常不等同於無敵；範圍效果、強制死亡和部分特殊透視仍可能對你生效。",
+  "term_intro.kill_cooldown.name": "擊殺冷卻",
+  "term_intro.kill_cooldown.desc": "擊殺冷卻是在擊殺玩家後，使對應武器、技能或擊殺手段暫時進入無法再次擊殺的冷卻時間。\n不同武器、技能和職業的擊殺冷卻可能獨立計算，部分職業還會縮短、延長或繞過擊殺冷卻。\n> 擊殺冷卻與技能冷卻、物品冷卻或普通攻擊間隔不一定相同，具體時長與觸發條件以對應介紹爲準。",
+  "term_intro.minor_brain_penalty.name": "小腦懲罰",
+  "term_intro.minor_brain_penalty.desc": "小腦懲罰是好人陣營玩家誤殺其他好人陣營玩家時的懲罰機制，觸發後誤殺者通常會死亡。\n是否觸發取決於你的陣營、目標陣營、擊殺方式以及職業自身的豁免或特殊規則。\n> 介紹中標註“有小腦懲罰”的物品或技能，在誤殺時也可能觸發該懲罰。",
+  "term_intro.shop.name": "商店",
+  "term_intro.shop.desc": "商店是部分職業在對局中購買專屬道具、武器或升級的入口，出售內容與價格因職業而異。\n多數商品使用[金幣/遊戲幣](term:coins)購買，部分商店還會受到職業被動、地圖或事件規則影響。\n> 不同職業可購買的條目、限購次數與刷新規則以對應職業介紹爲準。",
+  "term_intro.task_point.name": "任務點",
+  "term_intro.task_point.desc": "任務點是地圖中供玩家完成[任務](term:task)的交互位置，可能對應普通任務、[小遊戲任務/破壞任務](term:minigame_sabotage_task)或其它地圖機制。\n部分職業擁有任務點透視，可以在地圖中看到任務點的位置；破壞任務通常只對殺手陣營可見。\n> 任務點的類型、複用冷卻與完成條件會隨地圖和任務而變化。",
+  "term_intro.food_drink_tray.name": "食物盤/飲料盤",
+  "term_intro.food_drink_tray.desc": "[廚師](role:chef)可以在對局中放置食物盤與飲料盤，所有玩家可從盤中拿取食物或飲料。\n部分試劑可以放在托盤上，讓下一位取用對應食物或飲料的玩家獲得效果，[酒保](role:bartender)等職業可以查看托盤上的毒藥或[護盾](term:shield)。\n> 可放入的物品、拿取冷卻與各職業的限制以對應介紹爲準。"
 }

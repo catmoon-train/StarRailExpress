@@ -42,7 +42,8 @@
 | `icon:coin`、`icon:heart`、`icon:shield` | 只显示图标，链接到金币、虚拟血量、护盾词条；也有 `stamina`、`thirst`、`warmth`、`pollution` |
 | `icon:item:revolver`、`icon:role:dragon_boy`、`icon:potion:speed`、`icon:enchant:riptide` | 只显示对应条目的图标，保留悬停和跳转；物品也可简写为 `icon:revolver` |
 | `icon:noellesroles:textures/item/riot_shield.png` | 资源包中存在的本地 PNG；纯图片没有对应介绍，悬停显示资源路径，不跳转 |
-| `key:skill`、`key:next_skill`、`key:intro`、`key:sneak` | 玩家当前绑定的按键，也可写 `key:key.noellesroles.ability`；按键本身不是链接 |
+| `key:skill`、`key:next_skill`、`key:intro`、`key:sneak` | 键帽图标（小方格 + 玩家当前绑定的按键）+ 键位名称，也可写 `key:key.noellesroles.ability`；按键本身不是链接 |
+| `key:left_click`、`key:right_click`、`key:middle_click` | Ponder 风格的鼠标图标（左键 / 右键 / 中键高亮）+ 左键 / 右键 / 中键；绑到鼠标上的键位（如 `key:attack`）也会自动画成鼠标 |
 
 - 示例：`[肾上腺素](potion:adrenaline)`、`[速度](potion:speed) 2`、`[黑暗](effect:minecraft:darkness)`、`[杀手阵营](faction:killer)`、`[空床](block:minecraft:white_bed)`、`[激流](enchant:minecraft:riptide) III`、`[僵尸](entity:minecraft:zombie)`。
 - `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。`potion:` 先匹配已登记的药水物品，再匹配状态效果；需要强制指定时用 `potion_item:` 或 `potion_effect:`（别名 `effect_potion:`）。`enchant:` / `enchantment:` 缩写先按 `minecraft` 查找，再按路径匹配；`entity:` / `mob:` 与 `attribute:` / `attr:` 使用注册表 ID 或路径匹配；`team:` 等同于 `faction:`，`gamemode:` / `game_mode:` 等同于 `mode:`。

@@ -18,10 +18,15 @@ import java.util.regex.Pattern;
 public final class IntroMarkup {
     enum Kind { BODY, TITLE, SECTION, SUBTITLE, QUOTE, CODE, RULE }
 
-    record Span(String text, Style style, IntroLink link, boolean iconOnly, boolean badge) {
+    record Span(String text, Style style, IntroLink link, boolean iconOnly, boolean badge, IntroKeyCap keyCap) {
         static Span link(IntroLink link, String label, Style style, boolean iconOnly) {
             return new Span(label == null || label.isEmpty() ? link.name().getString() : label,
-                    style.withColor(link.color()), link, iconOnly, true);
+                    style.withColor(link.color()), link, iconOnly, true, null);
+        }
+
+        /** 按键引用：图形由 {@link IntroKeyCap} 画，文字是键位名称。 */
+        static Span key(IntroKeyCap cap, Style style) {
+            return new Span(cap.caption(), style, null, false, false, cap);
         }
     }
 
@@ -142,11 +147,11 @@ public final class IntroMarkup {
                 if (ref == null) ref = m.group("square");
                 if (ref == null) ref = m.group("brace");
                 if (ref == null) ref = m.group("bare");
-                String key = ref.startsWith("key:") ? keyName(ref.substring(4)) : null;
-                IntroLink link = key == null ? IntroLink.resolve(ref, owner) : null;
+                IntroKeyCap cap = ref.startsWith("key:") ? IntroKeyCap.resolve(ref.substring(4)) : null;
+                IntroLink link = cap == null ? IntroLink.resolve(ref, owner) : null;
                 Style inherited = style.applyTo(styles.get(m.start()));
-                if (key != null) {
-                    parts.add(new Span(key, CODE.applyTo(inherited), null, false, true));
+                if (cap != null) {
+                    parts.add(Span.key(cap, CODE.applyTo(inherited)));
                 } else if (link != null) {
                     parts.add(Span.link(link, m.group("label"), inherited,
                             m.group("image") != null || ref.startsWith("icon:") && m.group("label") == null));
@@ -164,21 +169,12 @@ public final class IntroMarkup {
             Style base = styles.get(start);
             int next = start + 1;
             while (next < end && styles.get(next) == base) next++;
-            parts.add(new Span(text.substring(start, next), overlay.applyTo(base), null, false, badge));
+            parts.add(new Span(text.substring(start, next), overlay.applyTo(base), null, false, badge, null));
             start = next;
         }
     }
 
-    private static String keyName(String value) {
-        String key = switch (value) {
-            case "skill", "ability" -> "key.noellesroles.ability";
-            case "next_skill" -> "key.noellesroles.next_ability";
-            case "intro" -> "key.noellesroles.role_intro";
-            default -> value.startsWith("key.") ? value : "key." + value;
-        };
-        String bound = Component.keybind(key).getString();
-        return key.equals(bound) ? null : bound;
-    }
+    /** 非交互场景只显示引用名称，不展开目标的介绍，互相引用也不会递归。 */
 
     /** 非交互场景只显示引用名称，不展开目标的介绍，互相引用也不会递归。 */
     public static Component readable(Component source, Object owner) {
@@ -192,7 +188,8 @@ public final class IntroMarkup {
             if (!line.prefix.isEmpty()) result.append(line.prefix + " ");
             if (line.kind == Kind.RULE) result.append("───");
             if (line.spans.isEmpty()) result.append(Component.empty());
-            for (Span span : line.spans) result.append(Component.literal(span.text).setStyle(span.style));
+            for (Span span : line.spans) result.append(Component.literal(
+                    span.keyCap == null ? span.text : span.keyCap.readable()).setStyle(span.style));
         });
         return result;
     }

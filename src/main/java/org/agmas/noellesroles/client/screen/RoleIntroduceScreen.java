@@ -72,6 +72,7 @@ import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.init.RoleShopHandler;
 import org.agmas.noellesroles.utils.FlagUtils;
 import org.agmas.noellesroles.utils.MCItemsUtils;
+import org.agmas.noellesroles.utils.RoleEntranceHints;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.agmas.noellesroles.utils.TestRoleHelper;
 import org.agmas.noellesroles.utils.VersionComparator;
@@ -1054,6 +1055,7 @@ public class RoleIntroduceScreen extends Screen {
                     }
                     localotherRoles.addAll(abic.getRelatedRoles());
                     localrelatedModifiers.addAll(abic.getRelatedModifiers());
+                    localrelatedItems.addAll(abic.getRelatedItems());
                 }
                 if (localoccupationRoles.isEmpty() && localoppositeRoles.isEmpty()) {
                     otherRoleName = Component.translatable("screen.roleintroduce.related.other.only");
@@ -2145,6 +2147,15 @@ public class RoleIntroduceScreen extends Screen {
 
                 document.section("screen.roleintroduce.detail.simple_description");
                 document.markdown(IntroLink.summary(selectedRole));
+
+                // 出场提示（自动生成）：有出场提示的职业才生成该分类，文案直接取对应翻译键 / 自定义职业配置
+                if (selectedRole instanceof SRERole hintRole) {
+                    Component entranceHint = RoleEntranceHints.introHint(hintRole);
+                    if (entranceHint != null) {
+                        document.section("screen.roleintroduce.detail.entrance_hint");
+                        document.text(entranceHint);
+                    }
+                }
 
                 // 从注册信息生成快捷入口，无需在每份旧文案里重复编写引用。
                 if (selectedRole instanceof SRERole role) {

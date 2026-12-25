@@ -82,7 +82,7 @@ import org.agmas.noellesroles.role.RoleTickers;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
 import org.agmas.noellesroles.handler.utils.BeeFamilyManager;
 import org.agmas.noellesroles.utils.MCItemsUtils;
-import pro.fazeclan.river.stupid_express.constants.SERoles;
+import org.agmas.noellesroles.utils.RoleEntranceHints;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -332,11 +332,9 @@ public class NRGameStateEvents {
             // 这些播报在 OnGameStarted 时发出，而客户端默认只显示 broadcasterMessageDuration（10s），
             // 安全时间（safeTimeCooldown，默认 30s）还没结束播报就消失了。
             final int entranceBroadcastTicks = safeTimeBroadcastTicks(serverLevel, gameWorldComponent);
-            boolean hasDio = false, hasRecorder = false, hasCandlebearer = false, hasRaven = false, hasBee = false;
-            boolean hasNianShou = false, hasArsonist = false, hasCuckoo = false, hasPelican = false,
-                    hasGodfather = false, hasLeader = false, hasLicensedVillain = false, hasNatureSpirit = false;
-            boolean hasDictator = false, hasDirector = false, hasDaywalker = false, hasRivalBlades = false;
-            boolean hasAnatman = false, hasAsatya = false, hasEagle = false;
+            boolean hasDio = false, hasGodfather = false, hasNianShou = false;
+            // 场上「实际职业 + 魔术师伪装身份」集合：出场提示由 RoleEntranceHints 统一判定并播报
+            final java.util.Set<net.minecraft.resources.ResourceLocation> presentRoleIds = new java.util.HashSet<>();
             final var all_players = serverLevel.players();
 
             for (var p : all_players) {
@@ -355,44 +353,22 @@ public class NRGameStateEvents {
                     SRE.SendRoomInfoToPlayer(p);
                 } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DIO)) {
                     hasDio = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RECORDER)) {
-                    hasRecorder = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.CANDLE_BEARER)) {
-                    hasCandlebearer = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RAVEN)) {
-                    hasRaven = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, BounsRoles.BEE_QUEEN)) {
-                    hasBee = true;
-                } else if (gameWorldComponent.isRole(p, ModRoles.NIAN_SHOU)) {
-                    hasNianShou = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, SERoles.ARSONIST)) {
-                    hasArsonist = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.CUCKOO)) {
-                    hasCuckoo = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DIRECTOR)) {
-                    hasDirector = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DAYWALKER)) {
-                    hasDaywalker = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.PELICAN)) {
-                    hasPelican = true;
                 } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.GODFATHER)) {
                     hasGodfather = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.LEADER)) {
-                    hasLeader = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, BounsRoles.LICENSED_VILLAIN)) {
-                    hasLicensedVillain = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.NATURE_SPIRIT)) {
-                    hasNatureSpirit = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.DICTATOR)) {
-                    hasDictator = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.RIVAL_BLADES)) {
-                    hasRivalBlades = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.ANATMAN)) {
-                    hasAnatman = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.ASATYA)) {
-                    hasAsatya = true;
-                } else if (isRoleOrMagicianDisguise(gameWorldComponent, p, ModRoles.EAGLE)) {
-                    hasEagle = true;
+                } else if (gameWorldComponent.isRole(p, ModRoles.NIAN_SHOU)) {
+                    hasNianShou = true;
+                }
+
+                // 实际职业与魔术师伪装身份都计入出场提示判定，口径与 isRoleOrMagicianDisguise 一致
+                SRERole actualRole = gameWorldComponent.getRole(p);
+                if (actualRole != null) {
+                    presentRoleIds.add(actualRole.identifier());
+                }
+                if (gameWorldComponent.isRole(p, ModRoles.MAGICIAN)) {
+                    SRERole disguise = MagicianDisguiseHelper.resolveDisguisedRole(p);
+                    if (disguise != null) {
+                        presentRoleIds.add(disguise.identifier());
+                    }
                 }
             }
 
@@ -404,156 +380,23 @@ public class NRGameStateEvents {
                     });
                 }));
             }
-            if (hasRecorder) {
+            // 蜂后在场：出场音效
+            if (presentRoleIds.contains(BounsRoles.BEE_QUEEN.identifier())) {
                 all_players.forEach((p) -> {
                     if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.recorder.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-
-            if (hasBee) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-
                         p.playNotifySound(SoundEvents.BEE_LOOP, SoundSource.MASTER, 0.5F, 1.0f);
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.bee.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
                     }
                 });
             }
-            if (hasLicensedVillain) {
+            // 职业出场提示：唯一来源为 RoleEntranceHints（U 键职业介绍页共用同一张表）
+            for (RoleEntranceHints.Rule hintRule : RoleEntranceHints.builtInRules()) {
+                if (!hintRule.isTriggeredBy(presentRoleIds)) {
+                    continue;
+                }
+                Component hintMessage = Component.translatable(hintRule.langKey()).withStyle(hintRule.color());
                 all_players.forEach((p) -> {
                     if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.licensed_villain.entry")
-                                .withStyle(ChatFormatting.YELLOW), entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasCandlebearer) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.candlebearer.entry")
-                                .withStyle(ChatFormatting.YELLOW), entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasRaven) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.raven.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasNatureSpirit) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.nature_spirit.entry")
-                                .withStyle(ChatFormatting.RED), entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasRivalBlades) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.rival_blades.entry")
-                                .withStyle(ChatFormatting.YELLOW), entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasArsonist) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.arsonist.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasCuckoo) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.cuckoo.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            // 导演在场：出场播报（与布谷鸟等中立职业一致，黄色）
-            if (hasDirector) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.director.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            // 无我 + 无妄同时在场：出场播报
-            if (hasAnatman && hasAsatya) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.anatman_asatya.entry")
-                                .withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            // 老鹰在场：出场播报
-            if (hasEagle) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.eagle.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            // 逐日者：出场播报（与布谷鸟/纵火犯等一致，场上存在该职业即向所有玩家广播）
-            if (hasDaywalker) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.daywalker.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasPelican) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.pelican.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            // 独裁者：全场播报（蓝色）
-            if (hasDictator) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.dictator.entry").withStyle(ChatFormatting.AQUA),
-                                entranceBroadcastTicks);
-                    }
-                });
-            }
-            if (hasLeader) {
-                all_players.forEach((p) -> {
-                    if (p != null) {
-                        BroadcastCommand.BroadcastMessage(p, Component
-                                .translatable("message.noellesroles.leader.entry").withStyle(ChatFormatting.YELLOW),
-                                entranceBroadcastTicks);
+                        BroadcastCommand.BroadcastMessage(p, hintMessage, entranceBroadcastTicks);
                     }
                 });
             }

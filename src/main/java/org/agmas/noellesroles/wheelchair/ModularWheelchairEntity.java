@@ -3,6 +3,7 @@ package org.agmas.noellesroles.wheelchair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
@@ -45,6 +46,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
 
     private static final EntityDataAccessor<Integer> GROUNDED_TRACKS = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> COLLISION_WIDTH = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> COLLISION_HEIGHT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> COLLISION_LIFT = SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
     /** 不可跳跃地图下的步高上限：低于一格，履带可以提供提升但不能直接越过一格高。 */
     private static final float NO_JUMP_MAX_UP_STEP = 0.9F;
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -57,6 +61,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         builder.define(DRIVER_ID,-1); builder.define(AXLE_FORWARD,new org.joml.Vector3f()); builder.define(STEERING,0); builder.define(PIVOT,new org.joml.Vector3f()); builder.define(DIFFERENTIAL,new org.joml.Vector3f());
         builder.define(GROUNDED_TRACKS, 0); builder.define(DRIVE, new org.joml.Vector3f());
         builder.define(WHEEL_INERTIA, 1f);
+        builder.define(COLLISION_WIDTH, .8f);
+        builder.define(COLLISION_HEIGHT, .28f);
+        builder.define(COLLISION_LIFT, 0f);
         builder.define(DRIVE_FACTORS, new org.joml.Vector3f());
         builder.define(GRAPPLE_BLOCK, BlockPos.ZERO);
         builder.define(GRAPPLE_OFFSET, new org.joml.Vector3f());
@@ -247,7 +254,19 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         driveSpeed = next;
     }
 
+    /**
+     * 轮组暂时没有接地点时，车辆仍应保留平移惯性。
+     * 台阶边缘和落下过程会让实体的 onGround 短暂变为 false，不能把这种瞬时状态当成刹车。
+     */
+    private static final float AIRBORNE_ROLLING_RESISTANCE = .012f;
+    /** 差速轴承的转向响应系数。只缩放横摆输入，不影响直线驱动加速度。 */
+    private static final float DIFFERENTIAL_STEERING_RESPONSE = .55f;
+
     private final org.joml.Vector3f rollingVelocity=new org.joml.Vector3f();
+
+    private boolean hasDifferentialBearing() {
+        return modules.values().stream().anyMatch(module -> "differential_bearing".equals(behavior(module)));
+    }
 
     @Override protected net.minecraft.world.phys.Vec3 getRiddenInput(Player player, net.minecraft.world.phys.Vec3 input) {
         return new net.minecraft.world.phys.Vec3(rollingVelocity.x,0,rollingVelocity.y).normalize();
@@ -273,7 +292,9 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         var axle=entityData.get(AXLE_FORWARD);
         var target=new org.joml.Vector3f(entityData.get(DRIVE)).sub(axle).mul(throttle);
         target.fma((leftWheel.value+rightWheel.value)*.5f,axle)
-            .fma((leftWheel.value-rightWheel.value)*.5f,entityData.get(DIFFERENTIAL));
+            .fma((leftWheel.value-rightWheel.value)*.5f,
+                new org.joml.Vector3f(entityData.get(DIFFERENTIAL))
+                    .mul(hasDifferentialBearing() ? DIFFERENTIAL_STEERING_RESPONSE : 1f));
         var factors = entityData.get(DRIVE_FACTORS);
         if (target.lengthSquared() > 1e-7f && factors.y > 0) {
             // 换向先刹停，避免将前进动量瞬间翻转。
@@ -286,14 +307,18 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         } else if (factors.z > 0 || factors.y > 0) {
             coast(factors.z);
         } else {
-            // 离地后只保留原版实体惯性，禁止继续施加地面驱动。
-            rollingVelocity.zero();
-            driveSpeed = 0;
+            // 没有接地点时停止施加地面驱动，但保留车辆的平移惯性。
+            // 这覆盖跨台阶、短暂落空和从高处落下的过程，避免接地采样丢帧造成瞬间刹车。
+            coast(AIRBORNE_ROLLING_RESISTANCE);
         }
         if (rollingVelocity.lengthSquared()<1e-7f) rollingVelocity.zero();
         applyGrappleMotion();
+        // 车辆模拟中的横摆角速度需要受限。差速轴承在窄轮距、高动力配置下会解出很大的
+        // 瞬时角速度，直接套用会表现成原地陀螺旋转。低速保留灵活性，高速逐步收紧上限。
+        float turnSpeed = Math.abs(super.getRiddenSpeed(player)) * (float)Math.hypot(rollingVelocity.x, rollingVelocity.y);
+        float maxTurn = net.minecraft.util.Mth.clamp(7f + turnSpeed * 5f, 7f, 16f);
         float turn=entityData.get(STEERING)==2 ? 0 : net.minecraft.util.Mth.clamp(
-            (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-32f,32f);
+            (float)Math.toDegrees(rollingVelocity.z*super.getRiddenSpeed(player)),-maxTurn,maxTurn);
         setYRot(getYRot() + turn);
         yBodyRot = yHeadRot = getYRot();
     }
@@ -302,6 +327,47 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     public ChairFrame frame() { return ChairFrame.parse(entityData.get(FRAME)); }
     public boolean isFourWheel() { return frame() == ChairFrame.FOUR_WHEEL; }
     void setFrame(ChairFrame frame) { entityData.set(FRAME, frame.name()); }
+
+    @Override public EntityDimensions getDimensions(Pose pose) {
+        return EntityDimensions.scalable(entityData.get(COLLISION_WIDTH), entityData.get(COLLISION_HEIGHT));
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (COLLISION_WIDTH.equals(key) || COLLISION_HEIGHT.equals(key) || COLLISION_LIFT.equals(key)) {
+            refreshDimensions();
+            AABB box = getBoundingBox();
+            double dy = entityData.get(COLLISION_LIFT) - (box.minY - getY());
+            if (Math.abs(dy) > 1e-4) setBoundingBox(box.move(0, dy, 0));
+        }
+    }
+
+    /** 主碰撞箱只包含底盘和车体，附件模块继续保持无碰撞。 */
+    private void updateCollisionBody(ChairBodyPose pose) {
+        float width = .8f;
+        float height = .28f;
+        for (var entry : modules.entrySet()) {
+            var def = ChairCatalog.INSTANCE.definitions.get(entry.getValue().type());
+            if (def == null || !def.behavior().equals("vehicle_body")) continue;
+            var slot = slots.get(entry.getKey());
+            if (slot == null) continue;
+            float half = Math.max(.4f, def.mountSize() * .5f);
+            width = Math.max(width, 2f * Math.max(Math.abs((float)slot.position().x) + half,
+                Math.abs((float)slot.position().z) + half));
+            height = Math.max(height, (float)slot.position().y + Math.max(.55f, def.mountSize()));
+        }
+        float lift = Math.max(0f, pose.height());
+        if (Math.abs(entityData.get(COLLISION_WIDTH) - width) < .01f
+                && Math.abs(entityData.get(COLLISION_HEIGHT) - height) < .01f
+                && Math.abs(entityData.get(COLLISION_LIFT) - lift) < .005f) return;
+        entityData.set(COLLISION_WIDTH, width);
+        entityData.set(COLLISION_HEIGHT, height);
+        entityData.set(COLLISION_LIFT, lift);
+        refreshDimensions();
+        AABB box = getBoundingBox();
+        double dy = lift - (box.minY - getY());
+        if (Math.abs(dy) > 1e-4) setBoundingBox(box.move(0, dy, 0));
+    }
     private boolean initialized;
     private record Work(Context ctx, ModuleInteractionCondition condition, ItemStack held, boolean installing, int start) {}
 
@@ -592,6 +658,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         } else {
             currentPose = groundPose;
         }
+        updateCollisionBody(currentPose);
         entityData.set(BODY_POSE, currentPose.packed());
         for (var entry : resolved.entrySet()) {
             String id = entry.getKey();
