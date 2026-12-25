@@ -1,7 +1,7 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.wifi.starrailexpress.SREClientConfig;
+import org.agmas.noellesroles.client.motion.fx.WorldFx;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
 import io.wifi.starrailexpress.event.client.OnGameFinishedClient;
@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import org.agmas.noellesroles.init.NRSounds;
@@ -42,11 +41,8 @@ public final class ShinjukuClient {
         return view == null ? null : view.actor(id);
     }
     static int selected() { return selected; }
-    public static boolean lowFx() { return Minecraft.getInstance().options.particles().get() != ParticleStatus.ALL; }
-    public static boolean reduceFlash() {
-        var o = Minecraft.getInstance().options;
-        return o.hideLightningFlash().get() || o.screenEffectScale().get() < .5 || SREClientConfig.screenShakeDisabled();
-    }
+    public static boolean lowFx() { return WorldFx.low(); }
+    public static boolean reduceFlash() { return WorldFx.quiet(); }
     static void sound(String key, float pitch, float volume) {
         var event = NRSounds.shinjukuSound(key);
         if (event == null) return;

@@ -21,12 +21,18 @@ import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.client.ui.UiText;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import org.agmas.noellesroles.client.motion.ui.AnimatedScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.client.motion.Ease;
+import org.agmas.noellesroles.client.motion.FloatTrack;
+import org.agmas.noellesroles.client.motion.ui.UiFeedback;
+import org.agmas.noellesroles.client.motion.ui.UiPanel;
+import org.agmas.noellesroles.client.motion.ui.UiTimeline;
+import org.agmas.noellesroles.client.motion.ui.UiTransform;
 import org.agmas.noellesroles.packet.WeightliftingCompleteC2SPacket;
 import org.agmas.noellesroles.packet.WeightliftingExitC2SPacket;
 import org.lwjgl.glfw.GLFW;
@@ -39,11 +45,11 @@ import org.lwjgl.glfw.GLFW;
  *     <li>完成、按 ESC 关闭界面或按 Shift 时立刻退出并离开举重器材。</li>
  * </ul>
  */
-public class WeightliftingMinigameScreen extends Screen {
+public class WeightliftingMinigameScreen extends AnimatedScreen {
     private static final int W = 460;
     private static final int H = 310;
     private static final int HEADER_H = 30;
-    private static final int INTRO_TICKS = 7;
+    private static final int KEY_W = 92, KEY_H = 44, KEY_Y = 204;
 
     private static final int TOTAL_REPS = 5;
     private static final int PRESSES_PER_REP = 8;
@@ -53,8 +59,13 @@ public class WeightliftingMinigameScreen extends Screen {
     private final BlockPos benchPos;
     private final boolean hasExerciseTask;
 
-    private int ticks;
-    private int introTicks;
+    private final UiFeedback keyA = new UiFeedback(), keyD = new UiFeedback();
+    private UiFeedback heldKey;
+    private int activeBorder;
+    private final UiTimeline pulse = UiTimeline.color(new FloatTrack(0)
+            .to(.35f, 1, Ease.SMOOTH).to(.7f, 0, Ease.SMOOTH),
+            MinigameUI.GREEN, MinigameUI.TITLE, color -> activeBorder = color);
+
     private int successTicks = -1;
     private int completedReps;
     private float repProgress; // 0.0 -> 1.0 within current rep
@@ -68,7 +79,7 @@ public class WeightliftingMinigameScreen extends Screen {
     private boolean sentExit;
 
     public WeightliftingMinigameScreen(BlockPos benchPos, boolean hasExerciseTask) {
-        super(Component.translatable("screen.noellesroles.weightlifting.title"));
+        super(Component.translatable("screen.noellesroles.weightlifting.title"), W, H);
         this.benchPos = benchPos;
         this.hasExerciseTask = hasExerciseTask;
     }
@@ -77,7 +88,7 @@ public class WeightliftingMinigameScreen extends Screen {
     protected void init() {
         this.startTimeMs = System.currentTimeMillis();
         this.lastPressTimeMs = this.startTimeMs;
-        this.introTicks = 0;
+        heldKey = null;
     }
 
     private int left() {
@@ -88,10 +99,12 @@ public class WeightliftingMinigameScreen extends Screen {
         return (this.height - H) / 2;
     }
 
-    private float fitScale() {
-        float sx = (this.width - 20f) / W;
-        float sy = (this.height - 20f) / H;
-        return Math.min(1.0f, Math.min(sx, sy));
+    private int keyX(boolean d) {
+        return left() + W / 2 + (d ? 24 : -KEY_W - 24);
+    }
+
+    private boolean overKey(UiTransform.Point mouse, boolean d) {
+        return mouse.inside(keyX(d), top() + KEY_Y, KEY_W, KEY_H);
     }
 
     @Override
@@ -110,10 +123,6 @@ public class WeightliftingMinigameScreen extends Screen {
 
     @Override
     public void tick() {
-        this.ticks++;
-        if (this.introTicks < INTRO_TICKS) {
-            this.introTicks++;
-        }
         if (this.wrongFlashTicks > 0) {
             this.wrongFlashTicks--;
         }
@@ -161,28 +170,21 @@ public class WeightliftingMinigameScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && this.successTicks < 0) {
-            float s = fitScale();
-            float cx = this.width / 2f;
-            float cy = this.height / 2f;
-            double lx = (mouseX - cx) / s + cx;
-            double ly = (mouseY - cy) / s + cy;
-            int l = left();
-            int t = top();
-            int btnY = t + 204;
-            int btnW = 92;
-            int btnH = 44;
-            int aX = l + W / 2 - btnW - 24;
-            int dX = l + W / 2 + 24;
-            if (lx >= aX && lx <= aX + btnW && ly >= btnY && ly <= btnY + btnH) {
-                handleInput(false);
-                return true;
-            }
-            if (lx >= dX && lx <= dX + btnW && ly >= btnY && ly <= btnY + btnH) {
-                handleInput(true);
+            var mouse = panel.local(mouseX, mouseY);
+            boolean d = overKey(mouse, true);
+            if (d || overKey(mouse, false)) {
+                heldKey = d ? keyD : keyA;
+                handleInput(d);
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) heldKey = null;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     private void handleInput(boolean pressedD) {
@@ -196,6 +198,7 @@ public class WeightliftingMinigameScreen extends Screen {
             return;
         }
         this.lastPressTimeMs = now;
+        (pressedD ? keyD : keyA).hit();
         this.expectD = !this.expectD;
         this.repProgress += 1.0f / PRESSES_PER_REP;
 
@@ -232,21 +235,16 @@ public class WeightliftingMinigameScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void drawBackdrop(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         MinigameUI.dim(g, this.width, this.height);
+        // 仅使用成功提示最后五刻退场，手动退出与发包不等待动画。
+        if (successTicks >= 12 && !panel.reducedMotion()) panel.close();
+    }
+
+    @Override
+    protected void drawPanel(GuiGraphics g, UiTransform.Point mouse, float partialTick) {
         int l = left();
         int t = top();
-
-        float intro = MinigameUI.easeOut((this.introTicks + partialTick) / INTRO_TICKS);
-        float scale = fitScale() * (0.86f + 0.14f * intro);
-        float cx = this.width / 2f;
-        float cy = this.height / 2f;
-
-        g.pose().pushPose();
-        g.pose().translate(cx, cy, 0);
-        g.pose().scale(scale, scale, 1f);
-        g.pose().translate(-cx, -cy, 0);
-
         MinigameUI.panel(g, l, t, l + W, t + H, HEADER_H);
         UiText.drawCentered(g, this.font, this.title, this.width / 2, t + 11, MinigameUI.TITLE);
 
@@ -272,13 +270,9 @@ public class WeightliftingMinigameScreen extends Screen {
         UiText.drawCentered(g, this.font, hint, this.width / 2, t + 190, MinigameUI.MUTED);
 
         // A / D 按键指示按钮
-        int btnY = t + 204;
-        int btnW = 92;
-        int btnH = 44;
-        int aX = l + W / 2 - btnW - 24;
-        int dX = l + W / 2 + 24;
-        renderKeyCap(g, aX, btnY, btnW, btnH, "A", !this.expectD && this.successTicks < 0);
-        renderKeyCap(g, dX, btnY, btnW, btnH, "D", this.expectD && this.successTicks < 0);
+        pulse.loop(panel.reducedMotion() ? 0 : panel.seconds());
+        renderKeyCap(g, mouse, false);
+        renderKeyCap(g, mouse, true);
 
         // 总进度条与计时
         float totalProgress = this.successTicks >= 0
@@ -301,13 +295,11 @@ public class WeightliftingMinigameScreen extends Screen {
                     Component.translatable("screen.noellesroles.weightlifting.complete_banner"),
                     this.width / 2, t + 122, MinigameUI.GREEN);
         }
-
-        g.pose().popPose();
     }
 
     private void renderBarbellStage(GuiGraphics g, int x1, int y1, int x2, int y2) {
         int midX = (x1 + x2) / 2;
-        int shakeX = this.wrongFlashTicks > 0 ? ((this.wrongFlashTicks % 2 == 0) ? -4 : 4) : 0;
+        int shakeX = !panel.reducedMotion() && wrongFlashTicks > 0 ? (wrongFlashTicks % 2 == 0 ? -4 : 4) : 0;
 
         // 地面线与卧推架立柱（古铜金属）
         int floorY = y2 - 14;
@@ -355,15 +347,27 @@ public class WeightliftingMinigameScreen extends Screen {
         }
     }
 
-    private void renderKeyCap(GuiGraphics g, int x, int y, int w, int h, String label, boolean active) {
-        boolean wrong = this.wrongFlashTicks > 0 && !active;
-        int bg = wrong ? 0xFF3D1E1C : (active ? SRETheme.CARD_BG_HOVER : MinigameUI.SUB_CARD);
-        int border = wrong ? MinigameUI.RED : (active ? MinigameUI.GREEN : MinigameUI.CARD_BORDER);
-        if (active && (this.ticks / 4) % 2 == 0) {
-            border = MinigameUI.TITLE;
+    private void renderKeyCap(GuiGraphics g, UiTransform.Point mouse, boolean d) {
+        int x = keyX(d), y = top() + KEY_Y;
+        UiFeedback key = d ? keyD : keyA;
+        boolean enabled = successTicks < 0;
+        var state = panel.feedback(key, enabled && overKey(mouse, d), enabled && heldKey == key);
+        boolean active = enabled && expectD == d;
+        boolean wrong = wrongFlashTicks > 0 && !active;
+        int bg = wrong ? 0xFF3D1E1C : active ? SRETheme.CARD_BG_HOVER
+                : state.tint(MinigameUI.SUB_CARD, SRETheme.CARD_BG_HOVER);
+        int border = wrong ? MinigameUI.RED : active ? activeBorder
+                : state.tint(MinigameUI.CARD_BORDER, MinigameUI.GOLD);
+        UiSurface.buttonCard(g, x, y, KEY_W, KEY_H, bg, border, active ? 1 : state.emphasis(),
+                active || wrong || state.emphasis() > 0);
+
+        // 只让字面下沉、回弹，外框与点击区域始终重合。
+        int text = wrong ? MinigameUI.RED : active ? MinigameUI.TITLE : state.tint(MinigameUI.MUTED, MinigameUI.TITLE);
+        int cx = x + KEY_W / 2, cy = y + KEY_H / 2;
+        var label = UiTransform.around(cx, cy);
+        if (!panel.reducedMotion()) {
+            label = label.translate(0, 2 * state.press()).scale(1 + .1f * state.hover() + .25f * state.hit());
         }
-        UiSurface.buttonCard(g, x, y, w, h, bg, border, active ? 1.0F : 0.0F, active || wrong);
-        int textColor = wrong ? MinigameUI.RED : (active ? MinigameUI.TITLE : MinigameUI.MUTED);
-        UiText.drawCentered(g, this.font, UiText.literal(label), x + w / 2, y + h / 2 - 4, textColor);
+        UiPanel.draw(g, label, () -> UiText.drawCentered(g, font, UiText.literal(d ? "D" : "A"), cx, cy - 4, text));
     }
 }

@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import net.minecraft.util.Mth;
+import org.agmas.noellesroles.client.motion.Ease;
+import org.agmas.noellesroles.client.motion.FloatTrack;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet.Actor;
 
@@ -123,9 +125,16 @@ final class ShinjukuActorPose {
         if (four) secondary();
     }
 
+    // 击中拍和收势与原有出拳窗口对齐，独立于帧率与左右手绘制次数。
+    private static final FloatTrack JAB = punch(.7f, 1.7f), HEAVY = punch(1.3f, 2.5f);
+
+    private static FloatTrack punch(float windup, float contact) {
+        return new FloatTrack(0).to(windup, 0, Ease.HOLD).to(contact, 1, Ease.OUT_CUBIC)
+                .to(3.35f, 1, Ease.HOLD).to(6, 0, Ease.SMOOTH);
+    }
+
     private static float smooth(float start, float end, float t) {
-        float x = Mth.clamp((t - start) / (end - start), 0, 1);
-        return x * x * (3 - 2 * x);
+        return Ease.SMOOTH.between(start, end, t);
     }
 
     private float pulse(float rise, float hold, float end) {
@@ -144,7 +153,7 @@ final class ShinjukuActorPose {
     private void melee(int kind) {
         boolean heavy = kind >= 4;
         float wind = pulse(heavy ? 1.3f : .8f, 1.4f, 3);
-        float hit = smooth(heavy ? 1.3f : .7f, heavy ? 2.5f : 1.7f, age) * (1 - smooth(3.35f, 6, age));
+        float hit = (heavy ? HEAVY : JAB).sample(age);
         body(wind, kind == 2 ? 18 : -24, 11, -5, heavy ? 2.3f : 1, -.65f);
         right.to(wind, FIST, 6, -2, 2.6f, -51, 36, 4);
         left.to(wind, FIST, 3.8f, .2f, 6, -29, 22, 6);
