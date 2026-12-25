@@ -98,6 +98,7 @@ final class ChairScreen extends Screen {
     private Set<String> ownedTools = Set.of();
     private @Nullable JsonObject activeWork;
     private boolean creativeMode;
+    private String lockLabel = "";
     private boolean fromInventory;
 
     private String selected = "";
@@ -216,6 +217,7 @@ final class ChairScreen extends Screen {
         preview.frame = json.has("frame") ? ChairFrame.parse(json.get("frame").getAsString()) : ChairFrame.STANDARD;
         creativeMode = json.has("creative") && json.get("creative").getAsBoolean();
         fromInventory = json.has("fromInventory") && json.get("fromInventory").getAsBoolean();
+        lockLabel = json.has("lock") ? json.get("lock").getAsString() : "";
         slots = json.getAsJsonObject("slots");
         catalog = json.getAsJsonObject("catalog");
         inventoryModules = json.has("inventoryModules") ? json.getAsJsonArray("inventoryModules") : new JsonArray();
@@ -588,6 +590,14 @@ final class ChairScreen extends Screen {
         rebuildDockItems();
 
         statsBottomY = rightY + 125;
+        if (editable()) {
+            int lockY = rightY + 28;
+            actionBtn(rightX + 6, lockY, rightW - 12, 18,
+                    tr(lockLabel.isEmpty() ? "lock.unbound" : "lock.bound", lockLabel), true, false, () -> {
+                        if (lockLabel.isEmpty()) send("lock_bind", "", "");
+                        else if (creativeMode) send("lock_clear", "", "");
+                    });
+        }
         if (entity > -100 && editable()) {
             actionBtn(rightX + 6, rightY + 6, rightW - 12, 18,
                     tr("chair.pack_vehicle"), true, false,

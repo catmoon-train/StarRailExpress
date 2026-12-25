@@ -546,6 +546,14 @@ public final class ChairManagement {
         data.addProperty("frame", session.frame(p).name());
         data.addProperty("creative", p.isCreative());
         data.addProperty("fromInventory", session.isItemMode());
+        UUID lockId = null;
+        if (session.isItemMode()) {
+            ItemStack stack = session.resolveChairStack(p);
+            if (stack != null) lockId = stack.get(ModDataComponentTypes.WHEELCHAIR_LOCK);
+        } else if (session.resolveEntity(p) != null) {
+            lockId = session.resolveEntity(p).getVehicleLock();
+        }
+        data.addProperty("lock", lockId == null ? "" : WheelchairLockItem.label(lockId));
         data.add("slots", slots);
         if (selectedModule != null) {
             data.addProperty("selectedModule", selectedModule);
@@ -599,6 +607,34 @@ public final class ChairManagement {
     }
 
     private static void edit(ServerPlayer p, Session session, Request req) {
+        if ("lock_bind".equals(req.action) || "lock_clear".equals(req.action)) {
+            if (!p.isCreative() && !session.isEditable(p)) throw new IllegalArgumentException();
+            boolean clear = "lock_clear".equals(req.action);
+            UUID id = clear ? null : (p.isCreative() ? UUID.randomUUID() : null);
+            ItemStack target = session.isItemMode() ? session.resolveChairStack(p) : null;
+            ModularWheelchairEntity chair = session.isItemMode() ? null : session.resolveEntity(p);
+            if (!clear && !p.isCreative()) {
+                for (ItemStack stack : p.getInventory().items) {
+                    if (stack.is(org.agmas.noellesroles.init.ModItems.WHEELCHAIR_LOCK)
+                            && stack.get(ModDataComponentTypes.WHEELCHAIR_LOCK) == null) {
+                        id = UUID.randomUUID();
+                        stack.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
+                        break;
+                    }
+                }
+                if (id == null) throw new IllegalArgumentException();
+            }
+            if (target != null) target.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
+            if (chair != null) chair.setVehicleLock(id);
+            if (!clear && p.isCreative()) {
+                ItemStack lock = new ItemStack(org.agmas.noellesroles.init.ModItems.WHEELCHAIR_LOCK);
+                lock.set(ModDataComponentTypes.WHEELCHAIR_LOCK, id);
+                p.getInventory().placeItemBackInInventory(lock);
+            }
+            session.commitAndSyncItem(p);
+            sendView(p, session, null);
+            return;
+        }
         if ("pack".equals(req.action)) {
             if (session.isItemMode() || !p.isAlive() || p.isSpectator()) throw new IllegalArgumentException();
             var chair = session.resolveEntity(p);
