@@ -14,6 +14,8 @@ import org.agmas.noellesroles.utils.ReplayEventLog;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -297,6 +299,7 @@ public final class PriestHeavenManager {
             data.sync();
         }
         ServerLevel level = player.serverLevel();
+        SkillMotion.play(player, Gesture.CHANT);
         if (index + 1 >= PriestLyrics.COUNT) {
             startChanting(level);
             syncToAll(level, index);

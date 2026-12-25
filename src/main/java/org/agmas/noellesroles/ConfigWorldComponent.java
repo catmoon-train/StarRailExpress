@@ -19,6 +19,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnPlayerUsedSkill;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
@@ -106,6 +107,7 @@ public class ConfigWorldComponent implements AutoSyncedComponent, ServerTickingC
     }
 
     public static void onPlayerUsedSkill(ServerPlayer player, boolean record) {
+        SkillMotion.legacySuccess(player);
         OnPlayerUsedSkill.EVENT.invoker().onPlayerUsedSkill(player);
         // 回放记录：玩家释放技能
         if (record)

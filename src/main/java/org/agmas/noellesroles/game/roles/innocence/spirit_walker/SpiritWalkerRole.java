@@ -7,6 +7,8 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import org.agmas.noellesroles.role_data.innocence.SpiritWalkerRoleData;
 import org.agmas.noellesroles.utils.TestRoleHelper;
 
@@ -65,7 +67,7 @@ public class SpiritWalkerRole extends NormalRole {
         }
         if (data.isSoulOut()) {
             // 返回本体：冷却会在 returnToBody 里从「回到本体的这一刻」开始计算。
-            data.returnToBody(player, false);
+            if (data.returnToBody(player, false)) SkillMotion.play(player, Gesture.WARP);
             return false;
         }
         // 冷却中不允许再次离体（统一管线对非 toggleable 技能也会先拦一次，这里再保险）。
@@ -73,7 +75,7 @@ public class SpiritWalkerRole extends NormalRole {
             return false;
         }
         // 离体不进冷却：冷却要等到真正回到本体时才开始算。
-        data.startSoulOut(player);
+        if (data.startSoulOut(player)) SkillMotion.play(player, Gesture.RISE);
         return false;
     }
 }

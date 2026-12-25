@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.event.client.OnGameFinishedClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
@@ -11,6 +12,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import org.agmas.noellesroles.client.motion.PoseClip.Bone;
 import org.agmas.noellesroles.client.motion.PoseClip.Pose;
 
@@ -27,6 +30,10 @@ public final class PlayerMotion {
 
     public static void register() {
         PunchyHands.register();
+        ClientPlayNetworking.registerGlobalReceiver(SkillMotion.ID, (event, context) -> {
+            Gesture gesture = Gesture.decode(event.gesture());
+            if (gesture != null) play(event.actor(), SkillClips.of(gesture), .65f);
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!mc.isPaused()) clock++;
             if (!ACTIVE.isEmpty()) ACTIVE.entrySet().removeIf(e -> e.getKey().level() != mc.level
@@ -45,7 +52,9 @@ public final class PlayerMotion {
 
     private static Pose sample(AbstractClientPlayer player, float partial) {
         var mixer = ACTIVE.get(player);
-        if (mixer == null || player.isSpectator() || !player.isAlive() || player.level() != Minecraft.getInstance().level) return null;
+        if (mixer == null || player.isSpectator() || !player.isAlive() || player.isRemoved()) return null;
+        Minecraft mc = Minecraft.getInstance();
+        if (player.level() != mc.level || mc.player == null || player != mc.player && player.isInvisibleTo(mc.player)) return null;
         return mixer.sample(clock + (double) partial, player.getMainArm() == HumanoidArm.LEFT);
     }
 
@@ -76,7 +85,7 @@ public final class PlayerMotion {
     public record Frame(PlayerModel<?> rig, Pose pose, boolean left) {
         public void apply(ModelPart part, PoseStack stack) {
             Bone bone = bone(part);
-            if (bone != null) pose.apply(stack, bone, false);
+            if (bone != null) pose.applyPart(stack, bone, part);
         }
 
         private Bone bone(ModelPart p) {
@@ -94,6 +103,11 @@ public final class PlayerMotion {
         if (ACTIVE.isEmpty()) return;
         Frame frame = CURRENT.get();
         if (frame != null) frame.apply(part, stack);
+    }
+
+    public static float lift() {
+        Frame frame = CURRENT.get();
+        return frame == null ? 0 : frame.pose.lift();
     }
 
     public static Pose hand(AbstractClientPlayer player, float partial) {

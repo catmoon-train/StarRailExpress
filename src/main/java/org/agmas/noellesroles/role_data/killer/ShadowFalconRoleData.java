@@ -24,6 +24,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -239,6 +241,7 @@ public class ShadowFalconRoleData extends SimpleRoleData {
         }
 
         this.sync();
+        if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.GRAB);
         return true;
     }
 

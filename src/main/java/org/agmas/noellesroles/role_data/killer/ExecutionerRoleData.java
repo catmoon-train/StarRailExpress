@@ -38,6 +38,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -398,6 +400,7 @@ public class ExecutionerRoleData extends SimpleRoleData {
         psychoComponent.sync();
         SREGameWorldComponent.KEY.get(player.level()).refreshPsychoCount(true);
         if (player instanceof ServerPlayer serverPlayer) {
+            SkillMotion.play(serverPlayer, Gesture.AIM);
             ServerPlayNetworking.send(serverPlayer, new TriggerStatusBarPayload("Psycho"));
         }
         this.inFrenzy = true;

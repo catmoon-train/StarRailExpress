@@ -27,6 +27,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -301,9 +303,18 @@ public class SuperLooseEndRoleData extends SimpleRoleData {
             curAbilityIdx %= superLooseEndAbilities.size();
         }
         else {
-            if (curAbilityIdx >= 0 && curAbilityIdx < superLooseEndAbilities.size())
-                // 使用技能时传入冷却时间以作具体判断和修改
-                superLooseEndAbilities.get(curAbilityIdx).second.useAbility(superLooseEndAbilities.get(curAbilityIdx).first);
+            if (curAbilityIdx >= 0 && curAbilityIdx < superLooseEndAbilities.size()) {
+                var choice = superLooseEndAbilities.get(curAbilityIdx);
+                int before = choice.first.cooldown;
+                choice.second.useAbility(choice.first);
+                if (choice.first.cooldown > before && player instanceof ServerPlayer caster) {
+                    SkillMotion.play(caster, switch (curAbilityIdx) {
+                        case 0 -> Gesture.SLAM;
+                        case 1 -> choice.first.cooldown == RECALL_COOLDOWN ? Gesture.WARP : Gesture.MARK;
+                        default -> Gesture.WAVE;
+                    });
+                }
+            }
         }
         sync();
     }

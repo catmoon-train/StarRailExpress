@@ -16,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -261,6 +263,7 @@ public final class CloneDoctorSessionManager {
         sync(player, state);
         // 只在真正恢复本体之后报幕；死亡、断线清理不向玩家误报主动返回。
         if (!player.hasDisconnected() && game(player).isRunning() && GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!force) SkillMotion.play(player, Gesture.TRANSFORM);
             io.wifi.starrailexpress.util.SRENetworkMessageUtils.sendCODSubtitleToPlayerTop(player,
                     Component.translatable("message.noellesroles.clone_doctor.returned")
                             .withColor(0x69C6A1),
@@ -300,6 +303,7 @@ public final class CloneDoctorSessionManager {
         }
         MoneyUtils.cost(player, 100);
         state.substituteCreated(now(player));
+        SkillMotion.play(player, Gesture.SUMMON);
         sync(player, state);
     }
 

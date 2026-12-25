@@ -24,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -232,6 +234,7 @@ public final class ShinjukuDuel {
             var from = p.position();
             if (!ShinjukuCombat.dash(p, red ? 4 : 5)) return false;
             data.startStepCooldown();
+            SkillMotion.play(p, Gesture.DASH);
             ServerPlayNetworking.send(p, new Fx(7, p.getId(), from, p.position(), 7));
             return true;
         }).targetType(entity -> false).cooldownTicks(0).noAnnouncement().showOnHud(false).build());

@@ -33,6 +33,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -526,6 +528,7 @@ public class RiceReceiverRegister {
 
             // 开始审查
             component.startInspecting((ServerPlayer) target);
+            SkillMotion.play(context.player(), Gesture.SCAN);
             // 回放记录：探员审查玩家物品栏
             SRE.REPLAY_MANAGER.recordCustomEvent(
                 Component.translatable("replay.event.agent.inspect_inventory",
@@ -584,6 +587,7 @@ public class RiceReceiverRegister {
 
             if (payload.mode() == GreatDetectiveRevealC2SPacket.MODE_VITAL) {
                 comp.setRevealedVital(payload.killer(), killerAlive);
+                SkillMotion.play(player, Gesture.SCAN);
                 SRENetworkMessageUtils.sendBroadcast(player,
                         Component.translatable(killerAlive
                                         ? "message.noellesroles.great_detective.target_vital_alive"
@@ -595,6 +599,7 @@ public class RiceReceiverRegister {
                     distance = (int) Math.round(player.distanceTo(killer));
                 }
                 comp.setRevealedDistance(payload.killer(), distance);
+                SkillMotion.play(player, Gesture.MARK);
                 if (distance < 0) {
                     SRENetworkMessageUtils.sendBroadcast(player,
                             Component.translatable("message.noellesroles.great_detective.target_distance_unknown")
@@ -626,6 +631,7 @@ public class RiceReceiverRegister {
 
             // 在服务端使用技能
             if (boxerData.map(BoxerRoleData::useAbility).orElse(false)) {
+                SkillMotion.play(context.player(), Gesture.BRACE);
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             }
         });
@@ -652,6 +658,7 @@ public class RiceReceiverRegister {
                 return;
 
             if (payload.gazing()) {
+                if (!stalkerComp.isGazing) SkillMotion.play(context.player(), Gesture.SCAN);
                 stalkerComp.startGazing();
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             } else {
@@ -684,6 +691,7 @@ public class RiceReceiverRegister {
             if (payload.charging()) {
                 stalkerComp.startAttackDashCharge();
             } else if (stalkerComp.releaseAttackDash()) {
+                SkillMotion.play(context.player(), Gesture.DASH);
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             }
         });
@@ -707,6 +715,7 @@ public class RiceReceiverRegister {
 
             // 在服务端使用技能
             if (athleteData.map(AthleteRoleData::useAbility).orElse(false)) {
+                SkillMotion.play(context.player(), Gesture.SPRINT);
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             }
         });
@@ -728,6 +737,7 @@ public class RiceReceiverRegister {
                 return;
 
             if (payload.gazing()) {
+                if (!admirerComp.isGazing) SkillMotion.play(context.player(), Gesture.SCAN);
                 admirerComp.startGazing();
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             } else {
@@ -752,6 +762,7 @@ public class RiceReceiverRegister {
             // 获取设陷者组件并尝试放置陷阱
             TrapperRoleData trapperComp = RoleData.getNullable(TrapperRoleData.class, context.player());
             if (trapperComp != null && trapperComp.tryPlaceTrap()) {
+                SkillMotion.play(context.player(), Gesture.PLANT);
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             }
         });
@@ -794,6 +805,7 @@ public class RiceReceiverRegister {
             // 获取明星数据并使用技能
             if (RoleData.getOptional(SuperStarRoleData.class, context.player())
                     .map(SuperStarRoleData::useAbility).orElse(false)) {
+                SkillMotion.play(context.player(), Gesture.SING);
                 ConfigWorldComponent.onPlayerUsedSkill(context.player());
             }
         });
@@ -845,7 +857,7 @@ public class RiceReceiverRegister {
             // 获取心理学家组件并开始治疗
             PsychologistRoleData psychComp = RoleData.getNullable(PsychologistRoleData.class, context.player());
             if (psychComp != null) {
-                psychComp.startHealing(target);
+                if (psychComp.startHealing(target)) SkillMotion.play(context.player(), Gesture.HEAL);
             }
             ConfigWorldComponent.onPlayerUsedSkill(context.player());
         });
@@ -930,6 +942,7 @@ public class RiceReceiverRegister {
         player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.7F, 1.4F);
 
         ability.setCooldown(VETERAN_DASH_COOLDOWN_TICKS);
+        SkillMotion.play(player, Gesture.DASH);
         ConfigWorldComponent.onPlayerUsedSkill(player);
     }
 

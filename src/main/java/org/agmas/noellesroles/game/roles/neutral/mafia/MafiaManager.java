@@ -33,6 +33,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -174,6 +176,7 @@ public final class MafiaManager {
             comp.familyMembers.add(target);
             RoleUtils.changeRole(tgt, newRole);
             comp.recruitCooldownUntil = now + comp.recruitCooldownSeconds * 20L;
+            SkillMotion.play(player, Gesture.OFFER);
             comp.sync();
             // 回放记录：xxx 招募了 xxx
             ReplayEventLog.record("replay.event.godfather.recruit",

@@ -31,6 +31,8 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.motion.Gesture;
+import org.agmas.noellesroles.game.motion.SkillMotion;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -277,6 +279,7 @@ public class DIORoleData extends SimpleRoleData {
         // 消耗一次使用次数，并让下一次时停再延长 0.5s
         this.timeStopCharges--;
         this.timeStopUseCount++;
+        SkillMotion.play(serverPlayer, Gesture.STOP_TIME);
 
         this.timeStopCooldown = TIME_STOP_COOLDOWN;
 
@@ -319,6 +322,7 @@ public class DIORoleData extends SimpleRoleData {
         if (bodyDeathReasonComponent.vultured)
             return false;
         bodyDeathReasonComponent.vultured = true;
+        SkillMotion.play(serverPlayer, Gesture.DEVOUR);
         bodyDeathReasonComponent.sync();
         // 开始吸食
         this.isFeeding = true;
