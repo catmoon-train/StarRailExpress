@@ -1,6 +1,11 @@
 # StarRail Express
 **[English]** [[简体中文]](README.zh.md)
 
+## AI Announcement
+We used AI in some parts of codes, images. If you want to use them, please pay attention to the accuracy.
+
+**No Claude**: We recommend you that **DO NOT** use Claude to change codes for the reason that it might stop you from getting advanced.
+
 ## Translation Tips
 Since the developer's native language **is not English**, the English version of the README will lag behind **the Chinese version** in updates. Please use **AI translation tools** to view **the Chinese version** of the README whenever possible.
 
