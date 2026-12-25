@@ -1,4 +1,4 @@
-{
+﻿{
   "item.noellesroles.sukuna_dismantle": "解",
   "item.noellesroles.gojo_red": "術式反轉·赫",
   "skill.noellesroles.sukuna.domain": "伏魔禦廚子／短步",
@@ -153,7 +153,7 @@
   "vehicle.open_door": "開門",
   "vehicle.close_door": "關門",
   "vehicle.board_seat": "坐上車椅",
-  "vehicle.board_deck": "登上貨斗",
+  "vehicle.board_deck": "登上貨鬥",
   "vehicle.open_door_first": "請先右鍵車門打開",
   "vehicle.aim_seat": "請右鍵車內座椅上車",
   "vehicle.lock.request_hint": "申請乘坐",
@@ -3306,7 +3306,7 @@
   "entity.noellesroles.wheelchair": "輪椅",
   "entity.noellesroles.puppeteer_body": "玩家傀儡",
   "entity.noellesroles.error404_puppet": "錯誤傀儡",
-  "entity.noellesroles.error404_puppet.desc": "錯誤傀儡：404 同化完成時，被同化的玩家死亡後原地生成的獨立實體，不佔用玩家職業。它只執行 404 在高維終端裏下達的指令——移動到地圖位置、追擊指定玩家、停駐或引爆；追擊只會貼近目標，不會攻擊，傷害只能通過引爆造成，它自己無法發動技能自爆。",
+  "entity.noellesroles.error404_puppet.desc": "錯誤傀儡：404 同化完成時，被同化的玩家死亡後原地生成的獨立實體，不佔用玩家職業。它只執行 404 在高維終端裏下達的指令——移動到地圖位置、追擊指定玩家、停駐或引爆；追擊只會貼近目標，不會攻擊，傷害只能通過引爆造成，它自己也無法發動技能自爆。",
   "entity.noellesroles.wheelchair.damaged": "輪椅耐久耗盡！",
   "item.noellesroles.lingshi": "一包零食",
   "item.noellesroles.a_bottle_of_water": "一杯水",
@@ -7257,7 +7257,7 @@
   "message.noellesroles.odm_scout.hud_kill_cd": "擊殺冷卻 %ss",
   "message.noellesroles.odm_scout.hud_dance_cd": "迴旋刃舞 %ss",
   "chair.tip.open_gunsmith": "[右鍵] 打開 3D 輪椅改裝臺",
-  "chair.tip.gunsmith_key": "瞄準輪椅，按 %s 開啟改裝介面",
+  "chair.tip.gunsmith_key": "瞄準輪椅，按 %s 打開改裝介面",
   "chair.lock.unbound": "車鎖未綁定",
   "chair.lock.bound": "車鎖 %s",
   "chair.pack_vehicle": "收起車輛",
