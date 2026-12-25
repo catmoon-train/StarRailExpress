@@ -328,7 +328,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     public boolean isFourWheel() { return frame() == ChairFrame.FOUR_WHEEL; }
     void setFrame(ChairFrame frame) { entityData.set(FRAME, frame.name()); }
 
-    @Override public EntityDimensions getDimensions(Pose pose) {
+    /** 碰撞箱来自同步数据；{@code LivingEntity#getDimensions(Pose)} 是 final，只能覆写默认尺寸这一层。 */
+    @Override protected EntityDimensions getDefaultDimensions(Pose pose) {
         return EntityDimensions.scalable(entityData.get(COLLISION_WIDTH), entityData.get(COLLISION_HEIGHT));
     }
 

@@ -639,10 +639,21 @@ ServerPlayNetworking.registerGlobalReceiver(XxxC2SPacket.ID,
   歧义词按语境选：`傀儡` 一般指玩家傀儡或中文语境下的「傀儡」本身，只有 `mustard`（芥末）/ `mustard_puppet`（傀儡）自己的介绍里
   才索引到 `role:mustard_puppet`；`骷髅` 一般索引到 `term:corpse`（尸体），只有「骸骨之书」的介绍里才索引到 `role:skeleton`。
   太泛的词（「技能」「阵营」「杀手」「平民」）不要索引。
+  **「中毒」不是原版中毒效果**：本项目的「中毒 / 假毒」是独立的毒系统，介绍里写 `[中毒](term:poison_fake_poison)`
+  （专有名词「毒与假毒」），不要写 `effect:minecraft:poison`（那是原版中毒：持续扣血且生命不低于 1）。
+  **「感染」是专有名词「感染」**：写 `[感染](term:infection)`，不要写成某个职业的技能页；
+  `[感染体](role:bio_infected)` 是生化狂潮的职业，按语境区分。
 - **关联物品**：职业 / 修饰符可以在代码里用 `relatedItems.add(ModItems.XXX)` 挂上关联物品，
   U 键介绍「关联内容」页会多出「关联物品」分组（例：骷髅 → 骸骨之书）。
 - **独立胜利中立**：第二行写 `拥有独立胜利条件`，并且**必须单独用一个 `## 胜利条件` 标题写清中立胜利目标**，
   与现有独立胜利中立职业介绍保持一致。
+- **完整 ID 必须写 `命名空间:路径`（冒号），不能写 `命名空间.路径`（点号）**：写成点号（如
+  `[画家](role:noellesroles.painter)`）时整串会被当成「路径」去查，查不到 → 索引失效 → 页面原样显示
+  `[画家](role:noellesroles.painter)` 这段标记，**而且不会报错**。正确写法：`role:noellesroles:painter`、
+  `item:noellesroles:drawing_board`；或只写短名 `role:painter`（按路径匹配，不校验命名空间）。
+  命名空间别猜：`writer`（作家）、`purple_monster`（紫怪）在 `bouns` 下，要写 `role:bouns:writer` /
+  `role:bouns:purple_monster`；其余职业、物品、修饰符在 `noellesroles`，特效多为 `noellesroles` / `minecraft`。
+  自查：`grep -nE "\]\([a-z_]+:[a-z_]+\.[a-z0-9_]+\)" src/main/resources/assets/*/lang/zh_cn.json` 命中 0 条才算干净。
 
 **介绍里不要出现的内容**（写文案时逐条自查）：
 - **代码的表现方式**：切换动画、发光、播放音效、粒子特效、特效演出——这些是实现细节，不是职业特性；
