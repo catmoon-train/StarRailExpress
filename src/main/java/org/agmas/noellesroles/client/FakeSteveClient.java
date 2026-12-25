@@ -90,7 +90,7 @@ public final class FakeSteveClient {
 
     /** 先于原职业、潜行副技能和持续技能处理，统一复用现有技能包。 */
     public static boolean handleAbilityKey(Minecraft client, boolean pressed) {
-        if (client.player == null || !FakeSteveDirector.isReplaced(client.player)) return false;
+        if (client.player == null || !FakeSteveDirector.ownsBody(client.player)) return false;
         if (pressed) ClientPlayNetworking.send(new AbilityC2SPacket());
         return true;
     }

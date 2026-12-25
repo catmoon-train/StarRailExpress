@@ -94,7 +94,7 @@ public class ClientAbilityHandler {
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(client.level);
         SRERole role = gameWorld.getRole(body);
         boolean hasUnified = RoleSkill.hasUnifiedSkills(role)
-                && !org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body);
+                && !org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(body);
 
         // ── 技能键：短按直接释放，长按呼出释放轮盘 ─────────────────────────
         boolean abilityDown = NoellesrolesClient.abilityBind.isDown();
@@ -325,7 +325,7 @@ public class ClientAbilityHandler {
             return;
         }
         Player body = bodyPlayer(client);
-        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body)
+        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(body)
                 || isBlockedSplitObserver(client)) {
             unifiedSkillHeld = false;
             heldSlot = -1;
@@ -365,7 +365,7 @@ public class ClientAbilityHandler {
             return;
         }
         Player body = bodyPlayer(client);
-        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(body)) return;
+        if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(body)) return;
 
         // ==================== 傀儡师：优先检测操控假人状态 ====================
         // 必须放在所有角色之前，因为傀儡师操控假人时角色会临时变成其他杀手

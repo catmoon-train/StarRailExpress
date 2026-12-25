@@ -95,7 +95,7 @@ public final class FakeSteveDirector {
         OnGameStarted.EVENT.register(FakeSteveDirector::clearStaleSession);
         ServerTickEvents.END_WORLD_TICK.register(FakeSteveDirector::tick);
         // 手控只开放身体，不把原职业技能还给玩家（包括忽略技能禁用效果的调用路径）。
-        OnRoleSkillUse.BEFORE.register((player, role) -> !isReplaced(player)
+        OnRoleSkillUse.BEFORE.register((player, role) -> !ownsBody(player)
                 || !(player instanceof ServerPlayer serverPlayer) || !isManualControl(serverPlayer));
 
         OnKillPlayerTriggered.EVENT.register((victim, spawnBody, killer, reason, force) -> {
@@ -124,7 +124,7 @@ public final class FakeSteveDirector {
             Session session = session(level);
             if (session == null) return;
             if (isReplaced(player)) {
-                finishManualControl(player, session, true);
+                releaseBodyOnDeath(player, session);
                 return;
             }
             if (!session.active || session.victoryDeclared || !canGenerate(level)
@@ -420,6 +420,19 @@ public final class FakeSteveDirector {
                 .isModifier(player, NRModifiers.FAKE_STEVE_REPLACED);
     }
 
+    /**
+     * 该玩家的身体当前是否仍由伪人接管：保留伪人阵营身份（修饰符）但在本局真实死亡后
+     * 已从代理表中移除的玩家不算，他们不再受伪人 AI / 手控 / 输入限制支配。
+     */
+    public static boolean ownsBody(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !isReplaced(player)) {
+            return false;
+        }
+        Session current = session(serverPlayer.serverLevel());
+        return current != null && current.active && !current.victoryDeclared
+                && current.agents.containsKey(serverPlayer.getUUID());
+    }
+
     /** 服务端唯一的手控放行条件；网络输入不能靠客户端效果或自报状态取得控制权。 */
     public static boolean isManualControl(ServerPlayer player) {
         Session session = session(player.serverLevel());
@@ -435,7 +448,7 @@ public final class FakeSteveDirector {
 
     /** 返回 true 表示已消费伪人的技能输入，失败、冷却中或死亡时也不得落到原职业技能。 */
     public static boolean handleAbilityInput(ServerPlayer player) {
-        if (!isReplaced(player)) return false;
+        if (!ownsBody(player)) return false;
         ServerLevel level = player.serverLevel();
         Session session = session(level);
         if (session == null || !session.active || session.victoryDeclared || !canGenerate(level)
@@ -486,10 +499,25 @@ public final class FakeSteveDirector {
                 : "message.noellesroles.fake_steve.control.ended"), true);
     }
 
+    /**
+     * 伪人夺舍的身体真实死亡：伪人立刻交还身体。
+     *
+     * <p>只移除本局的代理、手控与 AI 控制效果，保留 {@code FAKE_STEVE_REPLACED} 修饰符作为
+     * 伪人阵营身份（用于胜负结算与阵营判定），使死者进入旁观 / 被其它方式复活后不再被伪人
+     * AI 接管、可正常操控自己的身体与技能。</p>
+     */
+    private static void releaseBodyOnDeath(ServerPlayer player, Session session) {
+        java.util.UUID id = player.getUUID();
+        FakeSteveAgentState state = session.agents.remove(id);
+        session.manualControls.remove(id);
+        FakeSteveMotionController.clear(player, state);
+        removeControl(player);
+    }
+
     /** 伪人时刻是否正处于全员本人操控的 2 分钟窗口内。 */
     static boolean canOpenMomentDoor(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        return isMomentControlActive(level, session(level)) && isManualControl(player);
+        return isMomentControlActive(level, session(level)) && isManualControl(player) && ownsBody(player);
     }
 
     private static boolean isMomentControlActive(ServerLevel level, Session session) {
