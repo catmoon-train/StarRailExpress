@@ -6777,6 +6777,7 @@
   "entity.noellesroles.decoy_grenade": "Decoy Grenade",
   "entity.noellesroles.doomed_sinner_body": "Doomed Sinner's Corpse",
   "entity.noellesroles.error404_puppet": "Error 404 Puppet",
+  "entity.noellesroles.error404_puppet.desc": "Error 404 Puppet: an independent entity spawned where an assimilated player dies once 404 completes assimilation; it takes up no player role. It only carries out the orders 404 gives from the high-dimension terminal — move to a map position, chase a chosen player, hold, or detonate; chasing only closes in on the target, all damage comes from detonation, and it cannot detonate itself.",
   "entity.noellesroles.flare": "Flare",
   "entity.noellesroles.flash_grenade": "Flash Grenade",
   "entity.noellesroles.flying_axe": "Flying Axe",

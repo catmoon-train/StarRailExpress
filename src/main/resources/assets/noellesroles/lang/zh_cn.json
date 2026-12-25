@@ -3306,6 +3306,7 @@
   "entity.noellesroles.wheelchair": "轮椅",
   "entity.noellesroles.puppeteer_body": "玩家傀儡",
   "entity.noellesroles.error404_puppet": "错误傀儡",
+  "entity.noellesroles.error404_puppet.desc": "错误傀儡：404 同化完成时，被同化的玩家死亡后原地生成的独立实体，不占用玩家职业。它只执行 404 在高维终端里下达的指令——移动到地图位置、追击指定玩家、停驻或引爆；追击只会贴近目标，不会攻击，伤害只能通过引爆造成，它自己也无法发动技能自爆。",
   "entity.noellesroles.wheelchair.damaged": "轮椅耐久耗尽！",
   "item.noellesroles.lingshi": "一包零食",
   "item.noellesroles.a_bottle_of_water": "一杯水",
