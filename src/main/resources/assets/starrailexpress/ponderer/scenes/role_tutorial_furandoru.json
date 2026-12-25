@@ -490,9 +490,9 @@
             "label": "ponder.starrailexpress.label.vision",
             "lines": [
               {
-                "en_us": "2. Finale effect: during the finale, you glow for 60 seconds and hand wind bullets to all players. Each player gets (their coins / 75) wind bullets (min 1, max 16). At this point Killer kills no longer add time until Furandoru and Ghost die.",
-                "zh_cn": "2. 终幕效果：终幕环节期间，你将发光60秒，同时向所有玩家发放风弹。玩家拥有的风弹数量为玩家自身金币数量/75（最低1个，最多16个）。此时狼人杀人将不再增长时间，直到芙兰和小透明死去。",
-                "zh_tw": "2. 終幕效果：終幕環節期間，你將發光60秒，同時向所有玩家發放風彈。玩家擁有的風彈數量為玩家自身金幣數量/75（最低1個，最多16個）。此時狼人殺人將不再增長時間，直到芙蘭和小透明死去。"
+                "en_us": "2. Finale effect: during the finale, you glow for 60 seconds and give 10 wind charges to every player except yourself. At this point Killer kills no longer add time until Furandoru and Ghost die.",
+                "zh_cn": "2. 终幕效果：终幕环节期间，你将发光60秒，同时向除你以外的所有玩家发放10个风弹。此时狼人杀人将不再增长时间，直到芙兰和小透明死去。",
+                "zh_tw": "2. 終幕效果：終幕環節期間，你將發光60秒，同時向除你以外的所有玩家發放10個風彈。此時狼人殺人將不再增長時間，直到芙蘭和小透明死去。"
               },
               {
                 "en_us": "3. Concealment: for a set time you cannot be detected by normal Killer instinct.",
@@ -533,9 +533,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "2. Finale effect: during the finale, you glow for 60 seconds and hand wind bullets to all players. Each player gets (their coins / 75) wind bullets (min 1, max 16). At this point Killer kills no longer add time until Furandoru and Ghost die.",
-            "zh_cn": "2. 终幕效果：终幕环节期间，你将发光60秒，同时向所有玩家发放风弹。玩家拥有的风弹数量为玩家自身金币数量/75（最低1个，最多16个）。此时狼人杀人将不再增长时间，直到芙兰和小透明死去。",
-            "zh_tw": "2. 終幕效果：終幕環節期間，你將發光60秒，同時向所有玩家發放風彈。玩家擁有的風彈數量為玩家自身金幣數量/75（最低1個，最多16個）。此時狼人殺人將不再增長時間，直到芙蘭和小透明死去。"
+            "en_us": "2. Finale effect: during the finale, you glow for 60 seconds and give 10 wind charges to every player except yourself. At this point Killer kills no longer add time until Furandoru and Ghost die.",
+            "zh_cn": "2. 终幕效果：终幕环节期间，你将发光60秒，同时向除你以外的所有玩家发放10个风弹。此时狼人杀人将不再增长时间，直到芙兰和小透明死去。",
+            "zh_tw": "2. 終幕效果：終幕環節期間，你將發光60秒，同時向除你以外的所有玩家發放10個風彈。此時狼人殺人將不再增長時間，直到芙蘭和小透明死去。"
           },
           "point": [
             3.0,

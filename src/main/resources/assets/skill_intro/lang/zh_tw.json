@@ -121,7 +121,7 @@
   "skill.intro.role.fighter.simple": "按下[key:skill]獲得2.5秒[無敵](term:invincibility)時間。\n[拳套](item:noellesroles:boxing_glove)可擊退目標並使其身上的物品進入冷卻",
   "skill.intro.role.forest_mushroom_zombie": "技能：可切換成多種站立 / 匍匐姿態",
   "skill.intro.role.forest_mushroom_zombie.simple": "技能可切換不同動作姿態",
-  "skill.intro.role.furandoru": "被動技能：\n1. 終幕觸發\n（一）：當場上僅剩你與另一個陣營（不含中立）時，剩餘時間縮短為120秒，並進入終幕環節。\n（二）：若剩餘時間不足90秒且尚未觸發終幕環節，則立即觸發終幕環節。\n2. 終幕效果：終幕環節期間，你將[發光](effect:minecraft:glowing)60秒，同時向所有玩家發放風彈。玩家擁有的風彈數量為玩家自身[金幣](term:coins)數量/75（最低1個，最多16個）。此時狼人殺人將不再增長時間，直到芙蘭和[小透明](role:ghost)死去。\n3. 隱匿：在一定[遊戲時間](term:game_time)內，你無法被普通殺手[直覺](term:instinct_vision)探測到。",
+  "skill.intro.role.furandoru": "被動技能：\n1. 終幕觸發\n（一）：當場上僅剩你與另一個陣營（不含中立）時，剩餘時間縮短為120秒，並進入終幕環節。\n（二）：若剩餘時間不足90秒且尚未觸發終幕環節，則立即觸發終幕環節。\n2. 終幕效果：終幕環節期間，你將[發光](effect:minecraft:glowing)60秒，同時向除你以外的所有玩家發放10個[風彈](item:minecraft:wind_charge)。此時狼人殺人將不再增長時間，直到芙蘭和[小透明](role:ghost)死去。\n3. 隱匿：在一定[遊戲時間](term:game_time)內，你無法被普通殺手[直覺](term:instinct_vision)探測到。",
   "skill.intro.role.futatuiwa_mamizou": "你可以對準目標使用技能，在自己背包內查看並購買對方的[商店](term:shop)物品（僅限普通物品）。目標的商店會顯示在自己殺手商店後面，價格為對方職業購買該物品金額的150%%。選擇冷卻60s。",
   "skill.intro.role.futatuiwa_mamizou.simple": "你可以選擇一個目標。選擇目標後，使用技能可以查看並購買對方的[商店](term:shop)中的部分物品。",
   "skill.intro.role.gambler": "每120s抽取一個職業，使用[key:skill]進行選擇。",

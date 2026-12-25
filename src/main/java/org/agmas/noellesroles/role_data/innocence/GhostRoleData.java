@@ -36,6 +36,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.agmas.noellesroles.commands.BroadcastCommand;
 import org.agmas.noellesroles.game.moment.MomentManager;
@@ -44,7 +45,6 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THRedHouseRoles;
 import org.agmas.noellesroles.utils.MCItemsUtils;
-import org.agmas.noellesroles.utils.MoneyUtils;
 import org.jetbrains.annotations.NotNull;
 
 public class GhostRoleData extends SimpleRoleData {
@@ -60,6 +60,8 @@ public class GhostRoleData extends SimpleRoleData {
     /** 最后的幸存者模式时间（2分钟 = 120秒 = 2400 tick） */
     public static final int LAST_STAND_TIME = 120 * 20;
     public static final int FURAN_LAST_STAND_TIME = 120 * 20;
+    /** 恶魔之妹时刻发放给除芙兰朵露外每名玩家的风弹数量 */
+    public static final int FURANDORU_MOMENT_WIND_CHARGE_COUNT = 10;
 
     @Override
     public void init() {
@@ -389,9 +391,11 @@ public class GhostRoleData extends SimpleRoleData {
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
                 serverPlayer.server.getPlayerList().getPlayers().forEach((p) -> {
                     BroadcastCommand.BroadcastMessage(p, broadcastMessage);
-                    int count = MoneyUtils.getBalance(p);
-                    var stack = Items.WIND_CHARGE.getDefaultInstance();
-                    stack.setCount(Math.max(1, Math.min(16, count / 75)));
+                    // 只给除芙兰朵露本人以外的玩家发放固定数量的风弹
+                    if (p == serverPlayer) {
+                        return;
+                    }
+                    ItemStack stack = new ItemStack(Items.WIND_CHARGE, FURANDORU_MOMENT_WIND_CHARGE_COUNT);
                     MCItemsUtils.insertStackInFreeSlot(p, stack);
                 });
 
