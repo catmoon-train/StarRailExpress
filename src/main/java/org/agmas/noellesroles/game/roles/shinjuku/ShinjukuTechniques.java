@@ -2,7 +2,51 @@ package org.agmas.noellesroles.game.roles.shinjuku;
 
 /** 每场独立结算。只对通过精防、无下限与保护判定的命中计入伤害。 */
 final class ShinjukuTechniques {
-    private int dismantleRemainder = 4, cleaveRemainder = 4;
+    private int dismantles, cleaves;
+
+    static int cooldown(int kind) {
+        return switch (kind) {
+            case 9 -> 14;
+            case 10, 17 -> 64;
+            case 13 -> 240;
+            case 14 -> 320;
+            case 16 -> 60;
+            case 18 -> 160;
+            default -> throw new IllegalArgumentException("未知术式：" + kind);
+        };
+    }
+
+    static int range(int kind, boolean charged) {
+        return switch (kind) {
+            case 9 -> 40;
+            case 10 -> 18;
+            case 13 -> 50;
+            case 14, 18 -> 100;
+            case 16, 17 -> charged ? 44 : 24;
+            default -> throw new IllegalArgumentException("未知术式：" + kind);
+        };
+    }
+
+    static int chant(boolean red, int slot, boolean evolved, boolean home) {
+        if (slot == 5) return 20;
+        if (red) return (int)Math.ceil((slot == 3 ? 16 : 24) * (evolved ? .8 : 1));
+        if (slot == 4) return 40;
+        return (int)Math.ceil(((slot == 3 ? 22 : 14) + (evolved ? 5 : 0)) * (home ? .85 : 1));
+    }
+
+    /** 直接列出一次命中的总伤害；火矢仅在完整领域内取强化档。 */
+    static int power(int kind, boolean empowered) {
+        return switch (kind) {
+            case 9, 10 -> 2;
+            case 13 -> empowered ? 32 : 21;
+            case 14 -> 30;
+            case 16 -> empowered ? 12 : 6;
+            case 17 -> empowered ? 17 : 9;
+            case 18 -> empowered ? 32 : 14;
+            case ShinjukuNet.MERGE -> 36;
+            default -> throw new IllegalArgumentException("未知术式：" + kind);
+        };
+    }
 
     static boolean throughCover(int kind) {
         return kind == 9 || kind == 10 || kind == 14 || kind == 18;
@@ -13,14 +57,10 @@ final class ShinjukuTechniques {
     }
 
     int total(int kind, int base, boolean inherited) {
-        if (sustained(kind)) return Math.max(1, Math.round(base * 1.225f * (inherited ? .85f : 1f)));
-        if (kind == 13 || kind == 14) return Math.round(base * 1.375f);
-        if (kind != 9 && kind != 10) return base;
-        // 每刀 2 × 11/8 = 2.75，解与捌分别保留余数，避免每刀都进位成 3 点。
-        int eighths = base * 11 + (kind == 9 ? dismantleRemainder : cleaveRemainder);
-        if (kind == 9) dismantleRemainder = eighths % 8;
-        else cleaveRemainder = eighths % 8;
-        return eighths / 8;
+        // 解、捌各自每两刀补一点，只统计通过防御判定的刀次，平均每刀 2.5 点。
+        if (kind == 9) return base + (++dismantles & 1);
+        if (kind == 10) return base + (++cleaves & 1);
+        return inherited && sustained(kind) ? Math.round(base * .85f) : base;
     }
 
     /** 每次未格挡的有效命中只判一次，余波不会再次打断。 */
@@ -35,6 +75,7 @@ final class ShinjukuTechniques {
         if (kind == 23) return 2;
         int base;
         if (sustained(kind)) base = amount >= 20 ? 9 : 7;
+        else if (kind == 9 || kind == 10) base = 4;
         else if (kind > 5) base = amount >= 10 ? 7 : 5;
         else base = amount >= 5 ? 5 : 3;
         return Math.max(1, base - streak);

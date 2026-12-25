@@ -11,19 +11,19 @@ class ShinjukuTechniquesTest {
         for (int kind : new int[]{1, 5, 13, 16, 17}) assertFalse(throughCover(kind));
     }
 
-    @Test void independentRoundingGivesElevenDamageForFourSmallCuts() {
+    @Test void smallCutsAccumulateSeparatelyAndHeavyCutsDoNotStackTheOldMultiplier() {
         var rules = new ShinjukuTechniques();
         int sum = 0;
         for (int i = 0; i < 4; i++) {
-            int amount = rules.total(9, 2, false);
-            assertEquals(amount, rules.total(10, 2, false));
+            int amount = rules.total(9, power(9, false), false);
+            assertEquals(amount, rules.total(10, power(10, false), false));
             assertTrue(amount == 2 || amount == 3);
             sum += amount;
         }
-        assertEquals(11, sum);
-        assertEquals(25, rules.total(13, 18, false));
-        assertEquals(39, rules.total(13, 28, false));
-        assertEquals(36, rules.total(14, 26, false));
+        assertEquals(10, sum);
+        assertEquals(21, rules.total(13, power(13, false), false));
+        assertEquals(32, rules.total(13, power(13, true), false));
+        assertEquals(30, rules.total(14, power(14, true), false));
         assertEquals(2, rules.total(23, 2, false));
         assertEquals(12, rules.total(12, 12, false));
         assertEquals(10, rules.total(5, 10, true));
@@ -31,14 +31,16 @@ class ShinjukuTechniquesTest {
 
     @Test void fourPulsesShareOneRoundedTotalWithoutStackingThePreviousBuff() {
         var rules = new ShinjukuTechniques();
-        for (int[] example : new int[][]{{16,4,5}, {16,8,10}, {17,6,7}, {17,12,15},
-                {18,10,12}, {18,24,29}, {ShinjukuNet.MERGE,28,34}}) {
-            int kind = example[0], base = example[1];
+        for (int[] example : new int[][]{{16,6,12}, {17,9,17}, {18,14,32}, {ShinjukuNet.MERGE,36,36}}) {
+            int kind = example[0];
             assertTrue(sustained(kind));
-            assertEquals(example[2], rules.total(kind, base, false));
-            assertEquals(Math.round(base * 1.225 * .85), rules.total(kind, base, true));
+            for (int i = 1; i <= 2; i++) {
+                int base = power(kind, i == 2);
+                assertEquals(example[i], rules.total(kind, base, false));
+                assertEquals(Math.round(example[i] * .85f), rules.total(kind, base, true));
+            }
         }
-        for (int total = 4; total <= 34; total++) {
+        for (int total = 4; total <= 36; total++) {
             int sum = 0;
             for (int i = 0; i < 4; i++) {
                 int part = pulse(total, i);
@@ -48,6 +50,25 @@ class ShinjukuTechniquesTest {
             assertEquals(total, sum);
         }
         assertFalse(sustained(14));
+    }
+
+    @Test void slashPressureAndOrbReachUseDuelValuesOnly() {
+        for (int[] spec : new int[][]{{9,14,40,40}, {10,64,18,18}, {13,240,50,50}, {14,320,100,100},
+                {16,60,24,44}, {17,64,24,44}, {18,160,100,100}}) {
+            assertEquals(spec[1], cooldown(spec[0]));
+            assertEquals(spec[2], range(spec[0], false));
+            assertEquals(spec[3], range(spec[0], true));
+        }
+        assertEquals(3, stun(9, 3, 1));
+        assertEquals(16, chant(true, 3, false, false));
+        assertEquals(24, chant(true, 4, false, false));
+        assertEquals(20, chant(true, 4, true, false));
+        assertEquals(14, chant(false, 1, false, false));
+        assertEquals(19, chant(false, 2, true, false));
+        assertEquals(22, chant(false, 3, false, false));
+        assertEquals(19, chant(false, 3, false, true));
+        assertEquals(40, chant(false, 4, true, true));
+        assertEquals(20, chant(true, 5, true, true));
     }
 
     @Test void onlyTwentyPercentOfEligibleHitsInterruptChants() {

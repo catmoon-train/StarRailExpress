@@ -47,7 +47,7 @@ public final class ShinjukuArena {
     private final Map<UUID, Vec3> lastGround = new HashMap<>();
     private boolean closed;
 
-    private record ReturnPos(Vec3 pos, float yaw, float pitch) { }
+    private record ReturnPos(Vec3 pos, float yaw) { }
 
     private ShinjukuArena(ServerLevel level, BlockPos floor) {
         this.level = level;
@@ -165,7 +165,7 @@ public final class ShinjukuArena {
     public void enter(ServerPlayer p, boolean sukuna) {
         if (closed || p.serverLevel() != level) return;
         if (!bounds.contains(p.position())) {
-            entrants.putIfAbsent(p.getUUID(), new ReturnPos(p.position(), p.getYRot(), p.getXRot()));
+            entrants.putIfAbsent(p.getUUID(), new ReturnPos(p.position(), p.getYRot()));
         }
         Vec3 spawn = center.add(spawnX(sukuna), 0, 0);
         lastGround.put(p.getUUID(), spawn);
@@ -188,34 +188,51 @@ public final class ShinjukuArena {
     }
 
     /** 死亡镜头和遗体出生高度都读取败者当前位置，必须先返车，不能等遗体入场再跨区搬运。 */
-    ShinjukuCorridor.Landing returnForDeath(ServerPlayer p) {
-        ReturnPos saved = entrants.remove(p.getUUID());
-        lastGround.remove(p.getUUID());
-        var landing = ShinjukuCorridor.locate(level, p, saved == null ? null : saved.pos());
+    @Nullable ShinjukuCorridor.Landing returnForDeath(ServerPlayer p) {
+        ReturnPos saved = entrants.get(p.getUUID());
+        var landing = ShinjukuCorridor.locate(level, p, saved == null ? null : saved.pos(), true, null);
+        if (landing == null) {
+            for (ReturnPos other : entrants.values()) {
+                Vec3 feet = ShinjukuCorridor.atDeath(level, other.pos());
+                if (feet != null) {
+                    landing = new ShinjukuCorridor.Landing(p.getUUID(), feet, null);
+                    break;
+                }
+            }
+        }
+        if (landing == null) return null;
         teleport(p, landing.feet(), saved == null ? p.getYRot() : saved.yaw(), 0);
+        entrants.remove(p.getUUID());
+        lastGround.remove(p.getUUID());
         return landing;
     }
 
-    public void leave(ServerPlayer p) {
+    void leave(ServerPlayer p, boolean random, @Nullable Vec3 reserved) {
         lastGround.remove(p.getUUID());
         ReturnPos saved = entrants.remove(p.getUUID());
-        if (saved == null && (closed || p.serverLevel() != level || !bounds.contains(p.position()))) return;
-        Vec3 room = p.serverLevel() == level ? GameUtils.getPlayerRoomSpawnPos(p) : null;
-        if (room != null && !bounds.contains(room) && ShinjukuCorridor.canLand(level, room.add(0, 1, 0))) {
-            resetMovement(p);
-            GameUtils.teleportBackToRoom(p);
-            return;
-        }
-        Vec3 target = room == null ? null : ShinjukuCorridor.nearby(level, room, 2);
-        if (target == null && saved != null) {
-            target = ShinjukuCorridor.canLand(level, saved.pos()) ? saved.pos() : ShinjukuCorridor.nearby(level, saved.pos(), 2);
-        }
-        if (target == null || bounds.contains(target)) target = ShinjukuCorridor.find(level, p);
-        teleport(p, target, saved == null ? p.getYRot() : saved.yaw(), saved == null ? p.getXRot() : saved.pitch());
+        // 败者在死亡前已经返车，不能再次随机或把旁观镜头拉回战场。
+        if (saved == null && !inCorpseCleanupZone(p.getX(), p.getZ())) return;
+        returnToTrain(p, saved == null ? null : saved.pos(), random, reserved);
     }
 
-    public static Vec3 corridor(ServerPlayer player) {
-        return ShinjukuCorridor.find(player.serverLevel(), player);
+    static void returnToTrain(ServerPlayer p, @Nullable Vec3 entry, boolean random, @Nullable Vec3 reserved) {
+        ServerLevel level = p.serverLevel();
+        if (random && reserved == null && ShinjukuCorridor.standardRoomsSafe(p)) {
+            resetMovement(p);
+            GameUtils.teleportToRandomRoom(p);
+            return;
+        }
+        var landing = ShinjukuCorridor.locate(level, p, entry, random, reserved);
+        Vec3 target = landing == null ? reserved : landing.feet();
+        if (target == null) return;
+        Vec3 home = GameUtils.getPlayerRoomSpawnPos(p);
+        resetMovement(p);
+        if (home != null && target.equals(home.add(0, 1, 0))) {
+            GameUtils.teleportBackToRoom(p);
+        } else {
+            // 过滤了坏房间或需要避开遗体，不允许通用随机传送再次抽到被排除的房号。
+            p.teleportTo(target.x, target.y, target.z);
+        }
     }
 
     private void teleport(ServerPlayer p, Vec3 pos, float yaw, float pitch) {

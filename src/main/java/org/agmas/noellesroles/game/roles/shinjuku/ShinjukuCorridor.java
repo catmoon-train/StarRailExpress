@@ -4,6 +4,8 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.ProceduralMapPlacement;
+import io.wifi.starrailexpress.training.TrainingRules;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.BlockPos;
@@ -17,114 +19,114 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.utils.BodyCleanupZones;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 
 /** 遗体落点与房门共用房号匹配。仅五条真实遗体允许触发破门。 */
 final class ShinjukuCorridor {
     private ShinjukuCorridor() { }
 
-    /** 处决前只确定落点，拿到属于本人的真实遗体后才撬门。 */
-    record Landing(UUID owner, Vec3 feet, @Nullable BlockPos door) {
+    /** 落点房号与死者的原房号无关。只在收到本人的真实遗体后撬开落点房门。 */
+    record Landing(UUID owner, Vec3 feet, @Nullable Integer room) {
         void pryRoom(ServerLevel level, ServerPlayer p) {
-            Integer number = GameUtils.roomToPlayer.get(owner);
-            if (number == null || !owner.equals(p.getUUID())) return;
-            if (door != null && pry(level, door, number)) return;
-            Vec3 room = GameUtils.getPlayerRoomSpawnPos(p);
-            if (room != null) pryNearest(level, room, number);
+            if (!owner.equals(p.getUUID())) return;
+            Vec3 anchor = GameUtils.getSpawnPos(AreasWorldComponent.KEY.get(level), room);
+            if (anchor != null) pryNearest(level, anchor, room);
+            else pryAtBody(level, feet, feet);
         }
     }
 
-    static Vec3 find(ServerLevel level, ServerPlayer p) {
-        return locate(level, p, null).feet();
+    /** 只接受能容纳整具遗体和站立玩家的列车脚点。即使地图缺边界也不回程序化战场。 */
+    static boolean inTrain(@Nullable AABB play, Vec3 feet) {
+        if (!Double.isFinite(feet.x) || !Double.isFinite(feet.y) || !Double.isFinite(feet.z)) return false;
+        BlockPos pos = BlockPos.containing(feet);
+        if (ProceduralMapPlacement.isValidRegion(pos.getX(), pos.getX(), pos.getZ(), pos.getZ())) return false;
+        return play == null || feet.x - .5 >= play.minX && feet.x + .5 <= play.maxX
+                && feet.y >= play.minY && feet.y + 1.8 <= play.maxY
+                && feet.z - .5 >= play.minZ && feet.z + .5 <= play.maxZ;
     }
 
-    static Landing locate(ServerLevel level, ServerPlayer p, @Nullable Vec3 entry) {
-        AABB play = AreasWorldComponent.KEY.get(level).getPlayArea();
-        Vec3 room = level == p.serverLevel() ? GameUtils.getPlayerRoomSpawnPos(p) : null;
-        Integer number = GameUtils.roomToPlayer.get(p.getUUID());
-        if (room != null) {
-            // MapScanner 的 7 类为带钥匙的门下半部。按实际钥匙确认，不能把相邻包厢当成本人的门。
-            if (number != null && GameUtils.taskBlocks != null) {
-                var doors = GameUtils.taskBlocks.entrySet().stream().filter(e -> e.getValue() == 7)
-                        .map(Map.Entry::getKey).filter(pos -> Vec3.atCenterOf(pos).distanceToSqr(room) <= 24 * 24)
-                        .sorted(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(room))).toList();
-                for (BlockPos pos : doors) {
-                    if (level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door
-                            && ShinjukuPassage.matches(door.getKeyName(), number)) {
-                        Vec3 outside = outside(level, play, room, pos);
-                        if (outside != null) return new Landing(p.getUUID(), outside, pos.immutable());
-                    }
-                }
-            }
-            // 未扫描的地图再查房间附近的实物门；无钥匙的门仅作次选。
-            Vec3 unkeyed = null;
-            for (BlockPos pos : BlockPos.withinManhattan(BlockPos.containing(room), 9, 2, 9)) {
-                BlockState state = level.getBlockState(pos);
-                if (!door(state) || state.getValue(SmallDoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
-                String key = level.getBlockEntity(pos) instanceof SmallDoorBlockEntity door ? door.getKeyName() : "";
-                boolean owned = ShinjukuPassage.matches(key, number);
-                if (!owned && (unkeyed != null || !key.isEmpty())) continue;
-                Vec3 outside = outside(level, play, room, pos);
-                if (outside == null) continue;
-                if (owned) return new Landing(p.getUUID(), outside, pos.immutable());
-                unkeyed = outside;
-            }
-            if (unkeyed != null) return new Landing(p.getUUID(), unkeyed, null);
+    /** 房间存地面锚点，入场记录存玩家脚点。只在同层寻找支撑，不跳到上一层或车顶。 */
+    private static @Nullable Vec3 floorNear(@Nullable AABB play, Vec3 feet, int radius, Function<BlockPos, Vec3> standing) {
+        if (!inTrain(play, feet)) return null;
+        for (BlockPos floor : BlockPos.withinManhattan(BlockPos.containing(feet).below(), radius, 1, radius)) {
+            Vec3 point = standing.apply(floor);
+            if (point != null && point.y >= feet.y - 1 && point.y <= feet.y + .6 && inTrain(play, point)) return point;
         }
-        return new Landing(p.getUUID(), fallback(level, p, play, room, entry), null);
-    }
-
-    private static Vec3 fallback(ServerLevel level, ServerPlayer p, @Nullable AABB play,
-                                 @Nullable Vec3 room, @Nullable Vec3 entry) {
-        // 缺房间、无门或门外封死：优先用车上活人能走到的位置。
-        if (play != null) {
-            for (ServerPlayer other : level.players()) {
-                if (other == p || other.isSpectator() || !other.isAlive() || !play.contains(other.position())) continue;
-                Vec3 point = nearby(level, other.position(), 1);
-                if (point != null && play.contains(point)) return point;
-            }
-        }
-        // 单人留车或无人留车时，入场前的列车脚点比几何中心、世界出生点更可靠。
-        Vec3 point = atAnchor(play, room, entry, floor -> standingOn(level, floor));
-        if (point != null) return point;
-        if (play != null) {
-            // 大地图的游玩区中心可能在车顶上方几十格；从下往上找车内的地板。
-            int bottom = Math.max(level.getMinBuildHeight(), (int) Math.floor(play.minY) - 1);
-            int top = Math.min(level.getMaxBuildHeight(), (int) Math.ceil(play.maxY));
-            BlockPos center = BlockPos.containing(play.getCenter());
-            for (int y = bottom; y < top; y++) {
-                BlockPos layer = new BlockPos(center.getX(), y, center.getZ());
-                for (BlockPos floor : BlockPos.withinManhattan(layer, 3, 0, 3)) {
-                    Vec3 stand = standingOn(level, floor);
-                    if (stand != null && play.contains(stand)) return stand;
-                }
-            }
-        }
-        Vec3 spawn = Vec3.atBottomCenterOf(level.getSharedSpawnPos());
-        point = nearby(level, spawn, 6);
-        if (point != null) return point;
-        for (int y = level.getMaxBuildHeight() - 2; y >= level.getMinBuildHeight(); y--) {
-            point = standingOn(level, BlockPos.containing(spawn.x, y, spawn.z));
-            if (point != null) return point;
-        }
-        // 彻底空白且未配置任何有效锚点的维度无法凭空提供支撑，保持只读并返回公共出生点。
-        return spawn;
+        return null;
     }
 
     static @Nullable Vec3 atAnchor(@Nullable AABB play, @Nullable Vec3 room, @Nullable Vec3 entry,
                                    Function<BlockPos, Vec3> standing) {
-        for (Vec3 anchor : new Vec3[]{room, entry}) {
-            if (anchor == null) continue;
-            for (BlockPos floor : BlockPos.withinManhattan(BlockPos.containing(anchor), 3, 2, 3)) {
-                Vec3 feet = standing.apply(floor);
-                if (feet != null && (play == null || play.contains(feet))) return feet;
-            }
+        Vec3 point = room == null ? null : floorNear(play, room.add(0, 1, 0), 1, standing);
+        if (point != null || entry == null) return point;
+        return floorNear(play, entry, 1, standing);
+    }
+
+    private static @Nullable Vec3 trainFloor(ServerLevel level, BlockPos floor) {
+        Vec3 pos = standingOn(level, floor);
+        return pos == null || BodyCleanupZones.isInside(pos.x, pos.z) ? null : pos;
+    }
+
+    static @Nullable Vec3 atDeath(ServerLevel level, Vec3 feet) {
+        return atAnchor(AreasWorldComponent.KEY.get(level).getPlayArea(), null, feet, floor -> trainFloor(level, floor));
+    }
+
+    static Map<Integer, Vec3> safeRooms(@Nullable AABB play, Map<Integer, Vec3> anchors, int count,
+                                        Function<BlockPos, Vec3> standing) {
+        var rooms = new HashMap<Integer, Vec3>();
+        anchors.forEach((id, anchor) -> {
+            if (id == null || id <= 0 || id > count || anchor == null) return;
+            Vec3 feet = floorNear(play, anchor.add(0, 1, 0), 0, standing);
+            if (feet != null) rooms.put(id, feet);
+        });
+        return rooms;
+    }
+
+    /** 从有效房间等概率抽取，优先避开刚落下的遗体；没有其它可用房间时才回本人房间。 */
+    static @Nullable Integer chooseRoom(Map<Integer, Vec3> rooms, @Nullable Integer own, boolean random,
+                                        @Nullable Vec3 reserved, IntUnaryOperator draw) {
+        if (rooms.isEmpty()) return null;
+        var choices = new ArrayList<>(rooms.keySet());
+        if (reserved != null && choices.stream().anyMatch(id -> rooms.get(id).distanceToSqr(reserved) >= 4))
+            choices.removeIf(id -> rooms.get(id).distanceToSqr(reserved) < 4);
+        if (!random && choices.contains(own)) return own;
+        if (choices.size() > 1) choices.remove(own);
+        return choices.get(draw.applyAsInt(choices.size()));
+    }
+
+    /** 先验地板再选房，不能先把人传到未验证的锚点，再从那个位置寻找落脚处。 */
+    static @Nullable Landing locate(ServerLevel level, ServerPlayer p, @Nullable Vec3 entry,
+                                    boolean random, @Nullable Vec3 reserved) {
+        var areas = AreasWorldComponent.KEY.get(level);
+        AABB play = areas.getPlayArea();
+        Vec3 home = GameUtils.getPlayerRoomSpawnPos(p);
+        Integer own = GameUtils.roomToPlayer.get(p.getUUID());
+        Function<BlockPos, Vec3> standing = floor -> trainFloor(level, floor);
+        if (TrainingRules.botRoomSpawn(p) != null) {
+            Vec3 feet = atAnchor(play, home, entry, standing);
+            return feet == null ? null : new Landing(p.getUUID(), feet, null);
+        }
+        var rooms = safeRooms(play, areas.getRoomPositions(), areas.getRoomCount(), standing);
+        Integer id = chooseRoom(rooms, own, random, reserved, p.getRandom()::nextInt);
+        if (id != null) return new Landing(p.getUUID(), rooms.get(id), id);
+
+        // 地图锚点全部失效时只认车内已知位置，不使用世界出生点或游玩区几何中心。
+        Vec3 feet = atAnchor(play, home, entry, standing);
+        if (feet != null) return new Landing(p.getUUID(), feet, null);
+        if (play == null) return null;
+        for (ServerPlayer other : level.players()) {
+            if (other == p || !GameUtils.isPlayerAliveAndSurvival(other) || !play.contains(other.position())) continue;
+            feet = atAnchor(play, null, other.position(), standing);
+            if (feet != null) return new Landing(p.getUUID(), feet, null);
         }
         return null;
     }
@@ -193,35 +195,22 @@ final class ShinjukuCorridor {
         return true;
     }
 
-    private static @Nullable Vec3 outside(ServerLevel level, @Nullable AABB play, Vec3 room, BlockPos door) {
-        BlockState state = level.getBlockState(door);
-        if (!door(state)) return null;
-        Direction normal = state.getValue(SmallDoorBlock.FACING);
-        Direction side = normal.getClockWise();
-        double offset = (room.x - door.getX() - 0.5) * normal.getStepX()
-                + (room.z - door.getZ() - 0.5) * normal.getStepZ();
-        var cache = new HashMap<BlockPos, Double>();
-        var spot = ShinjukuPassage.outside(offset, (n, l) -> cache.computeIfAbsent(door.relative(normal, n).relative(side, l), feet -> {
-            // 兼容地毯、压力板与半砖，但不从另一层楼找地板。
-            for (int dy = 0; dy <= 1; dy++) {
-                Vec3 stand = standingOn(level, feet.below(dy));
-                if (stand != null && Math.abs(stand.y - door.getY()) <= 0.6 && (play == null || play.contains(stand))) {
-                    return stand.y;
-                }
-            }
-            return Double.NaN;
-        }));
-        if (spot == null) return null;
-        BlockPos at = door.relative(normal, spot.normal()).relative(side, spot.lateral());
-        return new Vec3(at.getX() + 0.5, spot.y(), at.getZ() + 0.5);
-    }
-
-    static @Nullable Vec3 nearby(ServerLevel level, Vec3 anchor, int radius) {
-        for (BlockPos floor : BlockPos.withinManhattan(BlockPos.containing(anchor), radius, 2, radius)) {
-            Vec3 result = standingOn(level, floor);
-            if (result != null) return result;
+    /** 校验普通随机返房 API 可能选择的每个脚点；有坏锚点时必须走筛过的落点。 */
+    static boolean standardRoomsSafe(ServerPlayer player) {
+        if (TrainingRules.botRoomSpawn(player) != null) return false;
+        ServerLevel level = player.serverLevel();
+        var areas = AreasWorldComponent.KEY.get(level);
+        boolean found = false;
+        for (int id : areas.getRoomPositions().keySet()) {
+            if (id <= 0 || id > areas.getRoomCount()) continue;
+            Vec3 room = GameUtils.getSpawnPos(areas, id);
+            if (room == null) continue;
+            Vec3 feet = room.add(0, 1, 0);
+            if (!inTrain(areas.getPlayArea(), feet) || BodyCleanupZones.isInside(feet.x, feet.z)
+                    || !feet.equals(standingOn(level, BlockPos.containing(room)))) return false;
+            found = true;
         }
-        return null;
+        return found;
     }
 
     private static @Nullable Vec3 standingOn(ServerLevel level, BlockPos floor) {
@@ -242,9 +231,11 @@ final class ShinjukuCorridor {
         if (state.isAir() || unsafe(state)) return Double.NaN;
         var shape = state.getCollisionShape(level, floor);
         if (shape.isEmpty()) return Double.NaN;
-        var box = shape.bounds();
-        if (box.minX > 0.2 || box.minZ > 0.2 || box.maxX < 0.8 || box.maxZ < 0.8 || box.maxY > 1) return Double.NaN;
-        return floor.getY() + box.maxY;
+        for (AABB box : shape.toAabbs()) {
+            if (box.minX <= .2 && box.minZ <= .2 && box.maxX >= .8 && box.maxZ >= .8 && box.maxY <= 1)
+                return floor.getY() + box.maxY;
+        }
+        return Double.NaN;
     }
 
     private static boolean clear(ServerLevel level, Vec3 pos, double radius) {
@@ -261,6 +252,8 @@ final class ShinjukuCorridor {
 
     private static boolean unsafe(BlockState state) {
         return door(state) || !state.getFluidState().isEmpty() || state.is(BlockTags.FIRE)
+                || state.is(Blocks.BARRIER) || state.is(Blocks.NETHER_PORTAL) || state.is(Blocks.END_PORTAL)
+                || state.is(Blocks.END_GATEWAY) || state.is(Blocks.POINTED_DRIPSTONE) || state.is(Blocks.WITHER_ROSE)
                 || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.CACTUS) || state.is(Blocks.POWDER_SNOW)
                 || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE) || state.is(Blocks.SWEET_BERRY_BUSH);
     }

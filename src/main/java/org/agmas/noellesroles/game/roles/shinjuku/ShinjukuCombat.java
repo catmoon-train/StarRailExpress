@@ -33,8 +33,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
     private final List<Shot> shots = new ArrayList<>();
     private final ShinjukuTechniques techniques = new ShinjukuTechniques();
     private final List<Aftershock> aftershocks = new ArrayList<>();
-    private Vec3 well;
-    private int wellEnds, wellDamage;
+    private ShinjukuBlue well;
+    private Vec3 lastBlueTarget;
     private boolean dirty;
 
     static final class Fighter {
@@ -139,8 +139,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
                     ? shot.from.lerp(shot.to, (double)age / shot.duration) : shot.from;
             ServerPlayNetworking.send(p, new Fx(kind, shot.f.p.getId(), from, shot.to, shot.duration - age));
         }
-        if (well != null && wellEnds > time)
-            ServerPlayNetworking.send(p, new Fx(ShinjukuNet.GATHER, blue.p.getId(), well, well, wellEnds - time));
+        if (well != null && well.expires() > time)
+            ServerPlayNetworking.send(p, new Fx(ShinjukuNet.GATHER, blue.p.getId(), well.center(), well.center(), well.expires() - time));
         for (Fighter f : List.of(red, blue)) {
             if (f.held < 0) continue;
             int kind = f.infinity() ? 15 : f.held == 5 ? 8 : 19;
@@ -291,8 +291,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (f.red() && (slot == 3 && f.fire != 3 || slot == 4 && Integer.bitCount(f.adapted) < 3)) return;
         if (!f.red() && slot == 4 && f.energy < 4) return;
         f.held = slot; f.began = time; f.extraPunch = false;
-        f.need = slot == 5 ? 20 : f.red() ? (int)Math.ceil((slot == 3 ? 14 : 22) * (f.evolved ? .8 : 1))
-                : slot == 4 ? 40 : (int)Math.ceil(((slot == 3 ? 25 : 16) + (f.evolved ? 5 : 0)) * (home(f) ? .85 : 1));
+        f.need = ShinjukuTechniques.chant(f.red(), slot, f.evolved, home(f));
         if (slot == 5) { f.energy -= 60; f.ready[5] = time + 300; }
         pose(f, slot == 5 ? 8 : f.infinity() ? 15 : 19, f.need);
         fx(f, f.infinity() ? 15 : slot == 5 ? 8 : 19, player.getEyePosition(), player.position(), f.need);
@@ -460,12 +459,12 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
     private void cast(Fighter f, int slot, boolean charged) {
         int kind = f.red() ? slot + 8 : slot + 15;
         if (f.red() && slot >= 3) kind = slot == 3 ? 13 : 14;
-        int cd = switch (kind) { case 9 -> 10; case 10, 16 -> 60; case 17 -> 70; case 18 -> 170; case 13 -> 220; default -> 300; };
+        int cd = ShinjukuTechniques.cooldown(kind);
         if (f.red() && slot <= 2 && home(f)) cd = Math.round(cd * .85f);
         f.ready[slot] = time + cd;
         f.lock = time + (slot <= 2 ? f.red() && home(f) ? 3 : 4 : 9);
         if (kind == 13) f.fire = 0;
-        int range = switch (kind) { case 9, 13 -> 50; case 10 -> 20; case 14, 18 -> 100; default -> charged ? 40 : 20; };
+        int range = ShinjukuTechniques.range(kind, charged);
         Vec3 from = f.p.getEyePosition(), dir = f.p.getLookAngle();
         Vec3 to = from.add(dir.scale(range));
         if (!f.red() && dir.y < 0) {
@@ -488,9 +487,10 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             case 14 -> 12;
             case 9 -> 3;
             case 10 -> 8;
-            default -> Math.max(3, (int)Math.ceil(from.distanceTo(to) / (kind == 16 ? 1.25 : 2.2)));
+            default -> Math.max(3, (int)Math.ceil(from.distanceTo(to) / (kind == 16 ? ShinjukuBlue.SPEED : 2.2)));
         };
         pose(f, kind, 10);
+        if (kind == 16) lastBlueTarget = red.p.position();
         int visual = charged && !f.red() ? ShinjukuNet.CHARGED_BLUE + slot - 1 : kind;
         fx(f, visual, from, to, flight);
         shots.add(new Shot(f, kind, from, to, time, flight, charged));
@@ -498,6 +498,9 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
 
     private static Vec3 clip(ServerPlayer p, Vec3 a, Vec3 b) {
         return p.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+    }
+    private static boolean clearLine(ServerPlayer p, Vec3 from, Vec3 to) {
+        return clip(p, from, to).distanceToSqr(to) < 1.0E-6;
     }
     private static Vec3 chest(Fighter f) { return f.p.position().add(0, 1, 0); }
     private static boolean intersects(Fighter f, Vec3 a, Vec3 b, double size) {
@@ -515,7 +518,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             if (end) {
                 boolean merge = s.kind == ShinjukuNet.MERGE;
                 fx(f, merge ? ShinjukuNet.PURPLE_NOVA : ShinjukuNet.BURST, s.from, s.to, merge ? 18 : 10);
-                if (chest(enemy).distanceTo(s.to) < (merge ? 6.5 : 2.8)) hit(f, merge ? 28 : 12, s.kind, direction.scale(.9), !merge, false);
+                if (chest(enemy).distanceTo(s.to) < (merge ? 6.5 : 2.8))
+                    hit(f, merge ? ShinjukuTechniques.power(s.kind, true) : 12, s.kind, direction.scale(.9), !merge, false);
             }
             return end;
         }
@@ -523,7 +527,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             if (end || s.kind == 10 && (age == 2 || age == 5)) {
                 if (end) arena.scar(s.from, s.to);
                 if (intersects(enemy, s.from, s.to, s.kind == 10 ? 1.1 : s.kind == 14 ? .62 : .28)) {
-                    if (hit(f, s.kind == 14 ? 26 : 2, s.kind, direction.scale(.12), s.kind == 14, false)) {
+                    if (hit(f, ShinjukuTechniques.power(s.kind, false), s.kind, direction.scale(.12), s.kind == 14, false)) {
                         if (s.kind != 14) f.fire |= s.kind == 9 ? 1 : 2;
                     }
                 }
@@ -532,19 +536,24 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         }
         Vec3 a = s.from.lerp(s.to, (age - 1.0) / s.duration), b = s.from.lerp(s.to, (double)age / s.duration);
         if (s.kind == 16) {
-            if (chest(enemy).distanceTo(b) < 4.5) pull(enemy, b);
-            if (end) {
-                well = b; wellEnds = time + 44; wellDamage = s.charged ? 8 : 4;
-                fx(f, ShinjukuNet.GATHER, b, b, 44);
-            }
-            return end;
+            Vec3 movement = enemy.p.position().subtract(lastBlueTarget);
+            lastBlueTarget = enemy.p.position();
+            // 救援、重连等远距离传送不是一次穿过弹道的冲刺。
+            Vec3 contact = ShinjukuBlue.contact(a, b, enemy.p.getBoundingBox(), movement.lengthSqr() > 36 ? Vec3.ZERO : movement);
+            if (contact != null && !clearLine(enemy.p, chest(enemy), contact)) contact = null;
+            if (contact == null && !end) return false;
+            Vec3 center = contact == null ? b : contact;
+            well = new ShinjukuBlue(center, time + ShinjukuBlue.DURATION, s.charged);
+            // 只在直击时截停原有位移。后续吸附不续硬直，也不再取消新冲刺。
+            if (contact != null && time >= enemy.protectedUntil) enemy.interruptMovement();
+            fx(f, ShinjukuNet.GATHER, center, center, ShinjukuBlue.DURATION);
+            return true;
         }
         // 赫确实瞄准苍时，跳过沿途敌人，交汇爆炸只结算一次。
-        if (s.kind == 17 && well != null && well.distanceTo(s.from.add(direction.scale(
-                Math.clamp(well.subtract(s.from).dot(direction), 0.0, s.to.distanceTo(s.from))))) <= 1.85) {
-            if (!end && well.distanceTo(b) > 1.85) return false;
-            fx(f, ShinjukuNet.MERGE, a, well, 13);
-            shots.add(new Shot(f, ShinjukuNet.MERGE, a, well, time, 13, true));
+        if (s.kind == 17 && well != null && well.intersects(a, s.to) && clearLine(f.p, a, well.center())) {
+            if (!well.intersects(a, b)) return false;
+            fx(f, ShinjukuNet.MERGE, a, well.center(), 13);
+            shots.add(new Shot(f, ShinjukuNet.MERGE, a, well.center(), time, 13, true));
             well = null;
             return true;
         }
@@ -552,7 +561,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (!contact && !end) return false;
         boolean furnace = s.kind == 13 && domain.phase == DomainClashRules.SURE && domain.owner == 1;
         if (furnace || contact) {
-            int amount = switch (s.kind) { case 13 -> furnace ? 28 : 18; case 17 -> s.charged ? 12 : 6; default -> s.charged ? 24 : 10; };
+            int amount = ShinjukuTechniques.power(s.kind, s.kind == 13 ? furnace : s.charged);
             hit(f, amount, s.kind, direction.scale(s.kind == 17 ? 1.6 : .5), furnace || s.kind == 18 && s.charged, furnace);
         }
         if (s.kind == 18 || s.kind == 13) arena.scar(s.from, b);
@@ -564,8 +573,19 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         fx(f, burst, s.from, b, furnace ? 20 : s.kind == 18 ? 14 : 10);
         return true;
     }
-    private void pull(Fighter f, Vec3 p) {
-        f.p.setDeltaMovement(p.subtract(chest(f)).normalize().scale(.45)); f.p.hurtMarked = true;
+    private void tickWell() {
+        Vec3 target = chest(red);
+        boolean reachable = well.inRange(target) && clearLine(red.p, target, well.center());
+        if (time >= well.expires()) {
+            if (reachable) hit(blue, ShinjukuTechniques.power(16, well.charged()), 16, Vec3.ZERO, false, false);
+            fx(blue, ShinjukuNet.BLUE_END, well.center(), well.center(), 12);
+            well = null;
+        } else if (reachable) {
+            Vec3 pull = well.pull(target, time < red.protectedUntil || red.dashDirection != 0);
+            if (pull == null) return;
+            red.p.setDeltaMovement(pull);
+            red.p.hurtMarked = true;
+        }
     }
     private void adapt(int bit) {
         if (red.amplify || Integer.bitCount(red.adapted) >= 3 || (red.adapted & bit) != 0) return;
@@ -633,7 +653,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             }
         } else if (ShinjukuTechniques.sustained(kind) && amount >= 4) {
             // 命中、格挡、打断、适应和回咒力只判一次。已经命中的余波不随换招消失。
-            var wave = new Aftershock(time, amount, kind == 16 ? well : null, push, blocked ? time : f.stunned);
+            var wave = new Aftershock(time, amount, kind == 16 ? well.center() : null, push, blocked ? time : f.stunned);
             aftershocks.add(wave);
             pulse(wave, 0);
             return true;
@@ -647,7 +667,8 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
 
     private void pulse(Aftershock wave, int index) {
         if (time < wave.controlUntil && red.lastHit == wave.start && time >= red.protectedUntil && red.strideTicks == 0
-                && (wave.attraction == null || wave.attraction.distanceToSqr(chest(red)) < 36)) {
+                && (wave.attraction == null || wave.attraction.distanceToSqr(chest(red)) < 36
+                && clearLine(red.p, chest(red), wave.attraction))) {
             // 苍往内收，赫与茈沿原弹道推开；只在本次硬直内施力，不续锁、不覆盖脱身冲刺。
             Vec3 force = wave.attraction == null ? wave.push.add(0, .1, 0)
                     : wave.attraction.subtract(chest(red)).scale(.12);
@@ -754,13 +775,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             if (!over()) tickFighter(blue);
             if (over()) return;
             for (int i = shots.size() - 1; i >= 0 && !over(); i--) if (progress(shots.get(i))) shots.remove(i);
-            if (well != null && !over()) {
-                double d = chest(red).distanceTo(well);
-                if (time >= wellEnds) {
-                    if (d < 5) hit(blue, wellDamage, 16, Vec3.ZERO, false, false);
-                    fx(blue, ShinjukuNet.BLUE_END, well, well, 12); well = null;
-                } else if (d < 5) pull(red, well);
-            }
+            if (well != null && !over()) tickWell();
             if (!over()) domainTick();
         }
         if (!over() && (dirty || time % 2 == 0)) sync();

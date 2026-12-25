@@ -159,14 +159,13 @@ public final class ShinjukuDuel {
                     if (data != null) data.startStepCooldown();
                     ShinjukuWeapons.equip(p);
                 }
-                if (GameUtils.getPlayerRoomSpawnPos(p) != null) GameUtils.teleportBackToRoom(p);
-                else p.teleportTo(stash.origin.x, stash.origin.y, stash.origin.z);
+                ShinjukuArena.returnToTrain(p, stash.origin, d.sukuna.equals(p.getUUID()), null);
                 return;
             }
             if (!locked(p) && ModEffects.getDomainMarkLevel(p) == MARK) {
                 p.removeEffect(ModEffects.DOMAIN_MARK);
                 DreamHealthComponent.KEY.get(p).init();
-                GameUtils.teleportBackToRoom(p);
+                ShinjukuArena.returnToTrain(p, null, d != null && d.sukuna.equals(p.getUUID()), null);
             }
         });
         GameUtilityEvents.BEFORE_KILL.register(ShinjukuDuel::allowKill);
@@ -258,6 +257,13 @@ public final class ShinjukuDuel {
         if (ended || rules.count() >= 3 || fight != null || retry > 0) return;
         // 规范：持有「领域庇护」的玩家无法被拉入除愚者会议以外的任何领域，等庇护解除后再开。
         if (ModEffects.hasDomainSanctuary(a) || ModEffects.hasDomainSanctuary(b)) return;
+        // 入场前先确认列车有安全落点。地图尚未就绪时留在原处重试，不能先把人送到远端。
+        if (ShinjukuCorridor.locate(level, a, a.position(), false, null) == null
+                || ShinjukuCorridor.locate(level, b, b.position(), false, null) == null) {
+            waiting = false;
+            retry = 100;
+            return;
+        }
         if (arena == null) arena = ShinjukuArena.open(level);
         if (arena == null) {
             waiting = true;
@@ -367,14 +373,20 @@ public final class ShinjukuDuel {
             intro = true;
             for (ServerPlayer viewer : level.players()) send(viewer, ShinjukuNet.INTRO, Vec3.ZERO, 100);
         }
+        if (fight.over() && retry > 0) return;
         fight.tick();
         if (!fight.over() || !fight.executionComplete()) return;
         var victim = rules.loser() == 1 ? a : b;
         var attacker = victim == a ? b : a;
+        // 先关掉跟拍，再将败者送回列车。死亡镜头、死亡记录和真实遗体都从列车开始。
+        RivalBladesArenaViewer.closeBroadcast(level, fight);
+        dying = arena.returnForDeath(victim);
+        if (dying == null) {
+            // 对决期间地图被改动：胜负已锁定，但绝不能在会被清尸的新宿执行真实死亡。
+            retry = 20;
+            return;
+        }
         try {
-            // 先关掉跟拍，再将败者送回列车。死亡镜头、死亡记录和真实遗体都从列车开始。
-            RivalBladesArenaViewer.closeBroadcast(level, fight);
-            dying = arena.returnForDeath(victim);
             // 唯一放行的死亡：双方虚拟生命已经结算完毕，不允许外部武器走此路径。
             GameUtils.forceKillPlayer(victim, true, attacker, REASON);
             // 只公布胜方职业，不广播参战者的昵称、实体编号或房间坐标。
@@ -382,8 +394,8 @@ public final class ShinjukuDuel {
                     0, Vec3.ZERO, Vec3.ZERO, 68);
             for (var viewer : level.players()) if (!viewer.hasDisconnected()) ServerPlayNetworking.send(viewer, win);
         } finally {
-            dying = null;
-            leave(false);
+            try { leave(false); }
+            finally { dying = null; }
         }
     }
     private void resume(ShinjukuCombat.Fighter f, ServerPlayer p) {
@@ -409,7 +421,7 @@ public final class ShinjukuDuel {
             boolean alive = GameUtils.isPlayerAliveAndSurvival(p);
             var stash = saved.remove(p.getUUID());
             if (stash != null) stash.restore(p, sameRole && (alive || f.red()));
-            arena.leave(p);
+            arena.leave(p, f.red(), dying == null ? null : dying.feet());
             if (alive && sameRole && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE) {
                 if (data != null) data.startStepCooldown();
                 ShinjukuWeapons.equip(p);
@@ -455,25 +467,32 @@ public final class ShinjukuDuel {
         if (body.isRemoved() || body.getComponent().isFakeBody || !victim.getUUID().equals(body.getPlayerUuid())) return;
         boolean isGojo = victim.getUUID().equals(gojo) && (game.isRole(victim, ModRoles.GOJO)
                 || ModRoles.GOJO.identifier().equals(body.getComponent().playerRole));
-        if (dying != null && dying.owner().equals(victim.getUUID())) {
-            // 引擎默认向视线前方偏移一格，狭窄走廊会插进门板。仅校正本次死亡产生的实体。
-            Vec3 pos = dying.feet();
+        var landing = dying != null && dying.owner().equals(victim.getUUID()) ? dying : null;
+        if (landing == null && (arena != null && arena.covers(body.position())
+                || ShinjukuArena.inCorpseCleanupZone(body.getX(), body.getZ()))) {
+            var stash = saved.get(victim.getUUID());
+            landing = ShinjukuCorridor.locate(level, victim, stash == null ? null : stash.origin, true, null);
+        }
+        // 引擎默认沿视线前移一格；列车内正常死亡不换房，仅在偏移出界或失去支撑时退回死亡脚点。
+        Vec3 pos = landing == null ? null : landing.feet();
+        if (pos == null && isGojo) {
+            var play = AreasWorldComponent.KEY.get(level).getPlayArea();
+            if (!ShinjukuCorridor.inTrain(play, body.position()) || !ShinjukuCorridor.canLand(level, body.position())) {
+                pos = ShinjukuCorridor.atDeath(level, victim.position());
+                if (pos == null && !ShinjukuCorridor.inTrain(play, body.position())) {
+                    landing = ShinjukuCorridor.locate(level, victim, null, true, null);
+                    if (landing != null) pos = landing.feet();
+                }
+            }
+        }
+        if (pos != null) {
             body.moveTo(pos.x, pos.y, pos.z, body.getYRot(), body.getXRot());
             body.setDeltaMovement(Vec3.ZERO);
             body.fallDistance = 0;
-            if (isGojo) dying.pryRoom(level, victim);
-        } else if (arena != null && arena.covers(body.position())) {
-            // 域内产生的遗体一律送回游玩区：轮次间隙或其它路径死在街区占位里时同样送走，
-            // 不留等收场删除（与愚者开会区「域内不出现尸体」同一口径）。
-            // 本次结算的败者已在 returnForDeath 里回到列车，走上面的精确落点分支。
-            var landing = ShinjukuCorridor.locate(level, victim, null);
-            Vec3 pos = landing.feet();
-            body.teleportTo(pos.x, pos.y, pos.z);
-            if (isGojo) landing.pryRoom(level, victim);
-        } else if (isGojo) {
-            ShinjukuCorridor.pryAtBody(level, body.position(), victim.position());
         }
         if (isGojo) {
+            if (landing != null) landing.pryRoom(level, victim);
+            else ShinjukuCorridor.pryAtBody(level, body.position(), victim.position());
             clearGlow();
             body.setGlowingTag(true);
             litBody = body;
@@ -518,15 +537,11 @@ public final class ShinjukuDuel {
     }
     private void revive(ServerPlayer p) {
         if (!canReturn()) return;
-        // 先走统一随机房间选择，多房间时排除本人的包厢。未配置房间不能拿旁观相机位置复活。
-        var areas = AreasWorldComponent.KEY.get(level);
-        Vec3 pos = null;
-        if (areas.getRoomPositions().entrySet().stream().anyMatch(e -> e.getKey() > 0
-                && e.getKey() <= areas.getRoomCount() && e.getValue() != null)) {
-            GameUtils.teleportToRandomRoom(p);
-            pos = ShinjukuCorridor.canLand(level, p.position()) ? p.position() : ShinjukuCorridor.nearby(level, p.position(), 2);
-        }
-        if (pos == null) pos = ShinjukuArena.corridor(p);
+        // 复活只传送一次，不能先传到未筛选的房间或使用旁观相机坐标。
+        Vec3 death = redBody != null && level.getEntity(redBody) instanceof PlayerBodyEntity corpse ? corpse.position() : null;
+        var landing = ShinjukuCorridor.locate(level, p, death, true, null);
+        if (landing == null) return;
+        Vec3 pos = landing.feet();
         reviving = true;
         try { GameUtils.revivePlayer(p, pos.x, pos.y, pos.z); }
         finally { reviving = false; }
