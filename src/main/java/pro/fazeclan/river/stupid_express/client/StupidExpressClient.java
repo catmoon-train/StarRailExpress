@@ -251,9 +251,17 @@ public class StupidExpressClient {
                                     final var level = Minecraft.getInstance().player.level();
                                     var refugeeC = RefugeeComponent.KEY.get(level);
                                     var refugeeList = refugeeC.getPendingRevivals();
-                                    if (refugeeList.size() > 0) {
+                                    if (!refugeeList.isEmpty()) {
                                         var data = refugeeList.get(0);
-                                        return (float) (level.getGameTime() - data.getRevivalTime()) / 3000f;
+                                        for (var candidate : refugeeList) {
+                                            if (candidate.isRevive()) {
+                                                data = candidate;
+                                                break;
+                                            }
+                                        }
+                                        long total = data.getLooseEndTotalTicks();
+                                        long remaining = data.getLooseEndEndTime() - level.getGameTime();
+                                        return Math.clamp((float) (total - remaining) / total, 0f, 1f);
                                     } else {
                                         return 0f;
                                     }

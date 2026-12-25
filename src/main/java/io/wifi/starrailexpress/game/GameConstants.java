@@ -84,6 +84,7 @@ public class GameConstants {
         ITEM_COOLDOWNS.put(TMMItems.MONITOR_BROKEN, SREConfig.instance().monitorBrokenCooldown * 20);
         ITEM_COOLDOWNS.put(TMMItems.NUNCHUCK, 160); // 8秒冷却
         ITEM_COOLDOWNS.put(TMMItems.SNIPER_RIFLE, 80); // 4秒冷却
+        ITEM_COOLDOWNS.put(TMMItems.PHASE_PEARL, io.wifi.starrailexpress.content.item.PhasePearlItem.COOLDOWN_TICKS);
 
         SRE.LOGGER.debug("Item cooldown reloaded! Knife={}s, Revolver={}s", SREConfig.instance().knifeCooldown,
                 SREConfig.instance().revolverCooldown);

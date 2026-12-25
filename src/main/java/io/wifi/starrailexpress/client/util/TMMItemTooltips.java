@@ -63,6 +63,7 @@ public class TMMItemTooltips {
             addCooldownText(TMMItems.BODY_BAG, tooltipList, itemStack);
             addCooldownText(TMMItems.PSYCHO_MODE, tooltipList, itemStack);
             addCooldownText(TMMItems.BLACKOUT, tooltipList, itemStack);
+            addCooldownText(TMMItems.PHASE_PEARL, tooltipList, itemStack);
 
             addTooltipForItem(TMMItems.KNIFE, itemStack, tooltipList);
             addKnifeDurabilityHint(itemStack, tooltipList);
