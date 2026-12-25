@@ -123,7 +123,7 @@ public final class VehicleClient {
         int action = LIGHT.consumeClick() ? LIGHTS : POLICE.consumeClick() ? BEACON : ALARM.consumeClick() ? SIREN :
                 HONK.consumeClick() ? HORN : START.consumeClick() ? IGNITION : DOOR.consumeClick() ? 1 : 0;
         boolean hold = HOLD.consumeClick();
-        if (!mc.options.keyUse.isDown()) CabinInteraction.release();
+        if (!mc.options.keyUse.isDown()) { CabinInteraction.release(); ExteriorInteraction.release(); }
         TankSight.tick(mc);
         MechClient.tick(mc);
         if (!(mc.player.getVehicle() instanceof VehicleEntity car)) {

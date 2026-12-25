@@ -63,7 +63,9 @@ MOUNT = (0,.78,1.88)
 def airframe(m):
     base = json.loads((OUT/'helicopter.json').read_text(encoding='utf-8'))
     paint = {0xffbf0dff:0x56694dff, 0xdd8513ff:0x283732ff, 0xffbf42ff:0xede3bdff,
-             0x242c32ff:0x1d2928ff, 0x5f6566ff:0x545f51ff, 0x72a6bc47:0x5aa5a950}
+             0x242c32ff:0x1d2928ff, 0x5f6566ff:0x545f51ff, 0x72a6bc47:0x5aa5a950,
+             0xc82e2eff:0x3c4a39ff, 0xeef4f7ff:0xc9b46aff, 0x1a8b56ff:0x3a434bff,
+             0x3ec9a7ff:0x7ee8a2ff}
     for name,group in base.items():
         p = m.body if name == 'body' else m.part(name,group['pivot'])
         for f in group['faces']:

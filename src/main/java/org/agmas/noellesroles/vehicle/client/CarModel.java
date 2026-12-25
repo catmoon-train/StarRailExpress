@@ -200,7 +200,7 @@ final class CarModel {
                 if (car != null) pose.translate(0, 0, -TankControl.recoil(car, delta));
             }
             if (name.startsWith("door")) {
-                float angle = car == null ? ((flags & 1 << i) != 0 ? (i % 2 == 0 ? -65 : 65) : 0) : car.doorRotation(i);
+                float angle = car == null ? ((flags & 1 << i) != 0 ? (i % 2 == 0 ? -65 : 65) : 0) : car.doorRotation(i, delta);
                 if (spec.model() == VehicleModel.GUNSHIP) pose.translate(0, 0, GunshipControl.slide(i, angle));
                 else pose.mulPose(Axis.YP.rotationDegrees(angle));
             } else if (name.equals("rotor") || name.equals("tailRotor")) {

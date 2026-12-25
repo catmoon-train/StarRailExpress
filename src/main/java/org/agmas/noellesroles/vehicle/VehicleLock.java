@@ -53,14 +53,20 @@ final class VehicleLock {
             var key = new ItemStack(Vehicles.LOCK_KEY);
             key.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             player.setItemInHand(InteractionHand.MAIN_HAND, key);
+            syncFlags();
             message(player, "installed");
         } else if (!install && matches(player.getMainHandItem())) {
             id = null;
             requests.clear();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Vehicles.LOCK));
+            syncFlags();
             message(player, "removed");
         } else message(player, "locked");
     }
+
+    boolean hasHolder() { return holder() != null; }
+
+    void syncFlags() { car.syncLockFlags(id != null, holder() != null); }
 
     private ServerPlayer holder() {
         if (id != null && car.isAlive() && car.fuse() == 0) {
@@ -92,6 +98,7 @@ final class VehicleLock {
     }
 
     void tick() {
+        syncFlags();
         if (requests.size() == 0 && reviewer == null) return;
         var owner = holder();
         if (reviewer != null && (owner == null || !reviewer.equals(owner.getUUID()))) {

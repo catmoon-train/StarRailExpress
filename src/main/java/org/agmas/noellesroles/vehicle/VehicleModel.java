@@ -77,6 +77,11 @@ public enum VehicleModel {
     public boolean selfDestructsOnDamage() { return this != BICYCLE; }
     public int wheels() { return flying() || aquatic() ? 0 : bike() ? 2 : this == TANK ? 10 : this == DAYUN ? 6 : 4; }
     public int doors() { return mech() || bike() || aquatic() || this == TRAIN || this == KART || this == TANK ? 0 : this == DAYUN ? 2 : 4; }
+    /** 五次平滑曲线，用于开关门首尾缓动。 */
+    public static float easeDoor(float t) {
+        float c = Math.clamp(t, 0f, 1f);
+        return c * c * c * (c * (c * 6f - 15f) + 10f);
+    }
     public double wheelRadius() { return radius; }
     public double wheelbase() { return this == DAYUN ? 4.56 : 2 * axle; }
     public double stepHeight() { return aquatic() || this == TRAIN ? 0 : mech() || this == TANK ? 1.25 : this == JEEP ? 1.05 : this == KART ? .51 : flying() ? .05 : .63; }

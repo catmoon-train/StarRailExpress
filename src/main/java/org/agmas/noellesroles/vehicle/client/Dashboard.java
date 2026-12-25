@@ -14,7 +14,12 @@ final class Dashboard {
     static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         BoardingHud.draw(g, mc);
-        if (mc.player == null || mc.options.hideGui || mc.screen != null || !(mc.player.getVehicle() instanceof VehicleEntity car)) return;
+        if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
+        if (!(mc.player.getVehicle() instanceof VehicleEntity car)) {
+            var ext = ExteriorInteraction.hint(mc);
+            if (ext != null) g.drawCenteredString(mc.font, ext, g.guiWidth() / 2, g.guiHeight() / 2 + 14, 0x90ffe5);
+            return;
+        }
         int x = g.guiWidth() - 120, y = g.guiHeight() - (g.guiWidth() < 430 ? 139 : 100);
         var font = mc.font;
         boolean flight = car.model().flying();

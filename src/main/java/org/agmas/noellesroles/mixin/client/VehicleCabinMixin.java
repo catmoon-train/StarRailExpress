@@ -2,6 +2,7 @@ package org.agmas.noellesroles.mixin.client;
 
 import net.minecraft.client.Minecraft;
 import org.agmas.noellesroles.vehicle.client.CabinInteraction;
+import org.agmas.noellesroles.vehicle.client.ExteriorInteraction;
 import org.agmas.noellesroles.vehicle.client.TankSight;
 import org.agmas.noellesroles.vehicle.client.MechClient;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -25,6 +26,6 @@ public abstract class VehicleCabinMixin {
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void sre$useCabin(CallbackInfo ci) {
-        if (MechClient.use() || TankSight.optics() || CabinInteraction.use()) ci.cancel();
+        if (MechClient.use() || TankSight.optics() || CabinInteraction.use() || ExteriorInteraction.use()) ci.cancel();
     }
 }

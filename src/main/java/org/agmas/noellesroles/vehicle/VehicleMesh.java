@@ -5,6 +5,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +16,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 服务端只读取模组自带几何，不信任客户端资源包。枪线先粗筛分组，再求最近三角面。 */
-final class VehicleMesh {
+public final class VehicleMesh {
     private static final ConcurrentHashMap<VehicleModel, VehicleMesh> CACHE = new ConcurrentHashMap<>();
     private record Group(String name, Vec3 pivot, AABB box, List<Triangle> faces) {}
     private record Triangle(Vec3 a, Vec3 u, Vec3 v, Vec3 normal) {
@@ -31,9 +33,11 @@ final class VehicleMesh {
         }
     }
     private final List<Group> groups = new ArrayList<>();
+    private final AABB[] doorOpenings = new AABB[4];
     private final VehicleModel model;
     private Vec3 wheel;
-    static VehicleMesh of(VehicleModel model) { return CACHE.computeIfAbsent(model, VehicleMesh::new); }
+    public static VehicleMesh of(VehicleModel model) { return CACHE.computeIfAbsent(model, VehicleMesh::new); }
+    public @Nullable AABB doorOpening(int index) { return index >= 0 && index < 4 ? doorOpenings[index] : null; }
     Vec3 steering() { return wheel; }
 
     private static final class Coach {
@@ -73,13 +77,23 @@ final class VehicleMesh {
                         if (n.lengthSqr() > 1e-16) triangles.add(new Triangle(p[0], u, v, n));
                     }
                 }
-                if (bounds != null) groups.add(new Group(name, center, bounds.inflate(.002), triangles));
+                if (bounds != null) {
+                    AABB box = bounds.inflate(.002);
+                    groups.add(new Group(name, center, box, triangles));
+                    if (name.startsWith("door") && name.length() == 5) {
+                        int d = name.charAt(4) - '0';
+                        if (d >= 0 && d < 4) doorOpenings[d] = bounds;
+                    }
+                }
             }
         } catch (IOException e) { throw new IllegalStateException(path, e); }
     }
 
-    record Hit(Vec3 point, VehiclePart part) {}
-    Hit clip(VehicleEntity car, Vec3 start, Vec3 end) {
+    public record Hit(Vec3 point, VehiclePart part, String group) {}
+    public Hit clip(VehicleEntity car, Vec3 start, Vec3 end) {
+        return clip(car, start, end, 1f);
+    }
+    public Hit clip(VehicleEntity car, Vec3 start, Vec3 end, float delta) {
         boolean bank = model.bike() || model == VehicleModel.GUNSHIP || model == VehicleModel.SPEEDBOAT;
         Vec3 from = bank ? car.untilted(start) : start, to = bank ? car.untilted(end) : end;
         MechRig.Pose pose = model.mech() ? car.mech().pose(1) : null;
@@ -108,11 +122,11 @@ final class VehicleMesh {
             } else if (g.name.startsWith("door")) {
                 int i = g.name.charAt(4) - '0';
                 if (model == VehicleModel.GUNSHIP) {
-                    double offset = GunshipControl.slide(i, car.doorRotation(i));
+                    double offset = GunshipControl.slide(i, car.doorRotation(i, delta));
                     a = from.subtract(0, 0, offset);
                     b = to.subtract(0, 0, offset);
                 } else {
-                    float angle = -car.doorRotation(i) * Mth.DEG_TO_RAD;
+                    float angle = -car.doorRotation(i, delta) * Mth.DEG_TO_RAD;
                     a = from.subtract(g.pivot).yRot(angle).add(g.pivot);
                     b = to.subtract(g.pivot).yRot(angle).add(g.pivot);
                 }
@@ -147,6 +161,6 @@ final class VehicleMesh {
             default -> name.startsWith("door") ? VehiclePart.DOORS[name.charAt(4)-'0']
                     : name.startsWith("wheel") ? VehiclePart.wheel(model, name.charAt(5)-'0') : VehiclePart.at(point, model);
         };
-        return new Hit(bank ? start.lerp(end, nearest) : point, part);
+        return new Hit(bank ? start.lerp(end, nearest) : point, part, name);
     }
 }

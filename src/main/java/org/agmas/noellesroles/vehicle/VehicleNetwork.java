@@ -57,6 +57,13 @@ public final class VehicleNetwork {
         @Override public Type<Answer> type() { return ID; }
     }
 
+    public record Exterior(int vehicle) implements CustomPacketPayload {
+        public static final Type<Exterior> ID = new Type<>(Noellesroles.id("vehicle_exterior"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Exterior> CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.vehicle), b -> new Exterior(b.readVarInt()));
+        @Override public Type<Exterior> type() { return ID; }
+    }
+
     static void open(ServerPlayer player, VehicleEntity car) {
         ServerPlayNetworking.send(player, new Open(car == null ? -1 : car.getId(), car == null ? new CompoundTag() : car.spec().save()));
     }
@@ -68,6 +75,11 @@ public final class VehicleNetwork {
         ServerPlayNetworking.registerGlobalReceiver(Answer.ID, (p, ctx) -> {
             if (ctx.player().getVehicle() instanceof VehicleEntity car && car.getId() == p.vehicle)
                 car.lock.answer(ctx.player(), p.ticket, p.allow);
+        });
+        PayloadTypeRegistry.playC2S().register(Exterior.ID, Exterior.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Exterior.ID, (p, ctx) -> {
+            if (ctx.player().level().getEntity(p.vehicle) instanceof VehicleEntity car)
+                car.interactExterior(ctx.player(), null);
         });
         PayloadTypeRegistry.playC2S().register(Crew.ID, Crew.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Crew.ID, (packet, ctx) -> {

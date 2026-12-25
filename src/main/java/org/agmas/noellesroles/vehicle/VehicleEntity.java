@@ -36,6 +36,7 @@ public final class VehicleEntity extends Entity {
             SIGNAL_L = 512, SIGNAL_R = 1024, PARK = 2048, HORN = 4096;
     public static final int GROUND = 8192, SKID = 16384, BOOST = 32768, GRAVEL = 65536, SLIPPERY = 131072;
     public static final int SURFACE = -1, SURFACING = 262144;
+    public static final int LOCKED = 524288, LOCK_HOLDER = 1048576;
     /** 直升机悬停（PARK 且未触地）时的固定耗油，单位：升/秒；对应 {@link VehicleModel#HELICOPTER}。 */
     public static final double HOVER_FUEL_PER_SECOND = 3;
     private static final EntityDataAccessor<Float> ROTOR_SPEED = number(), CLIMB = number(), TRIP = number();
@@ -78,6 +79,8 @@ public final class VehicleEntity extends Entity {
     private float targetYaw;
     private int lerp;
     public final float[] doorAngles = new float[4];
+    private final float[] prevDoorAngles = new float[4];
+    private boolean doorStateInitialized;
     public float wheelAngle, lastWheelAngle, previousSteer;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
@@ -129,6 +132,9 @@ public final class VehicleEntity extends Entity {
         gunship = next.model() == VehicleModel.GUNSHIP ? new GunshipControl() : null;
         setGunshipState(gunship == null ? 0 : GunshipControl.Weapon.GUN.capacity << 2);
         java.util.Arrays.fill(closeAt, 0);
+        java.util.Arrays.fill(doorAngles, 0f);
+        java.util.Arrays.fill(prevDoorAngles, 0f);
+        doorStateInitialized = !level().isClientSide;
         entityData.set(CONFIG, next.save());
         if (next.model().mech()) {
             mech = new MechControl(this);
@@ -141,6 +147,7 @@ public final class VehicleEntity extends Entity {
         entityData.set(FLAGS, 0);
         entityData.set(FUSE, 0);
         ignitedBy = null;
+        lock.syncFlags();
         setBoundingBox(makeBoundingBox());
     }
 
@@ -221,9 +228,19 @@ public final class VehicleEntity extends Entity {
     public float trip() { return entityData.get(TRIP); }
     public float rotorSpeed() { return entityData.get(ROTOR_SPEED); }
     public float rotorAngle(boolean tail) { return rotor * (tail ? 3 : 1); }
-    public float doorRotation(int i) {
-        float t = doorAngles[i];
-        return (i % 2 == 0 ? -65 : 65) * t * t * (3 - 2 * t);
+    /** 五次平滑曲线，用于开关门首尾缓动。 */
+    public static float easeDoor(float t) { return VehicleModel.easeDoor(t); }
+    public float doorRotation(int i) { return doorRotation(i, 1f); }
+    public float doorRotation(int i, float delta) {
+        float t = Mth.clamp(Mth.lerp(delta, prevDoorAngles[i], doorAngles[i]), 0f, 1f);
+        return (i % 2 == 0 ? -65f : 65f) * easeDoor(t);
+    }
+    void syncLockFlags(boolean locked, boolean hasHolder) {
+        if (level().isClientSide) return;
+        int next = flags() & ~(LOCKED | LOCK_HOLDER);
+        if (locked) next |= LOCKED;
+        if (hasHolder) next |= LOCK_HOLDER;
+        if (next != flags()) entityData.set(FLAGS, next);
     }
     public float health() { return entityData.get(HP); }
     public float speed() { return entityData.get(VELOCITY); }
@@ -438,6 +455,7 @@ public final class VehicleEntity extends Entity {
         if (pendingDeck != null) seats.putInt("deck" + i, VehicleContact.packed(pendingDeck));
         entityData.set(RIDERS, seats);
         rider.setYRot(getYRot());
+        lock.syncFlags();
         if (i == 0 && spec.enabled(AUTO_START)) engine(true);
     }
 
@@ -448,6 +466,7 @@ public final class VehicleEntity extends Entity {
         CompoundTag seats = entityData.get(RIDERS).copy();
         vacate(seats, i);
         entityData.set(RIDERS, seats);
+        lock.syncFlags();
         if (i == 0 || !isVehicle()) engine(false);
         if (isAlive() && i < VehicleContact.DECK) door(model().doorForSeat(i), true, true);
     }
@@ -478,15 +497,203 @@ public final class VehicleEntity extends Entity {
         return false;
     }
 
+    public enum ExteriorKind { TOGGLE_DOOR, BOARD_SEAT, BOARD_DECK, NEED_OPEN_DOOR, AIM_SEAT }
+    public record ExteriorHit(ExteriorKind kind, int index, int entryDoor, Vec3 worldPoint) {}
+
+    private int seatForDoor(int door) {
+        int total = spec.get(SEATS);
+        if (door < total && occupant(door) == null) return door;
+        for (int i = 0; i < total; i++) {
+            if (model().doorForSeat(i) == door && occupant(i) == null) return i;
+        }
+        return Math.max(0, Math.min(door, total - 1));
+    }
+
+    private int findOpenEntryDoor(Vec3 localEye, Vec3 localHit, int preferredSeat) {
+        VehicleMesh mesh = VehicleMesh.of(model());
+        int preferredDoor = preferredSeat >= 0 ? model().doorForSeat(preferredSeat) : -1;
+        int best = -1;
+        double bestDist = Double.POSITIVE_INFINITY;
+        for (int d = 0; d < model().doors(); d++) {
+            if (!active(1 << d)) continue;
+            AABB opening = mesh.doorOpening(d);
+            if (opening == null) continue;
+            AABB expanded = opening.inflate(0.22, 0.14, 0.22);
+            double dist;
+            if (expanded.contains(localEye)) {
+                dist = 0;
+            } else {
+                var clipped = expanded.clip(localEye, localHit);
+                if (clipped.isEmpty()) continue;
+                dist = localEye.distanceToSqr(clipped.get());
+            }
+            if (d == preferredDoor) dist -= 0.05;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    public @Nullable ExteriorHit inspectExterior(Player player, Vec3 eye, Vec3 end, float delta) {
+        if (isCarriage() || model().doors() <= 0 || !isAlive()) return null;
+        var blockHit = level().clip(new net.minecraft.world.level.ClipContext(eye, end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        if (blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) end = blockHit.getLocation();
+        VehicleMesh.Hit hit = clipMesh(eye, end, delta);
+        if (hit == null) return null;
+        Vec3 localEye = local(eye);
+        Vec3 worldPoint = world(hit.point());
+        String group = hit.group();
+        if (group.startsWith("door")) {
+            int door = group.charAt(4) - '0';
+            boolean open = active(1 << door);
+            if (!open) {
+                double side = door % 2 == 0 ? 1 : -1;
+                if (localEye.x * side < -0.15) {
+                    int entry = findOpenEntryDoor(localEye, hit.point(), -1);
+                    return entry >= 0 ? new ExteriorHit(ExteriorKind.AIM_SEAT, -1, entry, worldPoint) : null;
+                }
+            }
+            return new ExteriorHit(ExteriorKind.TOGGLE_DOOR, door, door, worldPoint);
+        }
+        if (group.startsWith("seat")) {
+            int seatIdx = Integer.parseInt(group.substring(4));
+            int entry = findOpenEntryDoor(localEye, hit.point(), seatIdx);
+            if (entry >= 0) return new ExteriorHit(ExteriorKind.BOARD_SEAT, seatIdx, entry, worldPoint);
+            return new ExteriorHit(ExteriorKind.NEED_OPEN_DOOR, model().doorForSeat(seatIdx), -1, worldPoint);
+        }
+        if (model() == VehicleModel.DAYUN && hit.point().z < 1.12) {
+            return new ExteriorHit(ExteriorKind.BOARD_DECK, -1, -1, worldPoint);
+        }
+        int entry = findOpenEntryDoor(localEye, hit.point(), -1);
+        if (entry >= 0) {
+            return new ExteriorHit(ExteriorKind.AIM_SEAT, -1, entry, worldPoint);
+        }
+        return new ExteriorHit(ExteriorKind.NEED_OPEN_DOOR, model().corner(hit.point()), -1, worldPoint);
+    }
+
+    private boolean boardThroughDoor(ServerPlayer player, int clickedSeat, int entryDoor) {
+        int total = spec.get(SEATS);
+        int preferred = clickedSeat >= 0 && clickedSeat < total && occupant(clickedSeat) == null
+                ? clickedSeat : freeSeat(clickedSeat);
+        if (preferred < 0) return false;
+        pendingSeat = preferred;
+        try {
+            if (!player.startRiding(this)) return false;
+            if (spec.enabled(AUTO_CLOSE)) door(entryDoor, false, false);
+            return true;
+        } finally { pendingSeat = -1; }
+    }
+
+    void interactExterior(ServerPlayer sp, @Nullable Vec3 fallbackRelative) {
+        if (!isAlive() || isCarriage() || sp.isSpectator() || sp.isPassenger()
+                || fuse() != 0 || Math.abs(speed()) >= .1 || !nearBody(sp)) return;
+        var held = sp.getMainHandItem();
+        if (!held.isEmpty() && !(held.is(Vehicles.LOCK_KEY) && !sp.isShiftKeyDown())) return;
+        if (!mayRide(sp)) {
+            sp.displayClientMessage(Component.translatable("vehicle.bio_denied"), true);
+            return;
+        }
+        Vec3 eye = sp.getEyePosition();
+        double reach = Math.max(4.5, sp.entityInteractionRange() + 1.5);
+        Vec3 end = eye.add(sp.getLookAngle().scale(reach));
+        ExteriorHit target = inspectExterior(sp, eye, end, 1f);
+        if (target == null) {
+            if (model() == VehicleModel.DAYUN && fallbackRelative != null
+                    && fallbackRelative.yRot(getYRot() * Mth.DEG_TO_RAD).z < 1.12) {
+                target = new ExteriorHit(ExteriorKind.BOARD_DECK, -1, -1, position().add(fallbackRelative));
+            } else return;
+        }
+        switch (target.kind()) {
+            case TOGGLE_DOOR -> {
+                int d = target.index();
+                boolean open = active(1 << d);
+                if (!lock.admits(sp)) {
+                    if (freeSeat(-1) < 0 && lock.hasHolder()) {
+                        sp.displayClientMessage(Component.translatable("vehicle.full"), true);
+                    } else {
+                        lock.request(sp, seatForDoor(d));
+                    }
+                    return;
+                }
+                if (open && broken(VehiclePart.DOORS[d])) {
+                    sp.displayClientMessage(Component.translatable("vehicle.failure",
+                            Component.translatable("vehicle." + VehiclePart.DOORS[d].key)), true);
+                    return;
+                }
+                door(d, !open, false);
+            }
+            case BOARD_SEAT -> {
+                if (freeSeat(-1) < 0) {
+                    sp.displayClientMessage(Component.translatable("vehicle.full"), true);
+                    return;
+                }
+                if (!lock.admits(sp)) {
+                    lock.request(sp, target.index());
+                    return;
+                }
+                if (!boardThroughDoor(sp, target.index(), target.entryDoor())) {
+                    sp.displayClientMessage(Component.translatable("vehicle.full"), true);
+                }
+            }
+            case BOARD_DECK -> {
+                if (!lock.admits(sp)) {
+                    lock.request(sp, -1);
+                    return;
+                }
+                if (!board(sp, -1)) {
+                    sp.displayClientMessage(Component.translatable("vehicle.bed_blocked"), true);
+                }
+            }
+            case NEED_OPEN_DOOR -> {
+                if (!lock.admits(sp)) {
+                    if (freeSeat(-1) < 0 && lock.hasHolder()) {
+                        sp.displayClientMessage(Component.translatable("vehicle.full"), true);
+                    } else {
+                        lock.request(sp, Math.max(0, seatForDoor(target.index())));
+                    }
+                } else {
+                    sp.displayClientMessage(Component.translatable("vehicle.open_door_first"), true);
+                }
+            }
+            case AIM_SEAT -> {
+                if (!lock.admits(sp)) {
+                    if (freeSeat(-1) < 0 && lock.hasHolder()) {
+                        sp.displayClientMessage(Component.translatable("vehicle.full"), true);
+                    } else {
+                        lock.request(sp, Math.max(0, seatForDoor(target.entryDoor())));
+                    }
+                } else {
+                    sp.displayClientMessage(Component.translatable("vehicle.aim_seat"), true);
+                }
+            }
+        }
+    }
+
     boolean board(ServerPlayer player, int preferred) {
         if (preferred < 0) return VehicleContact.board(this, player);
         if (preferred >= 2 && train != null && occupant(preferred) != null) preferred ^= 1;
-        int i = freeSeat(occupant(0) == null && (train == null || preferred < 2) ? 0 : preferred);
+        int i;
+        if (model().doors() > 0) {
+            i = freeSeat(preferred);
+        } else {
+            i = freeSeat(occupant(0) == null && (train == null || preferred < 2) ? 0 : preferred);
+        }
         if (i < 0) return false;
         pendingSeat = i;
         try {
             if (!player.startRiding(this)) return false;
-            door(model().doorForSeat(i), true, true);
+            if (model().doors() > 0) {
+                int d = model().doorForSeat(i);
+                if (active(1 << d)) {
+                    if (spec.enabled(AUTO_CLOSE)) door(d, false, false);
+                } else {
+                    door(d, true, true);
+                }
+            }
             return true;
         } finally { pendingSeat = -1; }
     }
@@ -518,6 +725,10 @@ public final class VehicleEntity extends Entity {
         } else if (!mayRide(sp)) {
             sp.displayClientMessage(Component.translatable("vehicle.bio_denied"), true);
         } else if (!player.isPassenger() && fuse() == 0 && Math.abs(speed()) < .1) {
+            if (model().doors() > 0 && !isCarriage()) {
+                interactExterior(sp, relative);
+                return InteractionResult.CONSUME;
+            }
             Vec3 click = relative.yRot(getYRot() * Mth.DEG_TO_RAD);
             int corner = model().corner(click);
             int preferred = model() == VehicleModel.DAYUN && click.z < 1.12 ? -1 : corner;
@@ -598,8 +809,16 @@ public final class VehicleEntity extends Entity {
         return getBoundingBox().inflate(model().flying() || mech != null ? 4.6 : model() == VehicleModel.TANK ? 4 : 1.15);
     }
 
+    public @Nullable VehicleMesh.Hit clipMesh(Vec3 start, Vec3 end) {
+        return clipMesh(start, end, 1f);
+    }
+
+    public @Nullable VehicleMesh.Hit clipMesh(Vec3 start, Vec3 end, float delta) {
+        return (isCarriage() ? VehicleMesh.carriage() : VehicleMesh.of(model())).clip(this, local(start), local(end), delta);
+    }
+
     @Nullable VehicleMesh.Hit clipShot(Vec3 start, Vec3 end) {
-        return (isCarriage() ? VehicleMesh.carriage() : VehicleMesh.of(model())).clip(this, local(start), local(end));
+        return clipMesh(start, end, 1f);
     }
 
     void hitByGun(@Nullable ServerPlayer shooter, @Nullable VehiclePart part, float damage) {
@@ -674,7 +893,17 @@ public final class VehicleEntity extends Entity {
 
     @Override public void tick() {
         super.tick();
-        for (int i = 0; i < 4; i++) doorAngles[i] = Mth.approach(doorAngles[i], active(1 << i) ? 1 : 0, .14f);
+        if (level().isClientSide && !doorStateInitialized) {
+            for (int i = 0; i < 4; i++) doorAngles[i] = prevDoorAngles[i] = active(1 << i) ? 1f : 0f;
+            doorStateInitialized = true;
+        } else {
+            for (int i = 0; i < 4; i++) {
+                prevDoorAngles[i] = doorAngles[i];
+                float target = active(1 << i) ? 1f : 0f;
+                float step = target > doorAngles[i] ? 0.105f : 0.125f;
+                doorAngles[i] = Mth.approach(doorAngles[i], target, step);
+            }
+        }
         if (model().flying()) rotor = (rotor + rotorSpeed() * 1.28f) % Mth.TWO_PI;
         if (!(level() instanceof ServerLevel level)) { animate(); return; }
         if (isCarriage()) {
@@ -941,5 +1170,6 @@ public final class VehicleEntity extends Entity {
         int broken = 0;
         for (VehiclePart part : VehiclePart.values()) if (spec.independent(part) && remaining(part) <= 0) broken |= part.bit();
         entityData.set(BROKEN, broken);
+        lock.syncFlags();
     }
 }
