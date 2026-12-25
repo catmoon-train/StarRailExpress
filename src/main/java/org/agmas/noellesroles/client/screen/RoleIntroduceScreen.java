@@ -1055,6 +1055,7 @@ public class RoleIntroduceScreen extends Screen {
                     }
                     localotherRoles.addAll(abic.getRelatedRoles());
                     localrelatedModifiers.addAll(abic.getRelatedModifiers());
+                    localrelatedItems.addAll(abic.getRelatedItems());
                 }
                 if (localoccupationRoles.isEmpty() && localoppositeRoles.isEmpty()) {
                     otherRoleName = Component.translatable("screen.roleintroduce.related.other.only");

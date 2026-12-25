@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.api;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.utils.RoleUtils;
 
@@ -81,6 +82,8 @@ public abstract class SREAbstractInfoClass {
 
     public HashSet<SREModifier> relatedModifiers = new HashSet<>();
     public HashSet<SRERole> relatedRoles = new HashSet<>();
+    /** 关联物品：显示在 U 键介绍「关联内容」页的「关联物品」分组里。 */
+    public HashSet<Item> relatedItems = new HashSet<>();
 
     /**
      * 获取与此相关的职业。用于职业介绍。
@@ -109,6 +112,21 @@ public abstract class SREAbstractInfoClass {
         for (var r : relatedModifiers) {
             if (seen.add(r.identifier())) {
                 result.add(r);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 获取与此相关的物品。用于职业介绍「关联内容」页的「关联物品」分组。
+     *
+     * @return
+     */
+    public Set<Item> getRelatedItems() {
+        Set<Item> result = new HashSet<>();
+        for (var i : relatedItems) {
+            if (i != null) {
+                result.add(i);
             }
         }
         return result;

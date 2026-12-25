@@ -174,8 +174,18 @@ CustomParticleHandlers.register(id, (level, origin, durationTicks, params) -> {
   - 杀手方中立（`RoleTeam.NEUTRAL_KILLER` / `setNeutralForKiller(true)`）：`中立阵营\n与杀手一同获胜`
   - 偏好中立 / 好人方中立（`RoleTeam.NEUTRAL_INNOCENT` / `setNeutralForInnocent(true)`）：`中立阵营\n与平民一同获胜`
   - 特殊中立（`RoleTeam.NEUTRAL_SPECIAL` / `setSpecialNeutral(true)`，不改写结算，`checkWin` 不返回 `CUSTOM`）：`中立阵营\n依附任意一方获胜`
-  - 独立胜利中立（`RoleTeam.NEUTRAL_INDEPENDENT_WIN`，`checkWin` 返回 `WinStatus.CUSTOM` / `RoleUtils.customWinnerWin(...)`）：`中立阵营\n拥有独立胜利条件`
+  - 独立胜利中立（`RoleTeam.NEUTRAL_INDEPENDENT_WIN`，`checkWin` 返回 `WinStatus.CUSTOM` / `RoleUtils.customWinnerWin(...)`）：`中立阵营\n拥有独立胜利条件`；**并且必须单独用一个 `## 胜利条件` 标题写清中立胜利目标**，与现有独立胜利中立职业介绍保持一致。
 - 命令方块事件职业：`xx阵营\n仅由命令方块事件产生。`
 
 ### 9.4 `.simple` 简短版规范（操作版，非概括版）
 `info.screen.roleid.<id>.simple` 须保留重点操作内容（参考 `eagle` / `roulette_devil` / `warlock` / `blood_feudist`），通常 6～12 行，依次覆盖：① 阵营首句与胜利关系 → ② 刷新/出现条件 → ③ **每个技能怎么用**（按键、目标、效果、冷却、充能） → ④ 关键机制与数值（尺寸、时限、次数、金币） → ⑤ 商店与专属道具 → ⑥ 胜利条件 → ⑦ 风险与注意事项。禁止只写一句功能概述。
+
+### 9.5 按键与索引写法（U 键介绍页）
+- **按键一律写 `[key:...]`**：介绍里所有对按键的引用都写成 `[key:...]`，页面会渲染成「键帽图标 + 键位名称」（鼠标键渲染成 Ponder 风格的鼠标图标 + 左键/右键/中键），不要再写「按 G 键」「按技能键」「右键」这类纯文字。
+  - 常用写法：`[key:skill]`（技能键）、`[key:next_skill]`（技能切换键）、`[key:intro]`（职业介绍）、`[key:left_click]` / `[key:right_click]` / `[key:middle_click]`（鼠标左键 / 右键 / 中键）。
+  - 原版键位直接写键位名：`[key:sneak]`、`[key:jump]`、`[key:drop]`、`[key:forward]`、`[key:left]`、`[key:right]`、`[key:sprint]`；模组键位写完整键位名：`[key:fool_prayer]`、`[key:sniper_reload]`。
+  - 键位名必须能在 `key.*` 翻译里查到，否则会退回原文显示；不要写「（默认Y键）」这类默认键说明，键帽会自动显示玩家当前绑定的按键。
+- **专有名词、物品、职业、药水效果都要索引**：介绍里出现的专有名词（心情值、本能透视、体力、护盾、虚拟血量、xx阵营……）、非原版物品、职业名、药水效果（原版与模组都算）都要用组件语法索引到对应页面，例如 `[护盾](term:shield)`、`[左轮手枪](item:revolver)`、`[护士](role:nurse)`、`[速度](effect:minecraft:speed)`。同一篇介绍里同一个词索引第一次出现即可，不要通篇重复索引。
+  - 歧义词按语境选：`傀儡` 一般指玩家傀儡或中文语境下的「傀儡」本身，只有 `mustard`（芥末）/ `mustard_puppet`（傀儡）自己的介绍里才索引到 `role:mustard_puppet`；`骷髅` 一般索引到 `term:corpse`（尸体），只有「骸骨之书」的介绍里才索引到 `role:skeleton`。
+  - 太泛的词（「技能」「阵营」「杀手」「平民」）不要索引。
+- **关联物品**：职业 / 修饰符可以在代码里用 `relatedItems.add(ModItems.XXX)` 挂上关联物品，U 键介绍「关联内容」页会多出「关联物品」分组（例：骷髅 → 骸骨之书）。

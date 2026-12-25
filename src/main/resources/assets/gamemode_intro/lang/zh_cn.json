@@ -1,4 +1,4 @@
-{
+﻿{
   "gamemode_intro.tab": "模式介绍",
   "gamemode_intro.no_desc": "该模式暂无介绍。",
   "gamemode_intro.min_players": "至少 %s 人",
@@ -97,7 +97,7 @@
   "gamemode_intro.echo_freight.map": "地图必须在配置里显式声明支持回声托运站，并绑定对应的地图侧文件。",
 
   "gamemode_intro.goose_duck.name": "鹅鸭杀",
-  "gamemode_intro.goose_duck.desc": "鹅与鸭的对决：鸭要淘汰所有鹅，鹅要把鸭全部投票放逐。\n全程俯视视角并用鼠标指针操作，任务只来自小游戏任务点。\n右键尸体可以上报并召开会议投票，鸭还能关灯搞破坏。\n对局时长 10 分钟。",
+  "gamemode_intro.goose_duck.desc": "鹅与鸭的对决：鸭要淘汰所有鹅，鹅要把鸭全部投票放逐。\n全程俯视视角并用鼠标指针操作，任务只来自小游戏任务点。\n[key:right_click]尸体可以上报并召开会议投票，鸭还能关灯搞破坏。\n对局时长 10 分钟。",
 
   "gamemode_intro.murder.name": "谋杀模式",
   "gamemode_intro.murder.desc": "最基础的玩法：系统随机给每个人分配平民、警长、杀手或中立职业。\n平民做任务攒钱，警长保护平民，杀手要放倒其他人，中立各有自己的取胜办法。\n好人把杀手全部出局、或者撑到时间结束就获胜，杀手把好人清空就获胜。",

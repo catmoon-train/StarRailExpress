@@ -1365,6 +1365,11 @@ public class ModRoles {
             .setSpecialNeutral(true)
             .setAddedVersion("4.4");
 
+    static {
+        // U 键介绍「关联内容」页的「关联物品」：骷髅只能由骸骨之书复活而来
+        SKELETON.relatedItems.add(ModItems.BONE_BOOK);
+    }
+
     /**
      * 南方大蟑螂：特殊中立，靠技能偷金币长大，达到体型门槛后依附本局胜方。
      * - 主题色：棕褐 #7F421D；假心情；体力无限；开局金币 0，不能靠被动收入赚钱
