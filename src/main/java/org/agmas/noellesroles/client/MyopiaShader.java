@@ -15,8 +15,8 @@
 
 package org.agmas.noellesroles.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import io.wifi.starrailexpress.client.PostProcessor;
+import io.wifi.starrailexpress.client.post.ShaderRegistry.Program;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.EffectInstance;
@@ -25,8 +25,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import org.agmas.noellesroles.content.effects.StatusAilmentPolicy;
 import org.agmas.noellesroles.init.ModEffects;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 /**
  * Depth-based myopia: distant geometry goes soft, nearby geometry stays readable.
@@ -48,17 +46,10 @@ public final class MyopiaShader {
         Minecraft client = Minecraft.getInstance();
         post = new PostProcessor();
         post.addLazySinglePassEntry(
-                "myopia",
+                Program.MYOPIA.path,
                 () -> client.player != null && (client.player.hasEffect(ModEffects.MYOPIA)
                         || org.agmas.noellesroles.client.dream.TrueDreamClient.getShatteringBlurStrength() > 0.005F),
-                pass -> pass.addAuxAsset("DepthSampler", () -> {
-                    int id = client.getMainRenderTarget().getDepthTextureId();
-                    GlStateManager._bindTexture(id);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-                    return id;
-                }, client.getMainRenderTarget().width, client.getMainRenderTarget().height),
+                pass -> io.wifi.starrailexpress.client.post.ShaderRegistry.bindDepth(pass, client.getMainRenderTarget()),
                 this::preparePass);
     }
 

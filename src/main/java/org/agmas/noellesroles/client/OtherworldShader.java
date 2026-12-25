@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.post.PostProcessController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostPass;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.killer.MaChenXuRoleData;
@@ -42,7 +43,7 @@ public class OtherworldShader {
         try {
             RenderTarget main = mc.getMainRenderTarget();
             RenderTarget swap = PostProcessController.ensureSharedSwapTarget(main);
-            realmPass = new PostPass(mc.getResourceManager(), "otherworld", main, swap, true);
+            realmPass = ShaderRegistry.createPass(mc, ShaderRegistry.Program.OTHERWORLD.path, main, swap);
             realmPass.setOrthoMatrix(PostProcessController.sharedOrthoMatrix(main));
         } catch (Exception error) {
             disable(error);
@@ -97,10 +98,11 @@ public class OtherworldShader {
             effect.safeGetUniform("Entry").set(SackGhostRealmFx.entry(partialTicks));
             effect.safeGetUniform("WaveProgress").set(SackGhostRealmFx.waveProgress(partialTicks));
             effect.safeGetUniform("WaveDirection").set(SackGhostRealmFx.waveDirection());
-            realmPass.process(partialTicks);
+            ShaderRegistry.process(realmPass, partialTicks);
             PostProcessController.blitSharedSwapToMain(mc, main, partialTicks);
             return true;
         } catch (Exception error) {
+            mc.getMainRenderTarget().bindWrite(true);
             disable(error);
             return false;
         }

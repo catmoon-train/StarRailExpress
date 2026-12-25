@@ -99,6 +99,7 @@
   "effect.noellesroles.afterlife_filter.desc": "Afterlife Filter: pure visual immersive post-processing.",
   "effect.noellesroles.dreamcore_filter.desc": "Dreamcore Filter: pure visual immersive post-processing.",
   "effect.noellesroles.backrooms_filter.desc": "Backrooms Filter: VHS tape-style backrooms visuals, purely visual, no gameplay side effects.",
+  "effect.noellesroles.lantern_noir_filter.desc": "Lantern Noir: nearby shapes glow amber as the distance fades into midnight blue. This filter does not change block light.",
   "effect.noellesroles.cartoon_filter.desc": "Cartoon World: crisp depth-aware cel-shading with clean ink outlines across world and held items.",
   "effect.noellesroles.guofeng_filter.desc": "Ancient Landscape Painting: harmonious mineral pigments with delicate gongbi ink lines and distant mountain mist.",
   "effect.noellesroles.ink_wash_filter.desc": "Ink Wash Painting: refined Song-Yuan Xuan paper sumi-e shader with five shades of ink and depth-aware mist.",

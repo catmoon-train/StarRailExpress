@@ -582,6 +582,10 @@ public class ModEffects {
     public static final Holder<MobEffect> INK_WASH_FILTER = register("ink_wash_filter",
             new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xD4D1C8));
 
+    /** 孤灯夜行：纯视觉效果，不改变实际亮度和生物感知。 */
+    public static final Holder<MobEffect> LANTERN_NOIR_FILTER = register("lantern_noir_filter",
+            new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xE59A46));
+
     public static final Holder<MobEffect> QINGXI_RED_SUN = register("qingxi_red_sun",
             new SimpleMobEffect(MobEffectCategory.NEUTRAL, 0xC74332));
 

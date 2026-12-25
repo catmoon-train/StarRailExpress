@@ -1,23 +1,18 @@
 package org.agmas.noellesroles.game.roles.shinjuku.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.shinjuku.DomainClashRules;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuNet;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
-import java.io.IOException;
 
 import static org.agmas.noellesroles.game.roles.shinjuku.client.DomainMesh.clamp;
 import static org.agmas.noellesroles.game.roles.shinjuku.client.DomainMesh.smooth;
@@ -32,23 +27,7 @@ public final class ShinjukuDomainRenderer {
     private ShinjukuDomainRenderer() {}
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(registry -> {
-            shader = null;
-            try {
-                registry.register(ResourceLocation.fromNamespaceAndPath("noellesroles", "shinjuku_domain"),
-                        DefaultVertexFormat.POSITION_TEX_COLOR, program -> {
-                            if (GL20.glGetProgrami(program.getId(), GL20.GL_LINK_STATUS) != 0
-                                    && program.getUniform("Boundary") != null
-                                    && program.getUniform("Surface") != null && program.getUniform("Eye") != null) {
-                                shader = program;
-                            } else {
-                                SRE.LOGGER.warn("新宿领域着色器链接失败，使用原版材质通道");
-                            }
-                        });
-            } catch (IOException | RuntimeException ex) {
-                SRE.LOGGER.warn("新宿领域着色器加载失败，使用原版材质通道", ex);
-            }
-        });
+        ShaderRegistry.Core.SHINJUKU_DOMAIN.bind(loaded -> shader = loaded);
         WorldRenderEvents.BEFORE_ENTITIES.register(ShinjukuDomainRenderer::render);
     }
 

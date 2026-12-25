@@ -22,16 +22,17 @@ final class PostProcessPipeline {
     }
 
     synchronized void register(PostProcessStage stage, int priority, ResourceLocation id, EffectRunner runner) {
-        List<Entry> list = entriesByStage.get(stage);
+        List<Entry> list = new ArrayList<>(entriesByStage.get(stage));
         list.removeIf(e -> e.id.equals(id));
         list.add(new Entry(priority, sequence.getAndIncrement(), id, runner));
         list.sort(Comparator.comparingInt((Entry e) -> e.priority).thenComparingInt(e -> e.order));
+        entriesByStage.put(stage, List.copyOf(list));
     }
 
     boolean dispatch(PostProcessStage stage, EffectInvocation invocation, BiConsumer<ResourceLocation, Throwable> onFailure) {
         List<Entry> snapshot;
         synchronized (this) {
-            snapshot = List.copyOf(entriesByStage.get(stage));
+            snapshot = entriesByStage.get(stage);
         }
         boolean ranAny = false;
         for (Entry entry : snapshot) {

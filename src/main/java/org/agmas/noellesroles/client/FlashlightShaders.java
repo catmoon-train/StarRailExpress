@@ -1,8 +1,6 @@
 package org.agmas.noellesroles.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import io.wifi.starrailexpress.SRE;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.minecraft.client.renderer.ShaderInstance;
 
 final class FlashlightShaders {
@@ -11,8 +9,7 @@ final class FlashlightShaders {
     private FlashlightShaders() {}
 
     static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-                SRE.id("flashlight_beam"), DefaultVertexFormat.POSITION, loaded -> beamShader = loaded));
+        ShaderRegistry.Core.FLASHLIGHT_BEAM.bind(loaded -> beamShader = loaded);
     }
 
     static ShaderInstance beam() {

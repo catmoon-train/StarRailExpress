@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.client.post.PostProcessController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostPass;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import org.joml.Matrix4f;
 
 import java.io.IOException;
@@ -86,7 +87,6 @@ public class PostProcessor {
     }
 
     private boolean renderAndReport(float partialTicks, boolean allowCreative, boolean allowSpectator) {
-        m_time += partialTicks;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null
@@ -96,38 +96,31 @@ public class PostProcessor {
         }
 
         RenderTarget main = mc.getMainRenderTarget();
-        if (main == null) {
+        if (main == null || main.width <= 0 || main.height <= 0) {
             return false;
         }
+        m_time = mc.player.tickCount + partialTicks;
         boolean ranAny = false;
         for (PostPassEntry entry : passEntries) {
             if (entry.failed) {
                 continue;
             }
-            if (entry.activeCheck != null && !entry.activeCheck.getAsBoolean()) {
-                continue;
-            }
-            if (!entry.ensureCompiled(mc, main)) {
-                continue;
-            }
-            if (entry.getInProcessor() != null && !entry.getInProcessor().apply(entry.getInPass())) {
-                continue;
-            }
-            if (entry.useSharedBlit()) {
-                try {
-                    entry.updateOrtho(main);
-                    entry.getInPass().process(partialTicks);
+            try {
+                if (entry.activeCheck != null && !entry.activeCheck.getAsBoolean()) continue;
+                if (main.width != lastWidth || main.height != lastHeight) resize(main.width, main.height);
+                if (!entry.ensureCompiled(mc, main)) continue;
+                if (entry.m_inProcessor != null && !entry.m_inProcessor.apply(entry.m_in)) continue;
+                if (!entry.useSharedBlit() && entry.m_outProcessor != null && !entry.m_outProcessor.apply(entry.m_out)) continue;
+                ShaderRegistry.process(entry.m_in, partialTicks);
+                if (entry.useSharedBlit()) {
                     PostProcessController.blitSharedSwapToMain(mc, main, partialTicks);
-                    ranAny = true;
-                } catch (Exception e) {
-                    entry.disable(e);
+                } else {
+                    ShaderRegistry.process(entry.m_out, partialTicks);
                 }
-            } else if (entry.getOutPass() != null
-                    && (entry.getOutProcessor() == null || entry.getOutProcessor().apply(entry.getOutPass()))) {
-                entry.updateOrtho(main);
-                entry.getInPass().process(partialTicks);
-                entry.getOutPass().process(partialTicks);
                 ranAny = true;
+            } catch (Exception e) {
+                main.bindWrite(true);
+                entry.disable(e);
             }
         }
         return ranAny;
@@ -184,6 +177,7 @@ public class PostProcessor {
         private final Function<PostPass, Boolean> m_inProcessor;
         private final Function<PostPass, Boolean> m_outProcessor;
         private boolean failed;
+        private RenderTarget boundMain;
 
         public PostPassEntry(PostPass in, PostPass out, Function<PostPass, Boolean> inProcessor,
                 Function<PostPass, Boolean> outProcessor) {
@@ -216,6 +210,7 @@ public class PostProcessor {
             if (failed) {
                 return false;
             }
+            if (boundMain != null && boundMain != main) closePasses();
             if (m_in != null && (useSharedBlit() || m_out != null)) {
                 return true;
             }
@@ -224,16 +219,18 @@ public class PostProcessor {
             }
             try {
                 RenderTarget swap = PostProcessController.ensureSharedSwapTarget(main);
-                m_in = new PostPass(mc.getResourceManager(), inName, main, swap, true);
+                boundMain = main;
+                m_in = ShaderRegistry.createPass(mc, inName, main, swap);
                 if (passInitializer != null) {
                     passInitializer.accept(m_in);
                 }
                 if (!useSharedBlit()) {
-                    m_out = new PostPass(mc.getResourceManager(), outName, swap, main, true);
+                    m_out = ShaderRegistry.createPass(mc, outName, swap, main);
                 }
                 updateOrtho(main);
                 return true;
             } catch (IOException | RuntimeException e) {
+                main.bindWrite(true);
                 disable(e);
                 return false;
             }
@@ -251,6 +248,7 @@ public class PostProcessor {
 
         void closePasses() {
             if (m_in != null) {
+                boundMain = null;
                 m_in.close();
                 m_in = null;
             }

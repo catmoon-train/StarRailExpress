@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 
 /** 独立后处理链：不触碰 GameRenderer.postEffect，也不装卸 Iris 管线。 */
 public final class SettlementPostEffect {
@@ -34,13 +34,7 @@ public final class SettlementPostEffect {
         // 到这里 Iris/原版已完成本帧合成；仅取最终主目标，不替换用户已有 post chain。
         try {
             if (chain == null) {
-                // 1.21.1 EffectInstance 将 program 名拼到 minecraft:shaders/program 下；
-                // 使用私有 ResourceProvider 映射到本模组命名空间，不覆盖原版资源。
-                ResourceProvider resources = id -> mc.getResourceManager().getResource(
-                        id.getNamespace().equals("minecraft") && id.getPath().startsWith("shaders/program/settlement_")
-                                ? SRE.id(id.getPath()) : id);
-                chain = new PostChain(mc.getTextureManager(), resources, mc.getMainRenderTarget(),
-                        SRE.id("shaders/post/settlement_film.json"));
+                chain = ShaderRegistry.Chain.SETTLEMENT.create(mc);
                 width = height = 0;
             }
             int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;

@@ -3,6 +3,9 @@ package io.wifi.starrailexpress.client.post;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.client.SansRenderer;
 import io.wifi.starrailexpress.jiangnan.client.JiangnanWorldShaderController;
@@ -12,7 +15,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.PostPass;
+import com.mojang.blaze3d.platform.GlStateManager;
+import org.lwjgl.opengl.GL30;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -38,8 +42,8 @@ public final class PostProcessController {
 
     private static boolean initialized;
     private static RenderTarget sharedSwapTarget;
-    private static PostPass sharedBlitPass;
-    private static RenderTarget blitBoundMain;
+    private static VertexBuffer screenTriangle;
+    private static boolean useCopyFallback;
     private static int sharedWidth;
     private static int sharedHeight;
     private static boolean dispatching;
@@ -73,7 +77,7 @@ public final class PostProcessController {
                     }
                 });
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> releaseSharedTargets());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> releaseEffects());
     }
 
     private static void registerBuiltInShaders() {
@@ -105,10 +109,7 @@ public final class PostProcessController {
         registerContextual(PostProcessStage.AFTER_LEVEL, 700, Noellesroles.id("otherworld"),
                 ctx -> OtherworldShader.instance.renderPostProcess(ctx.partialTick()));
         registerContextual(PostProcessStage.AFTER_LEVEL, 800, Noellesroles.id("scatterer_possession"),
-                ctx -> {
-                    ScattererPossessionPost.render(ctx.partialTick());
-                    return true;
-                });
+                ctx -> ScattererPossessionPost.render(ctx.partialTick()));
     }
 
     public static void registerContextual(PostProcessStage stage, int priority, ResourceLocation id,
@@ -121,7 +122,7 @@ public final class PostProcessController {
             return;
         }
         RenderTarget main = mc.getMainRenderTarget();
-        if (main == null) {
+        if (main == null || main.width <= 0 || main.height <= 0) {
             return;
         }
         if (!initialized) {
@@ -168,9 +169,6 @@ public final class PostProcessController {
             sharedWidth = width;
             sharedHeight = height;
             SHARED_ORTHO.setOrtho(0.0F, (float) width, 0.0F, (float) height, 0.1F, 1000.0F);
-            if (sharedBlitPass != null) {
-                sharedBlitPass.setOrthoMatrix(SHARED_ORTHO);
-            }
         }
         ImmersiveFilterShader.instance.resize(width, height);
         JiangnanWorldShaderController.INSTANCE.resize(width, height);
@@ -180,11 +178,17 @@ public final class PostProcessController {
         SansRenderer.instance.resize(width, height);
         TimeStopShader.instance.resize(width, height);
         OtherworldShader.instance.resize(width, height);
+        ShaderRegistry.resizeScreens(width, height);
         ClientPostProcessEvents.RESIZE.invoker().onResize(width, height);
     }
 
     private static void handleReload() {
-        releaseSharedTargets();
+        releaseEffects();
+        PIPELINE.resetFailures();
+        ClientPostProcessEvents.RELOAD.invoker().onReload();
+    }
+
+    private static void releaseEffects() {
         ImmersiveFilterShader.instance.clearPostProcessor();
         JiangnanWorldShaderController.INSTANCE.clearPostProcessor();
         BlindnessVisionShader.INSTANCE.clearPostProcessor();
@@ -193,8 +197,8 @@ public final class PostProcessController {
         SansRenderer.instance.clearPostProcessor();
         TimeStopShader.instance.clearPostProcessor();
         OtherworldShader.instance.reload();
-        PIPELINE.resetFailures();
-        ClientPostProcessEvents.RELOAD.invoker().onReload();
+        ShaderRegistry.releaseScreens();
+        releaseSharedTargets();
     }
 
     public static RenderTarget ensureSharedSwapTarget(RenderTarget main) {
@@ -211,26 +215,54 @@ public final class PostProcessController {
             sharedWidth = w;
             sharedHeight = h;
             SHARED_ORTHO.setOrtho(0.0F, (float) w, 0.0F, (float) h, 0.1F, 1000.0F);
-            if (sharedBlitPass != null) {
-                sharedBlitPass.setOrthoMatrix(SHARED_ORTHO);
-            }
         }
         return sharedSwapTarget;
     }
 
     public static void blitSharedSwapToMain(Minecraft mc, RenderTarget main, float partialTicks) throws IOException {
         RenderTarget swap = ensureSharedSwapTarget(main);
-        if (sharedBlitPass == null || blitBoundMain != main) {
-            if (sharedBlitPass != null) {
-                sharedBlitPass.close();
-                sharedBlitPass = null;
+        // 原版 PostPass 会清空输出深度。复用原版屏幕程序和静态三角形，既不清屏也不混合。
+        var shader = mc.gameRenderer.blitShader;
+        if (!useCopyFallback && shader != null) {
+            main.bindWrite(true);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableBlend();
+            try {
+                if (screenTriangle == null) {
+                    var builder = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.TRIANGLES,
+                            DefaultVertexFormat.BLIT_SCREEN);
+                    builder.addVertex(0, 0, 0);
+                    builder.addVertex(2, 0, 0);
+                    builder.addVertex(0, 2, 0);
+                    screenTriangle = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                    screenTriangle.bind();
+                    screenTriangle.upload(builder.buildOrThrow());
+                } else {
+                    screenTriangle.bind();
+                }
+                shader.setSampler("DiffuseSampler", swap.getColorTextureId());
+                shader.apply();
+                screenTriangle.draw();
+                return;
+            } catch (RuntimeException failure) {
+                useCopyFallback = true;
+                SRE.LOGGER.warn("全屏三角形回写不可用，改用颜色复制直至重载", failure);
+            } finally {
+                VertexBuffer.unbind();
+                shader.clear();
+                RenderSystem.depthMask(true);
+                RenderSystem.enableDepthTest();
             }
-            sharedBlitPass = new PostPass(mc.getResourceManager(), "blit", swap, main, true);
-            blitBoundMain = main;
         }
-        SHARED_ORTHO.setOrtho(0.0F, (float) main.width, 0.0F, (float) main.height, 0.1F, 1000.0F);
-        sharedBlitPass.setOrthoMatrix(SHARED_ORTHO);
-        sharedBlitPass.process(partialTicks);
+        try {
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, swap.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
+            GlStateManager._glBlitFrameBuffer(0, 0, swap.width, swap.height, 0, 0, main.width, main.height,
+                    GL30.GL_COLOR_BUFFER_BIT, GL30.GL_NEAREST);
+        } finally {
+            main.bindWrite(true);
+        }
     }
 
     public static Matrix4f sharedOrthoMatrix(RenderTarget main) {
@@ -239,11 +271,11 @@ public final class PostProcessController {
     }
 
     public static void releaseSharedTargets() {
-        if (sharedBlitPass != null) {
-            sharedBlitPass.close();
-            sharedBlitPass = null;
+        useCopyFallback = false;
+        if (screenTriangle != null) {
+            screenTriangle.close();
+            screenTriangle = null;
         }
-        blitBoundMain = null;
         if (sharedSwapTarget != null) {
             sharedSwapTarget.destroyBuffers();
             sharedSwapTarget = null;

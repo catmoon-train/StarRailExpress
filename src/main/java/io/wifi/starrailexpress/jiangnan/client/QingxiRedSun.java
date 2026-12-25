@@ -1,13 +1,11 @@
 package io.wifi.starrailexpress.jiangnan.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -37,14 +35,11 @@ final class QingxiRedSun {
         if (EARLY_WORLD_PASS) {
             WorldRenderEvents.END.register(context -> render(null, 0));
         }
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> ctx.register(
-                SRE.id("qingxi_red_sun"), DefaultVertexFormat.POSITION,
-                loaded -> {
-                    release();
-                    shader = loaded;
-                    failed = false;
-                    LOG.info("[QingxiRedSun] shader loaded");
-                }));
+        ShaderRegistry.Core.QINGXI_RED_SUN.bind(loaded -> {
+            release();
+            shader = loaded;
+            failed = loaded == null;
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(QingxiRedSun::release));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> release());
     }
