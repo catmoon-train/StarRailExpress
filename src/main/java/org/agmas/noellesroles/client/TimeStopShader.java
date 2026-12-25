@@ -16,6 +16,7 @@
 package org.agmas.noellesroles.client;
 
 import io.wifi.starrailexpress.client.PostProcessor;
+import io.wifi.starrailexpress.client.post.ShaderRegistry.Program;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -85,7 +86,7 @@ public class TimeStopShader {
         Minecraft mc = Minecraft.getInstance();
 
         // 时间停止着色器
-        m_post.addLazySinglePassEntry("timestop",
+        m_post.addLazySinglePassEntry(Program.TIMESTOP.path,
                 () -> mc.player != null && (mc.player.hasEffect(ModEffects.TIME_STOP)
                         || mc.player.hasEffect(ModEffects.TIME_STOP_FILTER)
                         || timeStopProgress > 0.01f || stopAmount > 0.01f),
@@ -188,7 +189,7 @@ public class TimeStopShader {
         }));
 
         // 黑屏监控着色器
-        m_post.addLazySinglePassEntry("black",
+        m_post.addLazySinglePassEntry(Program.BLACK.path,
                 () -> mc.player != null && (mc.player.hasEffect(ModEffects.BLACK_MONITOR)
                         || MirrorReunionSceneManager.INSTANCE.wantsBlackMonitor()
                         || blackScreenStrength > 0.01f),
@@ -249,7 +250,7 @@ public class TimeStopShader {
         }));
 
         // 黑白滤镜：按药水效果判定，持有该效果的玩家都会看到黑白画面
-        m_post.addLazySinglePassEntry("monokuma_ink",
+        m_post.addLazySinglePassEntry(Program.MONOKUMA_INK.path,
                 () -> mc.player != null && (mc.player.hasEffect(ModEffects.MONOKUMA_INK_FILTER) || inkStrength > 0.01f),
                 null,
                 pass -> processPlayer(mc.player, () -> {
@@ -288,7 +289,7 @@ public class TimeStopShader {
         }));
 
         // 时间回溯恍惚滤镜（滞时鬼回溯时全场触发）
-        m_post.addLazySinglePassEntry("time_rewind",
+        m_post.addLazySinglePassEntry(Program.TIME_REWIND.path,
                 () -> mc.player != null && (TimeRewindClientEffect.isActive()
                         || mc.player.hasEffect(ModEffects.TIME_REWIND_DAZE)
                         || rewindStrength > 0.01f),
@@ -328,7 +329,7 @@ public class TimeStopShader {
         }));
 
         // 怀旧者里世界灰白滤镜（由 NOSTALGIST_BACKWORLD 药水效果驱动的独立着色器）
-        m_post.addLazySinglePassEntry("nostalgist_gray",
+        m_post.addLazySinglePassEntry(Program.NOSTALGIST_GRAY.path,
                 () -> mc.player != null && (mc.player.hasEffect(ModEffects.NOSTALGIST_BACKWORLD)
                         || YouluFreeCamClient.isActive()
                         || nostalgistGray > 0.01f),

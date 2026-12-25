@@ -4,13 +4,12 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.client.PostProcessor;
 import io.wifi.starrailexpress.compat.IrisHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.EffectInstance;
@@ -51,10 +50,7 @@ public final class JiangnanWorldShaderController {
     }
 
     public static void registerCoreShaders() {
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> ctx.register(
-                SRE.id("iris_jiangnan_ink"),
-                DefaultVertexFormat.POSITION,
-                loaded -> irisInkShader = loaded));
+        ShaderRegistry.Core.IRIS_JIANGNAN_INK.bind(loaded -> irisInkShader = loaded);
     }
 
     private void ensureVanillaPost() {
@@ -64,16 +60,9 @@ public final class JiangnanWorldShaderController {
         Minecraft mc = Minecraft.getInstance();
         vanillaPost = new PostProcessor();
         vanillaPost.addLazySinglePassEntry(
-                "jiangnan_ink_shanshui",
+                ShaderRegistry.Program.JIANGNAN_INK_SHANSHUI.path,
                 () -> !IrisHelper.isIrisShaderPackInUse(),
-                pass -> pass.addAuxAsset("DepthSampler", () -> {
-                    int id = mc.getMainRenderTarget().getDepthTextureId();
-                    GlStateManager._bindTexture(id);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-                    return id;
-                }, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height),
+                pass -> ShaderRegistry.bindDepth(pass, mc.getMainRenderTarget()),
                 pass -> {
                     EffectInstance effect = pass.getEffect();
                     if (effect == null) {
@@ -281,6 +270,7 @@ public final class JiangnanWorldShaderController {
         return player.hasEffect(ModEffects.CARTOON_FILTER)
                 || player.hasEffect(ModEffects.GUOFENG_FILTER)
                 || player.hasEffect(ModEffects.INK_WASH_FILTER)
+                || player.hasEffect(ModEffects.LANTERN_NOIR_FILTER)
                 || player.hasEffect(ModEffects.AFTERLIFE_FILTER)
                 || player.hasEffect(ModEffects.DREAMCORE_FILTER)
                 || player.hasEffect(ModEffects.BACKROOMS_FILTER);

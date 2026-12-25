@@ -31,7 +31,7 @@ import io.wifi.starrailexpress.SREClientConfig;
 import net.exmo.sre.loading.TitleGeometryPrimitives.LitQuadSink;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
@@ -90,22 +90,17 @@ public final class AnniversaryTitleSceneRenderer {
     }
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> {
-            context.register(SRE.id("anniversary_sky"), DefaultVertexFormat.POSITION_TEX_COLOR,
-                    loaded -> {
-                        skyShader = loaded;
-                        checkCloseEarlyIfOfficialReady();
-                    });
-            context.register(SRE.id("anniversary_world"), DefaultVertexFormat.POSITION_TEX_COLOR,
-                    loaded -> {
-                        worldShader = loaded;
-                        checkCloseEarlyIfOfficialReady();
-                    });
-            context.register(SRE.id("anniversary_composite"), DefaultVertexFormat.POSITION_TEX_COLOR,
-                    loaded -> {
-                        compositeShader = loaded;
-                        checkCloseEarlyIfOfficialReady();
-                    });
+        ShaderRegistry.Core.ANNIVERSARY_SKY.bind(loaded -> {
+            skyShader = loaded;
+            checkCloseEarlyIfOfficialReady();
+        });
+        ShaderRegistry.Core.ANNIVERSARY_WORLD.bind(loaded -> {
+            worldShader = loaded;
+            checkCloseEarlyIfOfficialReady();
+        });
+        ShaderRegistry.Core.ANNIVERSARY_COMPOSITE.bind(loaded -> {
+            compositeShader = loaded;
+            checkCloseEarlyIfOfficialReady();
         });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 new SimpleSynchronousResourceReloadListener() {

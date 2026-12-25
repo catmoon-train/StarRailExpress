@@ -2,14 +2,13 @@ package io.wifi.starrailexpress.jiangnan.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import io.wifi.starrailexpress.api.AreasSettings;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.compat.IrisHelper;
 import io.wifi.starrailexpress.jiangnan.gen.JiangnanWaterwaySpec;
 import io.wifi.starrailexpress.skybox.SkyboxRenderer;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -49,10 +48,7 @@ public final class JiangnanLandscapeRenderer {
     }
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> ctx.register(
-                SRE.id("jiangnan_shanshui_mesh"),
-                DefaultVertexFormat.POSITION_TEX_COLOR,
-                loaded -> meshShader = loaded));
+        ShaderRegistry.Core.JIANGNAN_SHANSHUI_MESH.bind(loaded -> meshShader = loaded);
         // 在半透明水面与 Iris 的不透明深度快照之前写入远景，避免后续天空合成盖住山水。
         WorldRenderEvents.BEFORE_ENTITIES.register(JiangnanLandscapeRenderer::render);
     }

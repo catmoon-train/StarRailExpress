@@ -8,9 +8,8 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import io.wifi.starrailexpress.station.client.StationAtmosphereClient;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -52,10 +51,7 @@ public final class ShaderPackSkybox {
     }
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-                SRE.id("iris_skybox"),
-                DefaultVertexFormat.POSITION,
-                loaded -> shader = loaded));
+        ShaderRegistry.Core.IRIS_SKYBOX.bind(loaded -> shader = loaded);
     }
 
     public static void destroy() {

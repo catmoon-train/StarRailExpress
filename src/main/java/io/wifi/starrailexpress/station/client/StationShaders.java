@@ -1,9 +1,7 @@
 package io.wifi.starrailexpress.station.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import io.wifi.starrailexpress.compat.IrisHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,18 +19,8 @@ public final class StationShaders {
     }
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> {
-            context.register(
-                    SRE.id("station_hologram"),
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
-                    loaded -> hologramShader = loaded
-            );
-            context.register(
-                    SRE.id("station_sky"),
-                    DefaultVertexFormat.POSITION_COLOR,
-                    loaded -> skyShader = loaded
-            );
-        });
+        ShaderRegistry.Core.STATION_HOLOGRAM.bind(loaded -> hologramShader = loaded);
+        ShaderRegistry.Core.STATION_SKY.bind(loaded -> skyShader = loaded);
     }
 
     /**

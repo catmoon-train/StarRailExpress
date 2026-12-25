@@ -12,15 +12,12 @@ import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.minecraft.util.Mth;
-import org.agmas.noellesroles.Noellesroles;
 import org.joml.Matrix4f;
 
 /** 与结算舞台采用同一独立 PostChain 路径，不替换原版正在使用的后处理或光影。 */
 public final class ScattererPossessionPost {
-    private static final ResourceLocation EFFECT = Noellesroles.id("shaders/post/scatterer_possession.json");
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ScattererPossessionPost.class);
     private static PostChain chain;
     private static boolean failed;
@@ -41,14 +38,14 @@ public final class ScattererPossessionPost {
         });
     }
 
-    public static void render(float partial) {
+    public static boolean render(float partial) {
         float progress = ScattererVoxelClientFx.possessionProgress(partial);
         int stage = progress >= 0 ? 3 : ScattererVoxelClientFx.screenStage();
-        if (stage == 0) return;
+        if (stage == 0) return false;
         float intensity = stage == 3 ? 1 : ScattererVoxelClientFx.screenIntensity(partial);
-        if (intensity <= .001F) return;
+        if (intensity <= .001F) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getOverlay() != null) return;
+        if (mc.getOverlay() != null) return false;
         float darkness = ScattererVoxelClientFx.smooth(progress / .11F)
                 * (1 - ScattererVoxelClientFx.smooth((progress - .88F) / .12F));
         float approach = ScattererVoxelClientFx.smooth(progress / .81F);
@@ -60,11 +57,7 @@ public final class ScattererPossessionPost {
             if (!failed && !IrisHelper.isIrisShaderPackInUse()) {
                 try {
                     if (chain == null) {
-                        // 1.21.1 的 EffectInstance 固定从 minecraft 查 program；用私有资源映射保留命名空间。
-                        ResourceProvider resources = id -> mc.getResourceManager().getResource(
-                                id.getNamespace().equals("minecraft") && id.getPath().startsWith("shaders/program/scatterer_possession.")
-                                        ? Noellesroles.id(id.getPath()) : id);
-                        chain = new PostChain(mc.getTextureManager(), resources, main, EFFECT);
+                        chain = ShaderRegistry.Chain.POSSESSION.create(mc);
                     }
                     if (width != main.width || height != main.height) {
                         chain.resize(main.width, main.height);
@@ -79,7 +72,7 @@ public final class ScattererPossessionPost {
                     RenderSystem.disableDepthTest();
                     RenderSystem.disableBlend();
                     chain.process(partial);
-                    return;
+                    return true;
                 } catch (Exception e) {
                     LOGGER.warn("散相客后处理不可用，改用遮罩", e);
                     close();
@@ -88,6 +81,7 @@ public final class ScattererPossessionPost {
             }
             main.bindWrite(true);
             fallback(stage, intensity, darkness, approach, blink, (float) main.width / Math.max(1, main.height));
+            return true;
         }
     }
 

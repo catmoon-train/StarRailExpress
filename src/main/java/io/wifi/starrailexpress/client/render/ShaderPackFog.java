@@ -5,10 +5,9 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.BufferUtils;
@@ -26,9 +25,7 @@ public final class ShaderPackFog {
     private ShaderPackFog() {}
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(
-                ResourceLocation.fromNamespaceAndPath("starrailexpress", "shader_pack_fog"),
-                DefaultVertexFormat.POSITION, loaded -> shader = loaded));
+        ShaderRegistry.Core.SHADER_PACK_FOG.bind(loaded -> shader = loaded);
     }
 
     /** Iris 每帧开始时重置，避免大厅、退局、效果结束后沿用上一帧的雾。 */

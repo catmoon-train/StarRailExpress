@@ -15,8 +15,8 @@
 
 package org.agmas.noellesroles.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import io.wifi.starrailexpress.client.PostProcessor;
+import io.wifi.starrailexpress.client.post.ShaderRegistry.Program;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,8 +24,6 @@ import net.minecraft.client.renderer.PostPass;
 import net.minecraft.client.renderer.EffectInstance;
 import org.agmas.noellesroles.init.ModEffects;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 /**
  * Full-screen Fabric equivalent of Blindness 1.5's composite1 shader.
@@ -53,16 +51,9 @@ public final class BlindnessVisionShader {
         Minecraft client = Minecraft.getInstance();
         post = new PostProcessor();
         post.addLazySinglePassEntry(
-                "blindness_vision",
+                Program.BLINDNESS_VISION.path,
                 () -> client.player != null && client.player.hasEffect(ModEffects.BLIND_VISION),
-                pass -> pass.addAuxAsset("DepthSampler", () -> {
-                    int id = client.getMainRenderTarget().getDepthTextureId();
-                    GlStateManager._bindTexture(id);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                    GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL11.GL_NONE);
-                    return id;
-                }, client.getMainRenderTarget().width, client.getMainRenderTarget().height),
+                pass -> io.wifi.starrailexpress.client.post.ShaderRegistry.bindDepth(pass, client.getMainRenderTarget()),
                 this::preparePass);
     }
 

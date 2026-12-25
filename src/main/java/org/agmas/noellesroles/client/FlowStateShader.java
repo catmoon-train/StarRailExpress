@@ -17,6 +17,7 @@ package org.agmas.noellesroles.client;
 
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.client.PostProcessor;
+import io.wifi.starrailexpress.client.post.ShaderRegistry.Program;
 import io.wifi.starrailexpress.client.SREClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -45,7 +46,7 @@ public final class FlowStateShader {
             return;
         }
         post = new PostProcessor();
-        post.addLazySinglePassEntry("flow_state", () -> flowIntensity > 0.002f, null, this::preparePass);
+        post.addLazySinglePassEntry(Program.FLOW_STATE.path, () -> flowIntensity > 0.002f, null, this::preparePass);
     }
 
     public static boolean shouldActivate(LocalPlayer player) {

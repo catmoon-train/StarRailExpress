@@ -194,7 +194,7 @@ public class SansRenderer {
 
     private void initSanityPostProcess() {
         Minecraft mc = Minecraft.getInstance();
-        m_post.addLazySinglePassEntry("insanity",
+        m_post.addLazySinglePassEntry(io.wifi.starrailexpress.client.post.ShaderRegistry.Program.INSANITY.path,
                 () -> mc.player != null && m_cap != null
                         && (m_cap.getMood() <= .35f || SREPlayerPsychoComponent.KEY.get(mc.player).psychoTicks > 0),
                 null,
@@ -287,7 +287,8 @@ public class SansRenderer {
         // return true;
         // });
         // });
-        m_post.addSinglePassEntry("chromatical", pass -> {
+        m_post.addLazySinglePassEntry(io.wifi.starrailexpress.client.post.ShaderRegistry.Program.CHROMATICAL.path,
+                () -> processPlayer(mc.player, cap -> cap.getMood() <= .35f), null, pass -> {
             return processPlayer(mc.player, cap -> {
                 if (cap.getMood() > .35f)
                     return false;
@@ -315,7 +316,8 @@ public class SansRenderer {
             });
         });
 
-        m_post.addSinglePassEntry("crazy", pass -> processPlayer(mc.player, cap -> {
+        m_post.addLazySinglePassEntry(io.wifi.starrailexpress.client.post.ShaderRegistry.Program.CRAZY.path,
+                () -> StupidExpressClient.getWeavingShaderStrength() > .001f, null, pass -> processPlayer(mc.player, cap -> {
             float weavingStrength = StupidExpressClient.getWeavingShaderStrength();
             if (weavingStrength <= 0.001f) {
                 return false;

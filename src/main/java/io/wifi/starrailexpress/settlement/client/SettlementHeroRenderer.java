@@ -3,8 +3,7 @@ package io.wifi.starrailexpress.settlement.client;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import io.wifi.starrailexpress.SRE;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import io.wifi.starrailexpress.client.post.ShaderRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -23,8 +22,7 @@ final class SettlementHeroRenderer {
     private SettlementHeroRenderer() { }
 
     static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> context.register(SRE.id("settlement_portrait"),
-                DefaultVertexFormat.POSITION_TEX_COLOR, loaded -> shader=loaded));
+        ShaderRegistry.Core.SETTLEMENT_PORTRAIT.bind(loaded -> shader = loaded);
     }
 
     static void render(GuiGraphics g, SettlementClient.ActorState actor, SettlementPresentation.Rect rect,
