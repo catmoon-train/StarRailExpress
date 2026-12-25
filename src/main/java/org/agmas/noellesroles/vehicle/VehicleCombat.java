@@ -2,6 +2,7 @@ package org.agmas.noellesroles.vehicle;
 
 import io.wifi.starrailexpress.content.entity.GrenadeEntity;
 import io.wifi.starrailexpress.content.item.KnifeItem;
+import io.wifi.starrailexpress.customitem.CustomItemCooldownKeys;
 import io.wifi.starrailexpress.event.ItemGameplayEvents;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -38,7 +39,9 @@ import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.utils.WeaponDestructibleTargets;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -79,8 +82,11 @@ public final class VehicleCombat {
     // ── 冷却规则 ──
     /** 刀 / 手枪命中载具后，冷却缩短为正常时长的 1/3。 */
     public static final int COOLDOWN_DIVISOR = 3;
-    /** 命中载具到真正写入冷却之间的同 tick 衔接窗口（按服务端 tick 清理）。 */
-    private static final Map<ItemCooldowns, Item> PENDING_COOLDOWN_SCALE = new ConcurrentHashMap<>();
+    /**
+     * 命中载具后等待「同一 tick 内真正写入冷却」的衔接窗口：键是可缩短的冷却键集合
+     * （普通武器是物品本身，自定义列车物品是它专属的冷却键），按服务端 tick 清理。
+     */
+    private static final Map<ItemCooldowns, Set<Item>> PENDING_COOLDOWN_SCALE = new ConcurrentHashMap<>();
 
     // ── 距离 / 节奏 ──
     /** 刀右键刺杀与近战左键的可命中距离（与刀的客户端选取距离一致）。 */
@@ -148,7 +154,15 @@ public final class VehicleCombat {
     //  统一伤害 / 冷却入口
     // ────────────────────────────────────────────────
 
-    /** 统一结算：对载具某个部件造成耐久伤害，并按需标记本次命中要缩短武器冷却。 */
+    /**
+     * 统一结算：对载具某个部件造成耐久伤害，并按需缩短武器冷却。
+     *
+     * <p>缩短有两条入口，缺一条就会漏：命中之前已经把冷却写进 {@code ItemCooldowns} 的武器
+     * （先扣弹 / 先写冷却再结算命中，例如 015 手枪、处刑枪的 {@code use()}）走
+     * {@link #shortenActiveCooldown}，直接把剩余时间缩到三分之一；命中之后才写冷却的武器
+     * （左轮、消音 / 强盗左轮、自定义枪械）走同 tick 待处理标记，
+     * 由 {@code ItemCooldowns#addCooldown} 的 mixin 缩短这一次写入。
+     */
     public static void hitVehicle(@Nullable VehicleEntity vehicle, @Nullable VehiclePart part,
             @Nullable ServerPlayer attacker, float damage, boolean scaleCooldown) {
         if (vehicle == null || !vehicle.isAlive() || vehicle.isRemoved()) return;
@@ -158,7 +172,9 @@ public final class VehicleCombat {
         vehicle.hitByGun(attacker, part, damage);
         if (scaleCooldown && attacker != null) {
             // 手枪 / 刀命中载具：缩短冷却；德林加手枪额外自动装填子弹。
-            markCooldownScale(attacker);
+            // 已经在冷却中（冷却写在命中之前）就直接改剩余时间；还没写入才登记待处理标记，
+            // 两者只会命中一条，不会把同一次命中缩短两次。
+            if (!shortenActiveCooldown(attacker)) markCooldownScale(attacker);
             refillDerringer(attacker);
         }
     }
@@ -178,11 +194,53 @@ public final class VehicleCombat {
         return true;
     }
 
+    /**
+     * 当前手持武器会写入冷却的键。
+     *
+     * <p>普通武器写的就是物品本身；自定义列车物品的冷却键是它在
+     * {@link CustomItemCooldownKeys} 里的<b>独立未注册物品</b>，与 {@code stack.getItem()} 不同，
+     * 只拿手持物品去比会永远比不上，自定义枪械命中载具就永远缩不了冷却。
+     */
+    private static Set<Item> cooldownKeys(ItemStack stack) {
+        Set<Item> keys = new LinkedHashSet<>();
+        keys.add(stack.getItem());
+        Item customKey = CustomItemCooldownKeys.keyFor(stack);
+        if (customKey != null) keys.add(customKey);
+        return keys;
+    }
+
     /** 把“本次命中载具”标记成下一步写入冷却时缩短的请求。 */
     private static void markCooldownScale(ServerPlayer player) {
         ItemStack stack = player.getMainHandItem();
-        if (!scalesVehicleCooldown(stack) || stack.isEmpty()) return;
-        PENDING_COOLDOWN_SCALE.put(player.getCooldowns(), stack.getItem());
+        if (!scalesVehicleCooldown(stack)) return;
+        PENDING_COOLDOWN_SCALE.put(player.getCooldowns(), cooldownKeys(stack));
+    }
+
+    /**
+     * 把<b>已经在冷却里</b>的手持武器剩余时间缩到三分之一。
+     *
+     * <p>用于冷却写在命中之前的路径（015 手枪先扣弹写冷却、处刑枪在 {@code use()} 里写冷却），
+     * 这类路径的冷却写入不在命中之后、也不和命中在同一次 {@code addCooldown} 调用里，
+     * 同 tick 待处理标记拦不到，只能改已经写入的那条 {@code CooldownInstance} 的剩余时长。
+     *
+     * @return 是否真的缩短了某条冷却；返回 true 时调用方不再登记待处理标记，避免同一次命中缩两次
+     */
+    private static boolean shortenActiveCooldown(ServerPlayer player) {
+        ItemStack stack = player.getMainHandItem();
+        if (!scalesVehicleCooldown(stack)) return false;
+        ItemCooldowns cooldowns = player.getCooldowns();
+        boolean shortened = false;
+        for (Item key : cooldownKeys(stack)) {
+            ItemCooldowns.CooldownInstance instance = cooldowns.cooldowns.get(key);
+            if (instance == null) continue;
+            int remaining = instance.endTime - cooldowns.tickCount;
+            if (remaining <= 0) continue;
+            int reduced = reducedCooldown(remaining);
+            if (reduced >= remaining) continue;
+            cooldowns.addCooldown(key, reduced);
+            shortened = true;
+        }
+        return shortened;
     }
 
     /**
@@ -203,13 +261,13 @@ public final class VehicleCombat {
 
     /**
      * 供 {@code ItemCooldowns#addCooldown} 的 mixin 调用：若该冷却对象刚在本 tick
-     * 用刀或手枪命中过载具，就把写入的冷却缩短到三分之一并消耗掉标记。
+     * 用刀或手枪命中过载具，就把这次写入的冷却缩短到三分之一并消耗掉标记。
+     * 只认本次命中登记的那些冷却键（自定义物品是它专属的冷却键），不会波及别的物品。
      */
     public static int applyCooldownScale(ItemCooldowns cooldowns, Item item, int ticks) {
         if (cooldowns == null || item == null || ticks <= 0) return ticks;
-        Item pending = PENDING_COOLDOWN_SCALE.get(cooldowns);
-        if (pending == null) return ticks;
-        if (!pending.equals(item)) return ticks;
+        Set<Item> pending = PENDING_COOLDOWN_SCALE.get(cooldowns);
+        if (pending == null || !pending.contains(item)) return ticks;
         if (!PENDING_COOLDOWN_SCALE.remove(cooldowns, pending)) return ticks;
         return reducedCooldown(ticks);
     }
