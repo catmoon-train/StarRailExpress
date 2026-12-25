@@ -67,12 +67,28 @@ public record IntroKeyCap(String label, String caption, int mouseButton) {
             default -> value.startsWith("key.") ? value : "key." + value;
         };
         String bound = Component.keybind(key).getString();
+        // 模组键位都注册在 key.noellesroles.* 下：短名先按 key.<名> 查，查不到再补 noellesroles 前缀。
+        if (key.equals(bound) && !value.startsWith("key.")) {
+            String modKey = "key.noellesroles." + value;
+            String modBound = Component.keybind(modKey).getString();
+            if (!modKey.equals(modBound) && !modBound.isBlank()) {
+                key = modKey;
+                bound = modBound;
+            }
+        }
         // 键位不存在时原版会回显键位名，此时不画图标。
         if (key.equals(bound) || bound.isBlank()) return null;
         String caption = Language.getInstance().has(key) ? Component.translatable(key).getString() : "";
-        // 绑到鼠标上的键位（例如攻击 / 使用物品）也画鼠标，而不是把「左键」塞进键帽。
+        // 绑到鼠标上的键位（例如攻击 / 使用物品）也画鼠标，文字用「左键 / 右键 / 中键」，
+        // 而不是原版键位名「攻击/破坏」「使用物品/放置方块」。
         int mouse = mouseButtonOf(bound);
-        if (mouse >= 0) return new IntroKeyCap("", caption, mouse);
+        if (mouse >= 0) {
+            return mouse(mouse, switch (mouse) {
+                case 0 -> "key.mouse.left";
+                case 1 -> "key.mouse.right";
+                default -> "key.mouse.middle";
+            });
+        }
         return new IntroKeyCap(bound, caption, -1);
     }
 
