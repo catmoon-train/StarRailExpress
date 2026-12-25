@@ -42,21 +42,25 @@ import org.agmas.noellesroles.client.intro.IntroLink;
 import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class InventoryIntroductionRenderer {
    /** 最近一帧绘制出的卡片命中区；每帧重算，避免窗口缩放后错位。 */
    private final List<IntroCard> hitboxes = new ArrayList<>();
    private final Map<Object, CachedDoc> documents = new IdentityHashMap<>();
+   private final Set<SREModifier> collapsedModifiers = Collections.newSetFromMap(new IdentityHashMap<>());
    private static final int MAX_CACHED_DOCUMENTS = 24;
 
    private record CachedDoc(int width, String text, IntroDocument document) {
    }
 
    private record IntroCard(Object target, IntroDocument document, int x, int y, int w, int h,
-         int docX, int docY, int docViewH, float scale) {
+         int docX, int docY, int docViewH, float scale, boolean collapsed,
+         int toggleX, int toggleY, int toggleW, int toggleH) {
    }
 
    public static void register() {
@@ -101,7 +105,7 @@ public class InventoryIntroductionRenderer {
          renderBreachCard(context, font, breach, scale, maxPanelWidth, innerMaxPx);
       } else if (role != null) {
          Component roleName = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);
-         Component moreInfo = Component.translatable("screen.roleintroduce.link.open").withStyle(ChatFormatting.GRAY);
+         Component moreInfo = Component.translatable("screen.roleintroduce.link.open");
          int padX = 8;
          int padY = 6;
          int lineStep = Math.max(8, Math.round((font.lineHeight + 2) * scale));
@@ -119,11 +123,14 @@ public class InventoryIntroductionRenderer {
          int accentColor = 0xFF000000 | (role.color() != 0 ? role.color() : SRETheme.BRASS);
          int curY = cardY + padY;
          int docY = curY + titleStep + 4;
-         hitboxes.add(new IntroCard(role, document, cardX, cardY, cardW, cardH, textX, docY, docH, scale));
-         renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
+         boolean hovered = mouseX >= cardX && mouseX < cardX + cardW && mouseY >= cardY && mouseY < cardY + cardH;
+         hitboxes.add(new IntroCard(role, document, cardX, cardY, cardW, cardH, textX, docY, docH, scale,
+               false, 0, 0, 0, 0));
+         renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep, hovered);
          drawScaledText(context, font, roleName, textX, curY, scale, 0xFFFFFFFF);
          document.renderScaled(context, textX, docY, docH, 0, scale, mouseX, mouseY);
-         drawScaledText(context, font, moreInfo, textX, docY + docH, scale, 0xFF9A968E);
+         drawScaledText(context, font, moreInfo, textX, docY + docH, scale,
+               hovered ? SRETheme.BRASS_BRIGHT : 0xFF9A968E);
       }
 
       // 左下角：修饰符信息卡片（从底向上堆叠）
@@ -142,29 +149,57 @@ public class InventoryIntroductionRenderer {
             int bottomY = context.guiHeight() - 8;
             int lowerBoundary = context.guiHeight() / 2 + 12;
             int maxCardHeight = Math.max(60, (int) (context.guiHeight() * 0.42f));
-            Component moreInfo = Component.translatable("screen.roleintroduce.link.open").withStyle(ChatFormatting.GRAY);
+            Component moreInfo = Component.translatable("screen.roleintroduce.link.open");
             for (var modifier : modifiers) {
                Component modName = modifier.getName(false).withStyle(ChatFormatting.BOLD);
-               IntroDocument document = documentFor(modifier, font, docWidth,
-                     RoleUtils.getModifierSimpleDescription(modifier));
-               int maxDocH = Math.min(maxCardHeight, bottomY - lowerBoundary) - padY * 2 - titleStep - 4 - lineStep;
-               if (maxDocH < 1) {
-                  break;
+               boolean collapsed = collapsedModifiers.contains(modifier);
+               IntroDocument document = null;
+               int docH = 0;
+               int cardH;
+               int cardY;
+               int dividerY;
+               if (collapsed) {
+                  cardH = padY * 2 + titleStep;
+                  cardY = bottomY - cardH;
+                  if (cardY < lowerBoundary) {
+                     break;
+                  }
+                  dividerY = -1;
+               } else {
+                  document = documentFor(modifier, font, docWidth,
+                        RoleUtils.getModifierSimpleDescription(modifier));
+                  int maxDocH = Math.min(maxCardHeight, bottomY - lowerBoundary) - padY * 2 - titleStep - 4 - lineStep;
+                  if (maxDocH < 1) {
+                     break;
+                  }
+                  docH = Math.max(1, Math.min(maxDocH, (int) Math.ceil(document.height() * scale)));
+                  cardH = padY * 2 + titleStep + 4 + docH + lineStep;
+                  cardY = bottomY - cardH;
+                  if (cardY < lowerBoundary) {
+                     break;
+                  }
+                  dividerY = cardY + padY + titleStep;
                }
-               int docH = Math.max(1, Math.min(maxDocH, (int) Math.ceil(document.height() * scale)));
-               int cardH = padY * 2 + titleStep + 4 + docH + lineStep;
-               int cardY = bottomY - cardH;
-               if (cardY < lowerBoundary) {
-                  break;
-               }
+               int toggleW = Math.max(12, titleStep);
+               int toggleH = titleStep;
+               int toggleX = cardX + cardW - padX - toggleW;
+               int toggleY = cardY + padY;
                int accentColor = 0xFF000000 | (modifier.color() != 0 ? modifier.color() : SRETheme.AMBER);
                int curY = cardY + padY;
                int docY = curY + titleStep + 4;
-               hitboxes.add(new IntroCard(modifier, document, cardX, cardY, cardW, cardH, textX, docY, docH, scale));
-               renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
+               boolean hovered = mouseX >= cardX && mouseX < cardX + cardW && mouseY >= cardY && mouseY < cardY + cardH;
+               boolean toggleHovered = mouseX >= toggleX && mouseX < toggleX + toggleW
+                     && mouseY >= toggleY && mouseY < toggleY + toggleH;
+               hitboxes.add(new IntroCard(modifier, document, cardX, cardY, cardW, cardH, textX, docY, docH, scale,
+                     collapsed, toggleX, toggleY, toggleW, toggleH));
+               renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, dividerY, hovered);
                drawScaledText(context, font, modName, textX, curY, scale, 0xFFFFFFFF);
-               document.renderScaled(context, textX, docY, docH, 0, scale, mouseX, mouseY);
-               drawScaledText(context, font, moreInfo, textX, docY + docH, scale, 0xFF9A968E);
+               drawCollapseToggle(context, font, toggleX, toggleY, toggleW, toggleH, collapsed, toggleHovered, scale);
+               if (!collapsed && document != null) {
+                  document.renderScaled(context, textX, docY, docH, 0, scale, mouseX, mouseY);
+                  drawScaledText(context, font, moreInfo, textX, docY + docH, scale,
+                        hovered ? SRETheme.BRASS_BRIGHT : 0xFF9A968E);
+               }
                bottomY = cardY - 6;
             }
          }
@@ -197,12 +232,22 @@ public class InventoryIntroductionRenderer {
                || mouseY < card.y() || mouseY >= card.y() + card.h()) {
             continue;
          }
-         IntroLink link = card.document().linkAt((mouseX - card.docX()) / card.scale(),
-               (mouseY - card.docY()) / card.scale(),
-               Math.max(1, (int) Math.ceil(card.docViewH() / card.scale())), 0);
-         if (link != null && link.entry() != null) {
-            RoleIntroduceScreen.openReference(link, screen);
+         if (card.target() instanceof SREModifier modifier && card.toggleW() > 0
+               && mouseX >= card.toggleX() && mouseX < card.toggleX() + card.toggleW()
+               && mouseY >= card.toggleY() && mouseY < card.toggleY() + card.toggleH()) {
+            if (!collapsedModifiers.remove(modifier)) {
+               collapsedModifiers.add(modifier);
+            }
             return true;
+         }
+         if (!card.collapsed() && card.document() != null) {
+            IntroLink link = card.document().linkAt((mouseX - card.docX()) / card.scale(),
+                  (mouseY - card.docY()) / card.scale(),
+                  Math.max(1, (int) Math.ceil(card.docViewH() / card.scale())), 0);
+            if (link != null && link.entry() != null) {
+               RoleIntroduceScreen.openReference(link, screen);
+               return true;
+            }
          }
          if (card.target() instanceof SRERole role) {
             RoleIntroduceScreen.openOn(role, screen);
@@ -256,7 +301,7 @@ public class InventoryIntroductionRenderer {
       int cardX = 8;
       int cardY = 8;
       int accentColor = 0xFF000000 | (card.color() != 0 ? card.color() : SRETheme.BRASS);
-      renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep);
+      renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, cardY + padY + titleStep, false);
 
       int textX = cardX + padX + 2;
       int curY = cardY + padY;
@@ -272,10 +317,34 @@ public class InventoryIntroductionRenderer {
          drawScaledText(context, font, Component.literal("..."), textX, curY, scale, 0xFF9A968E);
       }
    }
+   private static void drawCollapseToggle(GuiGraphics context, Font font, int x, int y, int w, int h,
+         boolean collapsed, boolean hovered, float scale) {
+      if (hovered) {
+         context.fill(x, y, x + w, y + h, 0x38F0C878);
+      }
+      int borderColor = hovered ? SRETheme.BRASS_BRIGHT : SRETheme.BORDER;
+      context.renderOutline(x, y, w, h, borderColor);
+      String symbol = collapsed ? "+" : "-";
+      int textW = Math.round(font.width(symbol) * scale);
+      int textH = Math.round(font.lineHeight * scale);
+      int textX = x + (w - textW) / 2;
+      int textY = y + (h - textH) / 2;
+      drawScaledText(context, font, Component.literal(symbol), textX, textY, scale,
+            hovered ? SRETheme.BRASS_BRIGHT : 0xFFB8B0A4);
+   }
+
    private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,
-         int dividerY) {
-      UiSurface.card(context, x, y, w, h, SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER,
-            UiSurface.RADIUS_CARD);
+         int dividerY, boolean hovered) {
+      if (hovered) {
+         UiSurface.card(context, x - 1, y - 1, w + 2, h + 2, SRETheme.TRANSPARENT,
+               SRETheme.withAlpha(SRETheme.BRASS_BRIGHT, 0x66), UiSurface.RADIUS_CARD);
+         UiSurface.card(context, x, y, w, h, SRETheme.withAlpha(SRETheme.CARD_BG_HOVER, 0xE2), SRETheme.BRASS_BRIGHT,
+               UiSurface.RADIUS_CARD);
+         context.fill(x + 2, y + 1, x + w - 2, y + 2, SRETheme.BEVEL_TOP_HOVER);
+      } else {
+         UiSurface.card(context, x, y, w, h, SRETheme.withAlpha(SRETheme.SURFACE_TOP, 0xD8), SRETheme.BORDER,
+               UiSurface.RADIUS_CARD);
+      }
       context.fill(x + 1, y + 3, x + 3, y + h - 3, accentColor);
       if (dividerY > y && dividerY < y + h) {
          context.fill(x + 6, dividerY, x + w - 6, dividerY + 1, SRETheme.ROW_SEPARATOR);
