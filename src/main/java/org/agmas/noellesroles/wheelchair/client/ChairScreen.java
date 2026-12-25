@@ -807,7 +807,7 @@ final class ChairScreen extends Screen {
                     v -> draft.addProperty("size", Math.round(v * 100.0) / 100.0), null));
             curY += rowStep;
             mountLoadSlider = addRenderableWidget(new GunsmithSlider(rx, curY, rw, sh, "chair.field.load",
-                    0f, 64f, 8f, loadVal, 1f, v -> String.format(Locale.ROOT, "%.0f", v),
+                    0f, 1_000_000f, 8f, loadVal, 1f, v -> String.format(Locale.ROOT, "%.0f", v),
                     v -> draft.addProperty("load", (int) Math.round(v)), null));
         } else {
             int chipArea = rightH < 280 ? 38 : 54;
@@ -825,7 +825,7 @@ final class ChairScreen extends Screen {
             if (!childMode) {
                 int limitY = rightY + rightH - 44;
                 int boxW = Math.min(64, rw / 2 - 4);
-                limitBox = box(rx, limitY, boxW, Integer.toString(slotLimit), 6);
+                limitBox = box(rx, limitY, boxW, Integer.toString(slotLimit), 7);
                 actionBtn(rx + boxW + 4, limitY, rw - boxW - 4, 16, tr("gunsmith.apply_limit"), true, false,
                         () -> send("slot_limit", "", limitBox.getValue()));
             }

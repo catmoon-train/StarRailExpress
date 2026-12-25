@@ -22,7 +22,11 @@ import static org.agmas.noellesroles.wheelchair.ChairData.*;
  * 与实体解耦的轮椅装配树状态，供实体车体与背包轮椅物品共用同一套拆装/承重/挂点变换规则。
  */
 public final class ChairAssemblyState {
-    public static final int CREATIVE_MAX_SLOTS = 128;
+    /**
+     * 创造模式装配树的保护上限。普通模式仍受底盘 slot_limit 约束，
+     * 创造模式允许编程出近乎无限的挂点和模块组合，同时避免无界数据导致服务端失控。
+     */
+    public static final int CREATIVE_MAX_SLOTS = 1_000_000;
 
     public final Map<String, SlotSpec> slots;
     public final Map<String, ModuleInstance> modules;
