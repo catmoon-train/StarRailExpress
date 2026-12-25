@@ -201,7 +201,7 @@
   "item.noellesroles.mint_candies.desc": "使用后恢复50%%的心情值。",
   "item.noellesroles.written_note.desc": "记录员职业专属道具，[key:right_click]记录玩家的身份",
   "item.noellesroles.bomb.desc": "炸弹客职业专属道具，[key:right_click]玩家将手中的炸弹传递出去，炸弹会在一定时间后爆炸，并炸死持有者",
-  "item.noellesroles.wheelchair.desc": "老人职业专属道具，[key:right_click]可以在地面上防止轮椅",
+  "item.noellesroles.wheelchair.desc": "老人职业专属道具，[key:right_click]可以在地面上放置轮椅",
   "item.noellesroles.lock.desc": "锁，用于锁门，当杀手使用开锁器开锁时，需要手动进行开锁。",
   "item.noellesroles.pocket_watch.desc": "怀表，[key:right_click]查看局内游戏时间，有60秒cd。",
   "item.noellesroles.adrenaline.desc": "一次性用品，药剂师职业专属道具，[key:right_click]对玩家使用，增加目标2点体力上限。",

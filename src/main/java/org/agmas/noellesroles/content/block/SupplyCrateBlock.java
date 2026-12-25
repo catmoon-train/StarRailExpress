@@ -178,6 +178,19 @@ public class SupplyCrateBlock extends BaseEntityBlock implements TaskInstinctSho
         return true;
     }
 
+    /**
+     * 任务点透视类型编号：物资箱。
+     * <p>
+     * 必须显式覆写：接口默认值 {@code 1145} 是「忘记覆写」的哨兵值，与地图扫描器里写死的
+     * {@code 12} 不一致；一旦扫描分支顺序变化，物资箱就会被记成 1145。
+     */
+    public static final int TASK_INSTINCT_ID = 12;
+
+    @Override
+    public int taskInstinctId() {
+        return TASK_INSTINCT_ID;
+    }
+
     @Override
     public boolean shouldRenderTaskInstinct(Level level, BlockState state, BlockPos pos, Player player) {
         return true;

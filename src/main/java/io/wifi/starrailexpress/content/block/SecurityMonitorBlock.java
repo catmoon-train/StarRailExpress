@@ -471,6 +471,20 @@ public class SecurityMonitorBlock extends BaseEntityBlock implements TaskInstinc
     // 机位状态一律按玩家存放（见 PlayerCameraSession），这里不再提供「全局当前机位」读取口：
     // 任何跨玩家读取都会造成一个人的操作改写另一个人的视角。
 
+    /**
+     * 任务点透视类型编号：监控台。
+     * <p>
+     * 必须显式覆写：接口默认值 {@code 1145} 与 {@link CameraBlock} 共用，且从未在
+     * {@code TaskInstinctManager} 里登记，导致监控台既没有独立的透视开关，也无法在
+     * 「任务点透视选项」里单独开关（旧版本里一旦被写成关闭就再也打不开）。
+     */
+    public static final int TASK_INSTINCT_ID = 28;
+
+    @Override
+    public int taskInstinctId() {
+        return TASK_INSTINCT_ID;
+    }
+
     /** 谁能透视到监控控制台：滞时鬼（拆监控）与中控员（找监控台看画面）。 */
     @Override
     public boolean shouldRenderTaskInstinct(Level level, BlockState state, BlockPos pos, Player player) {

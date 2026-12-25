@@ -140,6 +140,19 @@ public class CameraBlock extends BaseEntityBlock implements TaskInstinctShowable
     }
 
     /**
+     * 任务点透视类型编号：摄像头。
+     * <p>
+     * 必须显式覆写：接口默认值 {@code 1145} 与 {@link SecurityMonitorBlock} 共用，
+     * 两者会挤在同一个未登记的编号上，无法在「任务点透视选项」里分别开关。
+     */
+    public static final int TASK_INSTINCT_ID = 29;
+
+    @Override
+    public int taskInstinctId() {
+        return TASK_INSTINCT_ID;
+    }
+
+    /**
      * 谁能透视到摄像头位置：滞时鬼（拆摄像头）与中控员（改造摄像头）。
      * 与 {@code SecurityMonitorBlock#shouldRenderTaskInstinct} 的判定保持一致。
      */

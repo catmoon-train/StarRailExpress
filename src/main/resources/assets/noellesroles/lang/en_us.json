@@ -3195,6 +3195,8 @@
   "hud.noellesroles.task_instinct.render.vending_machine": "Vending Machine",
   "hud.noellesroles.task_instinct.render.lottery_machine": "Lottery Machine",
   "hud.noellesroles.task_instinct.render.manhole": "Manhole Cover",
+  "hud.noellesroles.task_instinct.render.security_monitor": "Security Monitor",
+  "hud.noellesroles.task_instinct.render.camera": "Camera",
   "hud.noellesroles.task_instinct.render.christmas_tree_log": "Christmas Tree (Dark Green)",
   "msg.noellesroles.taskpoint.available": "Task point see-through is available. Press %s to toggle.",
   "message.tip.for_taskpoint": "Task point see-through %s",

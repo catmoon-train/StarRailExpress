@@ -226,7 +226,13 @@ public class EntityInteractionPanelBlock extends BaseEntityBlock implements Task
 
     // ===== TaskInstinctShowableInterface 实现 =====
 
-    /** 任务路标ID - 与 EntityInteractionBlock 保持一致 */
+    /**
+     * 任务路标编号：与 {@code EntityInteractionBlock} 共用 {@code 13}（两者是同一语义的
+     * 任务路标，渲染判定完全一致，共用编号是有意为之）。
+     * <p>
+     * 注意 {@code 13} 曾经是抽奖机的编号（已迁到 {@code 23}），旧地图缓存里残留的 13
+     * 只会落到「任务路标」分支，不会误画成抽奖机。
+     */
     public static final int TASK_MARKER_INSTINCT_ID = 13;
 
     @Override

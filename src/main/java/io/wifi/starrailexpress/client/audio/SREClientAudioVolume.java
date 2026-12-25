@@ -1,11 +1,15 @@
 package io.wifi.starrailexpress.client.audio;
 
 import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.mixin.client.audio.SREClientAudioSoundEngineAccessor;
+import io.wifi.starrailexpress.mixin.client.audio.SREClientAudioSoundManagerAccessor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.ResourceLocation;
 import org.agmas.noellesroles.mixin.client.general.BlindnessLevelRendererAccessor;
 
@@ -57,6 +61,35 @@ public final class SREClientAudioVolume {
     public static void markConfigDirty() {
         sre$savePending = true;
         sre$saveDelay = 10;
+    }
+
+    /**
+     * 把当前配置音量立刻重刷到所有正在播放的音效上。
+     *
+     * <p>原版滑块改完音量会走 {@code SoundManager#updateSourceVolume} 立刻刷新，而 SRE 滑块只改配置，
+     * 新值要等下一 tick 的 {@code SoundEngine#tickNonPaused} 才会应用——游戏暂停时（单人按 ESC）
+     * 那一 tick 根本不会跑，滑块看起来就像没反应。这里对齐原版行为：改完立刻重算并写回每个在播音效。</p>
+     *
+     * <p>与 {@code SoundEngine#updateCategoryVolume} 不同，这里只调用 {@code Channel#setVolume}，
+     * 不会把算出来音量为 0 的通道停掉，避免时刻音乐这类循环音源被停掉后再也回不来。</p>
+     */
+    public static void refreshPlayingSounds() {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null) {
+            return;
+        }
+        SoundManager soundManager = client.getSoundManager();
+        if (!(soundManager instanceof SREClientAudioSoundManagerAccessor managerAccessor)) {
+            return;
+        }
+        SoundEngine soundEngine = managerAccessor.sre$getSoundEngine();
+        if (!(soundEngine instanceof SREClientAudioSoundEngineAccessor engineAccessor)) {
+            return;
+        }
+        engineAccessor.sre$getInstanceToChannel().forEach((sound, handle) -> {
+            float volume = engineAccessor.sre$calculateVolume(sound);
+            handle.execute(channel -> channel.setVolume(volume));
+        });
     }
 
     /** 音量乘以百分比（0~100，越界夹紧）。 */

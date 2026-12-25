@@ -171,6 +171,8 @@
     "client.vc.DoubleConfigEntryMixin",
     "client.audio.SREClientAudioSoundEngineMixin",
     "client.audio.SREClientAudioOptionsMixin",
+    "client.audio.SREClientAudioSoundEngineAccessor",
+    "client.audio.SREClientAudioSoundManagerAccessor",
     "compat.iris.IrisWorldTextBatchingSourceMixin",
     "compat.iris.IrisShaderPackFogMixin",
     "compat.lightspeed.GlobalCacheMixin",

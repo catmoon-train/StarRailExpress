@@ -45,7 +45,14 @@ import java.util.function.Consumer;
  */
 public class ReactorBlock extends BaseEntityBlock implements TaskInstinctShowableInterface {
 
-    public static final int TASK_INSTINCT_ID = 16;
+    /**
+     * 任务点透视类型编号：反应堆（损坏修复点）。
+     * <p>
+     * 不能复用 {@code 16}（炉灶）：编号重复时，未损坏的反应堆会被
+     * {@code TaskBlockOverlayRenderer} 当成炉灶任务点画成橙色框。
+     * 损坏修复点本身由渲染器的「修复点优先」分支处理，不参与类型开关。
+     */
+    public static final int TASK_INSTINCT_ID = 36;
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty CLOSED = BooleanProperty.create("closed");

@@ -1109,7 +1109,8 @@ public class ModPacketsReciever {
     });
     ServerPlayNetworking.registerGlobalReceiver(UnifiedSkillInputC2SPacket.ID, (payload, context) -> {
       ServerPlayer actor = resolveActor(context);
-      if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(actor)) {
+      if (org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(actor)
+              && org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(actor)) {
         if (payload.phase() == RoleSkill.Phase.PRESS) {
           org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.handleAbilityInput(actor);
         }
@@ -1122,7 +1123,8 @@ public class ModPacketsReciever {
     });
     ServerPlayNetworking.registerGlobalReceiver(UnifiedSkillSelectC2SPacket.ID, (payload, context) -> {
       ServerPlayer actor = resolveActor(context);
-      if (!org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(actor)) {
+      if (!org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.isReplaced(actor)
+              || !org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(actor)) {
         RoleSkill.selectSkill(actor, payload.slot());
       }
     });

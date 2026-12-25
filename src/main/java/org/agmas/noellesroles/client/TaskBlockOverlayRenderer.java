@@ -30,6 +30,8 @@ import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.util.TaskInstinctManager;
 import io.wifi.starrailexpress.client.SecurityCameraClientState;
+import io.wifi.starrailexpress.content.block.CameraBlock;
+import io.wifi.starrailexpress.content.block.SecurityMonitorBlock;
 import io.wifi.starrailexpress.content.block.api.TaskInstinctShowableInterface;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.index.TMMItems;
@@ -284,9 +286,9 @@ public class TaskBlockOverlayRenderer {
         if (DeathPenaltyComponent.hasStrictPenalty(instance.player)) {
             return;
         }
-        // 监控模式下，非杀手不能看到任务点透视
-        if (SecurityCameraClientState.isInSecurityMode() && !SREClient.isKiller())
-            return;
+        // 监控模式下，非杀手不能看到普通任务点透视；但中控员 / 滞时鬼的职业透视（摄像头、监控台）
+        // 必须保留：中控员用远程监控终端看监控时，否则永远找不到监控台的位置。
+        boolean monitorModeRestricted = SecurityCameraClientState.isInSecurityMode() && !SREClient.isKiller();
 
         boolean shouldDisplay[] = new boolean[64];
         for (int i = 0; i < shouldDisplay.length; i++) {
@@ -478,12 +480,21 @@ public class TaskBlockOverlayRenderer {
                                     ? task.taskInstinctRenderColor(state, pos, player) : null;
                 };
             }
+            // 监控模式：普通任务点一律不显示，只保留职业专属透视（摄像头 / 监控台）。
+            if (monitorModeRestricted && !isRoleInstinctBlock(state)) {
+                color = null;
+            }
             if (color != null && color.getAlpha() > 0 && !state.isAir()) {
                 visible.put(pos, new TaskHighlightGroups.Highlight(type, color, getCombinedAABB(world, pos, state)));
             }
         }
         TaskHighlightGroups.merge(visible, (origin, color, bounds) ->
                 renderHighlightBounds(renderContext, origin, bounds, color, color.getAlpha() / 255f, cameraPos));
+    }
+
+    /** 职业专属透视方块：摄像头与监控台（中控员 / 滞时鬼），监控模式下仍然保留。 */
+    private static boolean isRoleInstinctBlock(BlockState state) {
+        return state.getBlock() instanceof CameraBlock || state.getBlock() instanceof SecurityMonitorBlock;
     }
 
     private static boolean isActiveSabotageRepairBlock(BlockState state) {

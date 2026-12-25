@@ -60,6 +60,12 @@ public class TaskInstinctManager {
         return getOrLoadTaskStatus().getOrDefault(type, true);
     }
 
+    /**
+     * 任务点透视类型编号 → 「任务点透视选项」里的显示名。
+     * <p>
+     * 这里登记过的编号才会出现在选项界面里、可以单独开关；编号分配表与唯一性约定见
+     * {@code TaskInstinctShowableInterface#taskInstinctId()}。新增编号时两边要一起改。
+     */
     static HashMap<Integer, Component> defaultTaskInstincts() {
         HashMap<Integer, Component> result = new HashMap<>();
         result.put(-1, Component.translatable("hud.noellesroles.task_instinct.render.door"));
@@ -84,6 +90,9 @@ public class TaskInstinctManager {
         result.put(25, Component.translatable("hud.noellesroles.task_instinct.render.manhole"));
         result.put(26, Component.translatable("echo.machine.tasks.filter"));
         result.put(27, Component.translatable("hud.noellesroles.task_instinct.render.christmas_tree_log"));
+        // 监控台 / 摄像头：中控员与滞时鬼的职业透视，默认常驻开启，可在「任务点透视选项」里单独开关
+        result.put(28, Component.translatable("hud.noellesroles.task_instinct.render.security_monitor"));
+        result.put(29, Component.translatable("hud.noellesroles.task_instinct.render.camera"));
         result.put(31, Component.translatable("hud.noellesroles.task_instinct.render.task.brew_tea"));
         result.put(32, Component.translatable("hud.noellesroles.task_instinct.render.task.dye_cloth"));
         result.put(33, Component.translatable("hud.noellesroles.task_instinct.render.task.write_scroll"));

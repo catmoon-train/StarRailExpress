@@ -39,7 +39,14 @@ import java.awt.*;
 import java.util.function.Consumer;
 
 public class DebrisPileBlock extends BaseEntityBlock implements TaskInstinctShowableInterface {
-    public static final int TASK_INSTINCT_ID = 18;
+    /**
+     * 任务点透视类型编号：碎屑堆（损坏修复点）。
+     * <p>
+     * 不能复用 {@code 18}（运输起点）：编号重复时，未损坏的碎屑堆会被
+     * {@code TaskBlockOverlayRenderer} 当成「运输任务起点」画成绿色框。
+     * 损坏修复点本身由渲染器的「修复点优先」分支处理，不参与类型开关。
+     */
+    public static final int TASK_INSTINCT_ID = 38;
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty CLOSED = BooleanProperty.create("closed");
 
