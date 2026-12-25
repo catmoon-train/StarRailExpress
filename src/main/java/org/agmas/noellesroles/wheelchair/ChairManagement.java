@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.agmas.noellesroles.ModDataComponentTypes;
@@ -597,6 +599,23 @@ public final class ChairManagement {
     }
 
     private static void edit(ServerPlayer p, Session session, Request req) {
+        if ("pack".equals(req.action)) {
+            if (session.isItemMode() || !p.isAlive() || p.isSpectator()) throw new IllegalArgumentException();
+            var chair = session.resolveEntity(p);
+            if (chair == null || !chair.isAlive() || !chair.getPassengers().isEmpty()
+                    || !chair.requireLockAccess(p)) throw new IllegalArgumentException();
+            ItemStack stack = new ItemStack(chair.frame().item());
+            stack.set(ModDataComponentTypes.CHAIR_ASSEMBLY, chair.assembly());
+            chair.storeVehicleLock(stack);
+            var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            chair.writeBearingAngles(data);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+            p.getInventory().placeItemBackInInventory(stack);
+            chair.discard();
+            sessions.remove(p);
+            ServerPlayNetworking.send(p, new View(req.entity, -1, false, ""));
+            return;
+        }
         if ("slot_limit".equals(req.action)) {
             if (!p.isCreative()) throw new IllegalArgumentException();
             session.setSlotLimit(p, Integer.parseInt(req.value));

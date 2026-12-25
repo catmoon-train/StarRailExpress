@@ -588,6 +588,11 @@ final class ChairScreen extends Screen {
         rebuildDockItems();
 
         statsBottomY = rightY + 125;
+        if (entity > -100 && editable()) {
+            actionBtn(rightX + 6, rightY + 6, rightW - 12, 18,
+                    tr("chair.pack_vehicle"), true, false,
+                    () -> send("pack", "", ""));
+        }
         if (slots == null || !slots.has(selected)) return;
 
         var entry = slots.getAsJsonObject(selected);
