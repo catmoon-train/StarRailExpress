@@ -22,7 +22,11 @@ import static org.agmas.noellesroles.wheelchair.ChairData.*;
  * 与实体解耦的轮椅装配树状态，供实体车体与背包轮椅物品共用同一套拆装/承重/挂点变换规则。
  */
 public final class ChairAssemblyState {
-    public static final int CREATIVE_MAX_SLOTS = 128;
+    /**
+     * 创造模式装配树的保护上限。普通模式仍受底盘 slot_limit 约束，
+     * 创造模式允许编程出近乎无限的挂点和模块组合，同时避免无界数据导致服务端失控。
+     */
+    public static final int CREATIVE_MAX_SLOTS = 1_000_000;
 
     public final Map<String, SlotSpec> slots;
     public final Map<String, ModuleInstance> modules;
@@ -185,6 +189,11 @@ public final class ChairAssemblyState {
     }
 
     public boolean canInstall(String id, ModuleInstance module, boolean ignoreRules) {
+        return canInstall(id, module, ignoreRules, false);
+    }
+
+    // 创造编辑的额度随装配保存，普通玩家扩建时仍受当前底盘模板约束。
+    boolean canInstall(String id, ModuleInstance module, boolean ignoreRules, boolean creative) {
         var type = module.type();
         var mount = slots.get(id);
         var def = ChairCatalog.INSTANCE.definitions.get(type);
@@ -200,7 +209,12 @@ public final class ChairAssemblyState {
             return false;
         }
         long needed = slots.size() - oldSlots + children.size();
-        if (ignoreRules ? needed > CREATIVE_MAX_SLOTS : needed > slotLimit) {
+        int limit = ignoreRules ? CREATIVE_MAX_SLOTS : slotLimit;
+        if (!creative && !ignoreRules) {
+            var template = frame().template();
+            limit = Math.min(limit, template == null ? WheelchairAssembly.DEFAULT_SLOT_LIMIT : template.slotLimit());
+        }
+        if (needed > limit) {
             return false;
         }
         if (!ignoreRules) {
@@ -286,6 +300,10 @@ public final class ChairAssemblyState {
     }
 
     public boolean installTree(String id, ModuleInstance root, ItemStack stack, boolean ignoreRules) {
+        return installTree(id, root, stack, ignoreRules, false);
+    }
+
+    boolean installTree(String id, ModuleInstance root, ItemStack stack, boolean ignoreRules, boolean creative) {
         var tree = stack.get(ModDataComponentTypes.CHAIR_ASSEMBLY);
         var pending = new TreeMap<String, ModuleInstance>();
         pending.put(id, root);
@@ -303,7 +321,7 @@ public final class ChairAssemblyState {
         for (var entry : pending.entrySet()) {
             String key = entry.getKey();
             var module = entry.getValue();
-            if (modules.containsKey(key) || !canInstall(key, module, ignoreRules)) {
+            if (modules.containsKey(key) || !canInstall(key, module, ignoreRules, creative)) {
                 slots.clear();
                 slots.putAll(previousSlots);
                 modules.clear();
@@ -321,7 +339,7 @@ public final class ChairAssemblyState {
     }
 
     public void replaceModule(String id, @Nullable ModuleInstance next, boolean ignoreRules) {
-        if (hasChildren(id) || (next != null && !canInstall(id, next, ignoreRules))) {
+        if (hasChildren(id) || (next != null && !canInstall(id, next, ignoreRules, true))) {
             throw new IllegalArgumentException();
         }
         for (String key : List.copyOf(slots.keySet())) {

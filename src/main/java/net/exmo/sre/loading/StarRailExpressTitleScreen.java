@@ -81,6 +81,8 @@ public class StarRailExpressTitleScreen extends Screen {
             SRE.id("textures/gui/title/background/panorama"));
     protected static final PanoramaRenderer PANORAMA = new PanoramaRenderer(CUBE_MAP);
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** 标题页 3D 场景失败只用一条日志提醒一次，免得每帧刷屏。 */
+    private static final AtomicBoolean FALLBACK_LOGGED = new AtomicBoolean(false);
     private static final Component TITLE = Component.translatable("narrator.screen.title");
 
     public static final String QQ_GROUP_URL = "https://qm.qq.com/q/8XXqKRjT7q";
@@ -592,6 +594,10 @@ public class StarRailExpressTitleScreen extends Screen {
         if (rendered3d) {
             return;
         }
+        if (FALLBACK_LOGGED.compareAndSet(false, true)) {
+            LOGGER.warn("[SRE] 标题页 3D 场景没有出图，改用兜底背景（gui={}x{}, anniversaryShadersReady={}）",
+                    this.width, this.height, AnniversaryTitleSceneRenderer.isReady());
+        }
         // Fallback: 仅当 3D 与着色器不可用时才懒加载视频帧或退回全景图
         if (!waiting && !SREClientConfig.instance().disableTitleScreenVideoBackground) {
             if (!this.frameAnimRenderer.hasFrames()) {
@@ -603,8 +609,19 @@ public class StarRailExpressTitleScreen extends Screen {
                 return;
             }
         }
+        // 全景图贴图不在仓库里，缺图时再叠加半透明遮罩就是纯黑屏：直接画不透明渐变兜底
+        if (!hasPanoramaTexture()) {
+            g.fillGradient(0, 0, this.width, this.height, 0xFF0A1020, 0xFF1A1614);
+            return;
+        }
         PANORAMA.render(g, this.width, this.height, 1.0F, delta);
         g.fillGradient(0, 0, this.width, this.height, 0x66060812, 0xAA0A0B14);
+    }
+
+    /** 全景图立方体贴图的 6 张贴图（panorama_0.png ~ panorama_5.png）是否存在。 */
+    private static boolean hasPanoramaTexture() {
+        return Minecraft.getInstance().getResourceManager()
+                .getResource(SRE.id("textures/gui/title/background/panorama_0.png")).isPresent();
     }
 
     private void renderLetterboxBars(GuiGraphics g, boolean waiting) {

@@ -44,9 +44,7 @@ final class BearingKinematics {
         if (kind.equals("hub_bearing") || kind.equals("handlebar_bearing")) {
             float limit = Math.min(module.steeringLimit(), ModuleDefinition.turnLimit(kind));
             float current = angles.getOrDefault(id, 0f);
-            // 轮毂转向采用渐进式输入。原先默认 4°/tick 对四轮车过于迟钝，
-            // 提高接近速度，同时让松开方向键时更快回正，避免高抓地轮组拖着错误转角前进。
-            float rate = module.steeringRate() * (steer == 0 ? 2.0f : 1.75f);
+            float rate = module.steeringRate();
             float angle = Mth.clamp(Mth.approach(current,
                 steer * limit, rate), -limit, limit);
             angles.put(id,angle);

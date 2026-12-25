@@ -18,7 +18,8 @@ public record IntroKeyCap(String label, String caption, int mouseButton) {
     public static final int HEIGHT = 11;
     private static final int MOUSE_WIDTH = 9;
     private static final int PAD = 3;
-    private static final int BACKGROUND = 0xE0141418;
+    /** 键帽底色：比介绍页面板（#261E18）亮一档的暖灰，保证小方格能看清轮廓。 */
+    private static final int BACKGROUND = 0xF03A3025;
     private static final int FOREGROUND = 0xFFFFFFFF;
 
     /** 解析 {@code key:xxx} 引用；无法解析时返回 null，调用方保留原文。 */
@@ -68,28 +69,31 @@ public record IntroKeyCap(String label, String caption, int mouseButton) {
     }
 
     public void render(GuiGraphics g, Font font, int x, int y, int accent) {
+        // 调用方给的多半是不带 alpha 的 RGB（如 SRETheme.BRASS_BRIGHT & 0xFFFFFF），
+        // 而 GuiGraphics#fill 会把 alpha 原样写进顶点色，不补 0xFF 就会整块透明。
+        int line = 0xFF000000 | accent;
         if (mouseButton >= 0) {
-            renderMouse(g, x, y, accent);
+            renderMouse(g, x, y, line);
             return;
         }
         int w = width(font);
         g.fill(x, y, x + w, y + HEIGHT, BACKGROUND);
-        g.renderOutline(x, y, w, HEIGHT, accent);
+        g.renderOutline(x, y, w, HEIGHT, line);
         g.drawString(font, label, x + (w - font.width(label)) / 2,
                 y + (HEIGHT - font.lineHeight) / 2 + 1, FOREGROUND, false);
     }
 
     /** 鼠标：外框 + 左右键分隔线，按下的那一半用强调色填满。 */
-    private void renderMouse(GuiGraphics g, int x, int y, int accent) {
+    private void renderMouse(GuiGraphics g, int x, int y, int line) {
         g.fill(x, y, x + MOUSE_WIDTH, y + HEIGHT, BACKGROUND);
-        g.renderOutline(x, y, MOUSE_WIDTH, HEIGHT, accent);
+        g.renderOutline(x, y, MOUSE_WIDTH, HEIGHT, line);
         int middle = x + MOUSE_WIDTH / 2;
-        g.fill(middle, y + 1, middle + 1, y + 5, accent);
-        g.fill(x + 1, y + 5, x + MOUSE_WIDTH - 1, y + 6, accent);
+        g.fill(middle, y + 1, middle + 1, y + 5, line);
+        g.fill(x + 1, y + 5, x + MOUSE_WIDTH - 1, y + 6, line);
         switch (mouseButton) {
-            case 0 -> g.fill(x + 1, y + 1, middle, y + 5, accent);
-            case 1 -> g.fill(middle + 1, y + 1, x + MOUSE_WIDTH - 1, y + 5, accent);
-            default -> g.fill(middle - 1, y + 1, middle + 2, y + 4, accent);
+            case 0 -> g.fill(x + 1, y + 1, middle, y + 5, line);
+            case 1 -> g.fill(middle + 1, y + 1, x + MOUSE_WIDTH - 1, y + 5, line);
+            default -> g.fill(middle - 1, y + 1, middle + 2, y + 4, line);
         }
     }
 

@@ -49,6 +49,40 @@
 - `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。`potion:` 先匹配已登记的药水物品，再匹配状态效果；需要强制指定时用 `potion_item:` 或 `potion_effect:`（别名 `effect_potion:`）。`enchant:` / `enchantment:` 缩写先按 `minecraft` 查找，再按路径匹配；`entity:` / `mob:` 与 `attribute:` / `attr:` 使用注册表 ID 或路径匹配；`team:` 等同于 `faction:`，`gamemode:` / `game_mode:` 等同于 `mode:`。
 - `[你的写法](role:evil_dragon)` 自定义显示文字；`![石矛](item:dragon_spear)` 只显示图标。ID 使用小写，重名时写完整 `命名空间:路径`。短物品名依次查找 `noellesroles`、`starrailexpress`、`trainmurdermystery`、`stupid_express`、`wathe`、`minecraft`，再查介绍物品列表和全部已注册物品；方块采用相同命名空间顺序并回退到注册表路径匹配。
 - 无法识别的引用保留原文。反引号中的内容不解析，也可以在引用前加反斜杠转义；不执行 URL、指令或 HTML。
+- **完整 ID 必须用冒号 `命名空间:路径`，不能写成点号 `命名空间.路径`**。写成点号（如 `[画家](role:noellesroles.painter)`）时整段 ID 会被当成「路径」去查（`minecraft` 命名空间 + 路径 `noellesroles.painter`），查不到 → 引用失效 → 页面上直接显示 `[画家](role:noellesroles.painter)` 原文。这也意味着 **失效不会报错，只能靠肉眼看介绍页或跑扫描脚本发现**：
+  - 只要出现 `](role:xxx.yyy)` 这种「点号」写法就是坏的，应改成 `role:xxx:yyy`（或直接写短名 `role:yyy`，短名按路径查、不校验命名空间）。
+  - 注意不是所有角色都在 `noellesroles` 下：`writer`（作家）、`purple_monster`（紫怪）属于 `bouns`，要写 `role:bouns:writer` / `role:bouns:purple_monster`。
+  - 排查命令（在仓库根目录跑）：
+    ```python
+    # 扫描 lang 里所有「点号写法」的失效引用
+    import json, io, os, re
+    PAT = re.compile(r'\]\(([a-z_]+):([a-z_]+)\.([a-z0-9_]+)\)')
+    for ns in sorted(os.listdir('src/main/resources/assets')):
+        for lang in ('zh_cn', 'zh_tw'):
+            p = f'src/main/resources/assets/{ns}/lang/{lang}.json'
+            if os.path.exists(p):
+                d = json.load(io.open(p, encoding='utf-8-sig'))
+                for k, v in d.items():
+                    for m in PAT.finditer(str(v)):
+                        print(ns, lang, k, m.group(0)[:60])
+    ```
+
+## 语义映射（别按字面索引）
+
+介绍里有些词看起来像原版/通用词，但在本项目中是**专有名词**，必须索引到专有名词页而不是原版效果页：
+
+| 写法 | 正确索引 | 不要写成 |
+| --- | --- | --- |
+| 中毒（毒与假毒） | `[中毒](term:poison_fake_poison)` | `effect:minecraft:poison`（原版中毒：持续扣血且生命不低于 1，本项目的毒师 / 毒药 / 蜜蜂家族等走的都是独立毒系统） |
+| 解毒 / 下毒 | `[解毒](term:poison_fake_poison)`、`[下毒](term:poison_fake_poison)`（标签可自定，目标都指向「毒与假毒」） | 留成纯文字、或指向物品页 |
+| 感染 | `[感染](term:infection)` | 职业技能页（如旧的 `skill:skill.noellesroles.infected.infect`） |
+
+- 同一篇介绍里第一次出现索引即可，后面再出现不必重复加（按**每个词**算首次，`中毒` 与 `解毒` 各算一次）。
+- 有些词里含「毒 / 感染」但是别的东西，**不要**索引：
+  - `感染体`（生化狂潮的感染者职业）走 `[感染体](role:bio_infected)`；
+  - `解毒剂`、`解毒药丸`、`解毒药` 这类专有道具名保持原文，不要从中间切开 `[解毒]…剂`。
+- 覆盖面：职业介绍（`role_modifier_intro` 的 `info.screen.roleid.*` 与 `info.screen.modifier.*`）、技能介绍（`skill_intro`）、物品介绍（`item_intro` 的 `.desc`）都已按此规则补过一遍。
+- 自查：`grep -c "effect:minecraft:poison" src/main/resources/assets/*/lang/zh_cn.json` 应为 0；`grep -c "\[感染\](term:infection)体" …` 也应为 0。
 
 ## 排版
 

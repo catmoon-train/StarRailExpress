@@ -98,6 +98,7 @@ final class ChairScreen extends Screen {
     private Set<String> ownedTools = Set.of();
     private @Nullable JsonObject activeWork;
     private boolean creativeMode;
+    private String lockLabel = "";
     private boolean fromInventory;
 
     private String selected = "";
@@ -136,7 +137,7 @@ final class ChairScreen extends Screen {
     private final Map<String, Float> tuningValues = new LinkedHashMap<>();
     private @Nullable EditBox searchBox;
     private @Nullable EditBox limitBox;
-    private @Nullable GunsmithSlider mountPosXSlider, mountPosYSlider, mountPosZSlider, mountYawSlider, mountSizeSlider, mountLoadSlider;
+    private @Nullable GunsmithSlider mountPosXSlider, mountPosYSlider, mountPosZSlider, mountYawSlider, mountSizeSlider;
 
     // 创造物品栏单模块属性 / 子挂点编辑模式
     private @Nullable Screen inventoryScreen;
@@ -216,6 +217,8 @@ final class ChairScreen extends Screen {
         preview.frame = json.has("frame") ? ChairFrame.parse(json.get("frame").getAsString()) : ChairFrame.STANDARD;
         creativeMode = json.has("creative") && json.get("creative").getAsBoolean();
         fromInventory = json.has("fromInventory") && json.get("fromInventory").getAsBoolean();
+        String oldLock = lockLabel;
+        lockLabel = json.has("lock") ? json.get("lock").getAsString() : "";
         slots = json.getAsJsonObject("slots");
         catalog = json.getAsJsonObject("catalog");
         inventoryModules = json.has("inventoryModules") ? json.getAsJsonArray("inventoryModules") : new JsonArray();
@@ -251,7 +254,7 @@ final class ChairScreen extends Screen {
             activeTab = Tab.GUNSMITH;
         }
 
-        boolean shouldReset = firstOpen || modeChanged || awaiting || workStateChanged
+        boolean shouldReset = firstOpen || modeChanged || !oldLock.equals(lockLabel) || awaiting || workStateChanged
                 || (activeTab != Tab.MOUNTS && activeTab != Tab.TUNING && revChanged);
         if (firstOpen && slots.has(selected)) {
             preview.focusSlot(slots.getAsJsonObject(selected).getAsJsonObject("spec"));
@@ -464,16 +467,16 @@ final class ChairScreen extends Screen {
 
         boolean hasCamBar = !propertiesMode || mountEditor;
         int camBarH = hasCamBar ? 20 : 0;
-        int workBarH = (!propertiesMode && activeWork != null) ? 30 : 0;
+        int workBarH = activeWork != null ? 30 : showDock ? 24 : 0;
         viewX = stageX + 2;
         viewY = stageY + camBarH + 1;
         viewW = stageW - 4;
-        viewH = Math.max(60, stageH - camBarH - workBarH - 2);
+        viewH = Math.max(1, stageH - camBarH - workBarH - 2);
 
         fields.clear();
         searchBox = null;
         limitBox = null;
-        mountPosXSlider = mountPosYSlider = mountPosZSlider = mountYawSlider = mountSizeSlider = mountLoadSlider = null;
+        mountPosXSlider = mountPosYSlider = mountPosZSlider = mountYawSlider = mountSizeSlider = null;
         hasFreeMixSwitch = false;
 
         actionBtn(left + panelW - 22, top + 5, 16, 16, Component.literal("×"), true, false, this::onClose);
@@ -588,6 +591,19 @@ final class ChairScreen extends Screen {
         rebuildDockItems();
 
         statsBottomY = rightY + 125;
+        if (activeWork == null) {
+            int y = stageY + stageH - 21;
+            boolean pack = !fromInventory && editable();
+            int packWidth = pack ? Math.min(stageW / 3, font.width(tr("pack_vehicle")) + 14) : 0;
+            boolean bind = lockLabel.isEmpty();
+            var label = bind ? tr(editable() ? "lock.bind" : "lock.unbound")
+                    : tr(isCreativeEditable() ? "lock.clear" : "lock.bound", lockLabel);
+            actionBtn(stageX + 4, y, stageW - 8 - (pack ? packWidth + 4 : 0), 18, label,
+                    editable() && (bind || creativeMode), false,
+                    () -> send(bind ? "lock_bind" : "lock_clear", "", ""));
+            if (pack) actionBtn(stageX + stageW - packWidth - 4, y, packWidth, 18,
+                    tr("pack_vehicle"), true, false, () -> send("pack", "", ""));
+        }
         if (slots == null || !slots.has(selected)) return;
 
         var entry = slots.getAsJsonObject(selected);
@@ -708,7 +724,10 @@ final class ChairScreen extends Screen {
                 fmt = v -> String.format(Locale.ROOT, "%.0f°", v);
             }
             case "steering_rate" -> {
-                min = 0f; max = 180f; defVal = 4f; step = 0.5f;
+                min = 0f; max = 180f; step = 0.5f;
+                var module = propertyIcon.get(ModDataComponentTypes.CHAIR_MODULE);
+                defVal = propertiesMode && module != null ? ModuleInstance.defaultRate(module.type())
+                        : installed().isEmpty() ? 4f : ModuleInstance.defaultRate(ResourceLocation.parse(installed()));
                 fmt = v -> String.format(Locale.ROOT, "%.1f°/t", v);
             }
             case "rotation" -> {
@@ -765,7 +784,7 @@ final class ChairScreen extends Screen {
             rebuildWidgets();
         });
         actionBtn(rx + half + 4, curY, rw - half - 4, 16, tr("gunsmith.mount.rules"), true, mountRulesSubpage, () -> {
-            remember();
+            if (!remember()) return;
             mountRulesSubpage = true;
             rebuildWidgets();
         });
@@ -806,9 +825,10 @@ final class ChairScreen extends Screen {
                     0.12f, 1.0f, 0.34f, sizeVal, 0.02f, v -> String.format(Locale.ROOT, "%.2f", v),
                     v -> draft.addProperty("size", Math.round(v * 100.0) / 100.0), null));
             curY += rowStep;
-            mountLoadSlider = addRenderableWidget(new GunsmithSlider(rx, curY, rw, sh, "chair.field.load",
-                    0f, 64f, 8f, loadVal, 1f, v -> String.format(Locale.ROOT, "%.0f", v),
-                    v -> draft.addProperty("load", (int) Math.round(v)), null));
+            int inputWidth = Math.min(72, rw / 2);
+            var load = box(rx + rw - inputWidth, curY, inputWidth, Integer.toString(loadVal), 10);
+            load.setFilter(value -> value.matches("[0-9]{0,10}"));
+            fields.put("load", load);
         } else {
             int chipArea = rightH < 280 ? 38 : 54;
             int ruleStep = rightH < 280 ? 25 : 28;
@@ -825,7 +845,7 @@ final class ChairScreen extends Screen {
             if (!childMode) {
                 int limitY = rightY + rightH - 44;
                 int boxW = Math.min(64, rw / 2 - 4);
-                limitBox = box(rx, limitY, boxW, Integer.toString(slotLimit), 6);
+                limitBox = box(rx, limitY, boxW, Integer.toString(slotLimit), 7);
                 actionBtn(rx + boxW + 4, limitY, rw - boxW - 4, 16, tr("gunsmith.apply_limit"), true, false,
                         () -> send("slot_limit", "", limitBox.getValue()));
             }
@@ -1044,6 +1064,7 @@ final class ChairScreen extends Screen {
         for (var entry : fields.entrySet()) {
             String text = entry.getValue().getValue();
             if ("name".equals(entry.getKey())) candidate.addProperty("name", text);
+            else if ("load".equals(entry.getKey())) candidate.addProperty("load", Integer.parseInt(text));
             else candidate.add(entry.getKey(), JsonParser.parseString(text));
         }
         return SlotSpec.CODEC.parse(JsonOps.INSTANCE, candidate).result().isPresent() ? candidate : null;
@@ -1250,7 +1271,7 @@ final class ChairScreen extends Screen {
     @Override
     public void tick() {
         if (inventoryScreen == null && !mountEditor && !propertiesMode && activeTab == Tab.GUNSMITH
-                && ++ticks % 10 == 0 && !awaiting) {
+                && ++ticks % (slots != null && slots.size() > 128 ? 40 : 10) == 0 && !awaiting) {
             ClientPlayNetworking.send(new ChairManagement.Request(entity, base, "refresh", "", ""));
         }
     }
@@ -1685,6 +1706,8 @@ final class ChairScreen extends Screen {
         if (!mountRulesSubpage) {
             int nameLabelY = rightY + (mountEditor ? 90 : 68);
             UiText.draw(g, font, tr("field.name"), rx, nameLabelY, SRETheme.MUTED);
+            var load = fields.get("load");
+            if (load != null) UiText.draw(g, font, tr("field.load"), rx, load.getY() + 4, SRETheme.MUTED);
             return;
         }
 
