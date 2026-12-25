@@ -1,4 +1,4 @@
-{
+﻿{
   "gamemode_intro.tab": "模式介紹",
   "gamemode_intro.no_desc": "該模式暫無介紹。",
   "gamemode_intro.min_players": "至少 %s 人",
@@ -97,7 +97,7 @@
   "gamemode_intro.echo_freight.map": "地圖必須在配置裡顯式聲明支持回聲託運站，並綁定對應的地圖側文件。",
 
   "gamemode_intro.goose_duck.name": "鵝鴨殺",
-  "gamemode_intro.goose_duck.desc": "鵝與鴨的對決：鴨要淘汰所有鵝，鵝要把鴨全部投票放逐。\n全程俯視視角並用滑鼠指針操作，任務只來自小遊戲任務點。\n右鍵屍體可以上報並召開會議投票，鴨還能關燈搞破壞。\n對局時長 10 分鐘。",
+  "gamemode_intro.goose_duck.desc": "鵝與鴨的對決：鴨要淘汰所有鵝，鵝要把鴨全部投票放逐。\n全程俯視視角並用滑鼠指針操作，任務只來自小遊戲任務點。\n[key:right_click]屍體可以上報並召開會議投票，鴨還能關燈搞破壞。\n對局時長 10 分鐘。",
 
   "gamemode_intro.murder.name": "謀殺模式",
   "gamemode_intro.murder.desc": "最基礎的玩法：系統隨機給每個人分配平民、警長、殺手或中立職業。\n平民做任務攢錢，警長保護平民，殺手要放倒其他人，中立各有自己的取勝辦法。\n好人把殺手全部出局、或者撐到時間結束就獲勝，殺手把好人清空就獲勝。",

@@ -1,4 +1,4 @@
-{
+﻿{
   "term_intro.category": "专有名词",
   "term_intro.type": "专有名词",
   "term_intro.faction.name": "阵营",
@@ -24,7 +24,7 @@
   "term_intro.modifier.name": "修饰符",
   "term_intro.modifier.desc": "每次出生时，你会随机获得一个或多个修饰符。\n正面修饰符会带来收益，负面修饰符会增加困难。\n有些修饰符是隐藏的，你不会知道自己拥有它。\n## 例子\n获得[恋人](modifier:lovers)后，你会与另一名玩家绑定。",
   "term_intro.bound_exclusive_spawn.name": "绑定/互斥生成",
-  "term_intro.bound_exclusive_spawn.desc": "有的职业通常会绑定在一起配对出现(比如：[毒师](role:poisoner)和[医生](role:doctor))，\n有的职业则不会同时出现(比如：[魔术师](role:magician)和[迷失杀手](role:lost_killer))。\n在U键介绍中会显示各职业的关系。",
+  "term_intro.bound_exclusive_spawn.desc": "有的职业通常会绑定在一起配对出现(比如：[毒师](role:poisoner)和[医生](role:doctor))，\n有的职业则不会同时出现(比如：[魔术师](role:magician)和[迷失杀手](role:lost_killer))。\n在[key:intro]介绍中会显示各职业的关系。",
   "term_intro.map_exclusive_role.name": "地图专属职业",
   "term_intro.map_exclusive_role.desc": "有的职业仅会在特定地图中生成，这些职业会在职业介绍中说明",
   "term_intro.player_count_limit.name": "人数限制",

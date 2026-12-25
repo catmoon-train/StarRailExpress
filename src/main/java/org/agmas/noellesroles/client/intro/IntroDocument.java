@@ -20,7 +20,8 @@ import java.util.Map;
 /** 一次排版，滚动、绘制与鼠标命中共用文档坐标。仅在切页或面板尺寸变化时重建。 */
 public final class IntroDocument {
     private static final int ICON = 10;
-    private record Run(int left, int width, FormattedCharSequence text, IntroLink link, boolean icon, boolean badge) {}
+    private record Run(int left, int width, FormattedCharSequence text, IntroLink link, int iconWidth,
+            boolean badge, IntroKeyCap keyCap) {}
     private record Row(int top, Kind kind, List<Run> runs) {}
 
     private final List<Row> rows = new ArrayList<>();
@@ -70,7 +71,7 @@ public final class IntroDocument {
     }
 
     private void heading(Component title, Kind kind) {
-        layout(new Line(kind, "", List.of(new Span(title.getString(), title.getStyle().withBold(true), null, false, false))));
+        layout(new Line(kind, "", List.of(new Span(title.getString(), title.getStyle().withBold(true), null, false, false, null))));
     }
 
     public void links(List<IntroLink> links) {
@@ -93,7 +94,7 @@ public final class IntroDocument {
     }
 
     public void wrapped(FormattedCharSequence line) {
-        rows.add(new Row(height, Kind.BODY, List.of(new Run(0, font.width(line), line, null, false, false))));
+        rows.add(new Row(height, Kind.BODY, List.of(new Run(0, font.width(line), line, null, 0, false, null))));
         height += step;
     }
 
@@ -124,16 +125,16 @@ public final class IntroDocument {
         List<Run> runs = row(kind);
         if (!line.prefix().isEmpty()) {
             Component marker = Component.literal(line.prefix()).withColor(SRETheme.GOLD & 0xFFFFFF);
-            runs.add(new Run(1, indent - 2, marker.getVisualOrderText(), null, false, false));
+            runs.add(new Run(1, indent - 2, marker.getVisualOrderText(), null, 0, false, null));
         }
         // 没有嵌入组件时由原版完成整段折行与双向文字重排。
-        if (!line.spans().isEmpty() && line.spans().stream().noneMatch(Span::badge)) {
+        if (!line.spans().isEmpty() && line.spans().stream().noneMatch(s -> s.badge() || s.keyCap() != null)) {
             var paragraph = Component.empty();
             for (Span span : line.spans()) paragraph.append(Component.literal(span.text()).setStyle(span.style()));
             boolean first = true;
             for (var seq : font.split(paragraph, Math.max(1, width - indent))) {
                 if (!first) runs = row(kind);
-                runs.add(new Run(indent, font.width(seq), seq, null, false, false));
+                runs.add(new Run(indent, font.width(seq), seq, null, 0, false, null));
                 first = false;
             }
         } else {
@@ -147,13 +148,16 @@ public final class IntroDocument {
         Kind kind = line.kind();
         int x = indent;
         for (Span span : line.spans()) {
-            boolean icon = span.link() != null;
+            // 前置图形：按键图标（键帽 / 鼠标）或链接图标，宽度随内容变化。
+            IntroKeyCap keyCap = span.keyCap();
+            boolean keep = span.badge() || keyCap != null;
+            int lead = keyCap != null ? keyCap.width(font) : span.link() != null ? ICON : 0;
             String remaining = span.iconOnly() ? "" : span.text();
             do {
-                int pad = (span.badge() ? 5 : 0) + (icon ? ICON + (remaining.isEmpty() ? 0 : 2) : 0);
+                int pad = (span.badge() ? 5 : 0) + (lead > 0 ? lead + (remaining.isEmpty() ? 0 : 2) : 0);
                 Component value = Component.literal(remaining).setStyle(span.style());
                 // 标签能整块放在下一行就不拆开。超长标签分段后，每段仍归属于同一个链接。
-                if (x > indent && span.badge() && font.width(value) + pad > width - x) {
+                if (x > indent && keep && font.width(value) + pad > width - x) {
                     runs = row(kind);
                     x = indent;
                 }
@@ -176,9 +180,10 @@ public final class IntroDocument {
                 }
                 FormattedCharSequence seq = Component.literal(part).setStyle(span.style()).getVisualOrderText();
                 int w = font.width(seq) + pad;
-                runs.add(new Run(x, w, seq, span.link(), icon, span.badge()));
+                runs.add(new Run(x, w, seq, span.link(), lead, span.badge(), keyCap));
                 x += w;
-                icon = false;
+                lead = 0;
+                keyCap = null;
                 remaining = remaining.substring(part.length());
                 if (kind != Kind.CODE) remaining = remaining.stripLeading();
                 if (!remaining.isEmpty()) {
@@ -255,9 +260,13 @@ public final class IntroDocument {
                         g.fill(left, top + step - 2, left + run.width - 1, top + step - 1, (active ? 0xFF000000 : 0x66000000) | color);
                     left += 2;
                 }
-                if (run.icon) {
+                if (run.keyCap != null) {
+                    run.keyCap.render(g, font, left, top + (step - IntroKeyCap.HEIGHT) / 2,
+                            SRETheme.BRASS_BRIGHT & 0xFFFFFF);
+                    left += run.iconWidth + 2;
+                } else if (run.iconWidth > 0) {
                     run.link.drawIcon(g, left, top + (step - ICON) / 2, ICON);
-                    left += ICON + 2;
+                    left += run.iconWidth + 2;
                 }
                 g.drawString(font, run.text, left, top + 3, row.kind == Kind.QUOTE ? 0xFFCCE5EE : 0xFFF1EDE5, false);
             }
