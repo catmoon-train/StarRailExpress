@@ -41,6 +41,7 @@
 
 - 按键一律用 `[key:...]`，例如 `[key:skill]`、`[key:next_skill]`、`[key:intro]`、`[key:left_click]`、`[key:right_click]`、`[key:middle_click]`。原版键用 `sneak` / `jump` / `drop` / `forward` / `left` / `right` / `sprint` 等，模组键用完整键位名如 `fool_prayer`、`sniper_reload`。先确认 `key.*` 翻译存在，不写「默认 Y 键」，页面显示用户当前绑定。
 - 专有术语、非原版物品、职业名、原版及模组效果，第一次出现时索引：`[护盾](term:shield)`、`[左轮手枪](item:revolver)`、`[护士](role:nurse)`、`[速度](effect:minecraft:speed)`。泛称技能、阵营、杀手、平民不做索引；不拆长词里的「保险」「记者」等片段，也不把烟花弩当作物品。无法确定时核对源码，或保持纯文本。
+- 金币与游戏币共用 `term:coins` 词条：文本是「游戏币」时写 `[游戏币](term:coins|icon:minigame_coin)`，只把显示图标换成游戏币素材，仍跳到金币词条；不写 `|icon:` 就是默认的金币图标；「金币/游戏币」这类合并写法保持默认图标。
 - 「傀儡」一般不指职业，仅 `mustard` / `mustard_puppet` 自身介绍按语义链接 `role:mustard_puppet`；「骷髅」通常是 `term:corpse`，骸骨之书指职业时是 `role:skeleton`。项目的中毒/假毒、下毒、解毒用 `term:poison_fake_poison`，不是 `effect:minecraft:poison`；解毒剂、解毒药丸、解毒药是道具名，不拆开。「感染」用 `term:infection`，生化职业「感染体」用 `role:bio_infected`，不拆成「感染」加「体」。
 - 完整 ID 用冒号：`role:noellesroles:painter`、`item:noellesroles:drawing_board`，或仅用短 ID `role:painter`。不要写成带点的 `role:noellesroles.painter`，错误链接可能原样显示而不报错。命名空间查注册，例 `bouns:writer`、`bouns:purple_monster`，不能从翻译键猜。职业/修饰符的关联物品可用 `relatedItems.add(ModItems.XXX)`，如骷髅 → 骸骨之书。
 

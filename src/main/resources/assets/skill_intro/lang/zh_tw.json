@@ -274,7 +274,7 @@
   "skill.intro.role.rival_blades.simple": "對決隨時間解鎖閃避、攻速、減僵直、破陣重擊；擊敗宿敵後解鎖「角爭」令你在 5 秒內看見全場存活玩家的輪廓（僅自己可見）。",
   "skill.intro.role.eagle": "按下[key:skill]向視角方向噴出8格長、底面直徑2格的錐形火焰，再次按下停止噴射。目標在火焰中累計1秒會被烤糊，此後每累計1.5秒再次受到死亡傷害。技能沒有冷卻，解鎖後才能使用。",
   "skill.intro.role.eagle.simple": "開關錐形噴火，累計灼燒目標即可擊殺。",
-  "skill.intro.role.investor": "[key:right_click][股票](item:stock)打開行情頁，按當前買價買入、按賣價賣出。[金幣](term:coins)與[遊戲幣](term:coins)行情獨立，每局每種最多買入2份；地圖沒有[小遊戲任務](term:minigame_sabotage_task)點時只有金幣頁。",
+  "skill.intro.role.investor": "[key:right_click][股票](item:stock)打開行情頁，按當前買價買入、按賣價賣出。[金幣](term:coins)與[遊戲幣](term:coins|icon:minigame_coin)行情獨立，每局每種最多買入2份；地圖沒有[小遊戲任務](term:minigame_sabotage_task)點時只有金幣頁。",
   "skill.noellesroles.scatterer.reform.desc": "化作體素團沿地面、牆壁或天花板遊走（空格躍起或蹬離牆面）。再次按[key:skill]在預覽落點重組並擊殺最近敵人，[key:sneak]+[key:skill]可直接原位收相。\n重組攻擊前搖為0.6秒。\n重組擊殺後立即開始冷卻，並自動再次散相，按開局人數持續6至12秒。\n期間按[key:skill]只能原位退出，不能再次重組攻擊。",
   "skill.noellesroles.scatterer.echo.desc": "3秒後製造一個持續10秒的假身，重現你3秒前的動作，不會造成傷害。",
   "skill.intro.role.investor.simple": "[key:right_click][股票](item:stock)查看雙市場行情並交易。",

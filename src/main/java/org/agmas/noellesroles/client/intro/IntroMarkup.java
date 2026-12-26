@@ -51,6 +51,9 @@ public final class IntroMarkup {
     }
 
     private static final String REF = "(?:role|modifier|mod|customitem|custom_item|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
+    /** 引用目标后可附加 {@code |icon:...} 绘制参数；参数只替换显示图标，条目解析仍用冒号前的目标。 */
+    private static final String REF_PARAMS = REF + "(?:\\|[a-z0-9_./:-]+){0,2}";
+
     private static final Pattern BLOCK = Pattern.compile(
             "^(?:(#{1,6})[ \\t]+|[ \\t]*([*+•·●○▪-]|[0-9]{1,6}[.)、）])[ \\t]+"
             + "|>(?:[ \\t]+|$)(?:\\[!(TIP|WARNING|GOAL)](?:[ \\t]+|$))?)", Pattern.MULTILINE);
@@ -59,7 +62,7 @@ public final class IntroMarkup {
             "\\\\(?<escape>" + REF + "|[\\\\`*#_~=>!{}\\[\\]])"
             + "|`(?<code>[^`]+)`"
             + "|\\[stat:(?<stat>[^\\[\\]\\r\\n]{1,48})]"
-            + "|(?<image>!)?\\[(?<label>[^\\[\\]]{0,160})]\\((?<url>" + REF + ")\\)"
+            + "|(?<image>!)?\\[(?<label>[^\\[\\]]{0,160})]\\((?<url>" + REF_PARAMS + ")\\)"
             + "|\\[(?<square>" + REF + ")]|\\{(?<brace>" + REF + ")}"
             + "|(?<![a-zA-Z0-9_./:-])(?<bare>" + REF + ")"
             + "|(?<mark>\\*\\*\\*|\\*\\*|~~|==|\\*|(?<![a-zA-Z0-9_])__?)(?=\\S)(?<inner>.+?)(?<!\\s)\\k<mark>");
@@ -281,8 +284,21 @@ public final class IntroMarkup {
                 if (ref == null) ref = m.group("square");
                 if (ref == null) ref = m.group("brace");
                 if (ref == null) ref = m.group("bare");
+                // 目标后可跟绘制参数，例如 term:coins|icon:minigame_coin：只换显示图标，条目仍按冒号前的目标解析。
+                String iconParam = null;
+                int bar = ref.indexOf('|');
+                if (bar > 0) {
+                    for (String param : ref.substring(bar + 1).split("\\|")) {
+                        if (param.startsWith("icon:")) {
+                            iconParam = param.substring(5);
+                            break;
+                        }
+                    }
+                    ref = ref.substring(0, bar);
+                }
                 IntroKeyCap cap = ref.startsWith("key:") ? IntroKeyCap.resolve(ref.substring(4)) : null;
                 IntroLink link = cap == null ? IntroLink.resolve(ref, owner) : null;
+                if (link != null && iconParam != null) link = link.withIcon(iconParam, owner);
                 Style inherited = style.applyTo(styles.get(m.start()));
                 if (cap != null) {
                     parts.add(Span.key(cap, CODE.applyTo(inherited)));

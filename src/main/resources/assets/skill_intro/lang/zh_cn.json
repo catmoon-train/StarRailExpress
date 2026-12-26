@@ -274,7 +274,7 @@
   "skill.intro.role.rival_blades.simple": "对决随时间解锁闪避、攻速、减僵直、破阵重击；击败宿敌后解锁「角争」令你在 5 秒内看见全场存活玩家的轮廓（仅自己可见）。",
   "skill.intro.role.eagle": "按下[key:skill]向视角方向喷出8格长、底面直径2格的锥形火焰，再次按下停止喷射。目标在火焰中累计1秒会被烤糊，此后每累计1.5秒再次受到死亡伤害。技能没有冷却，解锁后才能使用。",
   "skill.intro.role.eagle.simple": "开关锥形喷火，累计灼烧目标即可击杀。",
-  "skill.intro.role.investor": "[key:right_click][股票](item:stock)打开行情页，按当前买价买入、按卖价卖出。[金币](term:coins)与[游戏币](term:coins)行情独立，每局每种最多买入2份；地图没有[小游戏任务](term:minigame_sabotage_task)点时只有金币页。",
+  "skill.intro.role.investor": "[key:right_click][股票](item:stock)打开行情页，按当前买价买入、按卖价卖出。[金币](term:coins)与[游戏币](term:coins|icon:minigame_coin)行情独立，每局每种最多买入2份；地图没有[小游戏任务](term:minigame_sabotage_task)点时只有金币页。",
   "skill.noellesroles.scatterer.reform.desc": "化作体素团沿地面、墙壁或天花板游走（空格跃起或蹬离墙面）。再次按[key:skill]在预览落点重组并击杀最近敌人，[key:sneak]+[key:skill]可直接原位收相。\n重组攻击前摇为0.6秒。\n重组击杀后立即开始冷却，并自动再次散相，按开局人数持续6至12秒。\n期间按[key:skill]只能原位退出，不能再次重组攻击。",
   "skill.noellesroles.scatterer.echo.desc": "3秒后制造一个持续10秒的假身，重现你3秒前的动作，不会造成伤害。",
   "skill.intro.role.investor.simple": "[key:right_click][股票](item:stock)查看双市场行情并交易。",

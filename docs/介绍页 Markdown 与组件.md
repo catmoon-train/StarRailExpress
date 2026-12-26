@@ -40,7 +40,7 @@
 | `block:minecraft:white_bed`、`block:white_bed` | 方块对应的物品图标与名称；悬停/点击打开该方块物品介绍，没有对应物品时不解析 |
 | `faction:killer`、`team:killer`、`faction:civilian`、`faction:sheriff`、`faction:neutral` | 阵营彩色标签，悬停显示阵营说明，点击打开专有名词介绍；也支持 `faction:killer_faction` 等词条 ID |
 | `term:shield`、`mode:loose_ends`、`gamemode:loose_ends`、`game_mode:loose_ends` | 专有名词全文、游戏模式介绍 |
-| `icon:coin`、`icon:heart`、`icon:shield` | 只显示图标，链接到金币、虚拟血量、护盾词条；也有 `stamina`、`thirst`、`warmth`、`pollution` |
+| `icon:coin`、`icon:heart`、`icon:shield` | 只显示图标，链接到金币、虚拟血量、护盾词条；也有 `stamina`、`thirst`、`warmth`、`pollution`、`hunger`；`icon:minigame_coin`（别名 `game_coin`、`minigame_token`）用游戏币图标链接同一个金币词条，不写图标时默认仍是金币图标 |
 | `icon:item:revolver`、`icon:role:dragon_boy`、`icon:potion:speed`、`icon:enchant:riptide` | 只显示对应条目的图标，保留悬停和跳转；物品也可简写为 `icon:revolver` |
 | `icon:noellesroles:textures/item/riot_shield.png` | 资源包中存在的本地 PNG；纯图片没有对应介绍，悬停显示资源路径，不跳转 |
 | `key:skill`、`key:next_skill`、`key:intro`、`key:sneak` | 键帽图标（小方格 + 玩家当前绑定的按键）+ 键位名称，也可写 `key:key.noellesroles.ability`；按键本身不是链接 |
@@ -50,6 +50,7 @@
 - 示例：`[肾上腺素](potion:adrenaline)`、`[速度](potion:speed) 2`、`[黑暗](effect:minecraft:darkness)`、`[杀手阵营](faction:killer)`、`[空床](block:minecraft:white_bed)`、`[激流](enchant:minecraft:riptide) III`、`[僵尸](entity:minecraft:zombie)`。
 - `item:revolver`、`[item:revolver]`、`{item:revolver}` 都可用。紧邻英文、数字或其他 ID 时用括号划清边界。`potion:` 先匹配已登记的药水物品，再匹配状态效果；需要强制指定时用 `potion_item:` 或 `potion_effect:`（别名 `effect_potion:`）。`enchant:` / `enchantment:` 缩写先按 `minecraft` 查找，再按路径匹配；`entity:` / `mob:` 与 `attribute:` / `attr:` 使用注册表 ID 或路径匹配；`team:` 等同于 `faction:`，`gamemode:` / `game_mode:` 等同于 `mode:`。
 - `[你的写法](role:evil_dragon)` 自定义显示文字；`![石矛](item:dragon_spear)` 只显示图标。ID 使用小写，重名时写完整 `命名空间:路径`。短物品名依次查找 `noellesroles`、`starrailexpress`、`trainmurdermystery`、`stupid_express`、`wathe`、`minecraft`，再查介绍物品列表和全部已注册物品；方块采用相同命名空间顺序并回退到注册表路径匹配。
+- 引用后可用 `|icon:...` 覆盖显示的图标，写法与 `icon:` 引用一致，例如 `[游戏币](term:coins|icon:minigame_coin)`：条目解析、名称、说明与跳转目标仍取冒号前的目标，只有图形改变；图标解析不到时保持条目默认图标。
 - 无法识别的引用保留原文。反引号中的内容不解析，也可以在引用前加反斜杠转义；不执行 URL、指令或 HTML。
 - **完整 ID 必须用冒号 `命名空间:路径`，不能写成点号 `命名空间.路径`**。写成点号（如 `[画家](role:noellesroles.painter)`）时整段 ID 会被当成「路径」去查（`minecraft` 命名空间 + 路径 `noellesroles.painter`），查不到 → 引用失效 → 页面上直接显示 `[画家](role:noellesroles.painter)` 原文。这也意味着 **失效不会报错，只能靠肉眼看介绍页或跑扫描脚本发现**：
   - 只要出现 `](role:xxx.yyy)` 这种「点号」写法就是坏的，应改成 `role:xxx:yyy`（或直接写短名 `role:yyy`，短名按路径查、不校验命名空间）。

@@ -42,6 +42,9 @@ public final class IntroLink {
     private final Component detail;
     private final Integer customColor;
 
+    /** 游戏币图标素材：与金币共用 {@code coins} 词条说明，两者只有图形不同。 */
+    private static final ResourceLocation MINIGAME_COIN = SRE.id("textures/item/minigame_coin.png");
+
     private IntroLink(Object entry, String skill, ResourceLocation texture) {
         this(entry, skill, texture, false, null, null, null, null);
     }
@@ -70,6 +73,31 @@ public final class IntroLink {
             default -> skill == null ? ItemStack.EMPTY : Items.ENCHANTED_BOOK.getDefaultInstance();
         };
         this.stack = iconOverride != null ? iconOverride : potionStyle ? new ItemStack(Items.POTION) : icon;
+    }
+
+    /** 复制已有链接并替换显示图标：条目、名称、说明、颜色与跳转目标都保持原样。 */
+    private IntroLink(IntroLink source, ResourceLocation texture, ItemStack stack) {
+        this.entry = source.entry;
+        this.skill = source.skill;
+        this.texture = texture;
+        this.potionStyle = source.potionStyle;
+        this.label = source.label;
+        this.detail = source.detail;
+        this.customColor = source.customColor;
+        this.stack = stack;
+    }
+
+    /**
+     * 应用引用里的 {@code |icon:...} 绘制参数，例如 {@code term:coins|icon:minigame_coin}。
+     *
+     * <p>参数写法与 {@code icon:} 引用一致，只替换链接显示的图形，索引目标、名称与说明不变；
+     * 图标解析不到时保留原图标，所以不写参数时就是条目原本的默认图标。
+     */
+    IntroLink withIcon(String value, Object owner) {
+        if (value == null || value.isBlank()) return this;
+        IntroLink icon = icon(value, owner);
+        if (icon == null || icon.texture == null && icon.stack.isEmpty()) return this;
+        return new IntroLink(this, icon.texture, icon.stack);
     }
 
     public static IntroLink of(Object entry) {
@@ -402,8 +430,8 @@ public final class IntroLink {
             case "event_neutral" -> Noellesroles.id("textures/gui/sprites/hud/mood_neu_event.png");
             case "virtual_health" ->
                     ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/heart/full.png");
-            case "shield", "normal_shield", "timed_shield", "weak_shield", "virtual_shield" ->
-                    Noellesroles.id("textures/item/riot_shield.png");
+            case "hunger" ->
+                    ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/food_full.png");
             case "stamina", "warmth", "thirst", "pollution" ->
                     Noellesroles.id("textures/gui/sprites/stamina/" + id + "_icon.png");
             default -> null;
@@ -420,13 +448,16 @@ public final class IntroLink {
         String term = switch (value) {
             case "coin", "coins" -> "coins";
             case "heart", "health" -> "virtual_health";
-            case "shield", "stamina", "warmth", "pollution", "thirst" -> value;
+            case "shield", "stamina", "warmth", "pollution", "thirst", "hunger" -> value;
             default -> null;
         };
         if (term != null) {
             ResourceLocation icon = termTexture(term);
             if (icon != null) return new IntroLink(new TermIntroEntry(term), null, icon);
         }
+        // 游戏币与金币共用 coins 词条说明，只是图形换成游戏币素材；不写图标时仍是金币图标。
+        if (value.equals("minigame_coin") || value.equals("game_coin") || value.equals("minigame_token"))
+            return new IntroLink(new TermIntroEntry("coins"), null, MINIGAME_COIN);
         if (value.endsWith(".png")) {
             ResourceLocation path = ResourceLocation.tryParse(value);
             if (path != null && path.getPath().startsWith("textures/") && !value.contains("..")
