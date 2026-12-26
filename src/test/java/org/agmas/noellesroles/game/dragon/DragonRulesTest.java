@@ -107,8 +107,11 @@ class DragonRulesTest {
         for (int tick = 0; tick < 4; tick++) drift = DragonFlight.steer(drift, 0, 0, 0, 0, false, 5);
         assertEquals(Vec3.ZERO, drift);
         assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 1, 0, 0, true, 5).z > forward.z);
-        assertEquals(0, DragonFlight.steer(Vec3.ZERO, 0, 0, 0, 1, false, 15).y);
-        assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 0, 0, -1, false, 15).y < 0);
+        assertEquals(0, DragonFlight.steer(Vec3.ZERO, 0, 0, 0, 1, false, 30).y);
+        assertEquals(0, DragonFlight.steer(Vec3.ZERO, 0, 0, 0, 0, false, 40).y);
+        assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 0, 0, -1, false, 30).y < 0);
+        assertEquals(0, DragonFlight.steer(Vec3.ZERO, 0, 0, 0, 1, false, 10, 120, 120).y);
+        assertTrue(DragonFlight.steer(Vec3.ZERO, 0, 0, 0, -1, false, 10, 120, 120).y < 0);
     }
 
     @Test void flightLiftsOffAndHoversWithoutHoldingJump() {
@@ -126,13 +129,31 @@ class DragonRulesTest {
         assertEquals(Vec3.ZERO, velocity);
     }
 
-    @Test void altitudeLimitStopsClimbingButAllowsDescent() {
+    @Test void altitudeLimitStopsClimbingWithoutForcingDescent() {
+        assertEquals(30.0, DragonRules.MAX_FLIGHT_HEIGHT);
         assertEquals(.5, DragonRules.verticalSpeed(8, .5));
-        assertEquals(.25, DragonRules.verticalSpeed(14.75, .5));
-        assertEquals(0, DragonRules.verticalSpeed(15, .5));
-        assertEquals(-.4, DragonRules.verticalSpeed(15, -.4));
-        assertEquals(-.25, DragonRules.verticalSpeed(15.25, 0));
-        assertEquals(-.65, DragonRules.verticalSpeed(30, .5));
+        assertEquals(.25, DragonRules.verticalSpeed(29.75, .5));
+        assertEquals(0, DragonRules.verticalSpeed(30, .5));
+        assertEquals(-.4, DragonRules.verticalSpeed(30, -.4));
+        assertEquals(0, DragonRules.verticalSpeed(30.25, 0));
+        assertEquals(0, DragonRules.verticalSpeed(40, .5));
+        assertEquals(0, DragonRules.verticalSpeed(40, 0));
+        assertEquals(-.4, DragonRules.verticalSpeed(40, -.4));
+
+        double soloMax = DragonRules.maxFeetY(130, 320, 1.8, false, 0, 0);
+        assertEquals(129.75, soloMax, 1e-6);
+        double riderMax = DragonRules.maxFeetY(130, 320, 1.8, true, 1.2, 1.8);
+        assertEquals(128.5, riderMax, 1e-6);
+        assertEquals(128.5 + 1.2, riderMax + 1.2, 1e-6);
+        assertTrue(riderMax + 1.2 < 130);
+        assertEquals(316.9, DragonRules.maxFeetY(400, 320, 1.8, true, 1.2, 1.8), 1e-6);
+        assertEquals(318.15, DragonRules.maxFeetY(Double.POSITIVE_INFINITY, 320, 1.8, false, 0, 0), 1e-6);
+
+        assertEquals(.25, DragonRules.verticalSpeed(10, 128.25, riderMax, .5), 1e-6);
+        assertEquals(0, DragonRules.verticalSpeed(10, 128.5, riderMax, .5));
+        assertEquals(0, DragonRules.verticalSpeed(10, 130, riderMax, 0));
+        assertEquals(0, DragonRules.verticalSpeed(10, 130, riderMax, .5));
+        assertEquals(-.4, DragonRules.verticalSpeed(10, 130, riderMax, -.4));
     }
 
     @Test void bothRolesRequireMoreThanEighteenPlayers() {

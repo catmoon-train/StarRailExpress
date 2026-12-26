@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.dragon;
 
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -105,6 +106,10 @@ public final class DragonFlight {
         ability.mayfly = ability.flying = true;
         ability.setFlyingSpeed(.061f);
         dragon.onUpdateAbilities();
+        double maxY = maxFeetY(dragon);
+        if (dragon.getY() > maxY + .01) {
+            dragon.teleportTo(dragon.getX(), maxY, dragon.getZ());
+        }
         if (boy != null) {
             if (!rider.preparing()) DragonBond.notifySummon(dragon, "called_near");
             dragon.positionRider(boy);
@@ -121,17 +126,38 @@ public final class DragonFlight {
         DragonBond.tell(dragon, "pilot");
     }
 
+    private static final double CLEARANCE_RANGE = DragonRules.MAX_FLIGHT_HEIGHT + 10.0;
+
     /** 从脚底向下探测实际碰撞面，室内楼板也算地面，不能用世界最高方块。 */
     public static double clearance(Player dragon) {
         Vec3 from = dragon.position().add(0, .05, 0);
-        var hit = dragon.level().clip(new ClipContext(from, from.add(0, -32, 0),
+        var hit = dragon.level().clip(new ClipContext(from, from.add(0, -CLEARANCE_RANGE, 0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dragon));
-        return hit.getType() == HitResult.Type.MISS ? 32 : Math.max(0, dragon.getY() - hit.getLocation().y);
+        return hit.getType() == HitResult.Type.MISS ? CLEARANCE_RANGE : Math.max(0, dragon.getY() - hit.getLocation().y);
+    }
+
+    /** 恶龙脚底可到达的安全 Y 上限，同时为骑乘少年与世界建筑高度预留余量，避免出图死亡。 */
+    public static double maxFeetY(Player dragon) {
+        var level = dragon.level();
+        double worldMaxY = level.getMaxBuildHeight();
+        var game = SREGameWorldComponent.KEY.get(level);
+        boolean usePlayArea = game.getGameMode() != null && game.getGameMode().enablePlayAreaDetections();
+        var area = AreasWorldComponent.KEY.get(level).getPlayArea();
+        double mapMaxY = usePlayArea && area != null && area.maxY > area.minY ? area.maxY : Double.POSITIVE_INFINITY;
+        Player rider = dragon.getFirstPassenger() instanceof Player p ? p : null;
+        double riderFeetOffset = rider == null ? 0.0 : Math.max(1.25, rider.getY() - dragon.getY());
+        double riderHeight = rider == null ? 0.0 : rider.getBbHeight();
+        return DragonRules.maxFeetY(mapMaxY, worldMaxY, dragon.getBbHeight(), rider != null, riderFeetOffset, riderHeight);
     }
 
     /** 按视角转向，俯仰只影响瞄准，不带动升降。 */
     public static Vec3 steer(Vec3 velocity, float yaw, double forward, double left, int lift,
             boolean boost, double height) {
+        return steer(velocity, yaw, forward, left, lift, boost, height, 0.0, Double.POSITIVE_INFINITY);
+    }
+
+    public static Vec3 steer(Vec3 velocity, float yaw, double forward, double left, int lift,
+            boolean boost, double height, double currentY, double maxFeetY) {
         double magnitude = Math.hypot(forward, left);
         double speed = (boost ? 1.05 : .72) / Math.max(1, magnitude);
         double angle = Math.toRadians(yaw);
@@ -143,7 +169,7 @@ public final class DragonFlight {
         double vertical = lift == 0 ? Math.clamp((1.2 - height) * .45, 0, .24)
                 : velocity.y * .24 + lift * .36;
         Vec3 next = new Vec3(velocity.x + (x - velocity.x) * response,
-                DragonRules.verticalSpeed(height, Math.clamp(vertical, -.55, .55)),
+                DragonRules.verticalSpeed(height, currentY, maxFeetY, Math.clamp(vertical, -.55, .55)),
                 velocity.z + (z - velocity.z) * response);
         return next.lengthSqr() < .0001 ? Vec3.ZERO : next;
     }
@@ -185,13 +211,16 @@ public final class DragonFlight {
             return;
         }
         if (!solo && (other.getVehicle() != p || !DragonData.isPsycho(other))) { end(p); return; }
+        if (!p.isNoGravity()) p.setNoGravity(true);
         if (!p.getAbilities().mayfly || !p.getAbilities().flying) {
             p.getAbilities().mayfly = p.getAbilities().flying = true;
             p.onUpdateAbilities();
         }
-        double drop = -DragonRules.verticalSpeed(clearance(p), 0);
-        if (drop > .001) {
-            p.connection.teleport(p.getX(), p.getY() - drop, p.getZ(), p.getYRot(), p.getXRot());
+        // 仅兜底限制在地图/世界安全 Y 上限内，达到离地 30 格时不强制下压，防止飞过悬崖或空洞突然坠落。
+        double maxY = maxFeetY(p);
+        if (p.getY() > maxY + .01) {
+            p.connection.teleport(p.getX(), maxY, p.getZ(), p.getYRot(), p.getXRot());
+            if (!solo) p.positionRider(other);
         }
         if (p.tickCount % 28 == 0) p.serverLevel().playSound(null, p.blockPosition(),
                 SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, .4f, 1.1f);

@@ -775,6 +775,8 @@ public class RoleInstinctRegister {
                         return TrueFalseAndCustomResult.pass();
                     if (!isGhostEyeRole(viewer) || !isGhostEyeScanActive(viewer))
                         return TrueFalseAndCustomResult.pass();
+                    if (targetPlayer.isInvisible() && !isGhostEyeScanActiveForInvisible(viewer))
+                        return TrueFalseAndCustomResult.pass();
                     if (targetPlayer == viewer)
                         return TrueFalseAndCustomResult.pass();
                     if (targetPlayer.distanceToSqr(viewer) > GhostEyeRoleData.SCAN_RADIUS
@@ -1367,6 +1369,18 @@ public class RoleInstinctRegister {
         if (intervalTicks <= 0)
             return false;
         return self.level().getGameTime() % intervalTicks < GhostEyeRoleData.REVEAL_TICKS;
+    }
+
+    private static boolean isGhostEyeScanActiveForInvisible(Player self) {
+        if (self == null || self.level() == null)
+            return false;
+        GhostEyeRoleData comp = RoleData.getNullable(GhostEyeRoleData.class, self);
+        if (comp != null)
+            return comp.revealTicks > GhostEyeRoleData.REVEAL_TICKS - GhostEyeRoleData.INVISIBLE_REVEAL_TICKS;
+        int intervalTicks = GameConstants.getInTicks(0, NoellesRolesConfig.HANDLER.instance().ghostEyeScanInterval);
+        if (intervalTicks <= 0)
+            return false;
+        return self.level().getGameTime() % intervalTicks < GhostEyeRoleData.INVISIBLE_REVEAL_TICKS;
     }
 
     public static boolean isTargetInvisibleToInstinct(Player target) {

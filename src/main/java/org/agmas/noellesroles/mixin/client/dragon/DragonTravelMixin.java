@@ -23,7 +23,8 @@ public abstract class DragonTravelMixin {
         pilot.getAbilities().flying = true;
         int lift = (pilot.input.jumping ? 1 : 0) - (pilot.input.shiftKeyDown ? 1 : 0);
         pilot.setDeltaMovement(DragonFlight.steer(pilot.getDeltaMovement(), pilot.getYRot(), input.z, input.x,
-                lift, mc.options.keySprint.isDown(), DragonFlight.clearance(pilot)));
+                lift, mc.options.keySprint.isDown(), DragonFlight.clearance(pilot), pilot.getY(),
+                DragonFlight.maxFeetY(pilot)));
         return Vec3.ZERO;
     }
 }

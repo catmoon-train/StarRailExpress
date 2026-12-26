@@ -46,6 +46,8 @@ public class GhostEyeRoleData extends SimpleRoleData {
     public static final int SCAN_RADIUS = 20;
     /** 单次扫描的轮廓显示时长（tick）= 2 秒。 */
     public static final int REVEAL_TICKS = 40;
+    /** 隐身目标的显形时长缩减 60%（保留 40%）= 16 tick（0.8 秒）。 */
+    public static final int INVISIBLE_REVEAL_TICKS = Math.max(1, (int) Math.round(REVEAL_TICKS * 0.4));
     private static final EntityDataAccessor<Byte> SHARED_FLAGS = new EntityDataAccessor<>(0,
             EntityDataSerializers.BYTE);
     private static final byte GLOWING_FLAG = 0x40;
@@ -159,6 +161,16 @@ public class GhostEyeRoleData extends SimpleRoleData {
                 continue;
             if (target.distanceToSqr(viewer) > radiusSq)
                 continue;
+            // 隐身玩家仅在前 40% 的扫描时长内显形（时间 -60%）。
+            if (target.isInvisible() && revealTicks <= REVEAL_TICKS - INVISIBLE_REVEAL_TICKS) {
+                if (ghostEyeGlowingEntityIds.remove(target.getId())) {
+                    byte flags = target.getEntityData().get(SHARED_FLAGS);
+                    viewer.connection.send(new ClientboundSetEntityDataPacket(target.getId(),
+                            List.of(new SynchedEntityData.DataValue<>(SHARED_FLAGS.id(), SHARED_FLAGS.serializer(),
+                                    flags))));
+                }
+                continue;
+            }
 
             byte flags = target.getEntityData().get(SHARED_FLAGS);
             byte glowingFlags = (byte) (flags | GLOWING_FLAG);
