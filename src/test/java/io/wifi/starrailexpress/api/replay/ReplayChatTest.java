@@ -85,6 +85,35 @@ class ReplayChatTest {
     }
 
     @Test
+    void survivedKillKeepsVictimNameUnstruckAndNotDead() {
+        Component original = Component.translatable("sre.replay.event.kill", Component.literal("Aria"),
+                Component.translatable("chat.square_brackets", Component.literal("Blade")),
+                Component.literal("Leon").append(" (Civilian)"));
+        for (boolean strike : List.of(true, false)) {
+            Component body = ReplayChat.killBody(ReplayTone.KILL, original, strike);
+            var struck = new StringBuilder();
+            body.getVisualOrderText().accept((index, style, cp) -> {
+                if (style.isStrikethrough()) struck.appendCodePoint(cp);
+                return true;
+            });
+            assertEquals(strike ? "Leon" : "", struck.toString());
+            assertEquals("Aria [Blade] ⚔ Leon (Civilian)", body.getString());
+        }
+        ReplayEvent survived = new ReplayEvent(EventType.PLAYER_KILL, a, b, "", "", false, Map.of(), null, true);
+        Component msg = ReplayChat.event(survived, 0, original, false);
+        assertTrue(msg.getString().endsWith("Aria [Blade] ⚔ Leon (Civilian)"));
+        msg.getVisualOrderText().accept((index, style, cp) -> {
+            assertFalse(style.isStrikethrough());
+            return true;
+        });
+        assertEquals(Set.of(), ReplayChat.deadPlayers(List.of(survived), false));
+        assertEquals(Set.of(b), ReplayChat.deadPlayers(List.of(kill(a, null, false)), false));
+        Gson gson = new Gson();
+        assertTrue(gson.fromJson(gson.toJson(survived), ReplayEvent.class).victimSurvived);
+        assertFalse(gson.fromJson(gson.toJson(kill(a, null, false)), ReplayEvent.class).victimSurvived);
+    }
+
+    @Test
     void revivalShowsRoleOnlyOnce() {
         var event = new ReplayEvent(EventType.PLAYER_REVIVAL, b, null, "", "", false, Map.of());
         var body = Component.translatable("sre.replay.event.player_revival", Component.literal("Leon").append(" (Scout)"),

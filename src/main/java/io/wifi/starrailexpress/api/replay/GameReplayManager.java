@@ -474,6 +474,11 @@ public class GameReplayManager implements IGameReplayRecorder {
 
   public Component addEvent(GameReplayData.EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed,
       String message, HolderLookup.Provider provider, boolean hidden) {
+    return addEvent(type, sourcePlayer, targetPlayer, itemUsed, message, provider, hidden, false);
+  }
+
+  public Component addEvent(GameReplayData.EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed,
+      String message, HolderLookup.Provider provider, boolean hidden, boolean victimSurvived) {
 
     // 对可能为null的字符串参数进行处理
     String safeItemUsed = itemUsed != null ? itemUsed : "minecraft:air";
@@ -497,7 +502,7 @@ public class GameReplayManager implements IGameReplayRecorder {
       roleMap.put(targetPlayer, roleb);
     }
     GameReplayData.ReplayEvent event = new GameReplayData.ReplayEvent(type, sourcePlayer, targetPlayer,
-        safeItemUsed, safeMessage, hidden, roleMap, killMessageSkin(type, sourcePlayer, targetPlayer));
+        safeItemUsed, safeMessage, hidden, roleMap, killMessageSkin(type, sourcePlayer, targetPlayer), victimSurvived);
     currentReplayData
         .addEvent(event);
     TimelineReplayEvent event1 = convertReplayEvent(event, provider);
@@ -541,7 +546,7 @@ public class GameReplayManager implements IGameReplayRecorder {
       }
 
       return type == GameReplayData.EventType.PLAYER_KILL && eventText != null
-          ? ReplayChat.killBody(ReplayTone.forEvent(event), eventText) : eventText;
+          ? ReplayChat.killBody(ReplayTone.forEvent(event), eventText, !victimSurvived) : eventText;
     } catch (Exception ignored) {
       if (!timelineRecorded) {
         recordTimelineEvent(event, event1, eventText);
@@ -597,6 +602,21 @@ public class GameReplayManager implements IGameReplayRecorder {
   public Component recordPlayerKill(UUID killerUuid, UUID victimUuid, ResourceLocation deathReason, boolean hidden) {
     String deathReasonStr = deathReason != null ? deathReason.toString() : "unknown";
     return addEvent(GameReplayData.EventType.PLAYER_KILL, killerUuid, victimUuid, deathReasonStr, null, hidden);
+  }
+
+  /**
+   * 记录一次被护盾/免死效果挡下的击杀（受害者随后存活）。
+   * 仍保留出手记录，但回放里的受害者名字不会被划掉。
+   */
+  public Component recordPlayerKillBlocked(UUID killerUuid, UUID victimUuid, ResourceLocation deathReason) {
+    return recordPlayerKillBlocked(killerUuid, victimUuid, deathReason, false);
+  }
+
+  public Component recordPlayerKillBlocked(UUID killerUuid, UUID victimUuid, ResourceLocation deathReason,
+      boolean hidden) {
+    String deathReasonStr = deathReason != null ? deathReason.toString() : "unknown";
+    return addEvent(GameReplayData.EventType.PLAYER_KILL, killerUuid, victimUuid, deathReasonStr, null, null,
+        hidden, true);
   }
 
   /**

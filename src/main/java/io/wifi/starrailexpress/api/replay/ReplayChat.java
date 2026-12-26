@@ -32,7 +32,7 @@ public final class ReplayChat {
         row.append(Component.literal(clock).withColor(0xC0CAD9)).append(" ");
         if (event.hidden) row.append(tr("hidden").withColor(0xB4A6C6)).append(" ");
         row.append(tr(tone.sprite == null ? tone.id : "skin." + tone.id).withColor(tone.accent)).append("  ");
-        if (event.type == EventType.PLAYER_KILL) return row.append(killBody(tone, body));
+        if (event.type == EventType.PLAYER_KILL) return row.append(killBody(tone, body, !event.victimSurvived));
         if (event.type == EventType.PLAYER_REVIVAL && body.getContents() instanceof TranslatableContents text
                 && text.getKey().equals("sre.replay.event.player_revival") && text.getArgs().length == 2
                 && text.getArgs()[0] instanceof Component player && text.getArgs()[1] instanceof Component role) {
@@ -42,17 +42,23 @@ public final class ReplayChat {
     }
 
     static Component killBody(ReplayTone tone, Component original) {
+        return killBody(tone, original, true);
+    }
+
+    static Component killBody(ReplayTone tone, Component original, boolean strikeVictim) {
         MutableComponent row = tone.row();
         if (original.getContents() instanceof TranslatableContents text) {
             Object[] args = text.getArgs();
             if (text.getKey().equals("sre.replay.event.kill") && args.length == 3
                     && args[0] instanceof Component killer && args[1] instanceof Component cause && args[2] instanceof Component victim) {
                 return row.append(killer).append(" ").append(method(tone, cause)).append(" ")
-                        .append(killIcon(tone)).append(" ").append(deadName(victim, victim.getStyle()));
+                        .append(killIcon(tone)).append(" ")
+                        .append(strikeVictim ? deadName(victim, victim.getStyle()) : victim);
             }
             if (text.getKey().equals("sre.replay.event.kill_no_killer") && args.length == 2
                     && args[0] instanceof Component victim && args[1] instanceof Component cause) {
-                return row.append(method(tone, cause)).append(" ").append(killIcon(tone)).append(" ").append(deadName(victim, victim.getStyle()));
+                return row.append(method(tone, cause)).append(" ").append(killIcon(tone)).append(" ")
+                        .append(strikeVictim ? deadName(victim, victim.getStyle()) : victim);
             }
         }
         return row.append(original);
@@ -107,7 +113,7 @@ public final class ReplayChat {
                 Component row = event(entry, entry.timestamp - start, body, false);
                 text.append("\n").append(row);
                 shown++;
-                if (entry.type == EventType.PLAYER_KILL) deaths++;
+                if (entry.type == EventType.PLAYER_KILL && !entry.victimSurvived) deaths++;
                 if (entry.type == EventType.PLAYER_REVIVAL) revivals++;
             } catch (RuntimeException e) {
                 SRE.LOGGER.error("Cannot display replay event {}", entry.type, e);
@@ -128,7 +134,8 @@ public final class ReplayChat {
         Set<UUID> dead = new LinkedHashSet<>();
         for (ReplayEvent entry : timeline) {
             if (entry == null || entry.hidden && !includeHidden) continue;
-            if (entry.type == EventType.PLAYER_KILL && entry.targetPlayer != null) dead.add(entry.targetPlayer);
+            if (entry.type == EventType.PLAYER_KILL && entry.targetPlayer != null && !entry.victimSurvived)
+                dead.add(entry.targetPlayer);
             if (entry.type == EventType.PLAYER_REVIVAL) dead.remove(entry.sourcePlayer);
         }
         return dead;

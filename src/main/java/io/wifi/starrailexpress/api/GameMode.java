@@ -497,12 +497,8 @@ public abstract class GameMode {
         }
 
         boolean canDeath = true;
+        // 击杀回放延后到护盾/免死判定之后再记录：被挡下的击杀不把受害者名字划掉。
         Component deathMessageComponent = Component.translatable("message.death_reason.null");
-        if (victim instanceof ServerPlayer serverVictim) {
-            deathMessageComponent = SRE.REPLAY_MANAGER.recordPlayerKill(killer != null ? killer.getUUID() : null,
-                    serverVictim.getUUID(),
-                    deathReason);
-        }
 
         // Check if victim has a role assigned - if not, skip role-dependent logic
         SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(victim.level());
@@ -557,37 +553,20 @@ public abstract class GameMode {
         }
         if (!role.allowDeath(victim, killer, deathReason, spawnBody)) {
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             }
         }
         if (!AllowPlayerDeath.EVENT.invoker().allowDeath(victim, deathReason))
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
-
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             }
         if (!AllowPlayerDeathWithKiller.EVENT.invoker().allowDeath(victim, killer, deathReason))
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
-
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             }
@@ -600,6 +579,7 @@ public abstract class GameMode {
                             return pre.test(new DeathInfo(victim, killer, deathReason));
                         });
                         if (!cantDefend) {
+                            recordBlockedKill(killer, victim, deathReason);
                             victim.displayClientMessage(Component.translatable("message.bartender.armor_broke_self")
                                     .withStyle(ChatFormatting.YELLOW), true);
                             victim.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR,
@@ -630,6 +610,7 @@ public abstract class GameMode {
         if (weakArmorComponent != null && (weakArmorOverride != null
                 ? weakArmorOverride : weakArmorComponent.getWeakArmor()) > 0) {
             if (weakArmorComponent.canBlockDeathReason(deathReason)) {
+                recordBlockedKill(killer, victim, deathReason);
                 weakArmorComponent.consumeWeakArmor();
                 victim.displayClientMessage(Component.translatable("message.bartender.weak_armor_broke_self")
                         .withStyle(ChatFormatting.YELLOW), true);
@@ -660,6 +641,7 @@ public abstract class GameMode {
         boolean endPsychoWhenDying = false;
         if (psychocca.getPsychoTicks() > 0) {
             if (!forceDeath && psychocca.getArmour() > 0) {
+                recordBlockedKill(killer, victim, deathReason);
                 psychocca.setArmour(psychocca.getArmour() - 1);
                 if (SRE.REPLAY_MANAGER != null) {
                     SRE.REPLAY_MANAGER.breakArmor(victim.getUUID());
@@ -695,41 +677,28 @@ public abstract class GameMode {
         }
         if (!role.afterShieldAllowDeath(victim, killer, deathReason, spawnBody)) {
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
-
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             }
         }
         if (!AfterShieldAllowPlayerDeath.EVENT.invoker().allowDeath(victim, deathReason))
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
-
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             }
         if (!AfterShieldAllowPlayerDeathWithKiller.EVENT.invoker().allowDeath(victim, killer, deathReason))
             if (!forceDeath) {
-                if (victim instanceof ServerPlayer serverVictim) {
-                    SRE.REPLAY_MANAGER.recordPlayerNotKilled(
-                            killer,
-                            serverVictim,
-                            deathReason);
-                }
-
+                recordBlockedKillAndSurvival(killer, victim, deathReason);
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);
                 return;
             } // --- 新增统计数据更新逻辑 (击杀者) ---
+        if (victim instanceof ServerPlayer serverVictim) {
+            deathMessageComponent = SRE.REPLAY_MANAGER.recordPlayerKill(killer != null ? killer.getUUID() : null,
+                    serverVictim.getUUID(),
+                    deathReason);
+        }
         if (killer instanceof ServerPlayer serverKiller) {
             PlayerStats killerStats = PlayerStatsManager.get(serverKiller);
             if (shouldRecordPlayerStats()) {
@@ -946,6 +915,26 @@ public abstract class GameMode {
 
             OnPlayerDeathWithKiller.FINAL_EVENT.invoker().onPlayerDeath(victim, killer, deathReason);
         }
+    }
+
+    /** 记录被护盾/免死效果挡下的击杀（受害者名字在回放里不划掉）。 */
+    private static void recordBlockedKill(@Nullable Player killer, Player victim, ResourceLocation deathReason) {
+        if (SRE.REPLAY_MANAGER == null || !(victim instanceof ServerPlayer serverVictim)) {
+            return;
+        }
+        SRE.REPLAY_MANAGER.recordPlayerKillBlocked(killer != null ? killer.getUUID() : null,
+                serverVictim.getUUID(), deathReason);
+    }
+
+    /** 记录被挡下的击杀，以及随后回放中显示的“存活了下来”事件。 */
+    private static void recordBlockedKillAndSurvival(@Nullable Player killer, Player victim,
+            ResourceLocation deathReason) {
+        if (SRE.REPLAY_MANAGER == null || !(victim instanceof ServerPlayer serverVictim)) {
+            return;
+        }
+        SRE.REPLAY_MANAGER.recordPlayerKillBlocked(killer != null ? killer.getUUID() : null,
+                serverVictim.getUUID(), deathReason);
+        SRE.REPLAY_MANAGER.recordPlayerNotKilled(killer, serverVictim, deathReason);
     }
 
     public boolean shouldReloadDerringer(Player victim, Player killer, ResourceLocation deathReason) {

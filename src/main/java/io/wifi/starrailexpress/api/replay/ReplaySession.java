@@ -86,7 +86,8 @@ public final class ReplaySession {
             return false;
         }
         for (GameReplayData.ReplayEvent event : data.getTimeline()) {
-            if (event.getType() == GameReplayData.EventType.PLAYER_KILL && uuid.equals(event.getTargetPlayer())) {
+            if (event.getType() == GameReplayData.EventType.PLAYER_KILL && !event.victimSurvived
+                    && uuid.equals(event.getTargetPlayer())) {
                 return false;
             }
         }

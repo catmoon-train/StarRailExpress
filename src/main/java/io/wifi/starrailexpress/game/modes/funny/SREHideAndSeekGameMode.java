@@ -485,7 +485,7 @@ public class SREHideAndSeekGameMode extends SREMurderGameMode {
             if (_killer != null) {
                 killerUuid = _killer.getUUID();
             }
-            SRE.REPLAY_MANAGER.recordPlayerKill(killerUuid, victim.getUUID(), deathReason);
+            SRE.REPLAY_MANAGER.recordPlayerKillBlocked(killerUuid, victim.getUUID(), deathReason);
             SRE.REPLAY_MANAGER.recordPlayerNotKilled(
                     _killer,
                     victim,

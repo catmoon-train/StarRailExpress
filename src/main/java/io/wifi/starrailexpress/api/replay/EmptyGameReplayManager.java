@@ -136,6 +136,17 @@ public class EmptyGameReplayManager extends GameReplayManager {
     }
 
     @Override
+    public Component recordPlayerKillBlocked(UUID killerUuid, UUID victimUuid, ResourceLocation deathReason) {
+        return Component.literal("ERROR: CLIENT.");
+    }
+
+    @Override
+    public Component recordPlayerKillBlocked(UUID killerUuid, UUID victimUuid, ResourceLocation deathReason,
+            boolean hidden) {
+        return Component.literal("ERROR: CLIENT.");
+    }
+
+    @Override
     public void recordPlayerRevival(UUID player, @Nullable SRERole role) {
     }
 

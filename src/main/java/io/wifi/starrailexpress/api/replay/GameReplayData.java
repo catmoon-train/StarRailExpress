@@ -522,15 +522,26 @@ public class GameReplayData {
         public final boolean hidden;
         public final Map<UUID, ResourceLocation> roles;
         public final String killMessageSkin;
+        /**
+         * 本次击杀是否被护盾/免死效果挡下（受害者随后存活）。
+         * 回放里这类击杀仍保留出手记录，但不把受害者名字划掉。
+         */
+        public final boolean victimSurvived;
 
         public ReplayEvent(EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed, String message,
                 boolean hidden, Map<UUID, ResourceLocation> roles) {
-            this(type, sourcePlayer, targetPlayer, itemUsed, message, hidden, roles, null);
+            this(type, sourcePlayer, targetPlayer, itemUsed, message, hidden, roles, null, false);
         }
 
         public ReplayEvent(EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed, String message,
                 boolean hidden, Map<UUID, ResourceLocation> roles, String killMessageSkin) {
+            this(type, sourcePlayer, targetPlayer, itemUsed, message, hidden, roles, killMessageSkin, false);
+        }
+
+        public ReplayEvent(EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed, String message,
+                boolean hidden, Map<UUID, ResourceLocation> roles, String killMessageSkin, boolean victimSurvived) {
             this.killMessageSkin = killMessageSkin;
+            this.victimSurvived = victimSurvived;
             this.type = type;
             this.sourcePlayer = sourcePlayer;
             this.targetPlayer = targetPlayer;
