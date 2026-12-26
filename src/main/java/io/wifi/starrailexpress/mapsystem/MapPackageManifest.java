@@ -419,6 +419,8 @@ public final class MapPackageManifest {
         if (taskPoints == null) taskPoints = new ArrayList<>();
         if (availableMinigameIds == null) availableMinigameIds = new LinkedHashSet<>();
         if (sabotageMinigameIds == null) sabotageMinigameIds = new LinkedHashSet<>();
+        // 破坏任务专用的小游戏不得进入普通小游戏任务池：旧清单可能把同一 ID 同时写进两份集合，这里统一剔除
+        availableMinigameIds.removeAll(sabotageMinigameIds);
         if (waypoints == null) waypoints = new ArrayList<>();
         if (npcSpawns == null) npcSpawns = new ArrayList<>();
         return this;

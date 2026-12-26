@@ -542,6 +542,8 @@ public class AreasWorldComponent implements AutoSyncedComponent {
                 this.sabotageMinigameIds.add(sabotageMgList.getString(i));
             }
         }
+        // 破坏任务专用的小游戏不得进入普通小游戏任务池
+        this.availableMinigameIds.removeAll(this.sabotageMinigameIds);
         // this.playAreaOffset = getVec3dFromNbt(tag, "playAreaOffset");
         // this.playArea = getBoxFromNbt(tag, "playArea");
         //

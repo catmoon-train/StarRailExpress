@@ -319,6 +319,8 @@ public class MapScannerManager {
             areaC.availableMinigameIds.addAll(mapinfos.getMinigameIds());
             areaC.sabotageMinigameIds.clear();
             areaC.sabotageMinigameIds.addAll(mapinfos.getSabotageMinigameIds());
+            // 旧缓存可能把破坏任务专用的小游戏同时写进普通池，读档时统一剔除
+            areaC.availableMinigameIds.removeAll(areaC.sabotageMinigameIds);
             reader.close();
         } catch (Exception e) {
             e.printStackTrace();

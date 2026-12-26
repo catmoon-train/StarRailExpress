@@ -364,6 +364,8 @@ public final class MapPackageLoader {
         areas.availableMinigameIds.addAll(worldManifest.availableMinigameIds);
         areas.sabotageMinigameIds.clear();
         areas.sabotageMinigameIds.addAll(worldManifest.sabotageMinigameIds);
+        // 破坏任务专用的小游戏不得进入普通小游戏任务池（兼容旧地图包把同一 ID 写进两份集合的情况）
+        areas.availableMinigameIds.removeAll(areas.sabotageMinigameIds);
         net.exmo.sre.npc.runtime.NpcRuntimeManager.setManifestSpawns(level, worldManifest.npcSpawns);
     }
 

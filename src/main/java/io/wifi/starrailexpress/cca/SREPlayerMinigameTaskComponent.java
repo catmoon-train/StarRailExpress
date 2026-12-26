@@ -286,8 +286,34 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
         SREPlayerMinigameTaskComponent mgComp = KEY.maybeGet(sp).orElse(null);
         BlockPos playerPos = sp.blockPosition();
         Map<String, Double> minDistSqById = new HashMap<>();
+        // 破坏任务（sabotage）专用的小游戏一律不进入普通小游戏任务候选：
+        // 既取地图扫描记录的 sabotageMinigameIds，也取当前世界里破坏任务触发点实际用的小游戏，
+        // 避免普通小游戏任务抽到破坏任务的小游戏（玩家被要求「去玩小游戏」，结果那其实是破坏任务）。
+        AreasWorldComponent areas = AreasWorldComponent.KEY.maybeGet(serverLevel).orElse(null);
+        Set<String> sabotageIds = new HashSet<>();
+        if (areas != null) {
+            sabotageIds.addAll(areas.sabotageMinigameIds);
+        }
 
         if (GameUtils.taskBlocks != null && !GameUtils.taskBlocks.isEmpty()) {
+            // 先收集本图破坏任务触发点实际使用的小游戏，避免边遍历边判断时漏掉后面才遇到的 ID
+            for (Map.Entry<BlockPos, Integer> entry : GameUtils.taskBlocks.entrySet()) {
+                int type = entry.getValue();
+                if (type != 14 && type != 15) {
+                    continue;
+                }
+                BlockPos sabotagePos = entry.getKey();
+                if (!serverLevel.isLoaded(sabotagePos)) {
+                    continue;
+                }
+                if (serverLevel.getBlockEntity(sabotagePos) instanceof MinigameQuestBlockEntity sabotageBe
+                        && sabotageBe.isSabotageTrigger()) {
+                    String sabotageMgId = sabotageBe.getMinigameId();
+                    if (sabotageMgId != null && !sabotageMgId.isEmpty()) {
+                        sabotageIds.add(sabotageMgId);
+                    }
+                }
+            }
             for (Map.Entry<BlockPos, Integer> entry : GameUtils.taskBlocks.entrySet()) {
                 int type = entry.getValue();
                 if (type != 14 && type != 15) {
@@ -306,6 +332,10 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
                 }
                 String mgId = questBe.getMinigameId();
                 if (mgId == null || mgId.isEmpty() || QuestMinigames.get(mgId) == null) {
+                    continue;
+                }
+                // 该小游戏已被本图的破坏任务占用：不作为普通小游戏任务候选
+                if (sabotageIds.contains(mgId)) {
                     continue;
                 }
                 double distSq = pos.distSqr(playerPos);
@@ -347,10 +377,17 @@ public class SREPlayerMinigameTaskComponent implements RoleComponent, ServerTick
             }
         }
 
-        AreasWorldComponent areas = AreasWorldComponent.KEY.maybeGet(serverLevel).orElse(null);
+        // 兜底：从地图可用小游戏池随机抽取，但破坏任务专用的小游戏仍然排除在外
         if (areas != null && !areas.availableMinigameIds.isEmpty()) {
-            List<String> ids = new ArrayList<>(areas.availableMinigameIds);
-            return ids.get(sp.getRandom().nextInt(ids.size()));
+            List<String> ids = new ArrayList<>();
+            for (String id : areas.availableMinigameIds) {
+                if (id != null && !id.isEmpty() && !sabotageIds.contains(id)) {
+                    ids.add(id);
+                }
+            }
+            if (!ids.isEmpty()) {
+                return ids.get(sp.getRandom().nextInt(ids.size()));
+            }
         }
         return null;
     }
