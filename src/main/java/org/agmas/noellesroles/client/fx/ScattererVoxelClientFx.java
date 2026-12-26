@@ -470,7 +470,7 @@ public final class ScattererVoxelClientFx {
                         : formMode == PILE ? clock + 30
                         : Integer.MAX_VALUE;
                 int expand = continuation ? previous.expand
-                        : formMode == SCATTER && ticks > 0 ? Math.min(ticks, 12) : 12;
+                        : formMode == SCATTER ? 1 : 12;
                 FORMS.put(owner, new Form(formMode, uuid, start, end, expand, morphStart, extra));
                 if (ent instanceof AbstractClientPlayer player) {
                     VoxelRig rig = RIGS.computeIfAbsent(owner, k -> new VoxelRig(player));
@@ -581,9 +581,8 @@ public final class ScattererVoxelClientFx {
     public static LandingPreview localLandingPreview() { return localLandingPreview; }
 
     private static boolean possessionCamera(AbstractClientPlayer player) {
-        Form current = form(player);
-        // 模式 15 是施术者，独立的附身计时只发给被附身者。
-        return possessionEnd > clock || (current != null && current.mode == 15);
+        // 仅被附身者锁定第三人称演出视角；施术者疯魔（含模式 15）可保持/切换第一人称。
+        return possessionEnd > clock;
     }
 
     public static boolean isShadow(AbstractClientPlayer player) {

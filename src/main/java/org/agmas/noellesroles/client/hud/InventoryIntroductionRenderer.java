@@ -194,7 +194,7 @@ public class InventoryIntroductionRenderer {
                      collapsed, toggleX, toggleY, toggleW, toggleH));
                renderUnifiedCard(context, cardX, cardY, cardW, cardH, accentColor, dividerY, hovered);
                drawScaledText(context, font, modName, textX, curY, scale, 0xFFFFFFFF);
-               drawCollapseToggle(context, font, toggleX, toggleY, toggleW, toggleH, collapsed, toggleHovered, scale);
+               drawCollapseToggle(context, toggleX, toggleY, toggleW, toggleH, collapsed, toggleHovered);
                if (!collapsed && document != null) {
                   document.renderScaled(context, textX, docY, docH, 0, scale, mouseX, mouseY);
                   drawScaledText(context, font, moreInfo, textX, docY + docH, scale,
@@ -324,20 +324,18 @@ public class InventoryIntroductionRenderer {
          drawScaledText(context, font, Component.literal("..."), textX, curY, scale, 0xFF9A968E);
       }
    }
-   private static void drawCollapseToggle(GuiGraphics context, Font font, int x, int y, int w, int h,
-         boolean collapsed, boolean hovered, float scale) {
-      if (hovered) {
-         context.fill(x, y, x + w, y + h, 0x38F0C878);
+
+   private static void drawCollapseToggle(GuiGraphics context, int x, int y, int w, int h,
+         boolean collapsed, boolean hovered) {
+      UiSurface.card(context, x, y, w, h - 2, hovered ? 0x54F0C878 : 0x18F0C878,
+            hovered ? SRETheme.BRASS_BRIGHT : SRETheme.TRANSPARENT, 2);
+      int cx = x + w / 2;
+      int cy = y + (h - 2) / 2;
+      int color = hovered ? 0xFFFFEAC0 : SRETheme.BRASS_BRIGHT;
+      for (int dx = -3; dx <= 3; dx++) {
+         int top = cy - 2 + (collapsed ? 3 - Math.abs(dx) : Math.abs(dx));
+         context.fill(cx + dx, top, cx + dx + 1, top + 2, color);
       }
-      int borderColor = hovered ? SRETheme.BRASS_BRIGHT : SRETheme.BORDER;
-      context.renderOutline(x, y, w, h, borderColor);
-      String symbol = collapsed ? "+" : "-";
-      int textW = Math.round(font.width(symbol) * scale);
-      int textH = Math.round(font.lineHeight * scale);
-      int textX = x + (w - textW) / 2;
-      int textY = y + (h - textH) / 2;
-      drawScaledText(context, font, Component.literal(symbol), textX, textY, scale,
-            hovered ? SRETheme.BRASS_BRIGHT : 0xFFB8B0A4);
    }
 
    private static void renderUnifiedCard(GuiGraphics context, int x, int y, int w, int h, int accentColor,
