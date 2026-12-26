@@ -50,7 +50,7 @@ public final class IntroMarkup {
         }
     }
 
-    private static final String REF = "(?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
+    private static final String REF = "(?:role|modifier|mod|customitem|custom_item|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
     private static final Pattern BLOCK = Pattern.compile(
             "^(?:(#{1,6})[ \\t]+|[ \\t]*([*+•·●○▪-]|[0-9]{1,6}[.)、）])[ \\t]+"
             + "|>(?:[ \\t]+|$)(?:\\[!(TIP|WARNING|GOAL)](?:[ \\t]+|$))?)", Pattern.MULTILINE);

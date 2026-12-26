@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.event.AllowPlayerWin;
+import io.wifi.starrailexpress.event.RoleAllegianceEvents;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.event.SurvivingCountEvents;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
@@ -176,11 +177,19 @@ public class NavigatorRole extends NormalRole {
         if (player == null) {
             return false;
         }
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(player.level()).orElse(null);
-        WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(player.level()).orElse(null);
+        return isLostWayConductor(player.level(), player.getUUID());
+    }
+
+    /** 与 {@link #isLostWayConductor(Player)} 相同，但只按世界 + UUID 判定（离线 / 阵营判定入口用）。 */
+    public static boolean isLostWayConductor(Level level, UUID playerId) {
+        if (level == null || playerId == null) {
+            return false;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(level).orElse(null);
         return game != null && modifiers != null
-                && game.isRole(player, ModRoles.CONDUCTOR)
-                && modifiers.isModifier(player, NRModifiers.LOST_WAY);
+                && game.isRole(playerId, ModRoles.CONDUCTOR)
+                && modifiers.isModifier(playerId, NRModifiers.LOST_WAY);
     }
 
     /** 主动技能「迷失」：使自身周围 18x18 非杀手阵营玩家键位颠倒、黑暗、失明 7 秒。 */
@@ -251,6 +260,12 @@ public class NavigatorRole extends NormalRole {
             }
             applyLostWayDisguiseForPlayers(roleAssignments);
         });
+
+        // 迷途修饰符的阵营判断：潜伏中的迷途船长一律按杀手阵营判定（能力职业仍是船长），
+        // 于是所有走 {@code getAllegianceRole} 的阵营判断（杀手本能同伙、报幕、频道、误杀结算等）
+        // 都会把这个修饰符持有者当成杀手同伙。
+        RoleAllegianceEvents.OVERRIDE.register((level, playerId) ->
+                isLostWayConductor(level, playerId) ? ModRoles.NAVIGATOR : null);
 
         // 迷途修饰符：阻止随平民/时间获胜，随杀手一同获胜
         AllowPlayerWin.EVENT.register((world, player, playerRole, winStatus, roundEnd, gameComponent) -> {

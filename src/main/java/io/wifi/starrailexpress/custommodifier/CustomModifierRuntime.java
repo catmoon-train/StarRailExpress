@@ -56,6 +56,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModifierRemoved;
@@ -197,12 +198,12 @@ public final class CustomModifierRuntime {
                         message == null ? "" : message.signedContent(), null);
             }
         });
-        // 使用物品：事件型条件
+        // 使用物品：事件型条件（右键空气走这里；右键方块由 ItemStack#useOn 的 mixin 通知，见 notifyItemUsed）
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (!world.isClientSide && player instanceof ServerPlayer serverPlayer) {
-                triggerEvent(serverPlayer, ConditionType.USE_ITEM,
-                        BuiltInRegistries.ITEM.getKey(serverPlayer.getItemInHand(hand).getItem()).toString(), null);
+                notifyItemUsed(serverPlayer, serverPlayer.getItemInHand(hand));
             }
+            // 必须返回 PASS：返回其它结果就等于取消了这次右键空气使用，原版使用逻辑不会再执行
             return InteractionResultHolder.pass(player.getItemInHand(hand));
         });
         // 修饰符被移除时清掉运行时状态，避免残留
@@ -381,6 +382,25 @@ public final class CustomModifierRuntime {
                 }
             }
         }
+    }
+
+    /**
+     * 通知一次「玩家使用了物品」，供 {@link ConditionType#USE_ITEM} 条件判定。
+     *
+     * <p>右键空气由 {@link UseItemCallback} 通知；右键方块（撬棍撬门、钥匙开锁这类走
+     * {@code ItemStack#useOn} 的物品使用）由 {@code ItemStack#useOn} 的 mixin 通知——
+     * Fabric 的 {@code UseItemCallback} 只注入右键空气的 {@code useItem}，方块交互那一路是
+     * {@code useBlock}，对方块使用物品根本收不到回调，条件自然永远不成立。
+     *
+     * @param player 使用物品的玩家
+     * @param stack  被使用的物品（空栈直接忽略）
+     */
+    public static void notifyItemUsed(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) {
+            return;
+        }
+        triggerEvent(player, ConditionType.USE_ITEM,
+                BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), null);
     }
 
     /** 事件型条件触发时，对所有拥有对应条件自定义修饰符的玩家做一次判定。 */
