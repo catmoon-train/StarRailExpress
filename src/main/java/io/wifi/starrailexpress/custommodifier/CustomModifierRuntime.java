@@ -39,11 +39,13 @@ import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.network.packet.CustomModifierCountdownPacket;
 import io.wifi.utils.RandomSelector;
+import com.mojang.brigadier.ParseResults;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -73,6 +75,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 自定义修饰符运行时引擎。
@@ -114,6 +117,23 @@ public final class CustomModifierRuntime {
     /** 正在倒计时的「死亡 N 秒后」条件（键 = 玩家 UUID|修饰符 id|组下标）。 */
     private static final Map<String, Countdown> COUNTDOWNS = new HashMap<>();
     private static boolean initialized = false;
+    /**
+     * 内容指令（{@code tmm:money}、{@code tmm:game}、{@code scoreboard}、{@code effect}…）在服务端
+     * 至少需要 2 级权限才会被 Brigadier 放行；修饰符配置里的指令一律按不低于该等级的权限执行。
+     */
+    private static final int MIN_COMMAND_PERMISSION = 2;
+    /**
+     * 告警限频表：key → 上次打印时刻（毫秒）。同一个问题在冷却时间内只打一条，
+     * 不会因为「每刻触发」或「每个玩家各一次」而刷屏。
+     *
+     * <p>key 用配置里的指令<b>模板</b>（占位符替换前的原文），{@code <player>} 换成不同玩家名
+     * 不会产生新的 key。
+     */
+    private static final Map<String, Long> WARNING_THROTTLE = new ConcurrentHashMap<>();
+    /** 同一个问题的告警冷却时间：5 分钟。 */
+    private static final long WARNING_COOLDOWN_MS = 5 * 60 * 1000L;
+    /** 限频表的条目上限，超过后顺手清掉已过期的条目，避免极端情况下无限增长。 */
+    private static final int WARNING_THROTTLE_LIMIT = 512;
 
     /** 一条待处理的死亡信息。 */
     private static final class PendingDeath {
@@ -909,6 +929,18 @@ public final class CustomModifierRuntime {
 
     // ==================== 指令 ====================
 
+    /**
+     * 执行一条配置里的指令。
+     *
+     * <p>修饰符配置里的指令都会走这里。两个静默坑以前都不会在日志里留痕迹：
+     * <ul>
+     * <li>{@code withPermission} 用的是可配置的 {@code customModifierPermission}，一旦被配成 0/1，
+     * {@code tmm:money} 这类需要 2 级权限的指令会被 Brigadier 直接拒绝，「给金币」类修饰符就集体失效，
+     * 而只靠 {@code effects} / {@code attributes} 的修饰符表现正常；</li>
+     * <li>{@code withSuppressedOutput()} 会把 Brigadier 的失败提示一起吞掉。</li>
+     * </ul>
+     * 因此这里把权限兜底到内容指令实际需要的下限，并在指令解析不过时打告警，避免再出现「什么都不报、就是不生效」。
+     */
     private static void executeCommand(String command, ServerPlayer player) {
         if (command == null || command.isBlank() || player.getServer() == null)
             return;
@@ -916,18 +948,88 @@ public final class CustomModifierRuntime {
                 .replace("<player>", player.getGameProfile().getName())
                 .replace("~ ~ ~", String.format("%.1f %.1f %.1f", player.getX(), player.getY(), player.getZ()));
         try {
-            player.getServer().getCommands().performPrefixedCommand(
-                    player.getServer().createCommandSourceStack()
-                            .withPermission(SREConfig.instance().customModifierPermission)
-                            .withSuppressedOutput()
-                            .withEntity(player)
-                            .withLevel(player.serverLevel())
-                            .withPosition(player.position())
-                            .withRotation(player.getRotationVector()),
-                    processed);
+            MinecraftServer server = player.getServer();
+            int configured = SREConfig.instance().customModifierPermission;
+            // 内容指令（tmm:money、tmm:game、scoreboard、effect…）在服务端至少需要 2 级权限才放行
+            int permission = Math.max(MIN_COMMAND_PERMISSION, configured);
+            if (permission != configured) {
+                warnThrottled("permission-floor",
+                        "[CustomModifier] 配置项 customModifierPermission={} 低于内容指令所需的最低权限 {}，"
+                                + "tmm:money 等指令已按 {} 级放行；建议把该配置改回 {} 以上。",
+                        configured, MIN_COMMAND_PERMISSION, permission, MIN_COMMAND_PERMISSION);
+            }
+            CommandSourceStack source = server.createCommandSourceStack()
+                    .withPermission(permission)
+                    .withSuppressedOutput()
+                    .withEntity(player)
+                    .withLevel(player.serverLevel())
+                    .withPosition(player.position())
+                    .withRotation(player.getRotationVector());
+            warnIfCommandRejected(server, source, command, processed, permission);
+            server.getCommands().performPrefixedCommand(source, processed);
         } catch (Exception e) {
-            SRE.LOGGER.warn("[CustomModifier] Failed to execute command '{}': {}", processed, e.getMessage());
+            // 同样限频：修饰符的条件可能每刻成立，指令抛异常时不能每个玩家每刻刷一行
+            warnThrottled("error|" + command,
+                    "[CustomModifier] Failed to execute command '{}': {}", processed, e.getMessage());
         }
+    }
+
+    /**
+     * 指令执行前的自检：指令不存在 / 权限不足 / 语法错误时打一条告警。
+     *
+     * <p>没有这一步的话，配置里写错指令、或指令要求的权限高于修饰符来源权限时，
+     * {@code withSuppressedOutput()} 会把失败提示一起吞掉，问题在日志里完全看不到。
+     *
+     * <p>告警按「权限 + 指令模板」限频（5 分钟一条）：同一份配置里同一句指令只在第一次触发时打印，
+     * 不会因为每刻触发、或者 {@code <player>} 换成不同玩家名而刷屏。
+     *
+     * @param template 配置里的指令原文（占位符替换前），只用于告警去重
+     * @param command  实际要执行的指令（占位符已替换），只用于打印
+     */
+    private static void warnIfCommandRejected(MinecraftServer server, CommandSourceStack source,
+            String template, String command, int permission) {
+        ParseResults<CommandSourceStack> parse;
+        try {
+            parse = server.getCommands().getDispatcher().parse(command, source);
+        } catch (Exception e) {
+            return;
+        }
+        // 与 Commands#performCommand 的失败判定一致：还有没读掉的字符（未知指令 / 语法错 / 权限不足被跳过），
+        // 或者一个节点都没匹配上，都说明这条指令不会真正执行。
+        boolean rejected = parse.getReader().canRead() || parse.getContext().getNodes().isEmpty();
+        if (!rejected) {
+            return;
+        }
+        warnThrottled("rejected|" + permission + "|" + template,
+                "[CustomModifier] 指令无法执行: '{}'（来源权限={}，配置项 customModifierPermission）。"
+                        + "常见原因：指令未注册（例如本服没有 tmm:money）、语法写错，或该指令要求的权限等级高于 {}。",
+                command, permission, permission);
+    }
+
+    /**
+     * 限频告警：同一个 {@code key} 在 {@link #WARNING_COOLDOWN_MS} 内只打印一条。
+     *
+     * <p>修饰符的触发组是逐刻 / 逐玩家判定的，直接 {@code LOGGER.warn} 很容易把日志刷满，
+     * 所以这里统一走限频表；表条目过多时顺手清掉已过期的 key，避免无限增长。
+     */
+    private static void warnThrottled(String key, String message, Object... args) {
+        long now = System.currentTimeMillis();
+        boolean[] fire = { false };
+        WARNING_THROTTLE.compute(key, (k, last) -> {
+            if (last == null || now - last >= WARNING_COOLDOWN_MS) {
+                fire[0] = true;
+                return now;
+            }
+            return last;
+        });
+        if (!fire[0]) {
+            return;
+        }
+        if (WARNING_THROTTLE.size() > WARNING_THROTTLE_LIMIT) {
+            long expiry = now - WARNING_COOLDOWN_MS;
+            WARNING_THROTTLE.entrySet().removeIf(entry -> entry.getValue() < expiry);
+        }
+        SRE.LOGGER.warn(message, args);
     }
 
     // ==================== 工具 ====================
