@@ -143,10 +143,29 @@ public static SRERole PROGRAMMER = TMMRoles.registerRole(new ProgrammerRole(
 | `setEventEnableChance(掷骰回调, 局末回调, 概率)` / `setEventEnableChance(概率)` / `setEventEnableChance(IntSupplier)` / `setRoundEventEndHandler(局末回调)` | **每局开局掷一次**的职业专属事件：概率 + 地图限制 + 禁用状态，还带管理员「强制下一局」。掷骰回调每次开局都调用（未掷中收到 `false`），局末回调只在本局掷中过时调用、也可单独挂。**不要**为它自己注册 `OnGameTrueStarted` / `OnGameEnd`，详见 `docs/AI必读/api.md` §职业随机事件 |
 | `setOtherModeRole(true)` / `setHiddenForRoleRotation(true)` | 特殊模式专用 / **轮抽界面隐藏真名**（显示为「随机」并抑制技能播报）。注意它**不会**把职业排除出轮抽候选池，职业仍可能被抽到 |
 | `setDisplayAliasRole(替身职业)` | **选角界面展示替身**：开局以另一个职业身份潜伏的特殊职业（如迷航者 → 船长）用它声明「在职业轮选 / 志愿海选 / 志愿模式 / 轮抽与暗牌自选界面上完全按替身职业展示」。界面侧统一走 `RoleDisplayDisguise.display(role)` 取展示职业，只影响展示；职业池、名额、互斥绑定与胜负判定仍用真实职业 |
+| `setExclusiveModes(String...)` / `addExclusiveMode(String)` / `isExclusiveToMode(ResourceLocation)` | **仅生成在以下模式**：标记该职业/修饰符只在哪些游戏模式里出现（可填多个模式路径，如 `"echo_freight", "evil_war"`，也支持完整 ID）。只做标记与判断，不改刷出逻辑；U 键介绍据此自动生成「仅生成在以下模式」分类，逐个显示模式名并索引到对应模式介绍页。见 §2.4.1 |
 | `addRelatedRole(...)` / `addOpposingRole(...)` / `addBothRelatedRole(...)` | 关系（供侦探/任务等系统用） |
 
 > 变体很多，**以 `SRERole.java` 的 setter 列表为准**；名字最稳的找法是 `grep -n "public SRERole set" src/main/java/io/wifi/starrailexpress/api/SRERole.java`。
 
+
+### 2.4.1 特殊模式专用职业 / 修饰符（仅生成在以下模式）
+
+只服务于某几个特殊游戏模式的职业（或修饰符）用 `setExclusiveModes(...)` 打标记，写在注册链上：
+
+```java
+public static final SRERole MY_MODE_ROLE = TMMRoles.registerRole(new MyModeRole(...))
+        .setOtherModeRole(true)                        // 其它模式职业：不进常规谋杀 / 轮抽候选
+        .setExclusiveModes("echo_freight", "evil_war") // 仅生成在这些模式，U 键介绍自动列出并索引模式页
+        .setAddedVersion("4.5");
+```
+
+- 参数填 **模式路径**（`SREGameModes` 里注册的模式 identifier 路径，如 `echo_freight`、`goose_duck`、`biohazard`、`hide_and_seek`、`wheelchair_war`、`devil_roulette`、`evil_war`、`door_mode`、`tnt_tag`、`discovery`），也可填完整 ID `starrailexpress:echo_freight`；可一次填多个。
+- 方法定义在 `SREAbstractInfoClass`（`SRERole` 与 `SREModifier` 的公共基类），所以职业和修饰符都能链式调用；多次调用 `setExclusiveModes` 会整体替换，追加单个用 `addExclusiveMode`。
+- **仅做标记**：不会把职业塞进某个模式，也不限制它被别处调用；模式里是否真的用它仍由模式代码决定。
+- 判断用 `role.isExclusiveToMode(GameMode#identifier)`（另有 `getExclusiveModes()` / `hasExclusiveModes()`），例如在模式分配逻辑里筛掉不属于本模式的专用职业。
+- U 键介绍「简介」页会在「出场提示」之后、「技能」「生成信息」之前自动插入 **仅生成在以下模式** 分类（文案键 `screen.roleintroduce.detail.exclusive_modes`），按 `GameModeIntroEntry.all()` 顺序显示模式名，并自动索引到对应模式介绍页（等价于 `mode:<模式路径>`）；没打标记的职业/修饰符不显示该分类。
+- 专属模式职业通常还要配合 `setOtherModeRole(true)`、`setDefaultMax(0)`、`setCanBeRandomedByOtherRoles(false)` 使用（单靠标记不会改变刷出与选角行为）。
 ### 2.5 覆写职业行为（也是集中在职业类里）
 
 `SRERole` 上可直接 `@Override` 的钩子（按需挑）：

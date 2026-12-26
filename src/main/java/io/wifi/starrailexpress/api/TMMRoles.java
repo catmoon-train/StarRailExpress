@@ -59,6 +59,7 @@ public class TMMRoles {
             .setCanPickUpRevolver(false).setNeutrals(true).setCanBeRandomedByOtherRoles(false).setOtherModeRole(true)
             // 游客归入特殊中立阵营
             .setSpecialNeutral(true)
+            .setExclusiveModes("discovery", "chair_wheel_race", "breach")
             .setAddedVersion("original");
     public static final SRERole CIVILIAN = registerRole(new OriginalRole(SRE.id("civilian"), 0x36E51B, true, false,
             SRERole.MoodType.REAL, CIVILIAN_MAX_SPRINT_TICKS, false)).setAddedVersion("original");

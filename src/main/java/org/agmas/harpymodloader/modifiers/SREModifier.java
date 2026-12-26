@@ -1150,6 +1150,24 @@ public class SREModifier extends SREAbstractInfoClass {
         return this;
     }
 
+    /**
+     * 标记此修饰符「仅生成在以下模式」的修饰符（可填多个模式路径或完整 ID）。
+     *
+     * <p>只做标记与判断，不改变实际刷出逻辑；U 键介绍据此自动生成分类并索引到模式页。
+     */
+    @Override
+    public SREModifier setExclusiveModes(String... modes) {
+        super.setExclusiveModes(modes);
+        return this;
+    }
+
+    /** 追加一个「仅生成在以下模式」标记。 */
+    @Override
+    public SREModifier addExclusiveMode(String mode) {
+        super.addExclusiveMode(mode);
+        return this;
+    }
+
     @Override
     public Component getDescription() {
         String key = "info.screen.modifier." + this.identifier().getPath();

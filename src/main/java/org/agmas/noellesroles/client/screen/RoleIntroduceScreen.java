@@ -2195,6 +2195,19 @@ public class RoleIntroduceScreen extends Screen {
                     }
                 }
 
+                // 「仅生成在以下模式」分类（自动生成）：打了模式标记的职业/修饰符才生成该分类，
+                // 模式名称按模式注册信息解析，自动索引到对应模式介绍页。
+                if (selectedRole instanceof SREAbstractInfoClass info && info.hasExclusiveModes()) {
+                    List<IntroLink> modes = new ArrayList<>();
+                    for (GameModeIntroEntry mode : GameModeIntroEntry.all()) {
+                        if (info.isExclusiveToMode(mode.identifier())) modes.add(IntroLink.of(mode));
+                    }
+                    if (!modes.isEmpty()) {
+                        document.section("screen.roleintroduce.detail.exclusive_modes");
+                        document.links(modes);
+                    }
+                }
+
                 // 从注册信息生成快捷入口，无需在每份旧文案里重复编写引用。
                 if (selectedRole instanceof SRERole role) {
                     List<IntroLink> skills = new ArrayList<>();

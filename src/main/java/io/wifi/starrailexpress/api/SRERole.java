@@ -2631,6 +2631,24 @@ public abstract class SRERole extends SREAbstractInfoClass {
     }
 
     /**
+     * 标记此职业「仅生成在以下模式」的职业（可填多个模式路径或完整 ID）。
+     *
+     * <p>只做标记与判断，不改变实际刷出逻辑；U 键介绍据此自动生成分类并索引到模式页。
+     */
+    @Override
+    public SRERole setExclusiveModes(String... modes) {
+        super.setExclusiveModes(modes);
+        return this;
+    }
+
+    /** 追加一个「仅生成在以下模式」标记。 */
+    @Override
+    public SRERole addExclusiveMode(String mode) {
+        super.addExclusiveMode(mode);
+        return this;
+    }
+
+    /**
      * 玩家关闭尸体获取容器时触发
      * 
      * @param player       玩家

@@ -33,7 +33,8 @@ public class SpecialGameModeModifiers {
             new HashSet<>(),
             false,
             false).setModifierType(ModifierType.MARKER)).setDefaultMax(0).setOtherModeRole(true).setCanSetSpawnInfoInConfig(false)
-            .setSpawnInfo(new SpawnInfo().setMax(0));
+            .setSpawnInfo(new SpawnInfo().setMax(0))
+            .setExclusiveModes("tnt_tag");
 
     public static void init() {
 

@@ -8045,5 +8045,6 @@
   "commands.noellesroles.biohazard.rpg_given": "已向 %s 發放 RPG 與 %s 發火箭彈。",
   "commands.noellesroles.biohazard.hero_forced": "已將 %s 強制覺醒為英雄類型：%s。",
   "enchantment.minecraft.riptide.desc": "在雨中或水中投擲三叉戟時，會把使用者一起帶向投擲方向。",
-  "enchantment.minecraft.loyalty.desc": "投出的三叉戟會自動返回主人手中。"
+  "enchantment.minecraft.loyalty.desc": "投出的三叉戟會自動返回主人手中。",
+  "screen.roleintroduce.detail.exclusive_modes": "僅生成在以下模式"
 }

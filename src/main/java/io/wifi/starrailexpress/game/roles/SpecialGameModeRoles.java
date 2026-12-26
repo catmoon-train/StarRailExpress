@@ -37,7 +37,8 @@ public class SpecialGameModeRoles {
       new SeekerRole(SRE.wifiId("hide_and_seek_seeker"), TMMRoles.KILLER.color(), false, true,
           SRERole.MoodType.NONE,
           -1, true))
-      .setCanPickUpRevolver(true).setCanBeRandomedByOtherRoles(false).setDefaultMax(0).setOtherModeRole(true);
+      .setCanPickUpRevolver(true).setCanBeRandomedByOtherRoles(false).setDefaultMax(0).setOtherModeRole(true)
+      .setExclusiveModes("hide_and_seek");
 
   /**
    * 自选职业
@@ -49,7 +50,11 @@ public class SpecialGameModeRoles {
       .setCanBeRandomedByOtherRoles(false)
       .setDefaultMax(0).setOtherModeRole(true)
       // 特殊中立（职业待定）
-      .setSpecialNeutral(true);
+      .setSpecialNeutral(true)
+      .setExclusiveModes("role_pick", "dark_role_mode", "role_rotation", "role_rotation_single_select",
+              "dark_role_rotation", "risky_reroll_rotation", "volunteer", "volunteer_open_select",
+              "ban_pick_draft", "pass_the_pack", "white_elephant_draft", "blind_auction_draft",
+              "three_random", "five_random");
 
   /**
    * 职业：超级亡命徒
@@ -69,7 +74,8 @@ public class SpecialGameModeRoles {
       .setCanSeeCoin(true)
       .setCanUseInstinctAndNightVision(true)
       .setCanAutoAddMoney(true).setDefaultMax(0).setCanBeRandomedByOtherRoles(false).setOtherModeRole(true)
-      .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
+      .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR)
+      .setExclusiveModes("evil_war", "ant_war");
 
   /**
    * 职业：幽灵亡命徒
@@ -92,7 +98,8 @@ public class SpecialGameModeRoles {
       .setDefaultMax(0)
       .setCanBeRandomedByOtherRoles(false)
       .setOtherModeRole(true)
-      .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
+      .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR)
+      .setExclusiveModes("evil_war");
 
   /**
    * 职业：土块
@@ -113,7 +120,8 @@ public class SpecialGameModeRoles {
       .setCanUseInstinctAndNightVision(true)
       .setDefaultMax(0)
       .setCanBeRandomedByOtherRoles(false)
-      .setNeutrals(true).setOtherModeRole(true);
+      .setNeutrals(true).setOtherModeRole(true)
+      .setExclusiveModes("devil_roulette");
 
   /**
    * 职业：轮椅工程师（仅轮椅大战模式生成）
@@ -127,7 +135,8 @@ public class SpecialGameModeRoles {
       .setDefaultMax(0)
       .setCanBeRandomedByOtherRoles(false)
       .setNeutrals(true)
-      .setOtherModeRole(true);
+      .setOtherModeRole(true)
+      .setExclusiveModes("wheelchair_war");
 
   public static SRERole registerRole(SRERole role) {
     return TMMRoles.registerRole(role);

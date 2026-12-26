@@ -23,6 +23,7 @@ import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 public abstract class SREAbstractInfoClass {
@@ -38,6 +39,56 @@ public abstract class SREAbstractInfoClass {
     public SREAbstractInfoClass setAddedVersion(String versionName) {
         this.addedVersion = versionName;
         return this;
+    }
+
+    /**
+     * 「仅生成在以下模式」标记的模式路径或完整 ID；只做标记与判断，U 键介绍按它自动生成分类。
+     */
+    private final Set<String> exclusiveModes = new LinkedHashSet<>();
+
+    /**
+     * 把此职业/修饰符标记为「仅生成在以下模式」的职业/修饰符。
+     *
+     * <p>可填多个模式：模式路径（如 {@code echo_freight}）或完整 ID（如 {@code starrailexpress:echo_freight}）。
+     * 这里只做标记，不改变实际刷出逻辑；模式判断用 {@link #isExclusiveToMode(ResourceLocation)}，
+     * U 键介绍会据此自动生成「仅生成在以下模式」分类，并自动索引到对应模式介绍页。
+     *
+     * @param modes 模式路径或完整 ID，可传多个
+     * @return this
+     */
+    public SREAbstractInfoClass setExclusiveModes(String... modes) {
+        this.exclusiveModes.clear();
+        if (modes != null) {
+            for (String mode : modes) {
+                if (mode != null && !mode.isBlank()) this.exclusiveModes.add(mode.trim());
+            }
+        }
+        return this;
+    }
+
+    /** 追加一个「仅生成在以下模式」标记。 */
+    public SREAbstractInfoClass addExclusiveMode(String mode) {
+        if (mode != null && !mode.isBlank()) this.exclusiveModes.add(mode.trim());
+        return this;
+    }
+
+    /** 已标记的「仅生成在以下模式」模式清单（按填写顺序）。 */
+    public Set<String> getExclusiveModes() {
+        return Collections.unmodifiableSet(exclusiveModes);
+    }
+
+    /** 是否标记了「仅生成在以下模式」。 */
+    public boolean hasExclusiveModes() {
+        return !exclusiveModes.isEmpty();
+    }
+
+    /** 是否被标记为仅生成在指定模式（按模式路径或完整 ID 匹配）。 */
+    public boolean isExclusiveToMode(ResourceLocation modeId) {
+        if (modeId == null) return false;
+        for (String mode : exclusiveModes) {
+            if (modeId.getPath().equals(mode) || modeId.toString().equals(mode)) return true;
+        }
+        return false;
     }
 
     /**

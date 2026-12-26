@@ -121,7 +121,8 @@ public final class BiohazardRoles {
                 .setCanSeeCoin(true)
                 .setCanSeeTime(true)
                 .setCanUseInstinctAndNightVision(true)
-                .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR);
+                .setToggledOnInstinctType(InstinctType.OBSERVER_ROLE_COLOR)
+                .setExclusiveModes("biohazard");
     }
 
     public static void register() {

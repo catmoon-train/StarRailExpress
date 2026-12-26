@@ -41,7 +41,8 @@ public final class DoorKillerRoles {
                 .setDefaultMax(0)
                 .setCanSeeCoin(true)
                 .setCanUseInstinctAndNightVision(true)
-                .setCanAutoAddMoney(false);
+                .setCanAutoAddMoney(false)
+                .setExclusiveModes("door_mode");
         return role;
     }
 

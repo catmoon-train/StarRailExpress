@@ -59,7 +59,8 @@ public final class EchoRoles {
                     .setDefaultEnableChance(0).setCanBeRandomedByOtherRoles(false)
                     .setCanSeeCoin(false).setCanAutoAddMoney(false).setCanAutoAddMiniGameToken(false)
                     .setPassiveIncome(false).setInitialCoinCount(0).setKillExtraCoinAwards(0)
-                    .setCanUseInstinctAndNightVision(false).setCanPickUpRevolver(false);
+                    .setCanUseInstinctAndNightVision(false).setCanPickUpRevolver(false)
+                    .setExclusiveModes(ECHO_MODE_FLAG);
             // 统一挂上回响托运站模式标签，介绍页按此自动归类
             role.getFlags().add(ECHO_MODE_FLAG);
             ROLES.put(faction, TMMRoles.registerRole(role));
