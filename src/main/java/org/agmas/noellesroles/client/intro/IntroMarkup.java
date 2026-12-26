@@ -314,6 +314,7 @@ public final class IntroMarkup {
         if (!raw.contains(":") && !raw.contains("*") && !raw.contains("_") && !raw.contains("`")
                 && !raw.contains("#") && !raw.contains(">") && !raw.contains("~~") && !raw.contains("==")
                 && !raw.contains("---") && !raw.contains("[") && !raw.contains("http")
+                && !raw.contains("\\n")
                 && !BLOCK.matcher(raw).find()) return source;
         MutableComponent result = Component.empty();
         parse(source, owner, line -> {
@@ -325,8 +326,10 @@ public final class IntroMarkup {
             if (!line.prefix.isEmpty()) result.append(line.prefix + " ");
             if (line.kind == Kind.RULE) result.append("───");
             if (line.spans.isEmpty()) result.append(Component.empty());
-            for (Span span : line.spans) result.append(Component.literal(
-                    span.keyCap == null ? span.text : span.keyCap.readable()).setStyle(span.style));
+            for (Span span : line.spans) {
+                String value = span.keyCap == null ? span.text : span.keyCap.readable();
+                result.append(Component.literal(value.replace("\\n", "\n")).setStyle(span.style));
+            }
         });
         return result;
     }

@@ -27,14 +27,17 @@ public final class ReplayChat {
         long seconds = Math.max(0, elapsed) / 1000;
         String clock = String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
         MutableComponent row = tone.row();
-        if (live) row.append(Component.literal("▶ ").withColor(tone.accent));
-        row.append(Component.literal(clock).withColor(0xC4CFDF)).append("  ");
+        if (live) row.append(Component.literal("▸ ").withColor(tone.accent));
+        row.append(Component.literal(clock).withColor(0xC0CAD9)).append(" ");
         if (event.hidden) row.append(tr("hidden").withColor(0xB4A6C6)).append(" ");
-        MutableComponent badge = tone.sprite == null ? tone.label(tr(tone.id))
-                : tr("skin." + tone.id).withColor(tone.accent);
-        if (tone.sprite != null) row.append(Component.literal("⚔ ").withColor(0xFFFFFF));
-        return row.append(badge).append(Component.literal(" │ ").withColor(0x9AA7B9))
-                .append(event.type == EventType.PLAYER_KILL ? killBody(tone, body) : body);
+        row.append(tr(tone.sprite == null ? tone.id : "skin." + tone.id).withColor(tone.accent)).append("  ");
+        if (event.type == EventType.PLAYER_KILL) return row.append(killBody(tone, body));
+        if (event.type == EventType.PLAYER_REVIVAL && body.getContents() instanceof TranslatableContents text
+                && text.getKey().equals("sre.replay.event.player_revival") && text.getArgs().length == 2
+                && text.getArgs()[0] instanceof Component player && text.getArgs()[1] instanceof Component role) {
+            return row.append(player.plainCopy().setStyle(player.getStyle())).append("  ·  ").append(role);
+        }
+        return row.append(body);
     }
 
     static Component killBody(ReplayTone tone, Component original) {
@@ -43,19 +46,40 @@ public final class ReplayChat {
             Object[] args = text.getArgs();
             if (text.getKey().equals("sre.replay.event.kill") && args.length == 3
                     && args[0] instanceof Component killer && args[1] instanceof Component cause && args[2] instanceof Component victim) {
-                return row.append(killer).append(Component.literal(" ➜ ").withColor(tone.accent))
-                        .append(victim).append("  ·  ").append(cause.copy().withColor(tone.accent));
+                return row.append(killer).append(" ").append(method(tone, cause)).append(" ")
+                        .append(killIcon(tone)).append(" ").append(deadName(victim));
             }
             if (text.getKey().equals("sre.replay.event.kill_no_killer") && args.length == 2
                     && args[0] instanceof Component victim && args[1] instanceof Component cause) {
-                return row.append(victim).append("  ·  ").append(cause.copy().withColor(tone.accent));
+                return row.append(method(tone, cause)).append(" ").append(killIcon(tone)).append(" ").append(deadName(victim));
             }
         }
         return row.append(original);
     }
 
+    private static Component method(ReplayTone tone, Component cause) {
+        Component name = cause;
+        if (cause.getContents() instanceof TranslatableContents t && t.getKey().equals("chat.square_brackets")
+                && t.getArgs().length == 1 && t.getArgs()[0] instanceof Component inner) name = inner;
+        return Component.literal("[").setStyle(cause.getStyle().withColor(tone.accent))
+                .append(name.copy().withColor(tone.accent)).append("]");
+    }
+
+    private static Component killIcon(ReplayTone tone) {
+        var icon = Component.literal("⚔");
+        return tone.sprite == null ? icon.withColor(tone.accent) : icon.withStyle(s -> s.withFont(tone.font).withColor(0xFFFFFF));
+    }
+
+    static Component deadName(Component player) {
+        // 玩家名在根组件，职业与初始职业是同级后缀，不能继承删除线。
+        var result = Component.empty().setStyle(player.getStyle());
+        result.append(player.plainCopy().withStyle(s -> s.withColor(0xFF6868).withStrikethrough(true)));
+        player.getSiblings().forEach(result::append);
+        return result;
+    }
+
     public static Component deathNotice(Component body) {
-        ReplayTone tone = body == null ? null : ReplayTone.fromFont(body.getStyle().getFont());
+        ReplayTone tone = ReplayTone.fromRow(body);
         if (tone == null) tone = ReplayTone.DEATH;
         return tone.row().append(tone.label(tr("your_death"))).append(" │ ")
                 .append(body == null ? Component.translatable("message.death_reason.null") : body);
@@ -63,7 +87,7 @@ public final class ReplayChat {
 
     static Component report(GameReplayManager manager, GameReplayData data, boolean includeHidden) {
         ReplayTone gold = ReplayTone.ROUND;
-        MutableComponent text = Component.empty().append(gold.row()
+        MutableComponent text = Component.translatableWithFallback("sre.replay.report", "").append(gold.row()
                 .append(gold.label(Component.translatable("sre.replay.header"))).append("  ·  ")
                 .append(tr("players", data.getPlayerCount())).append("  ·  ")
                 .append(Component.translatable("sre.replay.timeline")));

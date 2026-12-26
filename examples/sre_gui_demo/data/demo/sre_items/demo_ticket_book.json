@@ -1,0 +1,15 @@
+{
+  "id":"demo_ticket_book",
+  "displayName":"车票册",
+  "kind":"BASIC",
+  "textureMode":"INHERIT",
+  "inheritItemTexture":"minecraft:book",
+  "tooltip":["站稳后对空右键，解锁一次检票技能。","右键未检票的乘客可直接检票。"],
+  "requireOnGround":true,
+  "cooldownTicks":20,
+  "enableEntityInteract":true,
+  "forbidTargetTag":"demo_checked",
+  "addTargetTag":"demo_checked",
+  "useMessage":"已出示车票册。",
+  "denyMessage":"请站稳，或选择还未检票的乘客。"
+}

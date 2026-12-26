@@ -35,6 +35,9 @@ public class HarpyModLoaderConfig implements ConfigData {
     // /setEnabledModifier.
     public ArrayList<String> disabledModifiers = new ArrayList<>();
 
+    // Roles excluded from the custom faction card daily random pool (saves here).
+    public ArrayList<String> customCardDisabledRoles = new ArrayList<>();
+
     // Maximum amount of modifiers a player can have.")
     public int modifierMaximum = 4;
 
@@ -70,6 +73,33 @@ public class HarpyModLoaderConfig implements ConfigData {
         if (disabledModifiers != null)
             return new ArrayList<>(disabledModifiers);
         return new ArrayList<>();
+    }
+
+    public ArrayList<String> getCustomCardDisabledRoles() {
+        if (customCardDisabledRoles != null)
+            return new ArrayList<>(customCardDisabledRoles);
+        return new ArrayList<>();
+    }
+
+    public boolean isCustomCardRoleDisabled(String roleId) {
+        return roleId != null && customCardDisabledRoles != null && customCardDisabledRoles.contains(roleId);
+    }
+
+    public boolean setCustomCardRoleDisabled(String roleId, boolean disabled) {
+        if (roleId == null || roleId.isBlank()) {
+            return false;
+        }
+        if (customCardDisabledRoles == null) {
+            customCardDisabledRoles = new ArrayList<>();
+        }
+        if (disabled) {
+            if (customCardDisabledRoles.contains(roleId)) {
+                return false;
+            }
+            customCardDisabledRoles.add(roleId);
+            return true;
+        }
+        return customCardDisabledRoles.removeIf(id -> roleId.equals(id));
     }
     
     public static HarpyModLoaderConfig instance() {

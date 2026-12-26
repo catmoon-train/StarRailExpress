@@ -18,7 +18,6 @@ package io.wifi.starrailexpress.content.command;
 import com.google.common.collect.ImmutableList;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -30,11 +29,6 @@ import org.agmas.harpymodloader.Harpymodloader;
 import java.util.Collection;
 
 public class MoneyCommand {
-  /** 验证失败告警的最小间隔（10 分钟）：验证挡住的玩家每次发钱都会走到这里，必须限频，避免刷屏。 */
-  private static final long VERIFY_WARN_INTERVAL_MS = 10 * 60 * 1000L;
-  private static final java.util.concurrent.atomic.AtomicLong lastVerifyWarn =
-      new java.util.concurrent.atomic.AtomicLong(0L);
-
   public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     dispatcher.register(
         Commands.literal("tmm:money")
@@ -65,7 +59,7 @@ public class MoneyCommand {
   }
 
   private static int executeSet(CommandSourceStack source, Collection<? extends Entity> targets, int amount) {
-    if (moneyDisabled())
+    if (!Harpymodloader.officialVerify)
       return 0;
     int total = 0;
 
@@ -91,7 +85,7 @@ public class MoneyCommand {
   }
 
   private static int executeAdd(CommandSourceStack source, Collection<? extends Entity> targets, int amount) {
-    if (moneyDisabled())
+    if (!Harpymodloader.officialVerify)
       return 0;
     int total = 0;
     for (Entity target : targets) {
@@ -131,22 +125,6 @@ public class MoneyCommand {
             .withStyle(style -> style.withColor(0x00FF00)),
         true);
     return total;
-  }
-
-  /**
-   * 服务器未通过官方验证时，{@code tmm:money} 的加减钱全部是空操作。
-   *
-   * <p>以前这里是静默 {@code return 0}，日志里一点痕迹都没有；这里补一条限频告警（10 分钟一条）。
-   */
-  private static boolean moneyDisabled() {
-    if (Harpymodloader.officialVerify)
-      return false;
-    long now = System.currentTimeMillis();
-    long last = lastVerifyWarn.get();
-    if (now - last >= VERIFY_WARN_INTERVAL_MS && lastVerifyWarn.compareAndSet(last, now)) {
-      SRE.LOGGER.warn("服务器未通过官方验证，部分指令被忽略");
-    }
-    return true;
   }
 
 }

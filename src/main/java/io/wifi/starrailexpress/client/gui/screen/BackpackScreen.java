@@ -18,7 +18,9 @@ package io.wifi.starrailexpress.client.gui.screen;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.backpack.BackpackState;
+import io.wifi.starrailexpress.backpack.CustomCardRolePool;
 import io.wifi.starrailexpress.backpack.FactionCardCooldown;
 import io.wifi.starrailexpress.backpack.PendingCardState;
 import io.wifi.starrailexpress.client.data.ClientPlayerDataCache;
@@ -282,6 +284,14 @@ public class BackpackScreen extends Screen {
         }
         if (!owned) {
             return Component.translatable("sre.backpack.unavailable");
+        }
+        if (type == FactionCardType.CUSTOM) {
+            int usedToday = backpack == null ? 0
+                    : backpack.customCardDailyUses(CustomCardRolePool.dayIndex(System.currentTimeMillis()));
+            if (usedToday >= BackpackManager.CUSTOM_CARD_DAILY_NORMAL_USES) {
+                return Component.translatable("sre.backpack.custom_doubled_cost", usedToday,
+                        BackpackManager.CUSTOM_CARD_DOUBLED_COST);
+            }
         }
         return Component.translatable(type == FactionCardType.CUSTOM
                 ? "sre.backpack.pick_target"

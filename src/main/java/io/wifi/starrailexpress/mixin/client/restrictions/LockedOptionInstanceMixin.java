@@ -59,9 +59,14 @@ public abstract class LockedOptionInstanceMixin<T> {
     }
 
     @Inject(method = "createButton(Lnet/minecraft/client/Options;IIILjava/util/function/Consumer;)Lnet/minecraft/client/gui/components/AbstractWidget;",
-            at = @At("RETURN"))
-    private void sre$disableLockedControl(CallbackInfoReturnable<AbstractWidget> cir) {
-        if (sre$lockedValue != null) {
+            at = @At("RETURN"), cancellable = true)
+    @SuppressWarnings("unchecked")
+    private void sre$disableLockedControl(net.minecraft.client.Options options, int x, int y, int width,
+            Consumer<T> changed, CallbackInfoReturnable<AbstractWidget> cir) {
+        if ((Object) this == options.chatOpacity()) {
+            cir.setReturnValue(new io.wifi.starrailexpress.client.gui.ChatOpacitySlider(options, x, y, width,
+                    (Consumer<Double>) changed));
+        } else if (sre$lockedValue != null) {
             cir.getReturnValue().active = false;
         }
     }

@@ -49,6 +49,8 @@ public class ClientConfigEvents {
                         packet.defaultStartingMoney);
                 // 职业权重快照
                 RoleManageConfigUI.setRoleWeights(packet.roleWeights, packet.useCustomRoleWeights);
+                // 自定义卡刷新池排除名单快照
+                RoleManageConfigUI.setCustomCardDisabledRoles(packet.customCardDisabledRoles);
                 if (openUI) {
                     context.client().setScreen(RoleManageConfigUI.getScreen(context.client().screen));
                 }

@@ -1,0 +1,13 @@
+{
+  "title":"选择乘客",
+  "rows":3,
+  "selector":{
+    "radius":16,
+    "includeSelf":true,
+    "aliveOnly":false,
+    "nearestFirst":true,
+    "carryTarget":true,
+    "openGui":"demo:passenger/actions"
+  },
+  "buttons":[{"slot":22,"icon":"minecraft:book","label":"返回车票册","back":true}]
+}

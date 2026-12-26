@@ -22,6 +22,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.replay.ReplayTone;
+import io.wifi.starrailexpress.client.gui.ReplayChatLine;
+import net.minecraft.network.chat.FormattedText;
+import java.util.List;
 import net.minecraft.client.GuiMessage;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.utils.client.betterrender.TextBatchingBuffer;
@@ -40,20 +43,37 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ChatComponent.class)
 public class ChatHudMixin {
+    @WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"))
+    private List<FormattedCharSequence> sre$wrapReplay(FormattedText source, int width, Font font,
+            Operation<List<FormattedCharSequence>> original) {
+        return ReplayChatLine.wrap(source, row -> original.call(row, width, font));
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;", ordinal = 0))
+    private Object sre$chatOpacity(Object stored) {
+        return Math.max((double) stored, io.wifi.starrailexpress.client.gui.ChatOpacitySlider.MIN);
+    }
+
     @WrapOperation(method = "render", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"))
     private void sre$replayBackdrop(GuiGraphics graphics, int x, int y, int right, int bottom, int color,
-            Operation<Void> original, @Local GuiMessage.Line line) {
-        ReplayTone tone = ReplayTone.fromLine(line.content());
-        if (tone == null) {
+            Operation<Void> original, @Local GuiMessage.Line line, @Local(index = 22) int fromBottom,
+            @Local(index = 6) int pageSize, @Local(index = 7) int historySize) {
+        if (!(line.content() instanceof ReplayChatLine replay)) {
             original.call(graphics, x, y, right, bottom, color);
             return;
         }
+        int rows = replay.backdropRows(fromBottom, Math.min(pageSize, historySize - chatScrollbarPos));
+        if (rows <= 0) return;
+        y = bottom - (bottom - y) * rows;
+        ReplayTone tone = replay.tone();
         int alpha = color >>> 24;
         if (alpha == 0) return;
         if (tone.sprite != null) {
             var sprite = Minecraft.getInstance().getGuiSprites().getSprite(tone.sprite);
-            graphics.blit(x, y, 0, right - x, bottom - y, sprite, 1f, 1f, 1f, alpha / 255f);
+            graphics.blit(x, y, 0, right - x, bottom - y, sprite, 0.76f, 0.76f, 0.82f, alpha / 255f);
         } else {
             int base = color & 0xFF000000;
             graphics.fillGradient(x, y, right, bottom, base | tone.background,
@@ -62,6 +82,8 @@ public class ChatHudMixin {
         graphics.fill(x + 2, y, x + 4, bottom, alpha << 24 | tone.accent);
     }
 
+    @org.spongepowered.asm.mixin.Shadow private int chatScrollbarPos;
+
     @WrapMethod(method = "render")
     public void tmm$disableChatRender(GuiGraphics context, int currentTick, int mouseX, int mouseY, boolean focused,
             Operation<Void> original) {
@@ -69,6 +91,7 @@ public class ChatHudMixin {
             return;
         }
         final var minecraft = Minecraft.getInstance();
+        if (minecraft.options.chatOpacity().get() == 0.0) return;
 
         // 如果玩家不存在，直接渲染聊天框
         if (minecraft.player == null || SREClient.shouldRenderVanillaHud()) {
@@ -102,6 +125,9 @@ public class ChatHudMixin {
      */
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I"))
     private int sre$batchChatLine(GuiGraphics graphics, Font font, FormattedCharSequence seq, int x, int y, int color, Operation<Integer> original) {
+        if (seq instanceof ReplayChatLine replay) {
+            return original.call(graphics, font, replay.text(), x, y, color);
+        }
         if (!sre$shouldBatchChat()) {
             return original.call(graphics, font, seq, x, y, color);
         }

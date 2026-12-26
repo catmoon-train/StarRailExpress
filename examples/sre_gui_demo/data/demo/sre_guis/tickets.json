@@ -1,0 +1,11 @@
+{
+  "title": "<player> 的车票册",
+  "rows": 3,
+  "background": "minecraft:gray_stained_glass_pane",
+  "timeoutTicks": 600,
+  "buttons": [
+    {"slot":11,"label":"选择乘客","icon":"minecraft:player_head","glint":true,
+     "lore":["查看附近 16 格内的玩家","选择头像后可问候、检票或撤销"],"openGui":"demo:passenger/select"},
+    {"slot":15,"label":"查看车次","icon":"minecraft:paper","value":"SRE-01","message":"本次列车：<value>"}
+  ]
+}
