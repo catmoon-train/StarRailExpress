@@ -223,9 +223,9 @@ public class TMMItemTooltips {
         if (itemStack.isEmpty()) {
             return;
         }
-        Item item = itemStack.getItem();
-        List<SRERole> shopRoles = ShopItemTooltipIndex.rolesFor(item);
-        List<SRERole> startRoles = ShopItemTooltipIndex.startingRolesFor(item);
+        // 按物品栈查询：所有自定义列车物品共用同一个注册物品，只能靠栈上的自定义 id 区分来源
+        List<SRERole> shopRoles = ShopItemTooltipIndex.rolesFor(itemStack);
+        List<SRERole> startRoles = ShopItemTooltipIndex.startingRolesFor(itemStack);
         if (shopRoles.isEmpty() && startRoles.isEmpty()) {
             return;
         }

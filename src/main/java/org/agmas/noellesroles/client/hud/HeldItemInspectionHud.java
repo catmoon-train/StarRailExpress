@@ -95,8 +95,9 @@ public final class HeldItemInspectionHud {
         String start = "";
         String shop = "";
         if (base == null && !hideSources(item)) {
-            start = roles(font, "hud.noellesroles.held_item.start", ShopItemTooltipIndex.startingRolesFor(item), limit);
-            shop = roles(font, "hud.noellesroles.held_item.shop", ShopItemTooltipIndex.rolesFor(item), limit);
+            // 按物品栈查询：自定义列车物品共用同一个注册物品，来源必须按栈上的自定义 id 区分
+            start = roles(font, "hud.noellesroles.held_item.start", ShopItemTooltipIndex.startingRolesFor(selected), limit);
+            shop = roles(font, "hud.noellesroles.held_item.shop", ShopItemTooltipIndex.rolesFor(selected), limit);
         }
         int width = Math.max(font.width(title), Math.max(font.width(start), font.width(shop)));
         int step = font.lineHeight + 3;

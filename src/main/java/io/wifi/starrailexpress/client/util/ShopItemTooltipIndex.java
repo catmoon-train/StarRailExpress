@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.client.util;
 
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.customitem.CustomItemLoader;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.ShopContent;
 import io.wifi.starrailexpress.util.ShopEntry;
@@ -28,35 +29,61 @@ import org.agmas.noellesroles.utils.RoleUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * 物品 → 商店职业 / 开局发放职业。随 {@link RoleShopHandler#shopRegister()} 版本号重建。
+ *
+ * <p>所有自定义列车物品共用同一个注册物品，只有配置里的 id 不同，所以索引键是
+ * 「物品 + 自定义列车物品 id」（见 {@link Key}）：不同 id 的商店 / 初始物品来源互不混淆，
+ * 不会把一堆自定义物品的来源全堆到同一个 {@code custom_item} 物品下。
  */
 public final class ShopItemTooltipIndex {
+    /** 物品索引键：物品本体 + 自定义列车物品 id（非自定义列车物品的空串）。 */
+    private record Key(Item item, String customId) {
+    }
+
     private static long builtVersion = -1;
-    private static Map<Item, List<SRERole>> shopRolesByItem = Map.of();
-    private static Map<Item, List<SRERole>> startRolesByItem = Map.of();
+    private static Map<Key, List<SRERole>> shopRolesByItem = Map.of();
+    private static Map<Key, List<SRERole>> startRolesByItem = Map.of();
 
     private ShopItemTooltipIndex() {
     }
 
+    /** 按物品本体查询；自定义列车物品必须用 {@link #rolesFor(ItemStack)}（要带上 id）。 */
     public static List<SRERole> rolesFor(Item item) {
-        return lookupAfterBuild(item, true);
+        return lookupAfterBuild(item, "", true);
     }
 
     public static List<SRERole> startingRolesFor(Item item) {
-        return lookupAfterBuild(item, false);
+        return lookupAfterBuild(item, "", false);
     }
 
-    private static List<SRERole> lookupAfterBuild(Item item, boolean shop) {
+    /** 按物品栈查询（自定义列车物品按栈上的 id 区分）。 */
+    public static List<SRERole> rolesFor(ItemStack stack) {
+        return lookupAfterBuild(stack, true);
+    }
+
+    public static List<SRERole> startingRolesFor(ItemStack stack) {
+        return lookupAfterBuild(stack, false);
+    }
+
+    private static List<SRERole> lookupAfterBuild(ItemStack stack, boolean shop) {
+        if (stack == null || stack.isEmpty()) {
+            return List.of();
+        }
+        return lookupAfterBuild(stack.getItem(), CustomItemLoader.getCustomItemId(stack), shop);
+    }
+
+    private static List<SRERole> lookupAfterBuild(Item item, String customId, boolean shop) {
         if (item == null || item == Items.AIR) {
             return List.of();
         }
         ensureBuilt();
-        List<SRERole> roles = (shop ? shopRolesByItem : startRolesByItem).get(item);
+        List<SRERole> roles = (shop ? shopRolesByItem : startRolesByItem)
+                .get(new Key(item, customId == null ? "" : customId));
         return roles == null ? List.of() : roles;
     }
 
@@ -66,8 +93,8 @@ public final class ShopItemTooltipIndex {
             return;
         }
         builtVersion = version;
-        Map<Item, List<SRERole>> shop = new IdentityHashMap<>();
-        Map<Item, List<SRERole>> start = new IdentityHashMap<>();
+        Map<Key, List<SRERole>> shop = new HashMap<>();
+        Map<Key, List<SRERole>> start = new HashMap<>();
         for (SRERole role : TMMRoles.ROLES.values()) {
             if (role == null) {
                 continue;
@@ -81,7 +108,7 @@ public final class ShopItemTooltipIndex {
         startRolesByItem = start;
     }
 
-    private static void indexShop(SRERole role, Map<Item, List<SRERole>> target) {
+    private static void indexShop(SRERole role, Map<Key, List<SRERole>> target) {
         List<ShopEntry> entries;
         try {
             entries = ShopContent.getShopEntries(role, null);
@@ -105,7 +132,7 @@ public final class ShopItemTooltipIndex {
         }
     }
 
-    private static void indexStarting(SRERole role, Map<Item, List<SRERole>> target) {
+    private static void indexStarting(SRERole role, Map<Key, List<SRERole>> target) {
         List<ItemStack> items;
         try {
             items = RoleInitialItems.getInitialItemsForRole(role);
@@ -120,7 +147,7 @@ public final class ShopItemTooltipIndex {
         }
     }
 
-    private static void addRole(Map<Item, List<SRERole>> target, ItemStack stack, SRERole role) {
+    private static void addRole(Map<Key, List<SRERole>> target, ItemStack stack, SRERole role) {
         if (stack == null || stack.isEmpty()) {
             return;
         }
@@ -128,13 +155,15 @@ public final class ShopItemTooltipIndex {
         if (item == Items.AIR || item == Items.BARRIER) {
             return;
         }
-        List<SRERole> list = target.computeIfAbsent(item, unused -> new ArrayList<>());
+        // 自定义列车物品按栈上的 id 区分（非自定义列车物品的 id 为空串）
+        Key key = new Key(item, CustomItemLoader.getCustomItemId(stack));
+        List<SRERole> list = target.computeIfAbsent(key, unused -> new ArrayList<>());
         if (!list.contains(role)) {
             list.add(role);
         }
     }
 
-    private static void sortRoles(Map<Item, List<SRERole>> map) {
+    private static void sortRoles(Map<Key, List<SRERole>> map) {
         Comparator<SRERole> byName = Comparator.comparing(
                 role -> RoleUtils.getRoleName(role).getString(), String.CASE_INSENSITIVE_ORDER);
         for (List<SRERole> list : map.values()) {

@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
@@ -131,7 +132,32 @@ public final class ModifierChainHelper {
         if (requireNotHolding && wmc.isModifier(candidate, modifier)) {
             return false;
         }
-        return !ModifierOpposingHelper.hasOpposingModifier(modifier, wmc.getModifiers(candidate));
+        if (ModifierOpposingHelper.hasOpposingModifier(modifier, wmc.getModifiers(candidate))) {
+            return false;
+        }
+        // 待发放的强制修饰符同样算「已经持有」：强制修饰符统一在应用阶段最后一批才落到组件里
+        // （见 SREMurderGameMode#applyPriority），只看组件的话会挑中一个马上要挂上互斥强制修饰符的
+        // 玩家，等强制修饰符到达时把连锁修饰符顶掉，配对就成半截。这里提前避开。
+        return !hasPendingOpposingForcedModifier(candidate.getUUID(), modifier);
+    }
+
+    /**
+     * 该玩家本局是否存在「尚未落地、且与 {@code modifier} 互斥」的强制修饰符。
+     *
+     * <p>强制修饰符登记在 {@link Harpymodloader#FORCED_MODDED_MODIFIER}，只在开局分配期间存在
+     * （分配结束后由 {@code clearAllForcedModifiers} 清空），所以运行时（换职、命令补发等）不会误判。
+     */
+    private static boolean hasPendingOpposingForcedModifier(UUID playerId, SREModifier modifier) {
+        List<SREModifier> pending = Harpymodloader.FORCED_MODDED_MODIFIER.get(playerId);
+        if (pending == null || pending.isEmpty()) {
+            return false;
+        }
+        for (SREModifier forced : pending) {
+            if (forced != null && forced != modifier && modifier.isOpposingModifier(forced)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

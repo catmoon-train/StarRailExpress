@@ -192,6 +192,7 @@ CustomParticleHandlers.register(id, (level, origin, durationTicks, params) -> {
   - **「感染」是专有名词「感染」**：写 **`[感染](term:infection)`**，不要写成某个职业的技能页（如旧的 `skill:skill.noellesroles.infected.infect`）；`[感染体](role:bio_infected)` 是生化狂潮的职业，不要写成 `[感染]…体`。
   - 太泛的词（「技能」「阵营」「杀手」「平民」）不要索引。
 - **关联物品**：职业 / 修饰符可以在代码里用 `relatedItems.add(ModItems.XXX)` 挂上关联物品，U 键介绍「关联内容」页会多出「关联物品」分组（例：骷髅 → 骸骨之书）。
+- **自定义列车物品写 `customitem:物品id`**（别名 `custom_item:`）：所有自定义列车物品共用同一个注册物品，只有配置里的 id 不同，所以必须用 `customitem:` 而不是 `item:` 来索引，例如 `[疾风刃](customitem:gale_blade)`。id 不是 `命名空间:路径`（写配置里的小写 id 本身）；图标与名称取该 id 的配置，悬停描述默认是该物品配置的 tooltip。
 - **完整 ID 必须写 `命名空间:路径`（冒号），写成 `命名空间.路径`（点号）就是失效索引**：例如 `[画家](role:noellesroles.painter)` 解析不到（整串被当成路径去查），页面会原样显示 `[画家](role:noellesroles.painter)` 这段标记，**而且不会报错**。改法是写对冒号：`role:noellesroles:painter`、`item:noellesroles:drawing_board`；或只写短名（`role:painter` 走路径匹配，不校验命名空间）。
   - 命名空间别猜：`writer`（作家）、`purple_monster`（紫怪）在 `bouns` 下，要写 `role:bouns:writer` / `role:bouns:purple_monster`；其余职业、物品、修饰符在 `noellesroles`，特效多为 `noellesroles` / `minecraft`。
   - 写完后自查：`grep -nE "\]\([a-z_]+:[a-z_]+\.[a-z0-9_]+\)" src/main/resources/assets/*/lang/zh_cn.json` 命中 0 条才算干净（详细说明与脚本见 [`docs/介绍页 Markdown 与组件.md`](docs/介绍页%20Markdown%20与组件.md)）。

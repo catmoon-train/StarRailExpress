@@ -38,6 +38,7 @@ import org.agmas.noellesroles.game.modifier.introverted.IntrovertedModifier;
 import org.agmas.noellesroles.game.modifier.taxed.TaxedModifier;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.THMiscRoles;
+import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
 import java.awt.*;
 import java.util.HashSet;
@@ -311,6 +312,9 @@ public class NRModifiers {
         LOST_WAY.canOnlyBeAppliedTo = new HashSet<>(List.of(ModRoles.CONDUCTOR));
         LOST_WAY.addBothRelatedRole(ModRoles.CONDUCTOR);
         LOST_WAY.addBothRelatedRole(ModRoles.NAVIGATOR);
+        // 迷途与双生之子 / 双重人格互斥：迷途是强制修饰符，统一应用阶段排在最后（applyPriority = 3），
+        // 冲突时被顶掉的一定是双生之子 / 双重人格，不会是迷途本身；生成阶段也由强制分支先把它们剔除。
+        LOST_WAY.addTwoWayOpposingModifier(SEModifiers.TWIN_CHILDREN, SEModifiers.SPLIT_PERSONALITY);
         excludeLeonFromAllModifiers();
         assignModifierComponents();
         TaxedModifier.init();
