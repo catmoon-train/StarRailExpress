@@ -1,4 +1,4 @@
-{
+﻿{
   "skill.noellesroles.dragon_summon.desc": "相认后按 [key:skill] 召唤[恶龙](role:evil_dragon)，冷却 **75 秒**。\n受击前后 ==1 秒内==召唤，恶龙会替你承受这次伤害，致命伤也不例外。\n> 疯魔时自动召唤 6 格外的恶龙，1 秒后骑龙起飞，不触发代挡或技能冷却。",
   "skill.noellesroles.dragon_claw.desc": "相认后对准 3.5 格内的敌人按[key:skill]，造成 10 点虚拟伤害，冷却 30 秒。\n少年阵亡后无需相认，爪击改为使目标流血 20 秒，每秒扣除 1 点虚拟生命，冷却 50 秒。",
   "skill.noellesroles.dragon_vault.desc": "相认或少年阵亡后，潜行按[key:skill] 朝视线方向腾跃并化为黑烟 5 秒，冷却 30 秒。\n飞行时改为化烟而不腾跃，载着少年时会带他一起化烟。\n黑烟期间不能杀人。",
@@ -125,7 +125,7 @@
   "skill.intro.role.futatuiwa_mamizou": "你可以对准目标使用技能，在自己背包内查看并购买对方的[商店](term:shop)物品（仅限普通物品）。目标的商店会显示在自己杀手商店后面，价格为对方职业购买该物品金额的150%%。选择冷却60s。",
   "skill.intro.role.futatuiwa_mamizou.simple": "你可以选择一个目标。选择目标后，使用技能可以查看并购买对方的[商店](term:shop)中的部分物品。",
   "skill.intro.role.gambler": "每120s抽取一个职业，使用[key:skill]进行选择。",
-  "skill.intro.role.glitch_robot": "[夜视仪](item:noellesroles:night_vision_glasses)可以按[key:drop]丢给其他人，按[key:skill]可以穿戴/卸下[夜视](effect:minecraft:night_vision)仪。",
+  "skill.intro.role.glitch_robot": "[夜视仪](item:noellesroles:night_vision_glasses)可以按[key:drop]丢给其他人，按[key:skill]可以穿戴/卸下[夜视仪](item:noellesroles:night_vision_glasses)。",
   "skill.intro.role.glitch_robot.simple": "按[key:skill]可以穿戴/卸下[夜视仪](item:noellesroles:night_vision_glasses)",
   "skill.intro.role.godfather": "技能：对其它玩家按[key:skill]招募玩家成为家族成员(可招募为[家族教徒](role:mafioso)、[家族侍卫](role:janitor)、[家族保姆](role:noellesroles:nutritionist)或[家族保护伞](role:noellesroles:parasol))（110秒冷却）。",
   "skill.intro.role.godfather.simple": "对其它玩家按[key:skill]可以招募其它玩家为家族成员(部分职业无法被招募)",
