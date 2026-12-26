@@ -610,7 +610,7 @@ public class RoleIntroduceScreen extends Screen {
 
         // 地图模式：列出游戏模式（对局中只列本局模式），最少人数等数值都直接读代码
         for (GameModeIntroEntry entry : mapModeEntries()) {
-            if (!cat.filter.test(entry))
+            if (!cat.filter.test(entry) || !matchesGameModeIntroMode())
                 continue;
             String name = entry.getName().getString();
             if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
@@ -619,7 +619,7 @@ public class RoleIntroduceScreen extends Screen {
                 filteredItems.add(entry);
         }
         for (Item item : io.wifi.starrailexpress.client.data.ClientSponsorCache.getPlushItems()) {
-            if (!cat.filter.test(item))
+            if (!cat.filter.test(item) || !matchesSponsorPlushMode())
                 continue;
             String name = item.getDescription().getString();
             if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
@@ -627,9 +627,9 @@ public class RoleIntroduceScreen extends Screen {
                     || PinYinUtils.contains(searchContent, name))
                 filteredItems.add(item);
         }
-        // 专有名词：与对局无关，任何模式下都可在「所有」与「专有名词」类别中查阅
+        // 专有名词：与对局无关，除标签筛选外都可在「所有」与「专有名词」类别中查阅（标签筛选规则见 matchesTermMode）
         for (TermIntroEntry term : TermIntroEntry.ALL) {
-            if (!cat.filter.test(term))
+            if (!cat.filter.test(term) || !matchesTermMode())
                 continue;
             String name = term.getName().getString();
             if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
@@ -819,6 +819,40 @@ public class RoleIntroduceScreen extends Screen {
                 }
                 yield false;
             }
+        };
+    }
+
+    /**
+     * 地图模式条目在各筛选模式下的可见性。
+     *
+     * <p>地图模式条目没有职业/修饰符那样的标签，标签筛选时与物品、效果保持一致：
+     * 选了「包含标签」就不再混进列表，只设「排除标签」时才保留。
+     */
+    private boolean matchesGameModeIntroMode() {
+        return switch (currentMode) {
+            case ALL, MURDER, CURRENT, CURRENT_ROUND, ECHO -> true;
+            case FILTER -> filterFlags.isEmpty();
+        };
+    }
+
+    /**
+     * 专有名词在各筛选模式下的可见性。
+     *
+     * <p>专有名词与对局无关，除标签筛选外都可查阅；标签筛选时与物品、效果一致，
+     * 只在未选包含标签时列出，避免筛选结果里永远夹着全部专有名词。
+     */
+    private boolean matchesTermMode() {
+        return switch (currentMode) {
+            case ALL, MURDER, CURRENT, CURRENT_ROUND, ECHO -> true;
+            case FILTER -> filterFlags.isEmpty();
+        };
+    }
+
+    /** 赞助者玩偶（物品）在各筛选模式下的可见性：标签筛选时与物品一致。 */
+    private boolean matchesSponsorPlushMode() {
+        return switch (currentMode) {
+            case ALL, MURDER, CURRENT, CURRENT_ROUND, ECHO -> true;
+            case FILTER -> filterFlags.isEmpty();
         };
     }
 
