@@ -45,6 +45,7 @@ import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.OnGamePlayerRolesConfirm;
 import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
+import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.item.NavigatorLanternItem;
 import org.agmas.noellesroles.game.modifier.NRModifiers;
@@ -187,9 +188,30 @@ public class NavigatorRole extends NormalRole {
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);
         WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(level).orElse(null);
-        return game != null && modifiers != null
-                && game.isRole(playerId, ModRoles.CONDUCTOR)
-                && modifiers.isModifier(playerId, NRModifiers.LOST_WAY);
+        if (game == null || modifiers == null || !game.isRole(playerId, ModRoles.CONDUCTOR)) {
+            return false;
+        }
+        return modifiers.isModifier(playerId, NRModifiers.LOST_WAY) || hasPendingLostWay(playerId);
+    }
+
+    /**
+     * 本局开局分配期间「还没落到组件里」的迷途（登记在 {@code Harpymodloader.FORCED_MODDED_MODIFIER}）。
+     *
+     * <p>随机分配 / 绑定补发 / 连锁配对判定阵营时，迷途还没被应用进 {@code WorldModifierComponent}，
+     * 只看组件会把迷途船长当成平民，于是把平民专属的修饰符（远征队等）发给他。
+     * 强制修饰符列表在分配结束后立刻清空（{@code SREMurderGameMode}），所以运行时不会误判。
+     */
+    private static boolean hasPendingLostWay(UUID playerId) {
+        List<SREModifier> pending = Harpymodloader.FORCED_MODDED_MODIFIER.get(playerId);
+        if (pending == null || pending.isEmpty()) {
+            return false;
+        }
+        for (SREModifier modifier : pending) {
+            if (modifier == NRModifiers.LOST_WAY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 主动技能「迷失」：使自身周围 18x18 非杀手阵营玩家键位颠倒、黑暗、失明 7 秒。 */

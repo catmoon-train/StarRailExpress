@@ -183,7 +183,10 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
         UUID uuid = player.getUUID();
         boolean changed = false;
         for (SREModifier mod : new HashSet<>(modComp.getModifiers(uuid))) {
-            if (!RoleUtils.isModifierApplicable(mod, newRole) || mod.boundRoles.contains(oldRole)) {
+            // 阵营限制按实际阵营判定（潜伏中的迷途船长 = 杀手）
+            if (!RoleUtils.isModifierApplicable(mod, newRole,
+                    SREGameWorldComponent.KEY.get(world).getAllegianceRole(player))
+                    || mod.boundRoles.contains(oldRole)) {
                 modComp.removeModifier(uuid, mod, false);
                 ModifierRemoved.EVENT.invoker().removeModifier(player, mod);
                 changed = true;
@@ -204,7 +207,8 @@ public class SREDualPocketGameMode extends SREMurderGameMode {
                 continue;
             // 绑定职业只是「必然补发」，不能绕过修饰符自己的适用性限制（白名单 / 黑名单 / 阵营限制…），
             // 口径与 reconcileModifiersForSwappedRole 里移除旧修饰符的判定保持一致
-            if (!RoleUtils.isModifierApplicable(mod, newRole))
+            if (!RoleUtils.isModifierApplicable(mod, newRole,
+                    SREGameWorldComponent.KEY.get(world).getAllegianceRole(player)))
                 continue;
             if (modComp.isModifier(uuid, mod))
                 continue;

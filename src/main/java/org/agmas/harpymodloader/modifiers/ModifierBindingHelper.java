@@ -134,8 +134,10 @@ public final class ModifierBindingHelper {
             if (bound.isOpposingModifier(modifier) || modifier.isOpposingModifier(bound)) {
                 continue;
             }
-            // 绑定不绕过被绑定方自己的阵营 / 职业限制
-            if (role == null || !bound.isApplicableTo(role)) {
+            // 绑定不绕过被绑定方自己的阵营 / 职业限制（阵营按玩家实际阵营判定）
+            SRERole campRole = role == null ? null
+                    : SREGameWorldComponent.KEY.get(player.level()).getAllegianceRole(player);
+            if (role == null || !bound.isApplicableTo(role, campRole)) {
                 continue;
             }
             wmc.addModifier(player.getUUID(), bound, false);

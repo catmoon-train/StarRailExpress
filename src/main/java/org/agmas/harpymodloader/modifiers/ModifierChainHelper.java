@@ -122,7 +122,9 @@ public final class ModifierChainHelper {
             return false;
         }
         SRERole role = roleOf(candidate);
-        if (!modifier.isApplicableTo(role)) {
+        // 阵营限制按实际阵营判定（潜伏中的迷途船长 = 杀手），职业白 / 黑名单仍按能力职业
+        SRERole campRole = SREGameWorldComponent.KEY.get(candidate.level()).getAllegianceRole(candidate);
+        if (!modifier.isApplicableTo(role, campRole)) {
             return false;
         }
         WorldModifierComponent wmc = WorldModifierComponent.getInstance(candidate);

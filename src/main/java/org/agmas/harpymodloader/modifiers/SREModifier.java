@@ -622,6 +622,23 @@ public class SREModifier extends SREAbstractInfoClass {
      * @param role 目标职业；{@code null} 时返回 {@code false}
      */
     public boolean isApplicableTo(SRERole role) {
+        return isApplicableTo(role, role);
+    }
+
+    /**
+     * 玩家维度的适用性判定（开局分配 / 连锁配对 / 绑定补发 / 强制修饰符都走这个重载）。
+     *
+     * <p>职业白名单与黑名单按玩家的<b>能力职业</b>（{@code role}）判定；阵营限制
+     * （平民专属 / 杀手专属 / 警长除外 / 阵营白黑名单）按玩家的<b>实际阵营</b>
+     * （{@code campRole}，取自 {@code SREGameWorldComponent#getAllegianceRole}）判定。
+     *
+     * <p>例如潜伏中的迷途船长：能力职业是船长（平民），实际阵营是杀手 —— 按杀手阵营筛修饰符，
+     * 于是不会再被分到平民专属的修饰符（远征队等），杀手专属的修饰符也不会被阵营判定挡住。
+     *
+     * @param role     玩家的能力职业
+     * @param campRole 玩家的实际阵营职业；{@code null} 时退回 {@code role}
+     */
+    public boolean isApplicableTo(SRERole role, SRERole campRole) {
         if (role == null) {
             return false;
         }
@@ -631,17 +648,28 @@ public class SREModifier extends SREAbstractInfoClass {
         if (this.cannotBeAppliedTo != null && this.cannotBeAppliedTo.contains(role)) {
             return false;
         }
+        return isCampApplicable(campRole == null ? role : campRole);
+    }
+
+    /**
+     * 阵营限制判定：平民专属 / 杀手专属 / 警长除外 → {@link #isTeamApplicable}。
+     *
+     * <p>判定对象是玩家的实际阵营（{@link RoleTeam} 权威口径，隐藏身份不参与）。
+     *
+     * @param campRole 玩家的实际阵营职业
+     */
+    public boolean isCampApplicable(SRERole campRole) {
         // 阵营判定统一走真实阵营（RoleTeam，不看隐藏身份）；killerOnly 只给真实杀手阵营
-        if (this.civilianOnly && !RoleTeam.isInnocentCamp(role)) {
+        if (this.civilianOnly && !RoleTeam.isInnocentCamp(campRole)) {
             return false;
         }
-        if (this.killerOnly && !RoleTeam.isKiller(role)) {
+        if (this.killerOnly && !RoleTeam.isKiller(campRole)) {
             return false;
         }
-        if (this.notVigilante && RoleTeam.isSheriff(role)) {
+        if (this.notVigilante && RoleTeam.isSheriff(campRole)) {
             return false;
         }
-        return isTeamApplicable(role);
+        return isTeamApplicable(campRole);
     }
 
     // ==================== 职业白 / 黑名单（职业互斥） ====================

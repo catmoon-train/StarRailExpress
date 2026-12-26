@@ -369,10 +369,25 @@ public class RoleUtils extends MCItemsUtils {
      * @param role     目标职业，{@code null} 时返回 false
      */
     public static boolean isModifierApplicable(SREModifier modifier, SRERole role) {
+        return isModifierApplicable(modifier, role, role);
+    }
+
+    /**
+     * 玩家维度的适用性判定：职业白 / 黑名单按能力职业（{@code role}），
+     * 阵营限制（平民专属 / 杀手专属 / 警长除外 / 阵营黑白名单）按玩家的实际阵营（{@code campRole}）。
+     *
+     * <p>{@code campRole} 传 {@code SREGameWorldComponent#getAllegianceRole}；潜伏中的迷途船长
+     * 能力职业是船长、实际阵营是杀手，于是按杀手阵营筛修饰符。
+     *
+     * @param modifier 修饰符，{@code null} 时返回 false
+     * @param role     玩家的能力职业，{@code null} 时返回 false
+     * @param campRole 玩家的实际阵营职业；{@code null} 时退回 {@code role}
+     */
+    public static boolean isModifierApplicable(SREModifier modifier, SRERole role, SRERole campRole) {
         if (modifier == null || role == null) {
             return false;
         }
-        return modifier.isApplicableTo(role);
+        return modifier.isApplicableTo(role, campRole);
     }
 
     /**

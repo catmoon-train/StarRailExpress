@@ -95,10 +95,18 @@ public final class ForcedModifierPlanner {
      * 职业黑白名单、阵营黑白名单都在这里判定。
      */
     public static boolean isApplicableToRole(SREModifier modifier, SRERole role) {
+        return isApplicableToRole(modifier, role, role);
+    }
+
+    /**
+     * 玩家维度的适用性判定：{@code role} 是能力职业，{@code campRole} 是玩家的实际阵营职业
+     * （取自 {@code SREGameWorldComponent#getAllegianceRole}）——潜伏中的迷途船长按杀手阵营判定。
+     */
+    public static boolean isApplicableToRole(SREModifier modifier, SRERole role, SRERole campRole) {
         if (modifier == null || role == null) {
             return false;
         }
-        return RoleUtils.isModifierApplicable(modifier, role);
+        return RoleUtils.isModifierApplicable(modifier, role, campRole);
     }
 
     /**
@@ -136,9 +144,21 @@ public final class ForcedModifierPlanner {
      * 解析强制修饰符。
      *
      * @param forced 玩家 UUID → 强制修饰符列表
-     * @param roles  玩家 UUID → 本局职业（用于 safe 模式的适用性判定）
+     * @param roles  玩家 UUID → 本局能力职业（用于 safe 模式的职业白 / 黑名单判定）
      */
     public static Resolved resolve(Map<UUID, List<SREModifier>> forced, Map<UUID, SRERole> roles) {
+        return resolve(forced, roles, roles);
+    }
+
+    /**
+     * 解析强制修饰符（带实际阵营表）。
+     *
+     * @param forced     玩家 UUID → 强制修饰符列表
+     * @param roles      玩家 UUID → 本局能力职业（职业白 / 黑名单判定）
+     * @param campRoles  玩家 UUID → 实际阵营职业（阵营限制判定；潜伏中的迷途船长 = 杀手）
+     */
+    public static Resolved resolve(Map<UUID, List<SREModifier>> forced, Map<UUID, SRERole> roles,
+            Map<UUID, SRERole> campRoles) {
         Map<UUID, List<SREModifier>> effective = new LinkedHashMap<>();
         Map<UUID, List<SREModifier>> voided = new LinkedHashMap<>();
         if (forced == null || forced.isEmpty()) {
@@ -153,6 +173,8 @@ public final class ForcedModifierPlanner {
             List<SREModifier> alive = new ArrayList<>();
             List<SREModifier> dead = new ArrayList<>();
             SRERole role = roles == null ? null : roles.get(playerId);
+            // 阵营限制按实际阵营判定（潜伏中的迷途船长 = 杀手，不会被当成平民而拿到平民专属修饰符）
+            SRERole campRole = campRoles == null ? null : campRoles.get(playerId);
             for (SREModifier modifier : modifiers) {
                 if (modifier == null) {
                     continue;
@@ -160,7 +182,7 @@ public final class ForcedModifierPlanner {
                 // safe 模式：玩家的阵营 / 职业不满足该修饰符的适用条件，
                 // 或修饰符声明了绑定职业而玩家的职业不在其中时，这条强制修饰符作废
                 if (Harpymodloader.isForcedModifierSafe(playerId, modifier)
-                        && (!isApplicableToRole(modifier, role) || !isBoundRoleSatisfied(modifier, role))) {
+                        && (!isApplicableToRole(modifier, role, campRole) || !isBoundRoleSatisfied(modifier, role))) {
                     dead.add(modifier);
                     continue;
                 }
