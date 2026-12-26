@@ -1,0 +1,20 @@
+{
+  "englishId": "ticket_agent",
+  "displayName": "检票员",
+  "isInnocent": true,
+  "goals": "先使用车票册，解锁一次检票技能。",
+  "enableAbility": true,
+  "abilityName": "检票",
+  "abilityCooldownSeconds": 5,
+  "abilityConditions": {"requireTag":"demo_ready"},
+  "abilityRewards": {"removeTag":"demo_ready"},
+  "abilityOpenGui": "demo:tickets",
+  "initialItems": [{"itemId":"customitem:demo_ticket_book","count":1}],
+  "eventModules": [
+    {"event":"START","rewards":{"removeTag":"demo_ready"}},
+    {"name":"准备检票","event":"ITEM_USE","conditions":{"usedItemId":"demo_ticket_book","forbidTag":"demo_ready"},
+     "rewards":{"addTag":"demo_ready","message":"已解锁一次检票技能。"}},
+    {"name":"补票","event":"TASK_FINISH","every":2,"maxTriggers":3,
+     "rewards":{"itemId":"minecraft:paper","message":"完成两次任务，获得纸票。"}}
+  ]
+}

@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,19 @@ public class UndeadLordHandler {
                 var data = RoleData.getNullable(UndeadLordRoleData.class, player);
                 if (data != null) data.clear();
             }
+        });
+        // 领主亡灵近战致死必须拦截原版 ServerPlayer.die，否则不会进入 GameMode.killPlayer 结算金币与灵魂。
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (!(entity instanceof ServerPlayer victim)) {
+                return true;
+            }
+            UndeadEntity.ActiveLordAttack attack = UndeadEntity.activeLordAttack();
+            if (attack == null || attack.victim() != victim) {
+                return true;
+            }
+            victim.setHealth(Math.min(victim.getMaxHealth(), Math.max(1.0F, attack.preHealth())));
+            GameUtils.killPlayer(victim, false, attack.owner(), UndeadLordRoleData.INFECTION_DEATH_REASON);
+            return false;
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
             if (!(player instanceof ServerPlayer lord) || !(entity instanceof PlayerBodyEntity body)

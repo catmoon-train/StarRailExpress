@@ -182,6 +182,8 @@ public class ListRolesCommand {
         // 职业权重与总开关也随快照下发，供设置页「职业概率」页签使用
         info.roleWeights = new HashMap<>(HarpyModLoaderConfig.HANDLER.instance().roleWeights);
         info.useCustomRoleWeights = HarpyModLoaderConfig.HANDLER.instance().useCustomRoleWeights;
+        // 自定义卡刷新池排除名单
+        info.customCardDisabledRoles = HarpyModLoaderConfig.HANDLER.instance().getCustomCardDisabledRoles();
         return new RoleEnableInfoPacket(info, openUI);
     }
 

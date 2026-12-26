@@ -31,8 +31,11 @@ import net.minecraft.sounds.SoundEvents;
 public final class SkinFavoriteStar {
     public static final int SIZE = 12;
 
-    private static final int BG = 0x66140F0C;
-    private static final int BG_HOVER = 0xC02A1A08;
+    private static final int BG = 0xAA1A120C;
+    private static final int BG_HOVER = 0xE0322010;
+    private static final int BORDER = 0x996B522D;
+    private static final int BORDER_HOVER = SRETheme.GOLD;
+    private static final int UNFAV_COLOR = 0xFFC8B89A;
     private static final int GOLD_HOVER = 0xFFFFE082;
 
     private SkinFavoriteStar() {
@@ -44,10 +47,12 @@ public final class SkinFavoriteStar {
 
     public static void render(GuiGraphics g, Font font, int x, int y, boolean favorited, boolean hovered) {
         g.fill(x, y, x + SIZE, y + SIZE, hovered ? BG_HOVER : BG);
+        int border = (favorited || hovered) ? BORDER_HOVER : BORDER;
+        g.renderOutline(x, y, SIZE, SIZE, border);
         String glyph = favorited ? "\u2605" : "\u2606";
         int color = favorited
                 ? (hovered ? GOLD_HOVER : SRETheme.GOLD)
-                : (hovered ? SRETheme.GOLD_DIM : SRETheme.MUTED);
+                : (hovered ? SRETheme.GOLD_DIM : UNFAV_COLOR);
         int gx = x + (SIZE - font.width(glyph)) / 2;
         int gy = y + (SIZE - font.lineHeight) / 2 + 1;
         g.drawString(font, glyph, gx, gy, color, false);

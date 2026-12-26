@@ -149,6 +149,37 @@ public class RoleManageConfigUI {
         RoleWeights.clear();
     }
 
+    // ── 自定义卡刷新池排除快照（设置页「自定义卡」页签用）──────────────────
+    public static final Set<String> CustomCardDisabledRoles = new HashSet<>();
+    public static boolean customCardPoolSynced = false;
+
+    public static void setCustomCardDisabledRoles(java.util.Collection<String> disabled) {
+        CustomCardDisabledRoles.clear();
+        if (disabled != null) {
+            for (String id : disabled) {
+                if (id != null && !id.isBlank()) {
+                    CustomCardDisabledRoles.add(id);
+                }
+            }
+        }
+        customCardPoolSynced = true;
+    }
+
+    public static boolean isCustomCardRoleDisabled(String roleId) {
+        return roleId != null && CustomCardDisabledRoles.contains(roleId);
+    }
+
+    public static void setCustomCardRoleDisabledLocal(String roleId, boolean disabled) {
+        if (roleId == null || roleId.isBlank()) {
+            return;
+        }
+        if (disabled) {
+            CustomCardDisabledRoles.add(roleId);
+        } else {
+            CustomCardDisabledRoles.remove(roleId);
+        }
+    }
+
     public static class RoleAndModifierSyncInfo {
         public HashMap<String, Boolean> roleInfo;
         public HashMap<String, Boolean> modifierInfo;
@@ -177,6 +208,8 @@ public class RoleManageConfigUI {
         /** 自定义职业权重表与总开关。 */
         public HashMap<String, Float> roleWeights = new HashMap<>();
         public boolean useCustomRoleWeights = true;
+        /** 自定义卡刷新池排除的职业 ID 列表。 */
+        public ArrayList<String> customCardDisabledRoles = new ArrayList<>();
 
         public RoleAndModifierSyncInfo() {
             this(new HashMap<>(), new HashMap<>());

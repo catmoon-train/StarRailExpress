@@ -347,6 +347,8 @@ public class SREClient implements ClientModInitializer {
         net.minecraft.client.gui.screens.MenuScreens.register(DarkPickMenu.TYPE, DarkPickScreen::new);
         DarkPickScreen.registerReceiver();
         ((io.wifi.starrailexpress.client.sound.AsyncNarrator) narrator).initialize();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED
+                .register(io.wifi.starrailexpress.client.gui.ChatOpacitySlider::migrate);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
                 .register(client -> {
                     narrator.destroy();

@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.backpack.BackpackManager;
 import io.wifi.starrailexpress.client.gui.screen.MapIntroduceScreen;
 import io.wifi.starrailexpress.client.gui.screen.map_dev.MapBuildHelperScreen;
 import io.wifi.starrailexpress.client.gui.screen.maprotation.MapRotationScreen;
@@ -91,6 +92,7 @@ public final class ManageCatalog {
             new Category("screen.game_manage.category.game", SRETheme.BLUE),
             new Category("screen.game_manage.category.roles", SRETheme.GOLD),
             new Category("screen.game_manage.category.role_weights", SRETheme.AMBER),
+            new Category("screen.game_manage.category.custom_card", SRETheme.BRASS_BRIGHT),
             new Category("screen.game_manage.category.modifiers", SRETheme.GOLD_DIM),
             new Category("screen.game_manage.category.maps", SRETheme.AMBER),
             new Category("screen.game_manage.category.world", SRETheme.GREEN),
@@ -154,9 +156,10 @@ public final class ManageCatalog {
             case 0 -> buildGame(out, ctx);
             case 1 -> buildRoles(out, ctx);
             case 2 -> buildRoleWeights(out, ctx);
-            case 3 -> buildModifiers(out, ctx);
-            case 4 -> buildMaps(out, ctx);
-            case 5 -> buildWorld(out, ctx);
+            case 3 -> buildCustomCardPool(out, ctx);
+            case 4 -> buildModifiers(out, ctx);
+            case 5 -> buildMaps(out, ctx);
+            case 6 -> buildWorld(out, ctx);
             default -> buildTools(out, ctx);
         }
         return filter == null || filter.isBlank() ? out : applyFilter(out, filter.strip().toLowerCase(Locale.ROOT));
@@ -298,6 +301,55 @@ public final class ManageCatalog {
         out.add(new ManageEntry.Command(tr("screen.game_manage.row.resync"), "manageRolesUI silent"));
 
         addRoleRows(out, ctx, locked, true);
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // 3 · 自定义卡（控制哪些职业不会刷新在自定义卡的每日刷新池里）
+    // ══════════════════════════════════════════════════════════════════
+
+    private static void buildCustomCardPool(List<ManageEntry> out, Context ctx) {
+        out.add(label("screen.game_manage.section.custom_card_pool", SRETheme.BRASS_BRIGHT));
+        out.add(new ManageEntry.Command(tr("screen.game_manage.row.custom_card_allow_all"),
+                "sre:backpack pool allowAll"));
+        out.add(new ManageEntry.Command(tr("screen.game_manage.row.custom_card_exclude_all"),
+                "sre:backpack pool excludeAll"));
+        out.add(new ManageEntry.Command(tr("screen.game_manage.row.resync"), "manageRolesUI silent"));
+
+        out.add(label("screen.game_manage.section.custom_card_role_list", SRETheme.GOLD));
+        List<SRERole> roles = sortedRoles().stream()
+                .filter(BackpackManager::isStructurallySelectable)
+                .toList();
+        for (RoleTeam team : ROLE_TEAM_ORDER) {
+            List<SRERole> group = roles.stream().filter(team::matches).toList();
+            if (group.isEmpty()) {
+                continue;
+            }
+            out.add(new ManageEntry.Label(Component.translatable(team.displayKey()), team.color()));
+            for (SRERole role : group) {
+                out.add(customCardRoleToggle(role, ctx));
+            }
+        }
+        List<SRERole> rest = roles.stream()
+                .filter(role -> ROLE_TEAM_ORDER.stream().noneMatch(t -> t.matches(role)))
+                .toList();
+        if (!rest.isEmpty()) {
+            out.add(new ManageEntry.Label(Component.translatable("display.type.role"), SRETheme.GOLD_DIM));
+            for (SRERole role : rest) {
+                out.add(customCardRoleToggle(role, ctx));
+            }
+        }
+    }
+
+    private static ManageEntry.Toggle customCardRoleToggle(SRERole role, Context ctx) {
+        String id = role.identifier().toString();
+        return new ManageEntry.Toggle(RoleUtils.getRoleNameWithColor(role.identifier()), role.color(),
+                () -> RoleManageConfigUI.customCardPoolSynced
+                        ? SwitchState.of(!RoleManageConfigUI.isCustomCardRoleDisabled(id))
+                        : SwitchState.UNSET,
+                enabled -> {
+                    RoleManageConfigUI.setCustomCardRoleDisabledLocal(id, !enabled);
+                    ctx.command("sre:backpack pool role " + id + " " + enabled);
+                });
     }
 
     /** 先按原阵营顺序排列可编辑的职业；未解锁项统一放在末尾，也不计入阵营权重。 */

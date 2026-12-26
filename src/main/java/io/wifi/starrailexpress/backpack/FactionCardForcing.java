@@ -97,11 +97,16 @@ public final class FactionCardForcing {
      * @param targetRoleType 目标扮演类型（口径同 {@code PlayerRoleWeightManager.getRoleType}）
      * @param targetRole     指定角色卡的目标职业；{@code null} 表示按阵营强制的老口径
      */
-    public record Pending(FactionCardType card, int targetRoleType, ResourceLocation targetRole) {
+    public record Pending(FactionCardType card, int targetRoleType, ResourceLocation targetRole, int cardCost) {
 
         /** 老口径（只指定阵营）的便捷构造。 */
         public Pending(FactionCardType card, int targetRoleType) {
-            this(card, targetRoleType, null);
+            this(card, targetRoleType, null, 1);
+        }
+
+        /** 指定目标职业、不翻倍消耗的便捷构造。 */
+        public Pending(FactionCardType card, int targetRoleType, ResourceLocation targetRole) {
+            this(card, targetRoleType, targetRole, 1);
         }
 
         /** 这张卡是不是「指定某个角色」而不是「指定某个阵营」。 */
@@ -114,10 +119,15 @@ public final class FactionCardForcing {
 
     /** 使用卡后的登记：记录消耗的是哪张卡、目标是谁，并叠加本局选人加成。 */
     public static void register(UUID uuid, FactionCardType card, int targetRoleType) {
+        register(uuid, card, targetRoleType, 1);
+    }
+
+    /** 使用卡后的登记，保留当场实际扣掉的张数（自定义卡当日超限时翻倍为 2），退款按原数退回。 */
+    public static void register(UUID uuid, FactionCardType card, int targetRoleType, int cardCost) {
         if (uuid == null || card == null || card == FactionCardType.NONE || targetRoleType <= 0) {
             return;
         }
-        PENDING.put(uuid, new Pending(card, targetRoleType));
+        PENDING.put(uuid, new Pending(card, targetRoleType, null, normalizeCost(cardCost)));
         PlayerRoleWeightManager.setCardFactionBoost(uuid, targetRoleType, PICK_BOOST_MULTIPLIER);
     }
 
@@ -125,12 +135,24 @@ public final class FactionCardForcing {
      * 登记指定职业；分配阶段优先兑现合法的现有职业实例，不写管理员强制表。
      */
     public static void registerRole(UUID uuid, FactionCardType card, SRERole role) {
+        registerRole(uuid, card, role, 1);
+    }
+
+    /**
+     * 登记指定职业；分配阶段优先兑现合法的现有职业实例，不写管理员强制表。
+     * {@code cardCost} 是当场实际扣掉的张数，退款时按原数退回。
+     */
+    public static void registerRole(UUID uuid, FactionCardType card, SRERole role, int cardCost) {
         if (uuid == null || card == null || card == FactionCardType.NONE || role == null) {
             return;
         }
         int roleType = PlayerRoleWeightManager.getRoleType(role);
-        PENDING.put(uuid, new Pending(card, roleType, role.identifier()));
+        PENDING.put(uuid, new Pending(card, roleType, role.identifier(), normalizeCost(cardCost)));
         PlayerRoleWeightManager.setCardRoleBoost(uuid, role.identifier(), DEFAULT_ROLE_BOOST_MULTIPLIER);
+    }
+
+    private static int normalizeCost(int cardCost) {
+        return Math.max(1, cardCost);
     }
 
     /** 登记里的目标职业实例；没有登记、目标不是职业、或该职业已注销时返回 {@code null}。 */
@@ -261,7 +283,12 @@ public final class FactionCardForcing {
         if (card == FactionCardType.NONE || player == null) {
             return FactionCardType.NONE;
         }
-        BackpackManager.addCard(player, card, 1);
+        // 翻倍消耗时扣了几张就退几张，并把当日自定义卡使用次数一并回滚
+        int cost = pending == null ? 1 : normalizeCost(pending.cardCost());
+        BackpackManager.addCard(player, card, cost);
+        if (pending != null && pending.card() == FactionCardType.CUSTOM) {
+            BackpackManager.rollbackCustomCardDailyUse(player);
+        }
         // 指定角色卡退款时把目标职业名一起带上，玩家才知道是哪张卡退回来了
         Component cardName = Component.translatable(card.displayName);
         SRERole target = pending == null || pending.targetRole() == null ? null : TMMRoles.getRole(pending.targetRole());
@@ -269,6 +296,9 @@ public final class FactionCardForcing {
                 ? Component.translatable(messageKey, cardName)
                 : Component.translatable(messageKey + ".role", cardName, target.getName());
         notify(player, message);
+        if (cost > 1) {
+            notify(player, Component.translatable("message.sre.pass.faction.card_refunded.doubled", cost));
+        }
         BackpackManager.sendPendingCard(player);
         return card;
     }

@@ -105,12 +105,7 @@ public class ReplayDisplayUtils {
                     .getReplayPlayerDisplayText(uuid, replayManager, replayData, false, null, true)
                     .copy();
 
-            // 添加死亡标记
-            if (!isAlive) {
-                playerName.append(
-                        Component.translatable("message.replay_manager.dead").withStyle(ChatFormatting.DARK_RED));
-            }
-            text.append(playerName);
+            text.append(isAlive ? playerName : ReplayChat.deadName(playerName));
             first = false;
         }
         return text;

@@ -1,0 +1,12 @@
+{
+  "title":"乘客 · <target>",
+  "rows":3,
+  "requireSelection":true,
+  "buttons":[
+    {"slot":10,"icon":"minecraft:player_head","label":"问候 <target>","functionId":"demo:greet"},
+    {"slot":13,"icon":"minecraft:paper","label":"为 <target> 检票","forbidTargetTag":"demo_checked","confirm":true,"functionId":"demo:check"},
+    {"slot":14,"icon":"minecraft:lime_dye","label":"<target> 已检票 · 撤销","requireTargetTag":"demo_checked","confirm":true,"functionId":"demo:uncheck"},
+    {"slot":16,"icon":"minecraft:arrow","label":"重新选人","back":true},
+    {"slot":22,"icon":"minecraft:barrier","label":"关闭","cancel":true}
+  ]
+}

@@ -46,6 +46,13 @@ public final class BackpackState {
      * {@code customCardDailyRoleCount}；非 0 时按该玩家自己的上限生成今日职业池。
      */
     public int customCardDailyRoleCount = 0;
+    /**
+     * 自定义卡当日已使用次数与其所属自然日索引（{@link CustomCardRolePool#dayIndex}）。
+     * 当日用满 {@code BackpackManager.CUSTOM_CARD_DAILY_NORMAL_USES} 次后，之后每次使用消耗翻倍；
+     * 退卡时回滚，跨日自动归零。
+     */
+    public long customCardDailyUseDay = -1L;
+    public int customCardDailyUseCount = 0;
     public long version;
 
     public static BackpackState createDefault() {
@@ -76,6 +83,8 @@ public final class BackpackState {
                     Math.min(FactionCardCooldown.MAX_CUSTOM_CARD_COOLDOWN_MINUTES, customCardCooldownMinutes));
         }
         customCardDailyRoleCount = Math.max(0, Math.min(CustomCardRolePool.MAX_SIZE, customCardDailyRoleCount));
+        customCardDailyUseDay = Math.max(-1L, customCardDailyUseDay);
+        customCardDailyUseCount = Math.max(0, customCardDailyUseCount);
         return this;
     }
 
@@ -104,6 +113,24 @@ public final class BackpackState {
         }
         Long value = customCardRoleLastUsedAt.get(roleId);
         return value == null ? 0L : Math.max(0L, value);
+    }
+
+    /** 指定自然日内自定义卡已使用次数；不是该天则返回 {@code 0}。 */
+    public int customCardDailyUses(long day) {
+        return day >= 0L && customCardDailyUseDay == day ? Math.max(0, customCardDailyUseCount) : 0;
+    }
+
+    /** 记（{@code delta = 1}）或回滚（{@code delta = -1}）一次当日自定义卡使用，跨日自动重置；返回该日新计数。 */
+    public int addCustomCardDailyUse(long day, int delta) {
+        if (day < 0L || delta == 0) {
+            return customCardDailyUses(day);
+        }
+        if (customCardDailyUseDay != day) {
+            customCardDailyUseDay = day;
+            customCardDailyUseCount = 0;
+        }
+        customCardDailyUseCount = Math.max(0, customCardDailyUseCount + delta);
+        return customCardDailyUseCount;
     }
 
     /** 记录一次自定义卡成功兑现到具体职业。 */
@@ -140,6 +167,8 @@ public final class BackpackState {
                 ? new LinkedHashMap<>() : new LinkedHashMap<>(other.customCardRoleLastUsedAt);
         this.customCardCooldownMinutes = other.customCardCooldownMinutes;
         this.customCardDailyRoleCount = other.customCardDailyRoleCount;
+        this.customCardDailyUseDay = other.customCardDailyUseDay;
+        this.customCardDailyUseCount = other.customCardDailyUseCount;
         normalized();
     }
 

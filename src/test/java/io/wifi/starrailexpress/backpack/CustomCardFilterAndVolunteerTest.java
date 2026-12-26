@@ -265,4 +265,23 @@ class CustomCardFilterAndVolunteerTest {
 
         assertEquals(List.of(protectedRole), roles);
     }
+
+    @Test
+    void customCardExcludedRoleStateIsDeduplicatedAndNullSafe() {
+        io.wifi.ConfigCompact.ui.RoleManageConfigUI.setCustomCardDisabledRoles(null);
+        assertTrue(io.wifi.ConfigCompact.ui.RoleManageConfigUI.customCardPoolSynced);
+        assertFalse(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:alpha"));
+
+        io.wifi.ConfigCompact.ui.RoleManageConfigUI.setCustomCardDisabledRoles(
+                java.util.Arrays.asList("test:alpha", "test:alpha", " ", null, "test:beta"));
+        assertTrue(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:alpha"));
+        assertTrue(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:beta"));
+        assertFalse(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:gamma"));
+
+        io.wifi.ConfigCompact.ui.RoleManageConfigUI.setCustomCardRoleDisabledLocal("test:alpha", false);
+        assertFalse(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:alpha"));
+        io.wifi.ConfigCompact.ui.RoleManageConfigUI.setCustomCardRoleDisabledLocal("test:gamma", true);
+        assertTrue(io.wifi.ConfigCompact.ui.RoleManageConfigUI.isCustomCardRoleDisabled("test:gamma"));
+        io.wifi.ConfigCompact.ui.RoleManageConfigUI.setCustomCardDisabledRoles(List.of());
+    }
 }

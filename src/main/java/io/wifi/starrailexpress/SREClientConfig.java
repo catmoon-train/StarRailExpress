@@ -41,6 +41,8 @@ public class SREClientConfig implements ConfigData {
     public boolean ultraPerfMode = false;
     @ConfigEntry.Gui.Tooltip
     public boolean enhancedChatHud = true;
+    @ConfigEntry.Gui.Excluded
+    public boolean chatOpacityMigrated = false;
     public boolean bgsoundForSpectator = false;
 
     @Category("bioAudio")

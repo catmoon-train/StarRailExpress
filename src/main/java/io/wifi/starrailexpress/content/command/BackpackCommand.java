@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.content.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -35,8 +36,12 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.harpymodloader.commands.ListRolesCommand;
+import org.agmas.harpymodloader.commands.argument.RoleArgumentType;
+import org.agmas.harpymodloader.config.HarpyModLoaderConfig;
 import org.agmas.noellesroles.init.ModEffects;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 
@@ -89,7 +94,15 @@ public final class BackpackCommand {
                                         .executes(BackpackCommand::resetPool)))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .executes(BackpackCommand::getPool))))
+                                        .executes(BackpackCommand::getPool)))
+                        .then(Commands.literal("role")
+                                .then(Commands.argument("role", RoleArgumentType.create())
+                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .executes(BackpackCommand::setPoolRole))))
+                        .then(Commands.literal("allowAll")
+                                .executes(BackpackCommand::allowAllPoolRoles))
+                        .then(Commands.literal("excludeAll")
+                                .executes(BackpackCommand::excludeAllPoolRoles)))
                 .then(Commands.literal("cooldown")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("set")
@@ -279,6 +292,57 @@ public final class BackpackCommand {
             shown++;
         }
         return shown;
+    }
+
+    /** 设置某个职业是否允许刷新在自定义卡每日随机池中（true = 允许，false = 排除）。 */
+    private static int setPoolRole(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        SRERole role = RoleArgumentType.getRole(context, "role");
+        boolean enabled = BoolArgumentType.getBool(context, "enabled");
+        String roleId = role.identifier().toString();
+        HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
+        config.setCustomCardRoleDisabled(roleId, !enabled);
+        HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
+        BackpackManager.refreshDailyPoolsNow(source.getServer());
+        Component roleName = role.getName().copy().withColor(role.color());
+        String key = enabled ? "commands.sre.backpack.pool.role.allow" : "commands.sre.backpack.pool.role.exclude";
+        source.sendSuccess(() -> Component.translatable(key, roleName)
+                .withStyle(style -> style.withColor(enabled ? 0x00FF00 : 0xFFD966)), true);
+        return 1;
+    }
+
+    /** 清空自定义卡刷新池排除列表，恢复所有符合条件的职业。 */
+    private static int allowAllPoolRoles(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
+        config.customCardDisabledRoles = new ArrayList<>();
+        HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
+        BackpackManager.refreshDailyPoolsNow(source.getServer());
+        source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.allow_all")
+                .withStyle(style -> style.withColor(0x00FF00)), true);
+        return 1;
+    }
+
+    /** 将当前结构可选的所有职业全部从自定义卡刷新池中排除。 */
+    private static int excludeAllPoolRoles(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        HarpyModLoaderConfig config = HarpyModLoaderConfig.HANDLER.instance();
+        ArrayList<String> excluded = new ArrayList<>();
+        for (SRERole role : TMMRoles.ROLES.values()) {
+            if (BackpackManager.isStructurallySelectable(role)) {
+                excluded.add(role.identifier().toString());
+            }
+        }
+        config.customCardDisabledRoles = excluded;
+        HarpyModLoaderConfig.HANDLER.save();
+        ListRolesCommand.syncRoleInfoToOps(source.getServer());
+        BackpackManager.refreshDailyPoolsNow(source.getServer());
+        int count = excluded.size();
+        source.sendSuccess(() -> Component.translatable("commands.sre.backpack.pool.exclude_all", count)
+                .withStyle(style -> style.withColor(0xFFD966)), true);
+        return count;
     }
 
     /** 修改目标玩家自定义卡成功兑现后的职业冷却分钟数（0 = 关闭该玩家冷却）。 */

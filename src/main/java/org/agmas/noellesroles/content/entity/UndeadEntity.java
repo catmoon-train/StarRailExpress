@@ -92,6 +92,9 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
      * 只记 UUID 与刻数，刻数不再相等即自动失效，无需清理。
      */
     private static final Map<UUID, Long> UNDEAD_GUN_KILL_TICK = new ConcurrentHashMap<>();
+    /** 领主亡灵近战致死期间的上下文，供 ALLOW_DEATH 拦截原版死亡并转入 GameUtils.killPlayer。 */
+    public record ActiveLordAttack(ServerPlayer owner, ServerPlayer victim, float preHealth) {}
+    private static final ThreadLocal<ActiveLordAttack> ACTIVE_LORD_ATTACK = new ThreadLocal<>();
     private static final int WARNING_FADE_TICKS = 30 * 20;
     private static final int WARNING_FLICKER_TICKS = 10 * 20;
     private static final double PERCEPTION_RANGE = 40.0D;
@@ -511,8 +514,21 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
         float damage = (float) NoellesRolesConfig.HANDLER.instance().undeadLordUndeadAttackDamage;
         if (damage > 0f) {
             // 以召唤者身份造成伤害，使击杀归属于亡灵之主（杀手阵营）。
+            // ServerPlayer.die 不调用 super.die，会绕过 SpawnMixin；此处记录上下文由 ALLOW_DEATH 转入 GameUtils.killPlayer。
             DamageSource source = owner.damageSources().playerAttack(owner);
-            victim.hurt(source, damage);
+            ActiveLordAttack previous = ACTIVE_LORD_ATTACK.get();
+            if (owner instanceof ServerPlayer serverOwner) {
+                ACTIVE_LORD_ATTACK.set(new ActiveLordAttack(serverOwner, victim, victim.getHealth()));
+            }
+            try {
+                victim.hurt(source, damage);
+            } finally {
+                if (previous == null) {
+                    ACTIVE_LORD_ATTACK.remove();
+                } else {
+                    ACTIVE_LORD_ATTACK.set(previous);
+                }
+            }
         }
 
         serverLevel.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_INFECT,
@@ -591,6 +607,10 @@ public class UndeadEntity extends PathfinderMob implements IsTargetObject {
      *
      * @return 是否打掉了一只亡灵
      */
+    public static @Nullable ActiveLordAttack activeLordAttack() {
+        return ACTIVE_LORD_ATTACK.get();
+    }
+
     public static boolean destroyByGun(Entity target, ServerPlayer shooter, double maxRange) {
         if (target instanceof UndeadEntity undead && !undead.isRemoved()
                 && undead.distanceToSqr(shooter) <= maxRange * maxRange) {
