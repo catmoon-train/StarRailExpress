@@ -1534,7 +1534,7 @@ public class ModRoles {
             .registerRole(new NormalRole(PATROLLER_ID, 0x2F6BFF, true, false, SRERole.MoodType.REAL,
                     io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10), false)
                     .setVigilanteTeam(true).setRoleData(PatrollerRoleData::new))
-            .setCanPickUpRevolver(true).setSpecialVigilante(true).setDefaultMax(1)
+            .setCanPickUpRevolver(true).setSpecialVigilante(true).setDefaultMax(1).setCanAutoAddMoney(true)
             .setDefaultEnableChance(8000)
             .setRefreshableSpecialVigilante(2000, true);
 
