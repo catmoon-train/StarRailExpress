@@ -664,9 +664,9 @@ public class DrawingBoardRecognizer {
 
     // ==================== 识别入口 ====================
 
-    private static final double ACCEPT_SCORE = 0.57;
+    private static final double ACCEPT_SCORE = 0.85;
     private static final double ACCEPT_MARGIN = 0.035;
-    private static final double SURE_SCORE = 0.74;
+    private static final double SURE_SCORE = 0.85;
     private static final double HINT_SCORE = 0.34;
     private static final int MIN_PIXELS = 4;
 
@@ -781,10 +781,10 @@ public class DrawingBoardRecognizer {
                     0, 0, displaySim, null, top3);
         }
 
-        boolean accepted = bestScore >= SURE_SCORE || (bestScore >= ACCEPT_SCORE && margin >= ACCEPT_MARGIN);
+        boolean accepted = bestScore >= ACCEPT_SCORE;
         if (accepted) {
             return new RecognizeResult(top1.category(), top1.category(), "", 0, 0,
-                    Math.max(85.0, displaySim), top1.itemId(), top3);
+                    displaySim, top1.itemId(), top3);
         }
 
         String hintKey;

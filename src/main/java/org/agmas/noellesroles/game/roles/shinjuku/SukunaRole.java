@@ -21,6 +21,7 @@ public final class SukunaRole extends NormalRole {
         setRoleData(ShinjukuData::new);
         setDefaultMax(1);
         setOccupiedRoleCount(1);
+        setDefaultEnableNeededPlayerCount(16);
         setCanBeRandomedByOtherRoles(false);
         setCannotAppearInCommandBlockEvent(true);
         TestRoleHelper.markAsTestRole(this);

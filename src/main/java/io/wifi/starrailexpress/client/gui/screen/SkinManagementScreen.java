@@ -71,6 +71,8 @@ public class SkinManagementScreen extends Screen {
 
     // ─── 分类标签数据 ────────────────────────────────────────────────────────
     private static final class CategoryTabData {
+        public static final String FAVORITES_TAB_ID = "favorites";
+
         final String id;
         final Component label;
         final Item iconItem;
@@ -79,6 +81,10 @@ public class SkinManagementScreen extends Screen {
             this.id = id;
             this.label = label;
             this.iconItem = iconItem;
+        }
+
+        boolean isFavoritesTab() {
+            return FAVORITES_TAB_ID.equals(id);
         }
 
         boolean isHatTab() {
@@ -131,8 +137,10 @@ public class SkinManagementScreen extends Screen {
     private final Player player;
     private SkinSelectionList skinList;
     private HatSkinGridPanel hatGrid;
+    private FavoriteSkinsPanel favoritePanel;
     private EmoteSkinPanel emotePanel;
     private boolean openEmotes;
+    private boolean initialCategoryResolved = false;
     private NameTagList nameTagList;
     private EditBox searchBox;
     private Button backButton;
@@ -192,6 +200,7 @@ public class SkinManagementScreen extends Screen {
         double categoryScroll = categoryList == null ? 0 : categoryList.getScrollAmount();
         skinList = null;
         hatGrid = null;
+        favoritePanel = null;
         emotePanel = null;
         nameTagList = null;
         if (openTimeMs < 0) {
@@ -213,7 +222,14 @@ public class SkinManagementScreen extends Screen {
         this.rightPanelX = contentX + leftPanelWidth + 6;
         this.filterTop = listTop + listHeight - (searchHeight * 2 + 20);
 
+        boolean openingEmotes = openEmotes;
         rebuildCategories();
+        if (openingEmotes) {
+            initialCategoryResolved = true;
+        } else if (!initialCategoryResolved) {
+            selectedCategory = categories.size() > 1 ? 1 : 0;
+            initialCategoryResolved = true;
+        }
         if (categories.isEmpty()) {
             selectedCategory = 0;
         } else {
@@ -230,6 +246,8 @@ public class SkinManagementScreen extends Screen {
     }
     private void rebuildCategories() {
         categories.clear();
+        categories.add(new CategoryTabData(CategoryTabData.FAVORITES_TAB_ID,
+                Component.translatable("screen.sre.skins.favorites_title"), Items.NETHER_STAR));
         if (player != null && TMMItems.SkinableItem != null) {
             for (Item item : TMMItems.SkinableItem) {
                 String itemTypeName = BuiltInRegistries.ITEM.getKey(item).toString();
@@ -242,7 +260,7 @@ public class SkinManagementScreen extends Screen {
                         Component.literal(getItemShortName(item)), item));
             }
         }
-        int emoteIndex = Math.min(1, categories.size());
+        int emoteIndex = Math.min(2, categories.size());
         categories.add(emoteIndex, new CategoryTabData(EmoteCatalog.TYPE,
                 Component.translatable("screen.sre.emote.title"), Items.GLOW_INK_SAC));
         if (openEmotes) {
@@ -453,6 +471,13 @@ public class SkinManagementScreen extends Screen {
             addRenderableWidget(emotePanel);
             return;
         }
+        if (selectedTab.isFavoritesTab()) {
+            favoritePanel = new FavoriteSkinsPanel(contentX, listTop, leftPanelWidth, listHeight,
+                    skinsComponent, this::equipSkin, searchFilter, only3dFilter, qualityFilter);
+            addRenderableWidget(favoritePanel);
+            return;
+        }
+        favoritePanel = null;
         if (selectedTab.isGridTab()) {
             hatGrid = new HatSkinGridPanel(contentX, listTop, leftPanelWidth, listHeight,
                     skinsComponent, selectedTab.id, this::equipGridSkin, searchFilter, only3dFilter);
@@ -482,18 +507,21 @@ public class SkinManagementScreen extends Screen {
 
     /** 装备帽子 / 饰品 / 随从：发送到服务端；帽子与随从沿用本地乐观更新。 */
     private void equipGridSkin(String skinName) {
-        CategoryTabData tab = categories.get(selectedCategory);
-        ClientPlayNetworking.send(new UpdateSkinSelectedPayload(tab.id, skinName));
+        equipSkin(categories.get(selectedCategory).id, skinName);
+    }
+
+    private void equipSkin(String skinType, String skinName) {
+        ClientPlayNetworking.send(new UpdateSkinSelectedPayload(skinType, skinName));
         // 选中「随机」时不能做本地乐观更新：RANDOM_SKIN 不是真实皮肤 ID，
         // 写进缓存会让渲染端拿着无效 ID 去找模型/贴图。服务端收到后会立刻
         // rollRandomSkin 抽一次并同步回来，等那一次同步即可。
         if (ItemSkinManager.isRandomSkin(skinName)) {
             return;
         }
-        if (player != null && tab.isHatTab()) {
+        if (player != null && "hat".equals(skinType)) {
             ClientHatEquipmentCache.setLocalOptimistic(player.getUUID(), skinName);
         }
-        if (player != null && tab.isPetTab()) {
+        if (player != null && ItemSkinManager.SkinTypes.PET.equals(skinType)) {
             // 自己的随从立刻换上，不必等 5 秒一轮的服务端扫描
             io.wifi.starrailexpress.client.pet.ClientPetCache.applyLocalOptimistic(player.getUUID(), skinName);
         }
@@ -565,6 +593,9 @@ public class SkinManagementScreen extends Screen {
         float dt = GuiAnim.frameDeltaSeconds();
         if (hatGrid != null) {
             hatGrid.setFrameDelta(dt);
+        }
+        if (favoritePanel != null) {
+            favoritePanel.setFrameDelta(dt);
         }
         contentAlpha = GuiAnim.approach(contentAlpha, 1f, 10f, dt);
         float openProgress = GuiAnim.easeOutCubic((System.currentTimeMillis() - openTimeMs) / 400f);
@@ -737,7 +768,7 @@ public class SkinManagementScreen extends Screen {
             return ItemStack.EMPTY;
         }
         CategoryTabData selectedTab = categories.get(selectedCategory);
-        if (selectedTab.isMusicBoxTab() || selectedTab.isPetTab() || selectedTab.isMvpAnimationTab()) {
+        if (selectedTab.isFavoritesTab() || selectedTab.isMusicBoxTab() || selectedTab.isPetTab() || selectedTab.isMvpAnimationTab()) {
             // 非手持外观，预览里不摆道具。
             return ItemStack.EMPTY;
         }
@@ -829,6 +860,10 @@ public class SkinManagementScreen extends Screen {
     private void applySearchFilter() {
         if (emotePanel != null) {
             emotePanel.filter(searchFilter);
+            return;
+        }
+        if (favoritePanel != null) {
+            favoritePanel.rebuild(searchFilter, only3dFilter, qualityFilter);
             return;
         }
         if (skinList != null) {

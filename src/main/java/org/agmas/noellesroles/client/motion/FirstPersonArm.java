@@ -18,16 +18,22 @@ public record FirstPersonArm(float side, float weight, float x, float y, float z
         float w = pose.armWeight(bone);
         if (w == 0) return null;
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
-        float raise = -pose.pitch(bone), turn = pose.yaw(bone), tilt = pose.roll(bone);
-        // 把举过头顶的动作压到镜头前方；左右手共用同一空间，鼓掌时腕心靠拢。
-        float x = side * Math.clamp(WRIST_X - .334f * w + side * (.0115f * turn - .006f * tilt), .12f, .73f);
-        float y = WRIST_Y + .25f * w + .0031f * raise - .002f * pose.pitch(TORSO) * w;
-        float z = WRIST_Z + .135f * w + .00065f * raise - pose.armReach() * w;
+        float p = pose.pitch(bone) * RAD, yAngle = pose.yaw(bone) * RAD, r = pose.roll(bone) * RAD;
+        float sp = (float) Math.sin(p), cp = (float) Math.cos(p);
+        float sy = (float) Math.sin(yAngle), cy = (float) Math.cos(yAngle);
+        float sr = (float) Math.sin(r), cr = (float) Math.cos(r);
+        // 与 PoseClip.Pose.rotation (rotationZYX) 作用在模型下垂手臂 (0,1,0) 同源，避免 pitch 跨 -90° 时 roll 外展/内收反号。
+        float outward = side * (sr * cp - cr * sy * sp);
+        float lift = (-sr * sy * sp - cr * cp + 1f) * .5f;
+        float spread = outward >= 0 ? .52f * outward : .75f * outward;
+        float x = side * Math.clamp(WRIST_X - .334f * w + spread, .12f, .76f);
+        float y = WRIST_Y + .20f * w + .52f * lift - .002f * pose.pitch(TORSO) * w;
+        float z = WRIST_Z + .135f * w + .11f * lift - pose.armReach() * w;
         float view = hand == InteractionHand.MAIN_HAND ? .25f : 0;
         return new FirstPersonArm(side, w, x, y, z,
-                15 * w + .19f * raise + view * pose.pitch(VIEW),
-                side * 32 * w - .45f * turn + view * pose.yaw(VIEW),
-                .45f * tilt + view * pose.roll(VIEW));
+                12 * w + 34 * lift + view * pose.pitch(VIEW),
+                side * (32 * w - 26 * outward) + view * pose.yaw(VIEW),
+                -side * 28 * outward + view * pose.roll(VIEW));
     }
 
     public void arm(PoseStack stack, boolean extra) {

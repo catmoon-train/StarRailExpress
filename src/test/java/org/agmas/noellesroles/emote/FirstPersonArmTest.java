@@ -5,6 +5,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import org.agmas.noellesroles.client.emote.EmoteClips;
 import org.agmas.noellesroles.client.motion.FirstPersonArm;
+import org.agmas.noellesroles.client.motion.PoseClip;
 import org.agmas.noellesroles.client.motion.PoseMixer;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 
 import static net.minecraft.world.InteractionHand.*;
 import static net.minecraft.world.entity.HumanoidArm.*;
+import static org.agmas.noellesroles.client.motion.PoseClip.Bone.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FirstPersonArmTest {
@@ -77,5 +79,90 @@ class FirstPersonArmTest {
         assertTrue(right.y < -.35f && right.y > -.55f);
         assertTrue(wrist(FirstPersonArm.sample(bow.sample(28, false), OFF_HAND, LEFT), true).y < -1);
         assertNull(FirstPersonArm.sample(bow.sample(29, false), OFF_HAND, LEFT));
+    }
+
+    private static PoseClip.Pose singleArm(PoseClip.Bone bone, float pitch, float yaw, float roll) {
+        var pose = new PoseClip.Pose();
+        pose.aim(bone, 1f, pitch, yaw, roll);
+        return pose;
+    }
+
+    private static float thirdPersonOutward(float side, float pitch, float yaw, float roll) {
+        float rad = (float) Math.PI / 180f;
+        float p = pitch * rad, y = yaw * rad, r = roll * rad;
+        return side * ((float) Math.sin(r) * (float) Math.cos(p)
+                - (float) Math.cos(r) * (float) Math.sin(y) * (float) Math.sin(p));
+    }
+
+    @Test void shrugSpreadsBothArmsOutwardInsteadOfInward() throws Exception {
+        var shrug = gesture("shrug");
+        var peak = shrug.sample(6, false);
+        var dip = shrug.sample(11, false);
+
+        var peakMain = FirstPersonArm.sample(peak, MAIN_HAND, RIGHT);
+        var peakOff = FirstPersonArm.sample(peak, OFF_HAND, LEFT);
+        var dipMain = FirstPersonArm.sample(dip, MAIN_HAND, RIGHT);
+        var dipOff = FirstPersonArm.sample(dip, OFF_HAND, LEFT);
+
+        var peakRight = wrist(peakMain, false);
+        var peakLeft = wrist(peakOff, true);
+        var dipRight = wrist(dipMain, false);
+        var dipLeft = wrist(dipOff, true);
+
+        assertTrue(peakRight.x > 0.65f && peakLeft.x < -0.65f);
+        assertTrue(dipRight.x > 0.65f && dipLeft.x < -0.65f);
+        assertEquals(0, peakRight.distance(new Vector3f(peakLeft).mul(-1, 1, 1)), 1e-5);
+        assertEquals(0, dipRight.distance(new Vector3f(dipLeft).mul(-1, 1, 1)), 1e-5);
+        assertTrue(peakMain.roll() < 0 && peakOff.roll() > 0);
+        assertTrue(dipMain.roll() < 0 && dipOff.roll() > 0);
+        assertTrue(peakRight.y > dipRight.y + 0.02f);
+    }
+
+    @Test void highRollAndLowPitchPosesMatchThirdPersonDirection() {
+        var starRight = wrist(FirstPersonArm.sample(singleArm(MAIN_ARM, -8, 0, 132), MAIN_HAND, RIGHT), false);
+        var starLeft = wrist(FirstPersonArm.sample(singleArm(OFF_ARM, -8, 0, -132), OFF_HAND, LEFT), true);
+        assertTrue(starRight.x > 0.65f && starRight.y > 0f);
+        assertTrue(starLeft.x < -0.65f && starLeft.y > 0f);
+
+        var heartRight = wrist(FirstPersonArm.sample(singleArm(MAIN_ARM, -102, -26, 44), MAIN_HAND, RIGHT), false);
+        var heartLeft = wrist(FirstPersonArm.sample(singleArm(OFF_ARM, -102, 26, -44), OFF_HAND, LEFT), true);
+        assertTrue(Math.abs(heartRight.x) < 0.25f && Math.abs(heartLeft.x) < 0.25f);
+
+        var peekRight = wrist(FirstPersonArm.sample(singleArm(MAIN_ARM, -28, -10, -24), MAIN_HAND, RIGHT), false);
+        var peekLeft = wrist(FirstPersonArm.sample(singleArm(OFF_ARM, -28, 10, 24), OFF_HAND, LEFT), true);
+        assertTrue(Math.abs(peekRight.x) < 0.25f && Math.abs(peekLeft.x) < 0.25f);
+    }
+
+    @Test void allEmotesMatchThirdPersonSpreadAndStayInView() throws Exception {
+        try (var reader = new InputStreamReader(FirstPersonArmTest.class.getResourceAsStream(
+                "/assets/noellesroles/emotes.json"), StandardCharsets.UTF_8)) {
+            for (var entry : EmoteCatalog.read(reader, "noellesroles").entrySet()) {
+                String id = entry.getKey();
+                for (var track : entry.getValue().tracks().entrySet()) {
+                    String boneName = track.getKey();
+                    if (!boneName.equals("main_arm") && !boneName.equals("off_arm")) continue;
+                    boolean main = boneName.equals("main_arm");
+                    var bone = main ? MAIN_ARM : OFF_ARM;
+                    var hand = main ? MAIN_HAND : OFF_HAND;
+                    var armSide = main ? RIGHT : LEFT;
+                    float side = main ? 1f : -1f;
+                    for (var key : track.getValue()) {
+                        var sample = FirstPersonArm.sample(singleArm(bone, key.pitch(), key.yaw(), key.roll()), hand, armSide);
+                        assertNotNull(sample, id + " " + boneName + " @" + key.tick());
+                        var joint = wrist(sample, !main);
+                        float outward = thirdPersonOutward(side, key.pitch(), key.yaw(), key.roll());
+                        if (outward > 0.25f) {
+                            assertTrue(side * joint.x > 0.45f,
+                                    id + " " + boneName + " @" + key.tick() + " expected outward, got x=" + joint.x);
+                        } else if (outward < -0.25f) {
+                            assertTrue(side * joint.x < 0.25f,
+                                    id + " " + boneName + " @" + key.tick() + " expected inward, got x=" + joint.x);
+                        }
+                        assertTrue(Math.abs(joint.x) < -joint.z && Math.abs(joint.y) < -0.7f * joint.z,
+                                id + " " + boneName + " @" + key.tick() + " out of view: " + joint);
+                    }
+                }
+            }
+        }
     }
 }

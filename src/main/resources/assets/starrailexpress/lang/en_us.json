@@ -3269,6 +3269,8 @@
   "screen.sre.skins.skin.tooltip.line3": "ID: %s",
   "screen.sre.skins.stats": "Skins: %s/%s",
   "screen.sre.skins.title": "Skin Management",
+  "screen.sre.skins.favorites_title": "Favorites",
+  "screen.sre.skins.favorites_empty": "No favorite skins yet. Click the ☆ in the top-right corner of a skin to favorite it.",
   "screen.sre.skins.title_selector": "Title Selector",
   "screen.sre.skins.name_tag_title": "Title",
   "screen.sre.skins.search": "Search",
