@@ -87,7 +87,7 @@ public class THMiscRoles {
             .registerRole(new THShikieikiRole(SHIKIEIKI_ID, new Color(87, 79, 117).getRGB(),
                     true, false, SRERole.MoodType.REAL,
                     TMMRoles.CIVILIAN.getMaxSprintTime() * 2, true), "th_hell")
-            .setCanPickUpRevolver(false).setVigilanteTeam(true).setSpecialVigilante(true)
+            .setCanPickUpRevolver(false).setVigilanteTeam(true).setSpecialVigilante(true).setCanAutoAddMoney(true)
             .setDefaultEnableNeededPlayerCount(24).setDefaultEnableChance(3000)
             .setAddedVersion("4.3");
     // 小野冢小町 Onozuka Komachi
