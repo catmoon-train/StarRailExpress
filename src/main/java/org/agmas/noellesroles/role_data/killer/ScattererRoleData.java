@@ -347,8 +347,9 @@ public final class ScattererRoleData extends SimpleRoleData {
             if (startPos == null) return false;
             if (startPos.distanceToSqr(p.position()) > 1e-6) sendPosition(p, startPos, p.getYRot(), p.getXRot());
             corpseAnchor = null;
-            enter(p, Phase.TRANSITION, 12);
-            ScattererVisuals.send(p, 14, startPos, 12);
+            int duration = DURATIONS[tier(p)];
+            enter(p, Phase.SCATTER, duration);
+            ScattererVisuals.send(p, 1, startPos, duration);
             return true;
         }
         if (phase != Phase.SCATTER) return false;

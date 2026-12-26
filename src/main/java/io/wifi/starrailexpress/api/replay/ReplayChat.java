@@ -6,6 +6,7 @@ import io.wifi.starrailexpress.api.replay.GameReplayData.EventType;
 import io.wifi.starrailexpress.api.replay.GameReplayData.ReplayEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 import java.util.ArrayList;
@@ -47,11 +48,11 @@ public final class ReplayChat {
             if (text.getKey().equals("sre.replay.event.kill") && args.length == 3
                     && args[0] instanceof Component killer && args[1] instanceof Component cause && args[2] instanceof Component victim) {
                 return row.append(killer).append(" ").append(method(tone, cause)).append(" ")
-                        .append(killIcon(tone)).append(" ").append(deadName(victim));
+                        .append(killIcon(tone)).append(" ").append(deadName(victim, victim.getStyle()));
             }
             if (text.getKey().equals("sre.replay.event.kill_no_killer") && args.length == 2
                     && args[0] instanceof Component victim && args[1] instanceof Component cause) {
-                return row.append(method(tone, cause)).append(" ").append(killIcon(tone)).append(" ").append(deadName(victim));
+                return row.append(method(tone, cause)).append(" ").append(killIcon(tone)).append(" ").append(deadName(victim, victim.getStyle()));
             }
         }
         return row.append(original);
@@ -71,9 +72,13 @@ public final class ReplayChat {
     }
 
     static Component deadName(Component player) {
+        return deadName(player, Style.EMPTY.withColor(0xFF6868));
+    }
+
+    private static Component deadName(Component player, Style nameStyle) {
         // 玩家名在根组件，职业与初始职业是同级后缀，不能继承删除线。
         var result = Component.empty().setStyle(player.getStyle());
-        result.append(player.plainCopy().withStyle(s -> s.withColor(0xFF6868).withStrikethrough(true)));
+        result.append(player.plainCopy().setStyle(nameStyle.withStrikethrough(true)));
         player.getSiblings().forEach(result::append);
         return result;
     }
