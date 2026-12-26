@@ -21,6 +21,37 @@ public final class RolePonderTutorial {
     private RolePonderTutorial() {
     }
 
+    /** 该职业是否存在可打开的非空思索教程场景。 */
+    public static boolean hasTutorial(SRERole role) {
+        return findScene(role) != null;
+    }
+
+    private static DslScene findScene(SRERole role) {
+        if (role == null) {
+            return null;
+        }
+        String wantedId = SCENE_PREFIX + role.identifier().getPath();
+        try {
+            List<DslScene> scenes = RuntimeAccess.scenes();
+            if (scenes == null) {
+                return null;
+            }
+            DslScene scene = scenes.stream()
+                    .filter(candidate -> candidate != null && wantedId.equals(candidate.id))
+                    .findFirst()
+                    .orElse(null);
+            if (scene == null || scene.scenes == null) {
+                return null;
+            }
+            boolean hasSteps = scene.scenes.stream()
+                    .anyMatch(segment -> segment != null && segment.steps != null && !segment.steps.isEmpty());
+            return hasSteps ? scene : null;
+        } catch (Throwable throwable) {
+            LOGGER.warn("查询职业 {} 的思索场景失败：{}", role.identifier(), throwable.toString());
+            return null;
+        }
+    }
+
     /** 打开职业对应的动态教程；找不到场景或 Ponderer 不可用时返回 false。 */
     public static boolean open(SRERole role) {
         if (role == null) {
@@ -28,13 +59,11 @@ public final class RolePonderTutorial {
         }
         String wantedId = SCENE_PREFIX + role.identifier().getPath();
         try {
-            List<DslScene> scenes = RuntimeAccess.scenes();
-            DslScene scene = scenes.stream()
-                    .filter(candidate -> wantedId.equals(candidate.id))
-                    .findFirst()
-                    .orElse(null);
+            DslScene scene = findScene(role);
             if (scene == null) {
-                LOGGER.warn("未找到职业思索场景 {}，Ponderer 当前已加载 {} 个场景", wantedId, scenes.size());
+                List<DslScene> scenes = RuntimeAccess.scenes();
+                LOGGER.warn("未找到职业思索场景 {}，Ponderer 当前已加载 {} 个场景",
+                        wantedId, scenes == null ? 0 : scenes.size());
                 return false;
             }
             if (!RolePonderIsolation.open(scene, 0)) {

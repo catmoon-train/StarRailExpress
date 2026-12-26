@@ -521,9 +521,16 @@ public class GameReplayData {
         public final long timestamp;
         public final boolean hidden;
         public final Map<UUID, ResourceLocation> roles;
+        public final String killMessageSkin;
 
         public ReplayEvent(EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed, String message,
                 boolean hidden, Map<UUID, ResourceLocation> roles) {
+            this(type, sourcePlayer, targetPlayer, itemUsed, message, hidden, roles, null);
+        }
+
+        public ReplayEvent(EventType type, UUID sourcePlayer, UUID targetPlayer, String itemUsed, String message,
+                boolean hidden, Map<UUID, ResourceLocation> roles, String killMessageSkin) {
+            this.killMessageSkin = killMessageSkin;
             this.type = type;
             this.sourcePlayer = sourcePlayer;
             this.targetPlayer = targetPlayer;

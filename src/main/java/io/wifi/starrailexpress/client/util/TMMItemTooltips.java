@@ -117,6 +117,15 @@ public class TMMItemTooltips {
     public static void appendFallbackTooltip(@NotNull ItemStack itemStack, List<Component> tooltipList) {
         if (itemStack.isEmpty() || tooltipList.isEmpty()) return;
         Item item = itemStack.getItem();
+        // 部分物品直接追加翻译组件，未经过介绍页的标记解析。
+        for (int i = 1; i < tooltipList.size(); i++) {
+            Component line = tooltipList.get(i);
+            if (line.getContents() instanceof TranslatableContents translation
+                    && translation.getKey().startsWith("item.")
+                    && (translation.getKey().endsWith(".desc") || translation.getKey().endsWith(".tooltip"))) {
+                tooltipList.set(i, IntroMarkup.readable(line, item));
+            }
+        }
         int insertAt = findFooterInsertIndex(tooltipList);
 
         if (itemStack.is(ModItems.SCATTER_CORE) && Minecraft.getInstance().player != null) {

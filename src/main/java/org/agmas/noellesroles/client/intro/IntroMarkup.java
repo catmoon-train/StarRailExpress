@@ -1,6 +1,8 @@
 package org.agmas.noellesroles.client.intro;
 
 import io.wifi.starrailexpress.api.SREAbstractInfoClass;
+import io.wifi.starrailexpress.client.media.BilibiliMedia;
+import io.wifi.starrailexpress.client.media.MediaUrlSafety;
 import io.wifi.starrailexpress.index.TermIntroEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -16,7 +18,19 @@ import java.util.regex.Pattern;
 
 /** 介绍专用 Markdown 子集。先展开原版翻译、参数与 § 样式，再按逻辑行解析，不执行外链或指令。 */
 public final class IntroMarkup {
-    enum Kind { BODY, TITLE, SECTION, SUBTITLE, QUOTE, CODE, RULE }
+    enum Kind {
+        BODY, TITLE, SECTION, SUBTITLE, QUOTE, CODE, RULE, MEDIA,
+        TIP(0x76DBAD, "+"), WARNING(0xFF927E, "!"), GOAL(0xFFD16E, "★");
+
+        final int accent;
+        final String symbol;
+
+        Kind() { this(0, ""); }
+        Kind(int accent, String symbol) {
+            this.accent = accent;
+            this.symbol = symbol;
+        }
+    }
 
     record Span(String text, Style style, IntroLink link, boolean iconOnly, boolean badge, IntroKeyCap keyCap) {
         static Span link(IntroLink link, String label, Style style, boolean iconOnly) {
@@ -30,18 +44,30 @@ public final class IntroMarkup {
         }
     }
 
-    record Line(Kind kind, String prefix, List<Span> spans) {}
+    record Line(Kind kind, String prefix, List<Span> spans, IntroMedia media) {
+        Line(Kind kind, String prefix, List<Span> spans) {
+            this(kind, prefix, spans, null);
+        }
+    }
 
     private static final String REF = "(?:role|modifier|mod|item|block|skill|effect|buff|debuff|status|potion_item|potion_effect|effect_potion|potion|enchant|enchantment|entity|mob|attribute|attr|faction|team|term|mode|gamemode|game_mode|icon|key):[a-z0-9_./:-]{0,255}[a-z0-9_/-]";
-    private static final Pattern BLOCK = Pattern.compile("^(?:(#{1,6})[ \\t]+|>(?:[ \\t]|$)|([*+-]|[0-9]{1,6}[.)])[ \\t]+)");
+    private static final Pattern BLOCK = Pattern.compile(
+            "^(?:(#{1,6})[ \\t]+|[ \\t]*([*+•·●○▪-]|[0-9]{1,6}[.)、）])[ \\t]+"
+            + "|>(?:[ \\t]+|$)(?:\\[!(TIP|WARNING|GOAL)](?:[ \\t]+|$))?)", Pattern.MULTILINE);
     private static final Pattern RULE = Pattern.compile("(?:-{3,}|\\*{3,}|_{3,})[ \\t]*");
     private static final Pattern INLINE = Pattern.compile(
             "\\\\(?<escape>" + REF + "|[\\\\`*#_~=>!{}\\[\\]])"
             + "|`(?<code>[^`]+)`"
+            + "|\\[stat:(?<stat>[^\\[\\]\\r\\n]{1,48})]"
             + "|(?<image>!)?\\[(?<label>[^\\[\\]]{0,160})]\\((?<url>" + REF + ")\\)"
             + "|\\[(?<square>" + REF + ")]|\\{(?<brace>" + REF + ")}"
             + "|(?<![a-zA-Z0-9_./:-])(?<bare>" + REF + ")"
             + "|(?<mark>\\*\\*\\*|\\*\\*|~~|==|\\*|(?<![a-zA-Z0-9_])__?)(?=\\S)(?<inner>.+?)(?<!\\s)\\k<mark>");
+    private static final Pattern MEDIA_TOKEN = Pattern.compile(
+            "\\\\."
+            + "|`[^`]+`"
+            + "|(?<bang>!)?\\[(?<label>[^\\[\\]\\r\\n]{0,160})]\\((?<target>(?:https?://|img:https?://|image:https?://|bilibili:|bili:|video:)[^\\s)]{1,2048})\\)"
+            + "|\\[(?<shortKind>img|image|bilibili|bili|video):(?<shortTarget>[^\\[\\]\\r\\n\\s]{1,2048})]");
     private static final Style HEADING = Style.EMPTY.withBold(true).withColor(0xF0C878);
     private static final Style CODE = Style.EMPTY.withColor(0xFFE1A0);
 
@@ -70,9 +96,113 @@ public final class IntroMarkup {
         for (String line : parser.text.toString().split("\n", -1)) {
             String content = line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
             if (content.startsWith("```")) fenced = !fenced;
-            else out.accept(parser.line(content, start, fenced));
+            else if (fenced) out.accept(parser.line(content, start, true));
+            else parser.emitWithMedia(content, start, out);
             start += line.length() + 1;
         }
+    }
+
+    private void emitWithMedia(String content, int lineStart, Consumer<Line> out) {
+        int lineEnd = lineStart + content.length();
+        Matcher m = MEDIA_TOKEN.matcher(text).region(lineStart, lineEnd);
+        int segStart = lineStart;
+        boolean emittedMedia = false;
+        while (m.find()) {
+            IntroMedia media = resolveMediaToken(m);
+            if (media == null) {
+                continue;
+            }
+            if (m.start() > segStart) {
+                int s = emittedMedia ? skipLeadingSpaces(segStart, m.start()) : segStart;
+                int e = skipTrailingSpaces(s, m.start());
+                if (e > s && !text.substring(s, e).isBlank()) {
+                    out.accept(line(text.substring(s, e), s, false));
+                }
+            }
+            out.accept(new Line(Kind.MEDIA, "", List.of(), media));
+            emittedMedia = true;
+            segStart = m.end();
+        }
+        if (!emittedMedia) {
+            out.accept(line(content, lineStart, false));
+        } else if (segStart < lineEnd) {
+            int s = skipLeadingSpaces(segStart, lineEnd);
+            int e = skipTrailingSpaces(s, lineEnd);
+            if (e > s && !text.substring(s, e).isBlank()) {
+                out.accept(line(text.substring(s, e), s, false));
+            }
+        }
+    }
+
+    private int skipLeadingSpaces(int start, int end) {
+        while (start < end && Character.isWhitespace(text.charAt(start))) {
+            start++;
+        }
+        return start;
+    }
+
+    private int skipTrailingSpaces(int start, int end) {
+        while (end > start && Character.isWhitespace(text.charAt(end - 1))) {
+            end--;
+        }
+        return end;
+    }
+
+    private static IntroMedia resolveMediaToken(Matcher m) {
+        if (m.group("shortKind") != null) {
+            String kind = m.group("shortKind").toLowerCase();
+            String target = m.group("shortTarget");
+            if ("img".equals(kind) || "image".equals(kind)) {
+                return MediaUrlSafety.normalizeHttpUrl(target)
+                        .map(uri -> IntroMedia.remoteImage(uri.toString(), ""))
+                        .orElse(null);
+            }
+            return BilibiliMedia.parse(target)
+                    .map(ref -> IntroMedia.bilibiliVideo(ref, ""))
+                    .orElse(null);
+        }
+        String target = m.group("target");
+        if (target == null) {
+            return null;
+        }
+        String label = m.group("label");
+        boolean isBang = m.group("bang") != null;
+        String lower = target.toLowerCase();
+        if (lower.startsWith("img:")) {
+            return MediaUrlSafety.normalizeHttpUrl(target.substring(4))
+                    .map(uri -> IntroMedia.remoteImage(uri.toString(), label))
+                    .orElse(null);
+        }
+        if (lower.startsWith("image:")) {
+            return MediaUrlSafety.normalizeHttpUrl(target.substring(6))
+                    .map(uri -> IntroMedia.remoteImage(uri.toString(), label))
+                    .orElse(null);
+        }
+        if (lower.startsWith("bilibili:")) {
+            return BilibiliMedia.parse(target.substring(9))
+                    .map(ref -> IntroMedia.bilibiliVideo(ref, label))
+                    .orElse(null);
+        }
+        if (lower.startsWith("bili:")) {
+            return BilibiliMedia.parse(target.substring(5))
+                    .map(ref -> IntroMedia.bilibiliVideo(ref, label))
+                    .orElse(null);
+        }
+        if (lower.startsWith("video:")) {
+            return BilibiliMedia.parse(target.substring(6))
+                    .map(ref -> IntroMedia.bilibiliVideo(ref, label))
+                    .orElse(null);
+        }
+        var bili = BilibiliMedia.parse(target);
+        if (bili.isPresent()) {
+            return IntroMedia.bilibiliVideo(bili.get(), label);
+        }
+        if (isBang) {
+            return MediaUrlSafety.normalizeHttpUrl(target)
+                    .map(uri -> IntroMedia.remoteImage(uri.toString(), label))
+                    .orElse(null);
+        }
+        return null;
     }
 
     private Line line(String line, int start, boolean fenced) {
@@ -107,9 +237,10 @@ public final class IntroMarkup {
                 };
                 style = HEADING;
             } else if (block.group(2) != null) {
-                prefix = block.group(2).length() == 1 ? "•" : block.group(2);
+                prefix = "•";
             } else {
-                kind = Kind.QUOTE;
+                kind = block.group(3) == null ? Kind.QUOTE : Kind.valueOf(block.group(3));
+                prefix = kind.symbol;
             }
         } else if (line.startsWith("【") && line.indexOf('】') > 1) {
             // 保留旧式小标题的括号和同一行内紧接的正文。
@@ -131,6 +262,9 @@ public final class IntroMarkup {
             literal(parts, start, m.start(), style, false);
             if (m.group("escape") != null) {
                 literal(parts, m.start("escape"), m.end(), style, false);
+            } else if (m.group("stat") != null) {
+                Style value = style.applyTo(styles.get(m.start())).withColor(0x83E5DC).withBold(true);
+                parts.add(new Span(m.group("stat"), value, null, false, true, null));
             } else if (m.group("code") != null) {
                 literal(parts, m.start("code"), m.end("code"), CODE.applyTo(style), true);
             } else if (m.group("mark") != null) {
@@ -175,16 +309,19 @@ public final class IntroMarkup {
     }
 
     /** 非交互场景只显示引用名称，不展开目标的介绍，互相引用也不会递归。 */
-
-    /** 非交互场景只显示引用名称，不展开目标的介绍，互相引用也不会递归。 */
     public static Component readable(Component source, Object owner) {
         String raw = source.getString();
         if (!raw.contains(":") && !raw.contains("*") && !raw.contains("_") && !raw.contains("`")
                 && !raw.contains("#") && !raw.contains(">") && !raw.contains("~~") && !raw.contains("==")
-                && !raw.contains("---") && !raw.contains("- ") && !raw.contains("+ ")) return source;
+                && !raw.contains("---") && !raw.contains("[") && !raw.contains("http")
+                && !BLOCK.matcher(raw).find()) return source;
         MutableComponent result = Component.empty();
         parse(source, owner, line -> {
             if (!result.getSiblings().isEmpty()) result.append("\n");
+            if (line.kind == Kind.MEDIA && line.media != null) {
+                result.append(Component.literal(line.media.readableLabel()));
+                return;
+            }
             if (!line.prefix.isEmpty()) result.append(line.prefix + " ");
             if (line.kind == Kind.RULE) result.append("───");
             if (line.spans.isEmpty()) result.append(Component.empty());

@@ -21,6 +21,8 @@ import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.cca.SREPlayerSkinsComponent;
+import io.wifi.starrailexpress.util.ItemSkinManager;
 import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -495,7 +497,7 @@ public class GameReplayManager implements IGameReplayRecorder {
       roleMap.put(targetPlayer, roleb);
     }
     GameReplayData.ReplayEvent event = new GameReplayData.ReplayEvent(type, sourcePlayer, targetPlayer,
-        safeItemUsed, safeMessage, hidden, roleMap);
+        safeItemUsed, safeMessage, hidden, roleMap, killMessageSkin(type, sourcePlayer, targetPlayer));
     currentReplayData
         .addEvent(event);
     TimelineReplayEvent event1 = convertReplayEvent(event, provider);
@@ -512,7 +514,8 @@ public class GameReplayManager implements IGameReplayRecorder {
               .translatable("%s", eventText)
               .withStyle(ChatFormatting.WHITE).getString());
         }
-        Component finalEventText = eventText;
+        long start = ReplayDisplayUtils.findGameStartTime(currentReplayData);
+        Component finalEventText = ReplayChat.event(event, event.getTimestamp() - start, eventText, true);
         SRE.SERVER.getPlayerList().getPlayers().forEach(
             player -> {
               if (gameWorldComponent != null && gameWorldComponent.isRunning()
@@ -527,10 +530,7 @@ public class GameReplayManager implements IGameReplayRecorder {
                       return pre.test(player);
                     });
                     if (!cantSend) {
-                      sendSystemMessage(player, Component
-                          .translatable("%s %s",
-                              Component.translatable("sre.replay.event").withStyle(ChatFormatting.GOLD), finalEventText)
-                          .withStyle(ChatFormatting.WHITE));
+                      sendSystemMessage(player, finalEventText);
                     }
                   }
                 } catch (Exception e) {
@@ -540,7 +540,8 @@ public class GameReplayManager implements IGameReplayRecorder {
             });
       }
 
-      return eventText;
+      return type == GameReplayData.EventType.PLAYER_KILL && eventText != null
+          ? ReplayChat.killBody(ReplayTone.forEvent(event), eventText) : eventText;
     } catch (Exception ignored) {
       if (!timelineRecorded) {
         recordTimelineEvent(event, event1, eventText);
@@ -1203,195 +1204,28 @@ public class GameReplayManager implements IGameReplayRecorder {
     return generateReplayFromData(replayData, includeHidden);
   }
 
+  private String killMessageSkin(GameReplayData.EventType type, UUID source, UUID target) {
+    if (type != GameReplayData.EventType.PLAYER_KILL || source == null || source.equals(target)
+        || server == null || !SREConfig.instance().isItemSkinEnabled) return null;
+    ServerPlayer killer = server.getPlayerList().getPlayer(source);
+    if (killer == null) return null;
+    var skins = SREPlayerSkinsComponent.KEY.get(killer);
+    String id = ItemSkinManager.resolveRandomSkin(killer, ReplayTone.SKIN_TYPE, skins.getEquippedSkin(ReplayTone.SKIN_TYPE));
+    if (id == null || "default".equals(id)) return null;
+    return skins.isSkinUnlockedForItemType(ReplayTone.SKIN_TYPE, id)
+        || io.wifi.starrailexpress.data.PlayerSkinEconomyManager.isSkinUnlockedForItemType(killer, ReplayTone.SKIN_TYPE, id)
+        ? id : null;
+  }
+
   protected Component generateReplayFromData(GameReplayData replayData, boolean includeHidden) {
     if (replayData == null) {
       return Component.translatable("sre.replay.error.no_data").withStyle(ChatFormatting.RED);
     }
-    // Clear previous messages
-    MutableComponent text = Component.literal("\n".repeat(50));
-    text.append(Component.translatable("sre.replay.header").withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD))
-        .append("\n");
-    Integer playerCount = replayData.getPlayerCount();
-    text.append(Component.translatable("sre.replay.player_count", playerCount != null ? playerCount : 0)
-        .withStyle(ChatFormatting.WHITE)).append("\n");
-
-    text.append(Component.literal("━━━━━━━━━━━━━━━").withStyle(ChatFormatting.DARK_GRAY)).append("\n");
-
-    Map<UUID, String> playerRoles = replayData.getPlayerRoles();
-    if (playerRoles != null && !playerRoles.isEmpty()) {
-      List<UUID> deadPlayers = getDeadPlayers(replayData);
-
-      // 分别获取不同阵营的存活和死亡玩家
-      List<UUID> aliveCivilians = new java.util.ArrayList<>();
-      List<UUID> deadCivilians = new java.util.ArrayList<>();
-      List<UUID> aliveNeutrals = new java.util.ArrayList<>();
-      List<UUID> deadNeutrals = new java.util.ArrayList<>();
-      List<UUID> aliveKillers = new java.util.ArrayList<>();
-      List<UUID> deadKillers = new java.util.ArrayList<>();
-
-      for (Map.Entry<UUID, String> entry : playerRoles.entrySet()) {
-        UUID uuid = entry.getKey();
-        String roleId = entry.getValue();
-        if (roleId == null)
-          continue; // 跳过空的角色ID
-        boolean isDead = deadPlayers.contains(uuid);
-        final var first = TMMRoles.ROLES.values().stream()
-            .filter(role -> role.identifier().toString().equals(roleId)).findFirst();
-        // 根据角色ID分类
-        if (first.isPresent() && first.get().isInnocent()) {
-          if (isDead) {
-            deadCivilians.add(uuid);
-          } else {
-            aliveCivilians.add(uuid);
-          }
-        } else {
-
-          if (first.isPresent() && first.get().canUseKiller()) {
-            if (isDead) {
-              deadKillers.add(uuid);
-            } else {
-              aliveKillers.add(uuid);
-            }
-          } else {
-            if (first.isPresent() && !first.get().isInnocent()) {
-              // 其他角色归类为中立
-              if (isDead) {
-                deadNeutrals.add(uuid);
-              } else {
-                aliveNeutrals.add(uuid);
-              }
-            }
-
-          }
-        }
-      }
-
-      // 显示平民
-      if (!aliveCivilians.isEmpty() || !deadCivilians.isEmpty()) {
-        text.append(Component.literal(" ▎").withStyle(ChatFormatting.DARK_GRAY)).append(
-            Component.translatable("sre.replay.civilians").withStyle(ChatFormatting.BLUE)).append("\n");
-        if (!aliveCivilians.isEmpty()) {
-          MutableComponent aliveCivText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              aliveCivilians, playerRoles, "", replayData, true);
-          if (aliveCivText != null) {
-            text.append(aliveCivText).append("\n");
-          }
-        }
-        if (!deadCivilians.isEmpty()) {
-          MutableComponent deadCivText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              deadCivilians, playerRoles, "", replayData, false);
-          if (deadCivText != null) {
-            text.append(deadCivText).append("\n");
-          }
-        }
-      }
-
-      // 显示中立
-      if (!aliveNeutrals.isEmpty() || !deadNeutrals.isEmpty()) {
-        text.append(Component.literal(" ▎").withStyle(ChatFormatting.DARK_GRAY)).append(
-            Component.translatable("sre.replay.neutrals").withStyle(ChatFormatting.YELLOW)).append("\n");
-        if (!aliveNeutrals.isEmpty()) {
-          MutableComponent aliveNeutText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              aliveNeutrals, playerRoles, "", replayData, true);
-          if (aliveNeutText != null) {
-            text.append(aliveNeutText).append("\n");
-          }
-        }
-        if (!deadNeutrals.isEmpty()) {
-          MutableComponent deadNeutText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              deadNeutrals, playerRoles, "", replayData, false);
-          if (deadNeutText != null) {
-            text.append(deadNeutText).append("\n");
-          }
-        }
-      }
-      // 显示杀手
-      if (!aliveKillers.isEmpty() || !deadKillers.isEmpty()) {
-        text.append(Component.literal(" ▎").withStyle(ChatFormatting.DARK_GRAY)).append(
-            Component.translatable("sre.replay.killers").withStyle(ChatFormatting.DARK_RED)).append("\n");
-        if (!aliveKillers.isEmpty()) {
-          MutableComponent aliveKillText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              aliveKillers, playerRoles, "", replayData, true);
-          if (aliveKillText != null) {
-            text.append(aliveKillText).append("\n");
-          }
-        }
-        if (!deadKillers.isEmpty()) {
-          MutableComponent deadKillText = ReplayDisplayUtils.buildTeamPlayerRolesWithDeathStatus(this,
-              deadKillers, playerRoles, "", replayData, false);
-          if (deadKillText != null) {
-            text.append(deadKillText).append("\n");
-          }
-        }
-      }
-    }
-    text.append(Component.literal("━━━━━━━━━━━━━━━").withStyle(ChatFormatting.DARK_GRAY)).append("\n");
-
-    // Send winning information
-    String winningTeam = replayData.getWinningTeam();
-    if (winningTeam != null) {
-      text.append(
-          Component
-              .translatable("sre.replay.winning_team",
-                  replayData.getWinningTitle()
-                      .withStyle(ChatFormatting.GOLD))
-              .withStyle(ChatFormatting.WHITE))
-          .append("\n");
-    }
-
-    text.append(Component.literal("━━━━━━━━━━━━━━━").withStyle(ChatFormatting.DARK_GRAY)).append("\n");
-
-    // Send timeline
-    text.append(
-        Component.translatable("sre.replay.timeline").withStyle(ChatFormatting.BOLD, ChatFormatting.WHITE))
-        .append("\n");
-
-    long gameStartTime = ReplayDisplayUtils.findGameStartTime(replayData);
-    List<GameReplayData.ReplayEvent> timeline = replayData.getTimeline();
-    if (timeline != null) {
-      for (int i = 0; i < timeline.size(); i++) {
-        GameReplayData.ReplayEvent dataEvent = timeline.get(i);
-        if (dataEvent == null)
-          continue; // 跳过空事件
-        if (dataEvent.isHidden() && !includeHidden)
-          continue;
-        long relativeTime = dataEvent.getTimestamp() - gameStartTime;
-        String timePrefix = ReplayDisplayUtils.formatTime(relativeTime) + " ";
-        TimelineReplayEvent event = null;
-        if (SRE.SERVER != null) {
-          event = convertReplayEvent(dataEvent, SRE.SERVER.registryAccess());
-        } else {
-          event = convertReplayEvent(dataEvent, null);
-        }
-        Component eventText = null;
-        try {
-          eventText = replayData.toText(this, replayData, event);
-        } catch (Exception e) {
-          SRE.LOGGER.error("Error converting replay event to text: ", e);
-        }
-        if (eventText != null) {
-          text.append(Component.literal(timePrefix).withStyle(ChatFormatting.GRAY).append(eventText)).append("\n");
-        } else {
-        }
-      }
-    }
-
-    text.append(Component.literal("━━━━━━━━━━━━━━━").withStyle(ChatFormatting.DARK_GRAY)).append("\n");
-    text.append(Component.translatable("sre.replay.footer").withStyle(ChatFormatting.GRAY));
-    return text;
+    return ReplayChat.report(this, replayData, includeHidden);
   }
 
   protected List<UUID> getDeadPlayers(GameReplayData replayData) {
-    List<UUID> dead = new java.util.ArrayList<>();
-    for (GameReplayData.ReplayEvent event : replayData.getTimeline()) {
-      if (event.getType() == GameReplayData.EventType.PLAYER_KILL) {
-        UUID target = event.getTargetPlayer();
-        if (target != null && !dead.contains(target)) {
-          dead.add(target);
-        }
-      }
-    }
-    return dead;
+    return new ArrayList<>(ReplayChat.deadPlayers(replayData.getTimeline(), true));
   }
 
   public void recordItemEatFlaggedItem(Player player, Item item, String flagName) {

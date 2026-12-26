@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.client.motion;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,5 +24,22 @@ class PunchyHandsTest {
         assertTrue(Both.pair.test(null));
         assertFalse(Both.pair.test(item));
         assertFalse(Both.hand.test(new Object()));
+    }
+    public static class Hide {
+        static BooleanSupplier hidden;
+        public static void hideArms(String id, BooleanSupplier filter) { hidden = filter; }
+    }
+    public static class DisableOnly {
+        static BooleanSupplier disabled;
+        public static void disable(String id, BooleanSupplier filter) { disabled = filter; }
+    }
+
+    @Test void hidesPunchyArmsDuringDuelOnNewAndLegacyPunchy() {
+        PunchyHands.hideDuelArms(Hide.class);
+        assertNotNull(Hide.hidden);
+        assertFalse(Hide.hidden.getAsBoolean());
+        PunchyHands.hideDuelArms(DisableOnly.class);
+        assertNotNull(DisableOnly.disabled);
+        assertFalse(DisableOnly.disabled.getAsBoolean());
     }
 }

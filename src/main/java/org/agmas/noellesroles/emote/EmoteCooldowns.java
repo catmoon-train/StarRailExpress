@@ -7,7 +7,7 @@ import java.util.UUID;
 /** 切页、换装、重连或重生均不改变服务端冷却；客户端只在收到确认后用它显示倒计时。 */
 public final class EmoteCooldowns {
     public enum Kind {
-        ACTION(80), STICKER(30);
+        ACTION(60), STICKER(30);
 
         public final int ticks;
         Kind(int ticks) { this.ticks = ticks; }

@@ -884,11 +884,7 @@ public abstract class GameMode {
                     return pre.test(serverPlayerEntity);
                 });
                 if (!cantSend) {
-                    serverPlayerEntity.sendSystemMessage(
-                            Component.translatable("message.death_reason.prefix", Component.literal("")
-                                    .withStyle(ChatFormatting.LIGHT_PURPLE)
-                                    .append(deathMessageComponent))
-                                    .withStyle(ChatFormatting.DARK_RED));
+                    serverPlayerEntity.sendSystemMessage(io.wifi.starrailexpress.api.replay.ReplayChat.deathNotice(deathMessageComponent));
                 }
             } else {
                 GameUtils.recordPlayerKill(killer, victim, deathReason, false);

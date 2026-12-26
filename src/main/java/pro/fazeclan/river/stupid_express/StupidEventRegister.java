@@ -29,7 +29,6 @@ import io.wifi.starrailexpress.rules.ChatHudRules;
 import io.wifi.starrailexpress.rules.ReplayRules;
 import io.wifi.starrailexpress.SRE;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -209,9 +208,7 @@ public class StupidEventRegister {
         // 死因消息
         boolean cantSend = ReplayRules.cantSendReplay.stream().anyMatch(pre -> pre.test(lover));
         if (!cantSend) {
-            lover.sendSystemMessage(Component.translatable("message.death_reason.prefix",
-                    Component.literal("").withStyle(ChatFormatting.LIGHT_PURPLE).append(deathMessage))
-                    .withStyle(ChatFormatting.DARK_RED));
+            lover.sendSystemMessage(io.wifi.starrailexpress.api.replay.ReplayChat.deathNotice(deathMessage));
         }
     }
 }

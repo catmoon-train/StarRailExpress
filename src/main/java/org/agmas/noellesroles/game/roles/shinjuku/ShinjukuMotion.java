@@ -106,7 +106,7 @@ final class ShinjukuMotion {
         private int charges = 3, next, recover;
         Steps(boolean sukuna) {
             interval = sukuna ? 8 : 6;
-            refill = sukuna ? 32 : 28;
+            refill = sukuna ? 40 : 35;
         }
         int charges() { return charges; }
         boolean ready(int tick) { return tick >= next && charges > 0; }

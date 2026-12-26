@@ -53,7 +53,8 @@ public final class IntroLink {
                       Component label, Component detail, Integer customColor, ItemStack iconOverride) {
         this.entry = entry;
         this.skill = skill;
-        this.texture = texture;
+        this.texture = texture != null ? texture
+                : entry instanceof TermIntroEntry term ? termTexture(term.id()) : null;
         this.potionStyle = potionStyle;
         this.label = label;
         this.detail = detail;
@@ -362,6 +363,30 @@ public final class IntroLink {
         return null;
     }
 
+    /** 术语条目的语义图标；无专属素材时返回 null，继续使用书本兜底。 */
+    private static ResourceLocation termTexture(String id) {
+        return switch (id) {
+            case "coins" -> SRE.watheId("textures/font/coin.png");
+            case "civilian_faction", "mood_sanity" ->
+                    SRE.watheId("textures/gui/sprites/hud/mood_happy.png");
+            case "sheriff_faction" -> Noellesroles.id("textures/gui/sprites/hud/mood_vig.png");
+            case "killer_faction" -> SRE.watheId("textures/gui/sprites/hud/mood_killer.png");
+            case "neutral_faction", "independent_neutral" ->
+                    Noellesroles.id("textures/gui/sprites/hud/mood_neu.png");
+            case "pro_innocent_neutral" -> Noellesroles.id("textures/gui/sprites/hud/mood_good_neu.png");
+            case "pro_killer_neutral" -> Noellesroles.id("textures/gui/sprites/hud/mood_jester.png");
+            case "special_neutral" -> Noellesroles.id("textures/gui/sprites/hud/mood_neu_special.png");
+            case "event_neutral" -> Noellesroles.id("textures/gui/sprites/hud/mood_neu_event.png");
+            case "virtual_health" ->
+                    ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/heart/full.png");
+            case "shield", "normal_shield", "timed_shield", "weak_shield", "virtual_shield" ->
+                    Noellesroles.id("textures/item/riot_shield.png");
+            case "stamina", "warmth", "thirst", "pollution" ->
+                    Noellesroles.id("textures/gui/sprites/stamina/" + id + "_icon.png");
+            default -> null;
+        };
+    }
+
     private static IntroLink icon(String value, Object owner) {
         // 可写 icon:item:命名空间:物品、icon:role:职业，也可直接使用常见图标或物品短名。
         int separator = value.indexOf(':');
@@ -376,13 +401,8 @@ public final class IntroLink {
             default -> null;
         };
         if (term != null) {
-            ResourceLocation icon = switch (term) {
-                case "coins" -> SRE.watheId("textures/font/coin.png");
-                case "virtual_health" -> ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/heart/full.png");
-                case "shield" -> Noellesroles.id("textures/item/riot_shield.png");
-                default -> Noellesroles.id("textures/gui/sprites/stamina/" + term + "_icon.png");
-            };
-            return new IntroLink(new TermIntroEntry(term), null, icon);
+            ResourceLocation icon = termTexture(term);
+            if (icon != null) return new IntroLink(new TermIntroEntry(term), null, icon);
         }
         if (value.endsWith(".png")) {
             ResourceLocation path = ResourceLocation.tryParse(value);

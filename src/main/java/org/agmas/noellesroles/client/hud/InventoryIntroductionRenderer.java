@@ -241,11 +241,18 @@ public class InventoryIntroductionRenderer {
             return true;
          }
          if (!card.collapsed() && card.document() != null) {
-            IntroLink link = card.document().linkAt((mouseX - card.docX()) / card.scale(),
-                  (mouseY - card.docY()) / card.scale(),
-                  Math.max(1, (int) Math.ceil(card.docViewH() / card.scale())), 0);
+            double localX = (mouseX - card.docX()) / card.scale();
+            double localY = (mouseY - card.docY()) / card.scale();
+            int localH = Math.max(1, (int) Math.ceil(card.docViewH() / card.scale()));
+            IntroLink link = card.document().linkAt(localX, localY, localH, 0);
             if (link != null && link.entry() != null) {
                RoleIntroduceScreen.openReference(link, screen);
+               return true;
+            }
+            if (card.document().handleMediaClick(localX, localY, localH, 0, screen)) {
+               Minecraft.getInstance().getSoundManager().play(
+                     net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                           net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
                return true;
             }
          }

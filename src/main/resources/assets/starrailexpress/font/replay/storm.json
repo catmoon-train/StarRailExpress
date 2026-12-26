@@ -1,0 +1,39 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "starrailexpress:font/replay/storm.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "0123456789:AB",
+        "CDEFGHIJKLMNO",
+        "PQRSTUVWXYZab",
+        "cdefghijklmno",
+        "pqrstuvwxyz➜⚔"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "starrailexpress:font/replay/storm_tw.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "擊殺"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "starrailexpress:font/replay/storm_cn.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "击杀"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}
