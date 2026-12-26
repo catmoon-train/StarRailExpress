@@ -50,7 +50,15 @@ public class EchoListenerRoleData extends SimpleRoleData {
     private static final double SONIC_WAVE_HITBOX_TOLERANCE = 0.25;
     private static final int RESPAWN_DELAY = 60 * 20;
     private int incomeTicks;
-    private int respawnTicks = -1;
+    /**
+     * 复活时刻，基准是 {@link GameUtils#getTicksFromGameStart(ServerLevel)}（局内时钟）。
+     * <p>
+     * 该时钟在会议（时间冻结）/ 时停期间不递增，所以倒计时会被一起冻住；
+     * 旧写法用每 tick 自减的 {@code respawnTicks--}，时钟冻结期间照样倒计时，
+     * 于是循声者会在开会期间原地复活。-1 表示尚未排定。
+     * </p>
+     */
+    private long respawnAtTick = -1L;
 
     static {
         OnGiveKillerBalance.EVENT.register((victim, killer,
@@ -87,17 +95,22 @@ public class EchoListenerRoleData extends SimpleRoleData {
         // The effect drives the existing sound-reactive blind-vision shader.
 
         if (!GameUtils.isPlayerAliveAndSurvival(listener)) {
-            if (respawnTicks < 0)
-                respawnTicks = RESPAWN_DELAY;
-            if (--respawnTicks <= 0) {
+            long now = GameUtils.getTicksFromGameStart(listener.level());
+            // 未排定，或整局重开把局内时钟归零（残值落到了很远的将来）：重新排定
+            if (respawnAtTick < 0L || respawnAtTick > now + RESPAWN_DELAY) {
+                respawnAtTick = now + RESPAWN_DELAY;
+            }
+            // 会议（时间冻结）/ 时停期间 now 不递增，倒计时自然停住，
+            // 不会在会上把循声者复活出来。
+            if (now >= respawnAtTick) {
                 GameUtils.revivePlayerToItsRoom(listener);
-                respawnTicks = -1;
+                respawnAtTick = -1L;
                 listener.displayClientMessage(Component.translatable("message.noellesroles.echo_listener.respawned"),
                         true);
             }
             return;
         }
-        respawnTicks = -1;
+        respawnAtTick = -1L;
 
         if (++incomeTicks >= INCOME_INTERVAL) {
             incomeTicks = 0;
