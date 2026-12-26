@@ -15,7 +15,14 @@ import org.agmas.noellesroles.role.ModRoles;
 
 import java.util.UUID;
 
-/** 伙伴在相认时双向绑定。使用世界时钟，客户端只在状态变化时接收截止时间。 */
+/**
+ * 伙伴在相认时双向绑定。使用世界时钟，客户端只在状态变化时接收截止时间。
+ * <p>
+ * 例外是伙伴复活倒计时 {@link #reviveAt}：它挂冻结感知的局内时钟
+ * （{@link GameUtils#getTicksFromGameStart}），这样会议 / 时停冻结期间倒计时停住，
+ * 客户端 HUD（{@link #reviveSeconds()}）读的也是同一份时钟。
+ * </p>
+ */
 public final class DragonData extends SimpleRoleData {
     UUID mate;
     // 阵亡记录不等于缔结羁绊：未相认就阵亡，复活后仍要手动相认。
@@ -88,7 +95,7 @@ public final class DragonData extends SimpleRoleData {
     }
     public boolean shielded() { return shield != null && shield.intact(); }
     public boolean preparing() { return psychoAt != 0; }
-    public int reviveSeconds() { return (int) Math.max(0, (reviveAt - player.level().getGameTime() + 19) / 20); }
+    public int reviveSeconds() { return (int) Math.max(0, (reviveAt - GameUtils.getTicksFromGameStart(player.level()) + 19) / 20); }
 
     static void died(ServerPlayer sp) {
         DragonData d = of(sp);

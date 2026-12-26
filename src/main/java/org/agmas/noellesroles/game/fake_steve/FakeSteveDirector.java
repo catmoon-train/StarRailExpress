@@ -136,8 +136,11 @@ public final class FakeSteveDirector {
                 session.pendingInfections.putIfAbsent(player.getUUID(),
                         new PendingInfection(player, player.position(), level.getGameTime() + 1L));
             } else if (session.deathReviveAttempted.add(player.getUUID())) {
+                // 倒计时挂在冻结感知的局内时钟上（GameUtils#getTicksFromGameStart）：
+                // 会议 / 时停冻结期间不推进，否则会上到点时会先把条目消费掉，
+                // 再被 tryReviveDeadPlayer 的会议门控拦下，这次复活就被静默吞掉了。
                 session.pendingDeathRevives.put(player.getUUID(),
-                        level.getGameTime() + FakeSteveRules.DEATH_REVIVE_DELAY_TICKS);
+                        GameUtils.getTicksFromGameStart(level) + FakeSteveRules.DEATH_REVIVE_DELAY_TICKS);
             }
         });
 
@@ -620,7 +623,15 @@ public final class FakeSteveDirector {
                 session.pendingDeathRevives.remove(id);
                 continue;
             }
-            if (level.getGameTime() < session.pendingDeathRevives.get(id)) {
+            long now = GameUtils.getTicksFromGameStart(level);
+            long due = session.pendingDeathRevives.get(id);
+            // 局内时钟被重置（残值落到很远的将来）时按完整时长重新排定，避免永远不到期。
+            if (due > now + FakeSteveRules.DEATH_REVIVE_DELAY_TICKS) {
+                session.pendingDeathRevives.put(id, now + FakeSteveRules.DEATH_REVIVE_DELAY_TICKS);
+                continue;
+            }
+            // 会议 / 时停冻结期间 now 不递增，倒计时自动停住，条目留到散会后按剩余时间继续。
+            if (now < due) {
                 continue;
             }
             session.pendingDeathRevives.remove(id);

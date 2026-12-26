@@ -3,6 +3,8 @@ package org.agmas.noellesroles.game.dragon;
 /** 不依赖世界或实体的双人规则。 */
 final class DragonRules {
     static final int REVIVE_COST = 150;
+    /** 伙伴复活倒计时（30 秒），挂在冻结感知的局内时钟上，会议/时停期间不推进。 */
+    static final int REVIVE_DELAY_TICKS = 30 * 20;
     static final int AID_INTERVAL = 5 * 20;
     static final int AID_AMOUNT = 5;
     static final int PSYCHO_DELAY = 20;

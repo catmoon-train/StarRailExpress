@@ -256,7 +256,9 @@ public final class DragonBond {
             return;
         }
         if (!MoneyUtils.cost(boy, REVIVE_COST)) { MoneyUtils.sendNotEnoughtMoneyMessage(boy, REVIVE_COST); return; }
-        d.reviveAt = boy.level().getGameTime() + 600;
+        // 挂冻结感知的局内时钟（GameUtils#getTicksFromGameStart）：会议 / 时停冻结期间不递增，
+        // 30 秒复活倒计时不会在开会时被烧掉，也不会散会瞬间就到点。
+        d.reviveAt = GameUtils.getTicksFromGameStart(boy.level()) + DragonRules.REVIVE_DELAY_TICKS;
         d.nextAid = 0;
         d.syncTo(boy);
         tell(boy, "waiting");
@@ -286,7 +288,14 @@ public final class DragonBond {
             refund(boy, d);
             return;
         }
-        if (boy.level().getGameTime() < d.reviveAt) return;
+        long now = GameUtils.getTicksFromGameStart(boy.level());
+        // 局内时钟被重置（残值落到很远的将来）时按完整时长重新排定，避免这条复活永远不到期。
+        if (d.reviveAt > now + DragonRules.REVIVE_DELAY_TICKS) {
+            d.reviveAt = now + DragonRules.REVIVE_DELAY_TICKS;
+            d.syncTo(boy);
+        }
+        // 会议 / 时停冻结期间 now 不递增，倒计时自动停住，不会在会上或散会瞬间复活。
+        if (now < d.reviveAt) return;
         d.reviveAt = 0;
         d.syncTo(boy);
         Vec3 spawn = GameUtils.getPlayerRoomSpawnPos(dragon);
