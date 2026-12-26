@@ -8140,5 +8140,7 @@
   "commands.noellesroles.biohazard.unknown_vehicle": "未知生化载具预设。可选：tank, bastion, aether, gunship, jeep, helicopter",
   "commands.noellesroles.biohazard.vehicle_card_given": "已将 %s 发放给 %s。",
   "commands.noellesroles.biohazard.rpg_given": "已向 %s 发放 RPG 与 %s 发火箭弹。",
-  "commands.noellesroles.biohazard.hero_forced": "已将 %s 强制觉醒为英雄类型：%s。"
+  "commands.noellesroles.biohazard.hero_forced": "已将 %s 强制觉醒为英雄类型：%s。",
+  "enchantment.minecraft.riptide.desc": "在雨中或水中投掷三叉戟时，会把使用者一起带向投掷方向。",
+  "enchantment.minecraft.loyalty.desc": "投出的三叉戟会自动返回主人手中。"
 }

@@ -7980,5 +7980,7 @@
   "commands.noellesroles.biohazard.unknown_vehicle": "Unknown biohazard vehicle preset. Options: tank, bastion, aether, gunship, jeep, helicopter",
   "commands.noellesroles.biohazard.vehicle_card_given": "Gave %s to %s.",
   "commands.noellesroles.biohazard.rpg_given": "Gave an RPG and %2$s rockets to %1$s.",
-  "commands.noellesroles.biohazard.hero_forced": "Forced %s to awaken as hero type: %s."
+  "commands.noellesroles.biohazard.hero_forced": "Forced %s to awaken as hero type: %s.",
+  "enchantment.minecraft.riptide.desc": "Throwing a trident while in water or rain launches you along with it.",
+  "enchantment.minecraft.loyalty.desc": "A thrown trident returns to its owner."
 }

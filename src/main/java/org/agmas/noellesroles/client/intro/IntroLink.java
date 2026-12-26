@@ -294,24 +294,37 @@ public final class IntroLink {
         return null;
     }
 
+    /**
+     * 附魔索引。附魔是数据包注册表：已连接服务器时按注册表取名称与 ID，
+     * 标题界面、车站入口等拿不到连接的界面按附魔名称键兜底，避免引用原样显示。
+     */
     private static IntroLink enchant(String value, ResourceLocation id, boolean full) {
         var connection = Minecraft.getInstance().getConnection();
-        if (connection == null) return null;
-        var registry = connection.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        var enchantment = registry.get(id);
-        if (enchantment == null && !full) {
-            for (var entry : registry.entrySet()) {
-                if (entry.getKey().location().getPath().equals(value)) {
-                    enchantment = entry.getValue();
-                    break;
+        var registry = connection == null ? null
+                : connection.registryAccess().registry(Registries.ENCHANTMENT).orElse(null);
+        if (registry != null) {
+            var enchantment = registry.get(id);
+            if (enchantment == null && !full) {
+                for (var entry : registry.entrySet()) {
+                    if (entry.getKey().location().getPath().equals(value)) {
+                        enchantment = entry.getValue();
+                        break;
+                    }
                 }
             }
+            if (enchantment != null) return enchantBadge(registry.getKey(enchantment), enchantment.description());
         }
-        if (enchantment == null) return null;
-        ResourceLocation key = registry.getKey(enchantment);
+        ResourceLocation key = full ? id : ResourceLocation.withDefaultNamespace(value);
+        String nameKey = "enchantment." + key.getNamespace() + "." + key.getPath();
+        // 没有注册表时用附魔名称键判断是否存在，未知附魔仍保留原文，不猜一个链接。
+        if (!Language.getInstance().has(nameKey)) return null;
+        return enchantBadge(key, Component.translatable(nameKey));
+    }
+
+    private static IntroLink enchantBadge(ResourceLocation key, Component name) {
         String descKey = "enchantment." + key.getNamespace() + "." + key.getPath() + ".desc";
         Component detail = Language.getInstance().has(descKey) ? Component.translatable(descKey) : Component.empty();
-        return badge(enchantment.description(), detail, 0xD8B4FF, Items.ENCHANTED_BOOK.getDefaultInstance());
+        return badge(name, detail, 0xD8B4FF, Items.ENCHANTED_BOOK.getDefaultInstance());
     }
 
     private static IntroLink entity(String value, ResourceLocation id, boolean full) {

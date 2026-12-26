@@ -4253,12 +4253,14 @@ public class ModRoles {
                     new org.agmas.noellesroles.game.roles.neutral.rival_blades.RivalBladesRole(RIVAL_BLADES_ID))
             .setMaxSprintTime(Integer.MAX_VALUE);
 
-    /** 新宿决战：宿傩与五条悟分别占一个杀手位和警长位；宿傩仅 18 人及以上对局以 20% 概率成对刷新。 */
+    /** 新宿决战：宿傩与五条悟分别占一个杀手位和警长位；宿傩仅 18 人及以上对局以 20% 概率成对刷新。4.5 版本新增。 */
     public static final ResourceLocation SUKUNA_ID = Noellesroles.id("sukuna");
     public static final ResourceLocation GOJO_ID = Noellesroles.id("gojo");
     public static final SRERole SUKUNA = TMMRoles.registerRole(new SukunaRole(SUKUNA_ID))
-            .setDefaultEnableChance(2000); // 刷新概率 20%
-    public static final SRERole GOJO = TMMRoles.registerRole(new GojoRole(GOJO_ID));
+            .setDefaultEnableChance(2000) // 刷新概率 20%
+            .setAddedVersion("4.5");
+    public static final SRERole GOJO = TMMRoles.registerRole(new GojoRole(GOJO_ID))
+            .setAddedVersion("4.5");
 
     /**
      * 导演：独立胜利中立，仅18人及以上对局刷新，最大生成1，4.5版本新增，玩家投票入选职业。
