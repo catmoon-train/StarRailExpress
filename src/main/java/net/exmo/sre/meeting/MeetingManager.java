@@ -387,6 +387,21 @@ public final class MeetingManager {
      */
     public static boolean startMeeting(ServerLevel serverLevel, ServerPlayer reporter, @Nullable String victim,
             boolean emergency) {
+        return startMeeting(serverLevel, reporter, victim, emergency, false);
+    }
+
+    /**
+     * 召开会议（可指定为紧急会议，并可强制公开真实上报人）。
+     *
+     * @param victim               被发现的尸体主人名，紧急按钮式会议传 null
+     * @param emergency            紧急会议（如加拿大鹅死亡触发）：绕过开局冷却与会议间冷却，
+     *                             确保由死亡触发的会议必定能召开
+     * @param forceRevealReporter  true 时忽略地图设置（{@code meetingNoReporter} /
+     *                             {@code emergencyMeetingNoReporter}），一律显示真实上报人名字；
+     *                             加拿大鹅被击杀时使用，保证一定显示「某玩家 报告了 xxx 的尸体」
+     */
+    public static boolean startMeeting(ServerLevel serverLevel, ServerPlayer reporter, @Nullable String victim,
+            boolean emergency, boolean forceRevealReporter) {
         if (io.wifi.starrailexpress.training.TrainingRules.isTrainingWorld(serverLevel)) return false;
         // 亡命徒期间（难民触发）：无论如何都无法启用/发起会议
         if (RefugeeComponent.KEY.get(serverLevel).isAnyRevivals
@@ -440,7 +455,12 @@ public final class MeetingManager {
         phaseEndTick = now + INTRO_TICKS;
         center = new Vec3(settings.meetingPosition.x, settings.meetingPosition.y, settings.meetingPosition.z);
         reporterName = null;
-        if (emergency) {
+        if (forceRevealReporter) {
+            // 强制公开上报人（如加拿大鹅被击杀）：不看地图的「不显示上报人」设置，
+            // 一律显示真实上报人，保证界面上一定是「某玩家 报告了 xxx 的尸体」
+            reporterName = reporter.getGameProfile().getName();
+        }
+        if (emergency && reporterName == null) {
             if (settings.emergencyMeetingNoReporter.equals(TrueFalseResult.TRUE)) {
                 reporterName = "meeting.sre.subtitle.a_player";
             } else if (settings.emergencyMeetingNoReporter.equals(TrueFalseResult.FALSE)) {

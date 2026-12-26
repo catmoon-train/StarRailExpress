@@ -65,6 +65,20 @@ public final class MeetingApi {
         return MeetingManager.startMeeting(level, reporter, victimName, emergency);
     }
 
+    /**
+     * 召开会议（紧急模式，并强制公开真实上报人）。
+     *
+     * @param victimName          可选的「死者」展示名；无则传 null
+     * @param emergency           是否为紧急会议（如角色死亡触发），紧急时忽略冷却
+     * @param forceRevealReporter true 时忽略地图的「不显示上报人」设置（{@code meetingNoReporter} /
+     *                            {@code emergencyMeetingNoReporter}），一律显示真实上报人名字
+     * @return 是否成功召开
+     */
+    public static boolean startMeeting(ServerLevel level, ServerPlayer reporter, @Nullable String victimName,
+            boolean emergency, boolean forceRevealReporter) {
+        return MeetingManager.startMeeting(level, reporter, victimName, emergency, forceRevealReporter);
+    }
+
     /** 立即结束当前会议（全员送回原位）。 */
     public static void endMeeting() {
         MeetingManager.endMeeting(false);

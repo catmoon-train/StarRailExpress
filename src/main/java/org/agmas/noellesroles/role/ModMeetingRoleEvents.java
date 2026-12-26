@@ -85,8 +85,10 @@ public class ModMeetingRoleEvents {
                         rep = victim;
                     }
                     if (victim != null && victim.getGameProfile() != null) {
+                        // 加拿大鹅被击杀：无论地图是否配置了「不显示上报人」，
+                        // 都要显示「对应玩家名 报告了 xxx 的尸体」
                         MeetingApi.startMeeting(world, rep,
-                                victim.getGameProfile().getName(), true);
+                                victim.getGameProfile().getName(), true, true);
                         PlayerBodyEntity victimBody = GameUtils.findPlayerBodyEntity(victim);
                         if (victimBody != null)
                             MeetingManager.addReportedBody(victimBody.getUUID());
