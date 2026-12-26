@@ -831,6 +831,7 @@ public class RefugeeComponent implements AutoSyncedComponent, ServerTickingCompo
                 Component.translatable("hud.stupid_express.refugee.kill_bonus", bonusSeconds, remainingSeconds)
                         .withStyle(ChatFormatting.GOLD),
                 true);
+        org.agmas.noellesroles.game.modifier.refugee.RefugeeDesperadoFx.playKillPulse(serverLevel, killer.position());
         this.sync();
     }
 

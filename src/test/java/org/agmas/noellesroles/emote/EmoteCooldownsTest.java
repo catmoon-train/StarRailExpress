@@ -11,16 +11,17 @@ class EmoteCooldownsTest {
     @Test void changingSlotsCannotRestartOrBypassEitherPlayersTimers() {
         var cooldowns = new EmoteCooldowns();
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
-        assertEquals(80, ACTION.ticks);
+        assertEquals(60, ACTION.ticks);
+        assertEquals(30, STICKER.ticks);
         assertTrue(cooldowns.use(a, ACTION, 0));
         assertTrue(cooldowns.use(b, ACTION, 1));
         assertTrue(cooldowns.use(a, STICKER, 2));
         assertFalse(cooldowns.use(a, STICKER, 31));
         assertTrue(cooldowns.use(a, STICKER, 32));
-        cooldowns.expire(79);
-        assertFalse(cooldowns.use(a, ACTION, 79));
-        assertTrue(cooldowns.use(a, ACTION, 80));
-        assertFalse(cooldowns.use(b, ACTION, 80));
-        assertTrue(cooldowns.use(b, ACTION, 81));
+        cooldowns.expire(59);
+        assertFalse(cooldowns.use(a, ACTION, 59));
+        assertTrue(cooldowns.use(a, ACTION, 60));
+        assertFalse(cooldowns.use(b, ACTION, 60));
+        assertTrue(cooldowns.use(b, ACTION, 61));
     }
 }

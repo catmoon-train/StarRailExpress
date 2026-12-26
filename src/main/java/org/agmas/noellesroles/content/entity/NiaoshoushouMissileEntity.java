@@ -9,6 +9,8 @@ package org.agmas.noellesroles.content.entity;
 
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.content.entity.no_water_influenced.NoHeavyWaterInfluencedThrowableItemProjectile;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +45,9 @@ public class NiaoshoushouMissileEntity extends NoHeavyWaterInfluencedThrowableIt
     public NiaoshoushouMissileEntity(EntityType<? extends NoHeavyWaterInfluencedThrowableItemProjectile> entityType,
             Level level) {
         super(entityType, level);
+        var missile = Vehicles.AMMO.getDefaultInstance();
+        missile.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(2));
+        setItem(missile);
         setNoGravity(true);
     }
 

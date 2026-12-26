@@ -92,4 +92,28 @@ class DesperadoDeathInteractionTest {
         assertTrue(guard < body.indexOf("RoleUtils.changeRole(player, TraitorAndModifiers.TRAITOR)"),
                 "亡命徒时刻判定之前就转职成了叛徒");
     }
+
+    /** 神父在亡命徒时刻中死亡时保留咏诵序列，等回溯复活且仍为神父后继续；否则正常取消。 */
+    @Test
+    void priestChantSequenceSurvivesDesperadoRevival() throws Exception {
+        String source = read(
+                "src/main/java/org/agmas/noellesroles/game/roles/neutral/priest/PriestHeavenManager.java");
+        int start = source.indexOf("public static void tick(ServerLevel level)");
+        assertTrue(start > -1, "神父 tick 不见了");
+        String body = source.substring(start, source.indexOf("private static void accelerateTime", start));
+        int deadBranch = body.indexOf("if (!priestAlive && chantPhase)");
+        assertTrue(deadBranch > -1, "缺少神父死亡判定");
+        int guard = body.indexOf("MomentManager.isDesperadoActive(level)", deadBranch);
+        assertTrue(guard > deadBranch, "死亡判定没有亡命徒时刻豁免");
+        int paused = body.indexOf("return;", guard);
+        assertTrue(paused > guard, "亡命徒时刻中死亡没有暂停返回");
+        assertTrue(paused < body.indexOf("cancel(level);", guard),
+                "亡命徒时刻中死亡仍会先取消序列，回溯复活后无法再吟诵");
+        assertTrue(guard < body.indexOf("switch (session.phase)"),
+                "亡命徒时刻暂停必须早于咏诵 / 加速计时");
+        int roleCheck = body.indexOf("isRole(priest, ModRoles.PRIEST)");
+        assertTrue(roleCheck > guard, "复活后没有校验仍是神父，条件不符时不应继续序列");
+        assertTrue(roleCheck < body.indexOf("switch (session.phase)"),
+                "职业条件校验必须早于序列推进");
+    }
 }

@@ -596,6 +596,10 @@ public class MapIntroduceScreen extends Screen {
                 RoleIntroduceScreen.openReference(link, this);
                 return true;
             }
+            if (detail.handleMediaClick(mx - rightX - PANEL_PAD, my - rightContentY, rightContentH, detailScrollOffset, this)) {
+                playClickSound();
+                return true;
+            }
 
             // 分类标签
             for (int i = 0; i < TABS.size(); i++) {

@@ -43,6 +43,7 @@ public final class RefugeeDesperadoFx {
     public static final ResourceLocation SPAWN_ID = Noellesroles.id("refugee_desperado_spawn");
     public static final ResourceLocation SLASH_ID = Noellesroles.id("desperado_sword_wave");
     public static final ResourceLocation BEAM_ID = Noellesroles.id("desperado_gun_beam");
+    public static final ResourceLocation KILL_PULSE_ID = Noellesroles.id("desperado_kill_pulse");
 
     public static final int SPAWN_FOCUS_TICKS = 60;
     public static final int SPAWN_FOCUS_DELAY_TICKS = 60;
@@ -79,7 +80,20 @@ public final class RefugeeDesperadoFx {
                     SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.4f, 0.65f);
             level.playSound(null, origin.x, origin.y, origin.z,
                     SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.85f, 0.45f);
+            level.playSound(null, origin.x, origin.y, origin.z,
+                    SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.1f, 0.55f);
+            level.playSound(null, origin.x, origin.y, origin.z,
+                    SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.75f, 0.6f);
+            level.playSound(null, origin.x, origin.y, origin.z,
+                    SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.95f, 0.5f);
         }, SPAWN_FOCUS_DELAY_TICKS);
+    }
+
+    public static void playKillPulse(ServerLevel level, Vec3 origin) {
+        sendCustomToAll(level, KILL_PULSE_ID, origin, 18);
+        for (ServerPlayer player : level.players()) {
+            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.2f, 0.7f);
+        }
     }
 
     public static void sendCustomToAll(ServerLevel level, ResourceLocation id, Vec3 origin,

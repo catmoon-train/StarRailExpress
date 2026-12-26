@@ -7,6 +7,8 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.training.TrainingRules;
 import io.wifi.starrailexpress.util.ParticleFx;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -61,6 +63,9 @@ public final class TankShell extends ThrowableItemProjectile {
     }
 
     public void launchRpg(ServerPlayer owner, Vec3 muzzle, Vec3 direction) {
+        var rocket = Vehicles.AMMO.getDefaultInstance();
+        rocket.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
+        setItem(rocket);
         boolean bio = BiohazardSessions.active(owner.serverLevel()) != null;
         int center = bio ? BiohazardVehicles.RPG_BIO_CENTER : SHELL_CENTER.initial;
         int edge = bio ? BiohazardVehicles.RPG_BIO_EDGE : SHELL_EDGE.initial;

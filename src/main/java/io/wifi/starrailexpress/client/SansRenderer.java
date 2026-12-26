@@ -352,7 +352,8 @@ public class SansRenderer {
 
             var chromaticUniform = effect.safeGetUniform("ChromaticAberration");
             if (chromaticUniform != null) {
-                chromaticUniform.set(0.003f + weavingStrength * 0.02f);
+                float pulse = org.agmas.noellesroles.client.RefugeeDesperadoClientFx.getPulseIntensity();
+                chromaticUniform.set(0.012f + weavingStrength * 0.030f + pulse * 0.045f);
             }
 
             var flickerUniform = effect.safeGetUniform("FlickerSpeed");
@@ -367,7 +368,8 @@ public class SansRenderer {
 
             var redStrengthUniform = effect.safeGetUniform("RedStrength");
             if (redStrengthUniform != null) {
-                redStrengthUniform.set(0.2f + weavingStrength * 0.45f);
+                float pulse = org.agmas.noellesroles.client.RefugeeDesperadoClientFx.getPulseIntensity();
+                redStrengthUniform.set(Math.min(1.0f, 0.24f + weavingStrength * 0.48f + pulse * 0.24f));
             }
 
             return true;

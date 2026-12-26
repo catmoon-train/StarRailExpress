@@ -117,15 +117,13 @@ public class ReplayDisplayUtils {
     }
 
     public static long findGameStartTime(GameReplayData replayData) {
+        long first = 0;
         for (GameReplayData.ReplayEvent event : replayData.getTimeline()) {
-            if (event.getType() == GameReplayData.EventType.GAME_START) {
-                return event.getTimestamp();
-            }
+            if (event == null) continue;
+            if (first == 0) first = event.getTimestamp();
+            if (event.getType() == GameReplayData.EventType.GAME_START) return event.getTimestamp();
         }
-        if (!replayData.getTimeline().isEmpty()) {
-            return replayData.getTimeline().getFirst().getTimestamp();
-        }
-        return 0;
+        return first;
     }
 
     public static String formatTime(long milliseconds) {

@@ -97,7 +97,7 @@ class ShinjukuMotionTest {
     @Test void tripleDashAndParryRespectRecoveryAndChargeCap() {
         for (boolean sukuna : new boolean[]{true,false}) {
             var steps = new ShinjukuMotion.Steps(sukuna);
-            int interval = sukuna ? 8 : 6, refill = sukuna ? 32 : 28;
+            int interval = sukuna ? 8 : 6, refill = sukuna ? 40 : 35;
             assertTrue(steps.spend(0));
             assertFalse(steps.spend(interval-1));
             assertTrue(steps.spend(interval));

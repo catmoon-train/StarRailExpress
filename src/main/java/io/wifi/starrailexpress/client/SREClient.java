@@ -348,7 +348,11 @@ public class SREClient implements ClientModInitializer {
         DarkPickScreen.registerReceiver();
         ((io.wifi.starrailexpress.client.sound.AsyncNarrator) narrator).initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
-                .register(client -> narrator.destroy());
+                .register(client -> {
+                    narrator.destroy();
+                    io.wifi.starrailexpress.client.media.WebView2Host.shutdown();
+                    io.wifi.starrailexpress.client.media.RemoteImageCache.shutdown();
+                });
         io.wifi.starrailexpress.training.client.TrainingClient.register();
         io.wifi.starrailexpress.client.render.ShaderPackFog.register();
         io.wifi.starrailexpress.settlement.client.SettlementClient.register();

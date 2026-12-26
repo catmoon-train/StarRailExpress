@@ -293,6 +293,7 @@ public class RoleIntroduceScreen extends Screen {
     private Object selectedRole = null;
     private int activeTabIndex = 0;
     private final List<DetailTab> tabs = new ArrayList<>();
+    private boolean selectedRoleHasPonder = false;
     private long ponderHintUntil = 0L;
 
     private enum FocusArea {
@@ -930,10 +931,16 @@ public class RoleIntroduceScreen extends Screen {
         public boolean mouseClicked(double mx, double my, int button, int x, int y, int w, int h) {
             if (button != 0) return false;
             IntroLink link = document.linkAt(mx - x, my - y, h, scrollOffset);
-            if (link == null || link.entry() == null) return false;
-            navigateTo(link.entry(), link.skill());
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
-            return true;
+            if (link != null && link.entry() != null) {
+                navigateTo(link.entry(), link.skill());
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+                return true;
+            }
+            if (document.handleMediaClick(mx - x, my - y, h, scrollOffset, RoleIntroduceScreen.this)) {
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+                return true;
+            }
+            return false;
         }
 
         @Override
@@ -2343,6 +2350,8 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private void onSelectionChanged(int tab, String skill) {
+        selectedRoleHasPonder = selectedRole instanceof SRERole role && RolePonderTutorial.hasTutorial(role);
+        ponderHintUntil = 0L;
         buildTabs();
         // 专有名词的旧简介只有第一句；直接展示全文，手动切回简介后仍能准确返回。
         if (tab < 0 && selectedRole instanceof TermIntroEntry) tab = descriptionTabIndex;
@@ -3130,7 +3139,8 @@ public class RoleIntroduceScreen extends Screen {
                 }
             }
 
-            if (selectedRole instanceof SRERole role
+            if (isPonderButtonVisible()
+                    && selectedRole instanceof SRERole role
                     && isInRect((int) mx, (int) my, getPonderButtonX(), getPonderButtonY(),
                             PONDER_BTN_W, PONDER_BTN_H)) {
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
@@ -3427,7 +3437,7 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private boolean isPonderButtonVisible() {
-        return selectedRole instanceof SRERole;
+        return selectedRole instanceof SRERole && selectedRoleHasPonder;
     }
 
     private int getPonderButtonX() {
