@@ -672,6 +672,23 @@ public class SREModifier extends SREAbstractInfoClass {
         return isTeamApplicable(campRole);
     }
 
+    /**
+     * 本修饰符是否属于「按阵营划分」的修饰符：平民专属 / 杀手专属 / 警长除外，
+     * 或声明了阵营白名单 / 黑名单（{@link #canOnlyBeAppliedToTeams} / {@link #cannotBeAppliedToTeams}）。
+     *
+     * <p>给「特殊潜伏职业」的过滤用：迷航者在船长阶段虽然按杀手阵营登记（所以要挡掉平民专属的），
+     * 但他终究是潜伏者 —— 平民专属与杀手专属的修饰符一律不发，只有按职业划分的限制照常生效。
+     */
+    public boolean isTeamScoped() {
+        if (this.civilianOnly || this.killerOnly || this.notVigilante) {
+            return true;
+        }
+        if (this.canOnlyBeAppliedToTeams != null && !this.canOnlyBeAppliedToTeams.isEmpty()) {
+            return true;
+        }
+        return this.cannotBeAppliedToTeams != null && !this.cannotBeAppliedToTeams.isEmpty();
+    }
+
     // ==================== 职业白 / 黑名单（职业互斥） ====================
 
     /**

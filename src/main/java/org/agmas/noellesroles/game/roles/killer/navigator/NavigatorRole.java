@@ -214,6 +214,33 @@ public class NavigatorRole extends NormalRole {
         return false;
     }
 
+    /**
+     * 迷途船长（潜伏中的迷航者）不能获得的修饰符：平民专属、杀手专属、以及带阵营白 / 黑名单的修饰符。
+     *
+     * <p>迷航者比较特殊：船长阶段在阵营判定里按<b>杀手阵营</b>登记（所以平民专属的远征队等已被挡掉），
+     * 但他终究是潜伏者，不是真杀手 —— 杀手专属的修饰符同样不发；只有按<b>职业</b>划分的限制继续生效
+     * （职业白 / 黑名单仍按船长的能力职业判）。
+     *
+     * <p>在随机分配、绑定职业补发、连锁配对、绑定修饰符补发这些「发修饰符」的入口调用。
+     *
+     * @param player   目标玩家
+     * @param modifier 待发放的修饰符
+     */
+    public static boolean blocksTeamScopedModifier(Player player, SREModifier modifier) {
+        if (player == null) {
+            return false;
+        }
+        return blocksTeamScopedModifier(player.level(), player.getUUID(), modifier);
+    }
+
+    /** 与 {@link #blocksTeamScopedModifier(Player, SREModifier)} 相同，只按世界 + UUID 判定。 */
+    public static boolean blocksTeamScopedModifier(Level level, UUID playerId, SREModifier modifier) {
+        if (modifier == null) {
+            return false;
+        }
+        return isLostWayConductor(level, playerId) && modifier.isTeamScoped();
+    }
+
     /** 主动技能「迷失」：使自身周围 18x18 非杀手阵营玩家键位颠倒、黑暗、失明 7 秒。 */
     public static boolean triggerLostSkill(RoleSkillContext ctx) {
         ServerPlayer caster = ctx.player();

@@ -28,6 +28,7 @@ import org.agmas.harpymodloader.events.GameInitializeEvent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -124,7 +125,9 @@ public final class ModifierChainHelper {
         SRERole role = roleOf(candidate);
         // 阵营限制按实际阵营判定（潜伏中的迷途船长 = 杀手），职业白 / 黑名单仍按能力职业
         SRERole campRole = SREGameWorldComponent.KEY.get(candidate.level()).getAllegianceRole(candidate);
-        if (!modifier.isApplicableTo(role, campRole)) {
+        // 迷途船长：按阵营划分的修饰符（平民专属 / 杀手专属 / 阵营白黑名单）一律不发
+        if (NavigatorRole.blocksTeamScopedModifier(candidate, modifier)
+                || !modifier.isApplicableTo(role, campRole)) {
             return false;
         }
         WorldModifierComponent wmc = WorldModifierComponent.getInstance(candidate);

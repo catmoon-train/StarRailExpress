@@ -18,6 +18,7 @@ package org.agmas.harpymodloader.modifiers;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.minecraft.server.level.ServerPlayer;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 
@@ -137,7 +138,9 @@ public final class ModifierBindingHelper {
             // 绑定不绕过被绑定方自己的阵营 / 职业限制（阵营按玩家实际阵营判定）
             SRERole campRole = role == null ? null
                     : SREGameWorldComponent.KEY.get(player.level()).getAllegianceRole(player);
-            if (role == null || !bound.isApplicableTo(role, campRole)) {
+            // 迷途船长：按阵营划分的修饰符（平民专属 / 杀手专属 / 阵营白黑名单）一律不发
+            if (role == null || NavigatorRole.blocksTeamScopedModifier(player, bound)
+                    || !bound.isApplicableTo(role, campRole)) {
                 continue;
             }
             wmc.addModifier(player.getUUID(), bound, false);

@@ -70,6 +70,7 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.ModifierOpposingHelper;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.CustomWinnerClass;
+import org.agmas.noellesroles.game.roles.killer.navigator.NavigatorRole;
 import org.agmas.noellesroles.role_data.neutral.MercenaryRoleData;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
@@ -365,7 +366,8 @@ public class SREMurderGameMode extends GameMode {
                 // （白名单 / 黑名单 / 阵营限制 / 杀手·平民专属 / 警长除外）：
                 // 不满足时跳过，口径与随机分配、ForcedModifierPlanner 保持一致
                 // 阵营限制按玩家的实际阵营判定（潜伏中的迷途船长 = 杀手，不再当平民）
-                if (!RoleUtils.isModifierApplicable(mod, role, gameWorldComponent.getAllegianceRole(player))) {
+                if (NavigatorRole.blocksTeamScopedModifier(player, mod)
+                        || !RoleUtils.isModifierApplicable(mod, role, gameWorldComponent.getAllegianceRole(player))) {
                     continue;
                 }
                 removeOpposingAssignments(tempModifierAssignments, player.getUUID(), mod, forcedForPlayer);
@@ -524,6 +526,10 @@ public class SREMurderGameMode extends GameMode {
 
         // 白名单填了却解析不出职业：按「谁都不能获得」处理，不能让限制静默失效变成全职业可刷
         if (modifier.canOnlyBeAppliedToUnresolved) {
+            return false;
+        }
+        // 迷途船长（潜伏中的迷航者）：阵营判定按杀手记，但平民专属 / 杀手专属 / 按阵营划分的修饰符一律不发
+        if (NavigatorRole.blocksTeamScopedModifier(player, modifier)) {
             return false;
         }
         var role = gameWorldComponent.getRole(player);
