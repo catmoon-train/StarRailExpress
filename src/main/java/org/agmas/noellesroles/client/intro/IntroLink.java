@@ -14,8 +14,7 @@ import io.wifi.starrailexpress.index.TermIntroEntry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
-import io.wifi.starrailexpress.customitem.CustomItemData;
-import io.wifi.starrailexpress.customitem.CustomItemLoader;
+import io.wifi.starrailexpress.customitem.CustomItemIntroEntry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -64,6 +63,7 @@ public final class IntroLink {
         ItemStack icon = switch (entry) {
             case null -> ItemStack.EMPTY;
             case Item item -> item.getDefaultInstance();
+            case CustomItemIntroEntry custom -> custom.iconStack();
             case GameModeIntroEntry mode -> mode.group().icon.getDefaultInstance();
             case TermIntroEntry term -> Items.BOOK.getDefaultInstance();
             case SREModifier modifier -> Items.NAME_TAG.getDefaultInstance();
@@ -93,33 +93,17 @@ public final class IntroLink {
      * 自定义列车物品索引（{@code customitem:对应id}）。
      *
      * <p>所有自定义列车物品共用同一个注册物品，只有配置里的 id 不同，所以图标 / 名称 / 描述都按 id 现查
-     * {@link CustomItemLoader}：名称取该物品栈的显示名（配置的 displayName，没配置时是通用的「自定义列车物品」），
-     * 描述默认取该物品配置里的 tooltip 文本。没有独立介绍页，属于只展示名称与说明的条目。
+     * {@link CustomItemIntroEntry}：名称取该物品栈的显示名（配置的 displayName，没配置时是通用的「自定义列车物品」），
+     * 描述默认取该物品配置里的 tooltip 文本。条目已进入 U 键介绍页的「物品」分类，点击可跳转到该条目。
      *
      * @param id 自定义列车物品 id（不区分大小写，配置里存的是小写）
      * @return 解析不到（id 为空 / 拿不到自定义物品本体）时返回 {@code null}
      */
     public static IntroLink customItem(String id) {
         if (id == null || id.isBlank()) return null;
-        String key = id.trim().toLowerCase(java.util.Locale.ROOT);
-        CustomItemLoader.ensureClientIndexLoaded();
-        CustomItemData data = CustomItemLoader.get(key);
-        ItemStack icon = data != null ? CustomItemLoader.buildStack(data, 1)
-                : CustomItemLoader.buildPlaceholder(key, 1);
-        if (icon.isEmpty()) return null;
-        return badge(icon.getHoverName(), customItemDescription(data), 0x90E4CF, icon);
-    }
-
-    /** 自定义列车物品的介绍描述：直接取配置里的 tooltip（每行一条，都没配时为空）。 */
-    private static Component customItemDescription(CustomItemData data) {
-        if (data == null || data.tooltip == null || data.tooltip.isEmpty()) return Component.empty();
-        net.minecraft.network.chat.MutableComponent text = Component.empty();
-        for (String line : data.tooltip) {
-            if (line == null || line.isBlank()) continue;
-            if (!text.getSiblings().isEmpty()) text.append("\n");
-            text.append(Component.literal(line));
-        }
-        return text;
+        CustomItemIntroEntry entry = new CustomItemIntroEntry(id);
+        IntroLink link = new IntroLink(entry, null, null);
+        return link.stack.isEmpty() ? null : link;
     }
 
 
@@ -184,6 +168,7 @@ public final class IntroLink {
         if (skill != null) return 0x88DDF9;
         if (potionStyle) return 0xF5BA72;
         if (entry instanceof Item) return 0x90E4CF;
+        if (entry instanceof CustomItemIntroEntry) return 0x90E4CF;
         if (entry instanceof SREModifier) return 0xDCB6FF;
         if (entry instanceof TermIntroEntry term) {
             return switch (term.id()) {

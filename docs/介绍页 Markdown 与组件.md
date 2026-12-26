@@ -24,7 +24,7 @@
 | 写法 | 显示与去向 |
 | --- | --- |
 | `item:revolver`、`[item:minecraft:apple]` | 物品模型与名称，点击打开物品介绍 |
-| `customitem:my_gun`、`[customitem:my_gun]`（别名 `custom_item:`） | 自定义列车物品：按该 id 的配置显示图标与名称（没配 displayName 时显示通用的「自定义列车物品」），悬停显示该物品配置的 tooltip 文本；没有独立介绍页，不跳转。id 不是 `命名空间:路径`，写配置里的 id 本身（小写）即可 |
+| `customitem:my_gun`、`[customitem:my_gun]`（别名 `custom_item:`） | 自定义列车物品：按该 id 的配置显示图标与名称（没配 displayName 时显示通用的「自定义列车物品」），悬停显示该物品配置的 tooltip 文本；条目已进入 U 键介绍页「物品」分类，点击跳转到该 id 的条目。id 不是 `命名空间:路径`，写配置里的 id 本身（小写）即可 |
 | `role:dragon_boy` | 职业阵营图标与职业名 |
 | `modifier:lovers`、`mod:lovers` | 修饰符 |
 | `skill:dragon_summon` | 按主动或被动技能的注册 ID 找到所属职业，切换到技能页并高亮对应标题 |
