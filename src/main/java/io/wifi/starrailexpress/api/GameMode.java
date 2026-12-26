@@ -579,7 +579,8 @@ public abstract class GameMode {
                             return pre.test(new DeathInfo(victim, killer, deathReason));
                         });
                         if (!cantDefend) {
-                            recordBlockedKill(killer, victim, deathReason);
+                            if (!forceDeath)
+                                recordBlockedKill(killer, victim, deathReason);
                             victim.displayClientMessage(Component.translatable("message.bartender.armor_broke_self")
                                     .withStyle(ChatFormatting.YELLOW), true);
                             victim.playNotifySound(TMMSounds.ITEM_PSYCHO_ARMOUR,
@@ -610,7 +611,8 @@ public abstract class GameMode {
         if (weakArmorComponent != null && (weakArmorOverride != null
                 ? weakArmorOverride : weakArmorComponent.getWeakArmor()) > 0) {
             if (weakArmorComponent.canBlockDeathReason(deathReason)) {
-                recordBlockedKill(killer, victim, deathReason);
+                if (!forceDeath)
+                    recordBlockedKill(killer, victim, deathReason);
                 weakArmorComponent.consumeWeakArmor();
                 victim.displayClientMessage(Component.translatable("message.bartender.weak_armor_broke_self")
                         .withStyle(ChatFormatting.YELLOW), true);

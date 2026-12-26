@@ -43,7 +43,7 @@ class ReplayChatTest {
     void deathNoticeAndTimelineAgreeOnOrderAndStyle() {
         Component original = Component.translatable("sre.replay.event.kill", Component.literal("Aria"),
                 Component.translatable("chat.square_brackets", Component.literal("Blade")),
-                Component.literal("Leon").append(" (Civilian)"));
+                Component.literal("Leon").withColor(0xFF6868).append(" (Civilian)"));
         Component body = ReplayChat.killBody(ReplayTone.INFERNO, original);
         assertEquals("Aria [Blade] ⚔ Leon (Civilian)", body.getString());
         assertSame(ReplayTone.INFERNO, ReplayTone.fromRow(ReplayChat.deathNotice(body)));
