@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.client.gui.screen;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
+import io.wifi.starrailexpress.client.util.ClientSkinFavorites;
 import io.wifi.starrailexpress.cca.SREPlayerSkinsComponent;
 import io.wifi.starrailexpress.content.item.SkinableItem;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
@@ -180,6 +181,11 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                     return Integer.compare(s2, s1);
                 }
             }
+            int favCmp = ClientSkinFavorites.compareFavoriteFirst(
+                    isFavorite(o1.skinName), isFavorite(o2.skinName));
+            if (favCmp != 0) {
+                return favCmp;
+            }
             if (o1.isUnlocked != o2.isUnlocked) {
                 return o1.isUnlocked ? -1 : 1;
             }
@@ -201,6 +207,10 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             setScrollAmount(0);
         }
     }
+    private boolean isFavorite(String skinName) {
+        return ClientSkinFavorites.isFavorite(skinTypeName, skinName);
+    }
+
     /**
      * 该皮肤是否走了 3D（Geo）模型。
      * <p>
@@ -385,11 +395,16 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         public final int skinColor;
         public final boolean isUnlocked;
 
+        private final boolean hasStar;
+        private int starX;
+        private int starY;
+        private boolean starRendered;
         private String currentSkin;
         public boolean isCurrent = false;
 
         public SkinEntry(String skinName) {
             this.skinName = skinName;
+            this.hasStar = ClientSkinFavorites.isFavoriteable(skinTypeName, skinName);
             int sskinColor = java.awt.Color.WHITE.getRGB();
             if (ItemSkinManager.isRandomSkin(skinName)) {
                 // 「随机」用金色区别于「未装备」
@@ -431,6 +446,15 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             renderSkinIcon(guiGraphics, x, y, entryHeight);
             renderSkinInfo(guiGraphics, x, y, entryWidth, entryHeight);
             renderEquipStatus(guiGraphics, x, y, entryWidth, entryHeight);
+            if (hasStar) {
+                starX = x + entryWidth - 6 - SkinFavoriteStar.SIZE - 2;
+                starY = y + 3;
+                starRendered = true;
+                SkinFavoriteStar.render(guiGraphics, Minecraft.getInstance().font, starX, starY,
+                        isFavorite(skinName), SkinFavoriteStar.hit(mouseX, mouseY, starX, starY));
+            } else {
+                starRendered = false;
+            }
         }
 
         private void renderEntryBackground(GuiGraphics g, int x, int y, int width, int height) {
@@ -595,6 +619,14 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (button == 0) {
+                if (hasStar && starRendered && SkinFavoriteStar.hit(mouseX, mouseY, starX, starY)) {
+                    boolean nowFav = ClientSkinFavorites.toggleFavorite(skinTypeName, skinName);
+                    SkinFavoriteStar.playToggleSound(nowFav);
+                    double prevScroll = getScrollAmount();
+                    rebuild(searchFilter, only3d, qualityFilter);
+                    setScrollAmount(Mth.clamp(prevScroll, 0, getMaxScroll()));
+                    return true;
+                }
                 if (!isUnlocked) {
                     Minecraft.getInstance().getSoundManager().play(
                             net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(

@@ -31,11 +31,16 @@ public record SkillMotion(int actor, int gesture) implements CustomPacketPayload
         String id = role.identifier().getPath();
         switch (id) {
             case "clockmaker", "bomber", "the_fool", "musician_phantom", "telegrapher", "singer",
-                    "adventurer", "raven", "manipulator", "monitor", "conspirator", "water_ghost",
-                    "swapper" -> play(player, SkillGestures.legacy(id));
+                    "adventurer", "raven", "manipulator", "monitor", "conspirator", "water_ghost" -> play(player, SkillGestures.legacy(id));
+            case "swapper" -> playSelf(player, SkillGestures.legacy(id));
             case "candlebearer" -> play(player, Gesture.WARD);
             case "ayayaya" -> play(player, Gesture.OFFER);
         }
+    }
+
+    public static void playSelf(ServerPlayer caster, Gesture action) {
+        if (action == null || !caster.isAlive() || caster.isSpectator() || caster.isRemoved()) return;
+        send(caster, new SkillMotion(caster.getId(), action.ordinal()));
     }
 
     public static void play(ServerPlayer caster, Gesture action) {

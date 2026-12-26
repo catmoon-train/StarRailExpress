@@ -16,6 +16,7 @@
 package io.wifi.starrailexpress.client.gui.screen;
 
 import io.wifi.starrailexpress.client.ui.SRETheme;
+import io.wifi.starrailexpress.client.util.ClientSkinFavorites;
 import io.wifi.starrailexpress.cca.SREPlayerSkinsComponent;
 import io.wifi.starrailexpress.client.gui.anim.GuiAnim;
 import io.wifi.starrailexpress.util.ItemSkinManager;
@@ -165,9 +166,10 @@ public class HatSkinGridPanel extends AbstractWidget {
 
         Map<String, ItemSkinManager.Skin> hatSkins = ItemSkinManager.getSkins(skinType);
         List<Map.Entry<String, ItemSkinManager.Skin>> sorted = new ArrayList<>(hatSkins.entrySet());
-        // 先按「匹配分高 → 未解锁沉底 → 皮肤 ID」排一次
+        // 先按「匹配分高 → 收藏优先 → 未解锁沉底 → 皮肤 ID」排一次
         sorted.sort(Comparator
                 .comparingInt((Map.Entry<String, ItemSkinManager.Skin> e) -> -scoreOf(e.getKey()))
+                .thenComparing(e -> !isFavorite(e.getKey()))
                 .thenComparing(e -> !isUnlocked(e.getKey()))
                 .thenComparing(Map.Entry::getKey));
         for (Map.Entry<String, ItemSkinManager.Skin> entry : sorted) {
@@ -210,6 +212,10 @@ public class HatSkinGridPanel extends AbstractWidget {
             return ItemSkinSearch.SCORE_EXACT;
         }
         return ItemSkinSearch.score(searchQuery, displayNameOf(skinName), skinName);
+    }
+
+    private boolean isFavorite(String skinName) {
+        return ClientSkinFavorites.isFavorite(skinType, skinName);
     }
 
     private boolean isUnlocked(String skinName) {
@@ -340,9 +346,19 @@ public class HatSkinGridPanel extends AbstractWidget {
                 return true;
             }
         }
-        HatCard card = cardAt(mouseX, mouseY);
-        if (card == null) {
+        int index = cardIndexAt(mouseX, mouseY);
+        if (index < 0) {
             return false;
+        }
+        HatCard card = cards.get(index);
+        int starX = cardX(index) + CARD_WIDTH - SkinFavoriteStar.SIZE - 2;
+        int starY = cardY(index) + 2;
+        if (ClientSkinFavorites.isFavoriteable(skinType, card.skinName)
+                && SkinFavoriteStar.hit(mouseX, mouseY, starX, starY)) {
+            boolean nowFav = ClientSkinFavorites.toggleFavorite(skinType, card.skinName);
+            SkinFavoriteStar.playToggleSound(nowFav);
+            rebuild(searchQuery, only3d, qualityFilter);
+            return true;
         }
         if (!card.unlocked) {
             Minecraft.getInstance().getSoundManager().play(
@@ -374,25 +390,38 @@ public class HatSkinGridPanel extends AbstractWidget {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    private HatCard cardAt(double mouseX, double mouseY) {
+    private int cardX(int index) {
+        return getX() + PADDING + (index % columns()) * (CARD_WIDTH + CARD_GAP);
+    }
+
+    private int cardY(int index) {
+        return getY() + PADDING + (index / columns()) * (CARD_HEIGHT + CARD_GAP) - (int) scroll;
+    }
+
+    private int cardIndexAt(double mouseX, double mouseY) {
         int columns = columns();
         int localX = (int) mouseX - getX() - PADDING;
-        int localY = (int) (mouseY - getY() - PADDING + scroll);
+        int localY = (int) mouseY - getY() - PADDING + (int) scroll;
         if (localX < 0 || localY < 0) {
-            return null;
+            return -1;
         }
         int col = localX / (CARD_WIDTH + CARD_GAP);
         int row = localY / (CARD_HEIGHT + CARD_GAP);
         if (col >= columns) {
-            return null;
+            return -1;
         }
-        int index = row * columns + col;
         int inCardX = localX % (CARD_WIDTH + CARD_GAP);
         int inCardY = localY % (CARD_HEIGHT + CARD_GAP);
         if (inCardX >= CARD_WIDTH || inCardY >= CARD_HEIGHT) {
-            return null;
+            return -1;
         }
-        return index >= 0 && index < cards.size() ? cards.get(index) : null;
+        int index = row * columns + col;
+        return index >= 0 && index < cards.size() ? index : -1;
+    }
+
+    private HatCard cardAt(double mouseX, double mouseY) {
+        int index = cardIndexAt(mouseX, mouseY);
+        return index >= 0 ? cards.get(index) : null;
     }
 
     @Override
@@ -420,17 +449,19 @@ public class HatSkinGridPanel extends AbstractWidget {
         }
 
         graphics.enableScissor(getX(), getY() + 1, getX() + width, getY() + height - 1);
-        int columns = columns();
         HatCard hovered = this.isMouseOver(mouseX, mouseY) ? cardAt(mouseX, mouseY) : null;
         for (int i = 0; i < cards.size(); i++) {
-            int col = i % columns;
-            int row = i / columns;
-            int cardX = getX() + PADDING + col * (CARD_WIDTH + CARD_GAP);
-            int cardY = getY() + PADDING + row * (CARD_HEIGHT + CARD_GAP) - (int) scroll;
-            if (cardY + CARD_HEIGHT < getY() || cardY > getY() + height) {
+            int cxPos = cardX(i);
+            int cyPos = cardY(i);
+            if (cyPos + CARD_HEIGHT < getY() || cyPos > getY() + height) {
                 continue;
             }
-            renderCard(graphics, cards.get(i), cardX, cardY, cards.get(i) == hovered, dt);
+            HatCard card = cards.get(i);
+            boolean starHovered = hovered == card
+                    && ClientSkinFavorites.isFavoriteable(skinType, card.skinName)
+                    && SkinFavoriteStar.hit(mouseX, mouseY,
+                            cxPos + CARD_WIDTH - SkinFavoriteStar.SIZE - 2, cyPos + 2);
+            renderCard(graphics, card, cxPos, cyPos, card == hovered, starHovered, dt);
         }
         graphics.disableScissor();
 
@@ -448,7 +479,8 @@ public class HatSkinGridPanel extends AbstractWidget {
         }
     }
 
-    private void renderCard(GuiGraphics graphics, HatCard card, int x, int y, boolean hovered, float dt) {
+    private void renderCard(GuiGraphics graphics, HatCard card, int x, int y,
+            boolean hovered, boolean starHovered, float dt) {
         card.hover = GuiAnim.toggle(card.hover, hovered && card.unlocked, 16f, dt);
         boolean equipped = card.skinName.equals(equippedHat);
         card.equipPulse = GuiAnim.toggle(card.equipPulse, equipped, 12f, dt);
@@ -496,6 +528,13 @@ public class HatSkinGridPanel extends AbstractWidget {
             Component none = Component.literal("\u2205");
             graphics.drawCenteredString(font, none, cx, y + 16,
                     card.unlocked ? TEXT_EMPTY : TEXT_LOCKED);
+        }
+
+        // 在图标与颜色复位后绘制星标，避免锁定置灰压暗金色星标
+        if (ClientSkinFavorites.isFavoriteable(skinType, card.skinName)) {
+            SkinFavoriteStar.render(graphics, font,
+                    x + CARD_WIDTH - SkinFavoriteStar.SIZE - 2, y + 2,
+                    isFavorite(card.skinName), starHovered);
         }
 
         // 名称

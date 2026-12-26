@@ -46,7 +46,12 @@ public final class SkillCastAnnounce {
         if (definition != null) {
             SkillMotion.play(player, SkillGestures.skill(definition.id().getPath(), definition.modeSwitch(), definition.withTarget()));
         } else if (!role.identifier().getPath().equals("wizard")) {
-            SkillMotion.play(player, SkillGestures.legacy(role.identifier().getPath()));
+            String roleId = role.identifier().getPath();
+            if ("swapper".equals(roleId)) {
+                SkillMotion.playSelf(player, SkillGestures.legacy(roleId));
+            } else {
+                SkillMotion.play(player, SkillGestures.legacy(roleId));
+            }
         }
         SREConfig config = SREConfig.instance();
         if (config == null || !shouldSkillCast(player, config)) {

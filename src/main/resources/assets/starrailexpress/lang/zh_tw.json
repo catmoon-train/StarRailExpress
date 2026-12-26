@@ -3266,6 +3266,8 @@
   "screen.sre.skins.skin.tooltip.line3": "ID：%s",
   "screen.sre.skins.stats": "皮膚: %s/%s",
   "screen.sre.skins.title": "皮膚管理",
+  "screen.sre.skins.favorites_title": "收藏",
+  "screen.sre.skins.favorites_empty": "暫無收藏皮膚，點擊皮膚右上角的 ☆ 即可收藏",
   "screen.sre.skins.title_selector": "稱號選擇",
   "screen.sre.skins.name_tag_title": "稱號",
   "screen.sre.skins.search": "搜索",
