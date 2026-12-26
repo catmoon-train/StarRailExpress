@@ -393,7 +393,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
             // 公共 Cooldown
             addGlobalBlackoutCooldown(player.level());
 
-            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.SIGNAL);
+            if (player instanceof ServerPlayer caster) SkillMotion.playSelf(caster, Gesture.SIGNAL);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.BLACKOUT));
             player.getCooldowns().addCooldown(TMMItems.BLACKOUT,
                     GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.BLACKOUT, 0));
@@ -461,7 +461,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
             player.getCooldowns().addCooldown(TMMItems.PSYCHO_MODE,
                     GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.PSYCHO_MODE, 0));
             addGlobalPsychoCooldown(player);
-            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.ROAR);
+            if (player instanceof ServerPlayer caster) SkillMotion.playPsychoStart(caster);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.PSYCHO_MODE));
         }
         return started;
@@ -480,7 +480,7 @@ public class SREPlayerShopComponent implements RoleComponent, ServerTickingCompo
                 GameConstants.ITEM_COOLDOWNS.getOrDefault(TMMItems.PSYCHO_MODE, 0));
         boolean started = SREPlayerPsychoComponent.KEY.get(player).startPsycho_time(time, armour, false);
         if (started) {
-            if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.ROAR);
+            if (player instanceof ServerPlayer caster) SkillMotion.playPsychoStart(caster);
             SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(), BuiltInRegistries.ITEM.getKey(TMMItems.PSYCHO_MODE));
         }
         return started;

@@ -2838,7 +2838,7 @@ public class RoleShopHandler {
                             .get(player.level()))
                             .triggerBlackout();
                     if (triggered) {
-                        if (player instanceof ServerPlayer caster) SkillMotion.play(caster, Gesture.SIGNAL);
+                        if (player instanceof ServerPlayer caster) SkillMotion.playSelf(caster, Gesture.SIGNAL);
                         SRE.REPLAY_MANAGER.recordSkillUsed(player.getUUID(),
                                 BuiltInRegistries.ITEM.getKey(TMMItems.BLACKOUT));
                     }

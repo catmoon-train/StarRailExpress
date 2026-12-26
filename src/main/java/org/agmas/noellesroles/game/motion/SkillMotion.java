@@ -1,5 +1,6 @@
 package org.agmas.noellesroles.game.motion;
 
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -44,6 +45,19 @@ public record SkillMotion(int actor, int gesture) implements CustomPacketPayload
     }
 
     public static void play(ServerPlayer caster, Gesture action) {
+        var role = SREGameWorldComponent.KEY.get(caster.level()).getAllegianceRole(caster);
+        if (RoleTeam.NEUTRAL.matches(role) || RoleTeam.isKillerTeamReal(role)) {
+            playSelf(caster, action);
+        } else {
+            playVisible(caster, action);
+        }
+    }
+
+    public static void playPsychoStart(ServerPlayer caster) {
+        playVisible(caster, Gesture.ROAR);
+    }
+
+    private static void playVisible(ServerPlayer caster, Gesture action) {
         if (action == null || !caster.isAlive() || caster.isSpectator() || caster.isRemoved()) return;
         var packet = new SkillMotion(caster.getId(), action.ordinal());
         send(caster, packet);
