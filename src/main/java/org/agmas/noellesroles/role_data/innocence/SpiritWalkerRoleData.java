@@ -77,6 +77,25 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
     /** 进入灵魂态前的飞行速度（{@code Abilities.flyingSpeed}），回归本体时原样还原。 */
     private float previousFlyingSpeed;
 
+    /**
+     * 回归本体后继续重发「恢复后的 abilities」的 tick 数。
+     *
+     * <p>
+     * 客户端在灵魂态期间每 tick 都把 {@code mayfly} / {@code flying} 强行置 true（见
+     * {@code SpiritWalkerPhysicsMixin}）。{@link #returnToBody} 已保证先同步
+     * {@code soulOut=false} 再发 abilities 恢复包，这里再补一个很短的重复下发窗口，
+     * 让任何包序异常、丢包或别的模组重新打开飞行的情况都能自愈。
+     * </p>
+     */
+    private static final int POST_RETURN_RESYNC_TICKS = 5;
+
+    /** 回归本体后剩余的重发次数（0 表示不在重发窗口内）。 */
+    private int postReturnResyncTicks;
+    /** 回归本体时恢复到的 abilities 快照；别的系统改动过就立刻停止重发，不抢它们的控制权。 */
+    private boolean postReturnMayfly;
+    private boolean postReturnFlying;
+    private float postReturnFlyingSpeed;
+
     public SpiritWalkerRoleData(RoleDataContext context) {
         super(context);
     }
@@ -140,6 +159,8 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
 
         soulOut = true;
         soulEndTick = GameUtils.getTicksFromGameStart(level) + SpiritWalkerRole.SOUL_DURATION_TICKS;
+        // 新一次离体取消上一次回归后的重发窗口，避免重发把新灵魂态的飞行状态盖回去。
+        postReturnResyncTicks = 0;
 
         // 灵魂态附加：隐身、无敌、里世界滤镜、里世界视野、耳聋、本能隐匿。
         applySoulEffects(serverPlayer, SpiritWalkerRole.SOUL_DURATION_TICKS);
@@ -189,12 +210,19 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             serverPlayer.setDeltaMovement(Vec3.ZERO);
             serverPlayer.fallDistance = 0.0F;
         }
-        restoreAbilities(serverPlayer);
         serverPlayer.noPhysics = false;
 
         soulOut = false;
         bodyEntityUuid = null;
         soulEndTick = 0L;
+
+        // 发包顺序是关键：先把 soulOut=false 同步给客户端，让客户端 physics / 按键 mixin 立刻停止
+        // 「每 tick 把 mayfly / flying 强行置 true」的强制飞行，再补发恢复后的 abilities 包。
+        // 反过来（先 abilities 后同步）时，一旦两个包落在不同的客户端 tick，客户端会在收到
+        // flying=false 之后仍按「还在灵魂态」把 flying 重新置 true，而此后没有任何东西会清掉它
+        // ——表现就是回到本体后依然能飞（偶发）。
+        sync();
+        restoreAbilities(serverPlayer);
 
         // 技能冷却从「真正回到本体」这一刻才开始计算（手动返回与 15 秒自然回归都走这里）。
         SREAbilityPlayerComponent.KEY.get(serverPlayer).setSkillCooldown(SpiritWalkerRole.SKILL_ID, COOLDOWN_TICKS);
@@ -202,7 +230,6 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         serverPlayer.displayClientMessage(Component.translatable(natural
                 ? "message.noellesroles.spirit_walker.soul_return_natural"
                 : "message.noellesroles.spirit_walker.soul_return"), true);
-        sync();
         return true;
     }
 
@@ -234,14 +261,16 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
         }
         discardBodyEntity(serverPlayer);
         removeSoulEffects(serverPlayer);
-        restoreAbilities(serverPlayer);
         serverPlayer.noPhysics = false;
         soulOut = false;
         bodyEntityUuid = null;
         soulEndTick = 0L;
+        // 同 returnToBody：必须先让客户端退出灵魂态（physics / 按键 mixin 停止强制飞行），
+        // 再把恢复后的 abilities 包发过去，保证 abilities 是最后落地的那一份。
         if (syncNow) {
             sync();
         }
+        restoreAbilities(serverPlayer);
     }
 
     @Override
@@ -328,6 +357,7 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             return;
         }
         if (!soulOut) {
+            resyncRestoredAbilities(serverPlayer);
             return;
         }
         ServerLevel level = serverPlayer.serverLevel();
@@ -521,6 +551,8 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
     /** 还原进入灵魂态之前的飞行能力与飞行速度；旁观 / 创造由游戏模式接管，不能覆盖。 */
     private void restoreAbilities(ServerPlayer serverPlayer) {
         if (serverPlayer.isSpectator() || serverPlayer.isCreative()) {
+            // 旁观 / 创造由游戏模式接管这些字段，不记录快照也不重发
+            postReturnResyncTicks = 0;
             serverPlayer.onUpdateAbilities();
             return;
         }
@@ -530,6 +562,40 @@ public class SpiritWalkerRoleData extends SimpleRoleData {
             serverPlayer.getAbilities().setFlyingSpeed(previousFlyingSpeed);
         }
         serverPlayer.onUpdateAbilities();
+        // 记下恢复后的值，接下来若干 tick 再重发几次（见 POST_RETURN_RESYNC_TICKS 的说明）。
+        postReturnMayfly = serverPlayer.getAbilities().mayfly;
+        postReturnFlying = serverPlayer.getAbilities().flying;
+        postReturnFlyingSpeed = serverPlayer.getAbilities().getFlyingSpeed();
+        postReturnResyncTicks = POST_RETURN_RESYNC_TICKS;
+    }
+
+    /**
+     * 回归本体后的短窗口内重发「恢复后的 abilities」，自愈客户端残留的强制飞行。
+     *
+     * <p>
+     * 若这段时间内有别的系统动过飞行能力（其它职业飞行技能 / 指令 / 旁观切换），
+     * 立刻停止重发，不抢它们的控制权。
+     * </p>
+     *
+     * @see #POST_RETURN_RESYNC_TICKS
+     */
+    private void resyncRestoredAbilities(ServerPlayer serverPlayer) {
+        if (postReturnResyncTicks <= 0) {
+            return;
+        }
+        if (serverPlayer.isSpectator() || serverPlayer.isCreative()) {
+            postReturnResyncTicks = 0;
+            return;
+        }
+        boolean unchanged = serverPlayer.getAbilities().mayfly == postReturnMayfly
+                && serverPlayer.getAbilities().flying == postReturnFlying
+                && Math.abs(serverPlayer.getAbilities().getFlyingSpeed() - postReturnFlyingSpeed) <= 1.0E-4F;
+        if (!unchanged) {
+            postReturnResyncTicks = 0;
+            return;
+        }
+        serverPlayer.onUpdateAbilities();
+        postReturnResyncTicks--;
     }
 
     // ------------------------------------------------------------------

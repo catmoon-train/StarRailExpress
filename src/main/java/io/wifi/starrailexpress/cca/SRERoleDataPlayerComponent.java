@@ -156,12 +156,20 @@ public class SRERoleDataPlayerComponent
     @Override
     /** 仅当玩家重置时使用，切换职业不使用 */
     public void clear() {
-        if (roleData != null) {
+        boolean hadRoleData = roleData != null;
+        if (hadRoleData) {
+            // 与 onRemoveRole 同一套顺序：先发「请丢弃」让客户端立刻退出该职业的状态（例如灵魂离体的
+            // soulOut 同步位），再清服务端数据。roleData.clear() 内部可能还要把恢复后的 abilities 包
+            // 发给客户端，那个包必须排在丢弃包之后 —— 否则客户端在收到 abilities 之后仍按旧状态把飞行
+            // 重新打开，表现就是回到本体后残留飞行能力。
+            forceClear = true;
+            sync();
             roleData.clear();
         }
         playerRole = null;
         roleData = null;
         initSync = false;
+        // 保持原有的收尾同步不变（幂等）：客户端丢掉职业数据后不会再有状态残留。
         forceClear = true;
         sync();
     }
