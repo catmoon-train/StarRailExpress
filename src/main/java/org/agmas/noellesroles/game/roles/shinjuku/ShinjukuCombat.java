@@ -630,6 +630,9 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             }
         }
         amount = techniques.total(kind, amount, !source.red() && source.evolved);
+        if (!source.red()) {
+            amount = Math.max(1, Math.round(amount * 0.675F));
+        }
         if (blocked) {
             amount = Math.max(1, amount / 3);
             if (time - f.lastGain >= 8) { f.gain(4); f.lastGain = time; }
