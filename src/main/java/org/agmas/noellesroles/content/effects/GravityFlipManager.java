@@ -27,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.packet.GravityFlipS2CPacket;
 
@@ -320,5 +321,21 @@ public final class GravityFlipManager {
         SERVER_STATES.clear();
         GravityFlipDomainHandler.clearAll();
         GravityFlipEntityHandler.clearAll();
+    }
+
+    /**
+     * 清空所有玩家的反重力：药水路径与方块路径一并抹掉（含领域暂停快照），并同步给客户端。
+     *
+     * <p>用于 486 位置回溯这类「全员重置」场景：玩家被传送回房间时如果还处于反重力，
+     * 会被继续往天上抛 / 倒挂判定。这里先移除药水效果（其结束回调会下发一次同步），
+     * 再借 {@link #clearAll(ServerLevel)} 清掉方块路径状态并广播 false。
+     */
+    public static void clearAllPlayers(ServerLevel world) {
+        for (ServerPlayer player : world.players()) {
+            if (player.hasEffect(ModEffects.GRAVITY_FLIP)) {
+                player.removeEffect(ModEffects.GRAVITY_FLIP);
+            }
+        }
+        clearAll(world);
     }
 }
