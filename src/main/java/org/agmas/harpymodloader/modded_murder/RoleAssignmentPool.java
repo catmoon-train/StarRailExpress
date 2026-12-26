@@ -295,28 +295,34 @@ public class RoleAssignmentPool {
         var roleWeights2 = roleWeights.filter(r -> condition.test(r)
                 && roleCountMap.getOrDefault(r.identifier(), 1) > 0);
         SRERole selectedRole = null;
-        // 地图 forcedRoles：必然入池 —— 池内只要还有可用名额就无条件优先选中，不再依赖权重抽签。
+        // 地图 forcedRoles：必然入池 —— 优先级最高，池内只要还有可用名额就无条件优先选中，
+        // 不依赖权重抽签，也不会被自定义卡（指定角色卡）请求顶掉。
         for (ResourceLocation forcedId : Harpymodloader.MAP_FORCED_ROLES) {
             if (forcedId == null || mapForcedPicked.contains(forcedId)) {
                 continue;
             }
-            selectedRole = roleWeights2.getKeys().stream()
+            SRERole forcedRole = roleWeights2.getKeys().stream()
                     .filter(r -> forcedId.equals(r.identifier()) || ShinjukuPair.member(r)
                             && r.occupationRoles.stream().anyMatch(other -> forcedId.equals(other.identifier())))
                     .findFirst().orElse(null);
-            if (selectedRole != null) {
+            if (forcedRole != null) {
+                // 只有真的把强制职业抽出来才登记“已兑现”，否则后续抽签仍可继续补它。
                 mapForcedPicked.add(forcedId);
+                selectedRole = forcedRole;
                 break;
             }
         }
-        for (var request : cardRequests.entrySet()) {
-            if (ShinjukuPair.member(selectedRole)) break;
-            if (request.getValue() <= 0) continue;
-            selectedRole = roleWeights2.getKeys().stream()
-                    .filter(r -> request.getKey().equals(r.identifier())).findFirst().orElse(null);
-            if (selectedRole != null) {
-                request.setValue(request.getValue() - 1);
-                break;
+        // 自定义卡请求只在地图强制职业没有可抽项时才参与本次选角（强制职业优先级最高）。
+        if (selectedRole == null) {
+            for (var request : cardRequests.entrySet()) {
+                if (request.getValue() <= 0) continue;
+                SRERole requestedRole = roleWeights2.getKeys().stream()
+                        .filter(r -> request.getKey().equals(r.identifier())).findFirst().orElse(null);
+                if (requestedRole != null) {
+                    request.setValue(request.getValue() - 1);
+                    selectedRole = requestedRole;
+                    break;
+                }
             }
         }
         if (selectedRole == null) selectedRole = roleWeights2.selectRandomKeyBasedOnWeights();
