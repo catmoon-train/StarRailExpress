@@ -34,4 +34,15 @@ class PhantomSpiritFlightTest {
         assertTrue(source.contains("|| !isFlightAllowed(target))"),
                 "悬浮逻辑没有按地图是否可跳跃拦截飞行");
     }
+
+    @Test
+    void worldLiftIsNotPulledBackToHoverHeight() throws Exception {
+        String source = Files.readString(DATA);
+        assertTrue(source.contains("private static boolean isWorldLifted(Player target)"),
+                "缺少世界侧抬升（水电梯/水流/浮空）的统一判断");
+        assertTrue(source.contains("target.isInWaterOrBubble()"),
+                "水电梯气泡柱必须算作世界侧抬升，否则会被拉回离地 1.2 格");
+        assertTrue(source.contains("if (isWorldLifted(target)) {"),
+                "悬停逻辑必须在水电梯等抬升场景里整体让位给原版物理");
+    }
 }

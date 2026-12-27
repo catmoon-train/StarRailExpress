@@ -1470,6 +1470,9 @@ public class NRDeathEvents {
         });
 
         // 小丑绕过不屈服
+        // 普通击杀的狂暴与回放记录都在 BEFORE_KILL（GameUtilityRoleHooks#jesterJest）里完成并终止死亡结算，
+        // 走不到这里；本分支只剩强制死亡等被 BEFORE_KILL 放行的路径，且强制死亡会在同一轮结算里
+        // 被 GameMode 的 stopPsycho 立刻收掉，因此这里不再重复写「小丑狂暴」回放。
         AllowPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
             if (killer != null) {
                 SREGameWorldComponent gameWorldComponent = SREGameWorldComponent.KEY.get(victim.level());
@@ -1478,8 +1481,6 @@ public class NRDeathEvents {
                         && gameWorldComponent.isInnocent(killer)) {
                     SREPlayerPsychoComponent component = SREPlayerPsychoComponent.KEY.get(victim);
                     if (component.getPsychoTicks() <= 0) {
-                        // 回放记录：先记录再切换狂暴状态，解析玩家显示文本失败时回退为纯名字，避免事件丢失。
-                        ReplayEventLog.recordPlayers("replay.event.jester.berserk", killer, victim);
                         component.startPsycho();
                         component.psychoTicks = GameConstants.getInTicks(0, 45);
                         component.armour = 0;

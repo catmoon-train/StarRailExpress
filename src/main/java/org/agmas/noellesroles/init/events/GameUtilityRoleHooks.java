@@ -27,6 +27,7 @@ import org.agmas.noellesroles.role_data.innocence.AdventurerRoleData;
 import org.agmas.noellesroles.role_data.killer.ExecutionerRoleData;
 import org.agmas.noellesroles.role_data.neutral.MercenaryRoleData;
 
+import org.agmas.noellesroles.utils.ReplayEventLog;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -206,6 +207,14 @@ public final class GameUtilityRoleHooks {
         return true;
     }
 
+    /**
+     * 小丑被好人击杀时改为进入狂暴。
+     *
+     * <p>这里是狂暴的<b>真正触发点</b>：{@code BEFORE_KILL} 早于 {@code allowDeath} /
+     * {@code AllowPlayerDeathWithKiller}，返回 {@code false} 后整条死亡结算链直接终止，
+     * {@code NRDeathEvents} 里那份 {@code AllowPlayerDeathWithKiller} 分支不会再执行。
+     * 所以回放记录必须写在这里，否则游戏里狂暴正常生效、回放时间线却什么都没有。</p>
+     */
     private static boolean jesterJest(Player victim, boolean spawnBody, Player killer,
             ResourceLocation reason, boolean force) {
         if (killer != null && !force) {
@@ -214,6 +223,8 @@ public final class GameUtilityRoleHooks {
                     && game.isInnocent(killer)) {
                 var psycho = SREPlayerPsychoComponent.KEY.get(victim);
                 if (psycho.getPsychoTicks() <= 0) {
+                    // 回放记录：先记录再切换狂暴状态，解析玩家显示文本失败时回退为纯名字，避免事件丢失。
+                    ReplayEventLog.recordPlayers("replay.event.jester.berserk", killer, victim);
                     psycho.startPsycho_time(GameConstants.getInTicks(0, 45), 0, true);
                     SREGameWorldComponent.getInstance(victim).refreshPsychoCount(true);
                     return false;

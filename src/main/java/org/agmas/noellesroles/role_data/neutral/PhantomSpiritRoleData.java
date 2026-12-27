@@ -59,6 +59,8 @@ import java.util.UUID;
 /**
  * 幻灵：好人方中立。外形为悦灵，无碰撞；可跳跃地图中离地 1.2 格悬浮，按空格可升空但离地最高 4 格，
  * 不可跳跃地图中禁止飞行（只能贴地行走）。
+ * 离地高度限制只约束幻灵自己的悬停飞行；水电梯（气泡柱/水流）、熔岩、浮空效果等世界侧抬升
+ * 一律先让位给原版物理，避免把玩家拉回悬浮高度。
  */
 public class PhantomSpiritRoleData extends SimpleRoleData {
 
@@ -542,6 +544,14 @@ public class PhantomSpiritRoleData extends SimpleRoleData {
         return hit.getLocation().y;
     }
 
+    /**
+     * 世界侧抬升：气泡柱（水电梯）、水流、熔岩、浮空效果。此时垂直运动由原版物理负责，
+     * 悬停逻辑必须整体让位，否则会把玩家强行拉回「离地 1.2 格」，导致水电梯抬不上去。
+     */
+    private static boolean isWorldLifted(Player target) {
+        return target.isInWaterOrBubble() || target.isInLava() || target.hasEffect(MobEffects.LEVITATION);
+    }
+
     /** 地图是否允许飞行：不可跳跃地图禁止幻灵飞行，只能像普通玩家那样贴地行走。 */
     private static boolean isFlightAllowed(Player target) {
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(target.level());
@@ -555,6 +565,11 @@ public class PhantomSpiritRoleData extends SimpleRoleData {
             return;
         }
         disableFlying(target);
+        if (isWorldLifted(target)) {
+            // 水电梯/水流/浮空效果正在抬升：交还原版物理，不做悬浮定位，也不做离地 4 格截停。
+            stopHover(target);
+            return;
+        }
         setStepHeight(target, HOVER_STEP_HEIGHT);
         target.fallDistance = 0;
 
