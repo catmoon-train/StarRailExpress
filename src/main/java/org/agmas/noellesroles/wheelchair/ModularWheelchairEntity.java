@@ -241,6 +241,20 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     }
     private record BearingControl(String joint, boolean following, float yaw) {}
     private final Map<UUID, BearingControl> bearingControls = new HashMap<>();
+    private UUID rotorFollower;
+
+    // 多桨按挂点路径选取首个工作桨作为转轴，失电后必须重新启动。
+    private String activeRotor() {
+        boolean powered = hasPoweredMotor();
+        for (var entry : modules.entrySet()) {
+            var module = entry.getValue();
+            if (!module.enabled() || !behavior(module).equals("propeller")) continue;
+            if (powered) return entry.getKey();
+            entry.setValue(module.enabled(false));
+            revision++;
+        }
+        return "";
+    }
 
     private String seatBearing(String seat) {
         for (String joint = parent(seat); !joint.isEmpty(); joint = parent(joint)) {
@@ -253,6 +267,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
     void toggleBearing(Player rider) {
         if (!hasPassenger(rider)) return;
         UUID uuid = rider.getUUID();
+        if (rider == getControllingPassenger() && entityData.get(ROTOR_ACTIVE)) {
+            rotorFollower = uuid.equals(rotorFollower) ? null : uuid;
+            tell(rider, rotorFollower == null ? "rotor_hold" : "rotor_follow");
+            return;
+        }
         String joint = seatBearing(passengerSeats.getOrDefault(uuid, ""));
         if (joint.isEmpty()) return;
         var control = bearingControls.get(uuid);
@@ -620,10 +639,16 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         float steer=driver==null ? 0 : -driver.xxa;
         float throttle=driver==null ? 0 : driver.zza;
 
+        String rotor = activeRotor();
+        boolean flying = driver != null && !rotor.isEmpty();
+        entityData.set(ROTOR_ACTIVE, flying);
+        if (!flying || !driver.getUUID().equals(rotorFollower)) rotorFollower = null;
         int steeringMode=0;
         String seatRegion = seatBearing(riddenSeat);
         String viewPivot="";
-        if (driver!=null) for (var e : modules.entrySet()) {
+        if (flying) {
+            if (rotorFollower != null) viewPivot = rotor;
+        } else if (driver!=null) for (var e : modules.entrySet()) {
             if (!behavior(e.getValue()).equals("slew_bearing") || e.getKey().equals(seatRegion)) continue;
             String owner=parent(e.getKey());
             while (!owner.isEmpty()) {
@@ -638,6 +663,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         Map<String, Player> bearingRiders = new HashMap<>();
         CompoundTag viewLocks=new CompoundTag();
         for (var passenger:getPassengers()) if (passenger instanceof Player rider) {
+            // 飞行时驾驶员的 Alt 控制桨轴父侧，不再让座位轴承反向抵消机身转动。
+            if (flying && rider == driver) {
+                bearingControls.remove(rider.getUUID());
+                continue;
+            }
             String seat=passengerSeats.getOrDefault(rider.getUUID(),"");
             String joint = seatBearing(seat);
             var control = bearingControls.get(rider.getUUID());
@@ -680,8 +710,6 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             if (ChairGroundSupport.runningGear(def)) support.probe(this, id, mount.position(), def);
         }
         var groundPose = support.solve();
-        boolean flying = driver != null && modules.values().stream().anyMatch(m -> behavior(m).equals("propeller"));
-        entityData.set(ROTOR_ACTIVE, flying);
         if (flying) {
             // 原版骑乘输入的正横轴指向车左。限制斜向输入，避免同时按两键时倾角增大。
             float tilt = .34f / Math.max(1f, (float)Math.hypot(driver.xxa, driver.zza));
@@ -702,7 +730,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             var module = modules.get(id);
             var def = module == null ? null : ChairCatalog.INSTANCE.definitions.get(module.type());
             String kind = def == null ? "" : def.behavior();
-            if (id.equals(viewPivot) && seatRegion.isEmpty()) {
+            if (id.equals(viewPivot) && (flying || seatRegion.isEmpty())) {
                 steeringMode=2;
                 entityData.set(PIVOT,currentPose.transform(mount.position()).toVector3f());
             }
@@ -754,7 +782,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             drive.contact(driven,grip,def.rollingResistance() * load,yaw,region.isEmpty()?contact.x:0,region.isEmpty()?contact.z:0,
                 differential,kind.equals("track"),def.mountSize());
             // 无驾驶员时不沿用差速轮上次的指令，视角控制期间也不积攒下一刻的转矩。
-            if (driver != null && driven && grip > 0 && !region.isEmpty() && !bearingRiders.containsKey(region)) {
+            if (!flying && driver != null && driven && grip > 0 && !region.isEmpty() && !bearingRiders.containsKey(region)) {
                 float command = differential == 0 ? throttle
                     : (leftWheel.value + rightWheel.value + differential * (leftWheel.value - rightWheel.value)) * .5f;
                 bearings.driveSlew(region, 4 * moment * command);
@@ -855,6 +883,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         super.removePassenger(passenger);
         if (getPassengers().isEmpty()) { resetDrive(); }
         bearingControls.remove(passenger.getUUID());
+        if (passenger.getUUID().equals(rotorFollower)) rotorFollower = null;
         if (passenger instanceof ServerPlayer player) {
             ChairCannon.endAim(player);
             ChairGrapple.endAim(player);
@@ -1037,6 +1066,11 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
                     if (hit.isEmpty() || hit.get().y < box.maxY - .01) return;
                 }
                 modules.put(id, module.enabled(!module.enabled()));
+            }
+            case "propeller" -> {
+                if (!module.enabled() && !hasPoweredMotor()) { tell(p, "rotor_motor_required"); return; }
+                modules.put(id, module.enabled(!module.enabled()));
+                tell(p, module.enabled() ? "rotor_off" : "rotor_on");
             }
             case "motor", "lamp" -> {
                 if (!module.enabled() && battery() == null) { tell(p, "no_power"); return; }

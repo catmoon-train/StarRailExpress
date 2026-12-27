@@ -1,4 +1,4 @@
-﻿{
+{
   "item.noellesroles.sukuna_dismantle.desc": "列车上的单体斩击。\n按住使用键蓄力，松开时斩向前方 6 格内的目标。\n不能穿墙，与普通刀共用冷却。",
   "item.noellesroles.gojo_red.desc": "列车上的单发术式。\n按使用键沿视线直线发射，射程 32 格，遇墙停止。\n与左轮手枪共用冷却，误杀按警长规则处理。",
   "item.noellesroles.vehicle_lock.desc": "[key:right_click]停稳的空载具上锁，防盗锁会变成对应的钥匙。\n携带钥匙乘坐时，按 Y 同意或按 N 拒绝其他人的乘车申请。",
@@ -71,8 +71,8 @@
   "item.noellesroles.chair_vehicle_door.desc": "装在车体门位或框架上。\n[key:right_click]开门，再次[key:right_click]关门。",
   "item.noellesroles.chair_bumper.desc": "可直接安装在四座车体的车头，也可装在发动机仓前方。",
   "item.noellesroles.chair_engine_bay.desc": "可直接安装在车头，也可装在车头框架上。\n[key:right_click]顶盖打开，点击掀起的盖板关闭。\n仓内四个槽位可混装电池和电机。\n前方保险柜挂点可挂载储物箱。",
-  "item.noellesroles.chair_mini_helicopter.desc": "装在四驱底盘中央，带尾翼和一个座位槽。\n左右可装框架，顶部可装轴承、轮子或螺旋桨。",
-  "item.noellesroles.chair_propeller.desc": "驾驶时按[key:jump]上升，按 Ctrl 下降，松开悬停。\n用 WASD 倾斜车体改变升力方向，最高离地 12 格。",
+  "item.noellesroles.chair_mini_helicopter.desc": "装在小轮椅或四驱底盘中央，带尾翼和一个座位槽。\n左右可装框架，顶部可装轴承、轮子或螺旋桨。",
+  "item.noellesroles.chair_propeller.desc": "开启有电的电机后，[key:right_click]切换螺旋桨。失电自动停桨，全部停桨后恢复轮驱。\n飞行时按 Alt 切换机身跟随视角。驾驶时按[key:jump]上升，按 Ctrl 下降，松开悬停。\n用 WASD 倾斜车体改变升力方向，最高离地 12 格。",
   "item.noellesroles.chair_four_seat_body.desc": "装在四驱底盘中央，提供四个座位、后备箱和车头挂点。\n两侧四个门位可安装框架，也可直接装车门或功能模块。\n车头可直接安装保险杠、发动机仓或框架。",
   "item.noellesroles.chair_4wd_rigid_bearing.desc": "装在四驱底盘前轴或后轴，两侧均可装小号或中号车轮、履带。",
   "item.noellesroles.chair_4wd_differential_bearing.desc": "装在四驱底盘前轴或后轴，两侧均可装小号或中号车轮、履带。\n装上车轮或履带后，按 A/D 可让同轴两侧反向驱动。",

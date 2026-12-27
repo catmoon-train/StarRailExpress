@@ -61,7 +61,8 @@ public final class ChairModuleRenderer extends EntityRenderer<WheelchairModuleEn
         pose.translate(0, size / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
-        if (stack.is(org.agmas.noellesroles.init.ModItems.CHAIR_PROPELLER)) {
+        var module = stack.get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE);
+        if (stack.is(org.agmas.noellesroles.init.ModItems.CHAIR_PROPELLER) && module != null && module.enabled()) {
             // 使用实时时钟，工作室暂停世界时仍绕局部竖轴旋转。
             pose.mulPose(Axis.YP.rotationDegrees((net.minecraft.Util.getMillis() % 600L) * .6f));
         }

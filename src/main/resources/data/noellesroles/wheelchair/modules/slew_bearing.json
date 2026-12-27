@@ -5,7 +5,8 @@
     "running_gear",
     "accessory",
     "bearing",
-    "slew_mount"
+    "slew_mount",
+    "vehicle_body"
   ],
   "weight": 1,
   "slots": {

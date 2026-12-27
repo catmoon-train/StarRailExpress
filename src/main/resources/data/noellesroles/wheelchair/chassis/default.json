@@ -39,7 +39,8 @@
       "size": 0.34,
       "load": 32,
       "allow": [
-        "#seat"
+        "#seat",
+        "#vehicle_body"
       ],
       "install": {
         "ticks": 40

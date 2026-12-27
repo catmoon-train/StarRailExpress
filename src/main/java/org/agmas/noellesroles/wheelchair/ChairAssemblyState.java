@@ -483,6 +483,14 @@ public final class ChairAssemblyState {
             slots.put("body", new SlotSpec("seat_mount", body.position(), body.yaw(), body.size(), body.load(),
                     List.of("#seat"), body.deny(), body.install(), body.remove(), body.sizeRange()));
         }
+        // 只替换与原厂座位槽完全相同的旧挂点，保留自定义承重、尺寸和过滤规则。
+        var template = frame().template();
+        var standard = template == null ? null : template.slots().get("body");
+        if (frame() == ChairFrame.STANDARD && standard != null && standard.allow().equals(List.of("#seat", "#vehicle_body"))) {
+            var old = new SlotSpec(standard.name(), standard.position(), standard.yaw(), standard.size(), standard.load(),
+                    List.of("#seat"), standard.deny(), standard.install(), standard.remove(), standard.sizeRange());
+            if (old.equals(slots.get("body"))) slots.put("body", standard);
+        }
     }
 
     private void migrateRearMount(boolean expandedTemplate) {

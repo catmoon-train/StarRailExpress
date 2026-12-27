@@ -95,7 +95,8 @@ public final class WheelchairModuleEntity extends Entity implements ItemSupplier
         var icon = new ItemStack(item);
         if (module != null) icon.set(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE,
             def != null && def.behavior().equals("wheel") ? module
-                : new ModuleInstance(module.type(), 0, def != null && def.behavior().equals("engine_bay") && module.enabled(), java.util.List.of()).rotate(module.rotation()));
+                : new ModuleInstance(module.type(), 0, def != null && module.enabled()
+                    && (def.behavior().equals("engine_bay") || def.behavior().equals("propeller")), java.util.List.of()).rotate(module.rotation()));
         if (!ItemStack.matches(getItem(),icon)) entityData.set(ICON,icon);
         entityData.set(LIT, module != null && module.enabled() && def != null && def.behavior().equals("lamp"));
         // 碰撞盒保持竖直，让其中心与倾斜后的渲染中心重合。
