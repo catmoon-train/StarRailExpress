@@ -87,12 +87,12 @@ final class ShinjukuMotion {
     }
 
     static double dashRange(boolean red, Vec3 direction, Vec3 target) {
-        double range = red ? 8.4 : 9.6;
+        if (!red) return 9.6;
         double gap = target.horizontalDistance();
-        // 宿傩正面接敌留出拳距；侧移和贴身突围时允许穿过对方身侧。
-        if (red && gap > 2 && Math.abs(target.y) < 1.75 && direction.dot(target) > gap*.97)
-            return Math.min(range, gap-1.25);
-        return range;
+        // 只有同层朝敌方突进才加长，并在拳距内刹停；侧移、撤退和贴身突围仍是短冲。
+        if (gap > 2 && Math.abs(target.y) < 1.75 && direction.dot(target) > gap * .97)
+            return Math.min(11.6, gap - 1.25);
+        return 8.4;
     }
 
     /** 前段爆发、末段收速。每一刻按剩余路程分配，不受回包延迟拖长。 */
@@ -105,8 +105,8 @@ final class ShinjukuMotion {
         private final int interval, refill;
         private int charges = 3, next, recover;
         Steps(boolean sukuna) {
-            interval = sukuna ? 8 : 6;
-            refill = sukuna ? 40 : 35;
+            interval = sukuna ? 7 : 6;
+            refill = sukuna ? 32 : 35;
         }
         int charges() { return charges; }
         boolean ready(int tick) { return tick >= next && charges > 0; }

@@ -311,7 +311,9 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         f.steps.spend(time);
         f.dashDirection = f.queuedDirection;
         if (f.infinity()) f.ready[4] = time + 80;
-        f.stop(); f.strikeAim = null;
+        // 短冲保留已开启展延的起始刻，不刷新持续时间或精防窗口。
+        if (!f.amplify) f.stop();
+        f.strikeAim = null;
         f.pursueUntil = f.closeUntil = f.bufferedUntil = -1;
         f.chasing = false;
         f.lock = time; f.ready[0] = time + f.strideTicks - 1;
@@ -423,9 +425,9 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (!f.amplify) f.guard = 0;
         f.chainUntil = time + 22; f.counter = 0;
         f.bufferedUntil = -1;
-        f.ready[0] = time + (step == 3 ? 9 : 6);
-        f.lock = time + (step == 2 ? 1 : step == 3 ? 8 : 4);
         int kind = black ? 5 : step + 1;
+        f.ready[0] = time + ShinjukuTechniques.meleeInterval(f.red(), kind);
+        f.lock = time + (step == 2 ? 1 : step == 3 ? 8 : 4);
         pose(f, kind, 6);
         Vec3 forward = ShinjukuMotion.forward(f.p.getYRot());
         Vec3 target = rival(f).p.position().subtract(f.p.position());
@@ -550,7 +552,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             Vec3 center = contact == null ? b : contact;
             well = new ShinjukuBlue(center, time + ShinjukuBlue.DURATION, s.charged);
             // 只在直击时截停原有位移。后续吸附不续硬直，也不再取消新冲刺。
-            if (contact != null && time >= enemy.protectedUntil) enemy.interruptMovement();
+            if (contact != null && time >= enemy.protectedUntil && !dampens(16)) enemy.interruptMovement();
             fx(f, ShinjukuNet.GATHER, center, center, ShinjukuBlue.DURATION);
             return true;
         }
@@ -578,6 +580,13 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         fx(f, burst, s.from, b, furnace ? 20 : s.kind == 18 ? 14 : 10);
         return true;
     }
+    /** 苍的接触、逐刻吸附与内爆均以当刻面向施术者的姿态为准。 */
+    private boolean dampens(int kind) {
+        return red.amplify && ShinjukuTechniques.dampens(kind, red.amplify,
+                red.p.getLookAngle().dot(blue.p.position().subtract(red.p.position())) >= 0,
+                red.dashDirection != 0, red.strikeAim != null || time < red.ready[0]);
+    }
+
     private void tickWell() {
         Vec3 target = chest(red);
         boolean reachable = well.inRange(target) && clearLine(red.p, target, well.center());
@@ -586,7 +595,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             fx(blue, ShinjukuNet.BLUE_END, well.center(), well.center(), 12);
             well = null;
         } else if (reachable) {
-            if (domain.voidLocked(red.side)) return;
+            if (domain.voidLocked(red.side) || dampens(16)) return;
             Vec3 pull = well.pull(target, time < red.protectedUntil || red.dashDirection != 0);
             if (pull == null) return;
             red.p.setDeltaMovement(pull);
@@ -633,11 +642,10 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         if (!source.red()) {
             amount = Math.max(1, Math.round(amount * 0.675F));
         }
-        if (blocked) {
-            amount = Math.max(1, amount / 3);
-            if (time - f.lastGain >= 8) { f.gain(4); f.lastGain = time; }
-        }
-        f.interruptMovement();
+        boolean dampened = !sure && !pierce && f.red() && dampens(kind);
+        amount = ShinjukuTechniques.defendedDamage(amount, blocked, dampened);
+        if (blocked && time - f.lastGain >= 8) { f.gain(4); f.lastGain = time; }
+        if (!dampened) f.interruptMovement();
         if (!source.red() && kind >= 16) adapt(kind == 16 ? 1 : kind == 17 ? 2 : 4);
         if (!blocked && f.held >= 0 && ShinjukuTechniques.interrupts(f.red(), f.held, amount, f.p.getRandom().nextInt(100))) {
             if (f.infinity()) f.ready[4] = time + 80;
@@ -649,7 +657,7 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
         else if (!blocked && f.guard == 0) immobilize(f, ShinjukuTechniques.stun(kind, amount, f.streak));
         if (time - source.lastGain >= 8) { source.gain(kind <= 5 ? 9 : 7); source.lastGain = time; f.gain(5); }
         pose(f, 21, 4);
-        int impact = blocked ? ShinjukuNet.BLOCKED : kind == 9 || kind == 10 || kind == 14 || kind == 23
+        int impact = blocked || dampened ? ShinjukuNet.BLOCKED : kind == 9 || kind == 10 || kind == 14 || kind == 23
                 ? ShinjukuNet.CUT_HIT : amount >= 5 ? ShinjukuNet.HEAVY_HIT : ShinjukuNet.IMPACT;
         fx(f, impact, chest(source), chest(f), amount >= 10 ? 12 : amount >= 5 ? 9 : 6);
         if (kind <= 5) {
@@ -665,11 +673,12 @@ final class ShinjukuCombat implements RivalBladesArenaViewer.Broadcast {
             }
         } else if (ShinjukuTechniques.sustained(kind) && amount >= 4) {
             // 命中、格挡、打断、适应和回咒力只判一次。已经命中的余波不随换招消失。
-            var wave = new Aftershock(time, amount, kind == 16 ? well.center() : null, push, blocked ? time : f.stunned);
+            var wave = new Aftershock(time, amount, kind == 16 ? well.center() : null, push,
+                    blocked || dampened ? time : f.stunned);
             aftershocks.add(wave);
             pulse(wave, 0);
             return true;
-        } else if (push.lengthSqr() > 0 && !domain.voidLocked(f.side)) {
+        } else if (!dampened && push.lengthSqr() > 0 && !domain.voidLocked(f.side)) {
             f.p.setDeltaMovement(push.add(0, .1, 0)); f.p.hurtMarked = true;
         }
         damage(f, amount);

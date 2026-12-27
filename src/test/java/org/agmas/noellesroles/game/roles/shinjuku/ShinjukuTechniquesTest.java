@@ -53,7 +53,7 @@ class ShinjukuTechniquesTest {
     }
 
     @Test void slashPressureAndOrbReachUseDuelValuesOnly() {
-        for (int[] spec : new int[][]{{9,14,40,40}, {10,64,18,18}, {13,240,50,50}, {14,320,100,100},
+        for (int[] spec : new int[][]{{9,14,46,46}, {10,64,18,18}, {13,240,50,50}, {14,320,100,100},
                 {16,60,24,44}, {17,64,24,44}, {18,160,100,100}}) {
             assertEquals(spec[1], cooldown(spec[0]));
             assertEquals(spec[2], range(spec[0], false));
@@ -89,5 +89,27 @@ class ShinjukuTechniquesTest {
         assertTrue(stun(17, 7, 1) > stun(17, 7, 3));
         assertTrue(stun(9, 2, 1) > 0);
         assertTrue(stun(23, 2, 1) < 10);
+    }
+
+    @Test void sukunaMeleeCadenceAndAmplificationDefenseHaveClearLimits() {
+        assertEquals(5, meleeInterval(true, 1));
+        assertEquals(5, meleeInterval(true, 2));
+        assertEquals(6, meleeInterval(true, 3));
+        assertEquals(9, meleeInterval(true, 4));
+        assertEquals(6, meleeInterval(false, 1));
+        // 展延只在面向时卸苍、赫；短冲可顶着术式，出拳收招期间失去减伤。
+        assertTrue(dampens(16, true, true, false, false));
+        assertTrue(dampens(17, true, true, false, false));
+        assertTrue(dampens(16, true, true, true, true));
+        assertFalse(dampens(16, true, true, false, true));
+        assertFalse(dampens(16, true, false, false, false));
+        assertFalse(dampens(16, false, true, false, false));
+        // 虚式茈与交汇不靠展延减伤；格挡优先，且不与展延叠加。
+        assertFalse(dampens(18, true, true, false, false));
+        assertEquals(4, defendedDamage(12, true, false));
+        assertEquals(6, defendedDamage(12, false, true));
+        assertEquals(4, defendedDamage(7, false, true));
+        assertEquals(12, defendedDamage(12, false, false));
+        assertEquals(4, defendedDamage(12, true, true));
     }
 }
