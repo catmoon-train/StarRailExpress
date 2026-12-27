@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
@@ -53,6 +54,28 @@ public class MonokumaEventHandler {
         registerMonokumaProtection();
         registerWinCondition();
         registerPickupRestriction();
+        registerPandaCleanup();
+    }
+
+    /**
+     * 黑白死亡时立刻脱掉熊猫皮。
+     *
+     * <p>{@code serverTick} 里有「不在场就 {@link MonokumaRoleData#clear()}」的兜底，但那要等到
+     * 下一 tick，期间死亡流程已经把玩家切成旁观者，其他客户端仍按旧的 isPanda 把他画成熊猫。
+     * 这里在死亡事件里直接收尾，让熊猫皮与隐身、无敌、体型等状态同帧收回。
+     */
+    private static void registerPandaCleanup() {
+        OnPlayerDeath.EVENT.register((player, deathReason) -> {
+            if (!(player instanceof ServerPlayer sp))
+                return;
+            MonokumaRoleData comp = RoleData.getNullable(MonokumaRoleData.class, sp);
+            if (comp == null)
+                return;
+            // 数据已经被清过就没什么可收的（clear() 幂等，这里只是省一次无用广播）。
+            if (comp.phase == 0 && !comp.isPanda)
+                return;
+            comp.clear();
+        });
     }
 
     /**

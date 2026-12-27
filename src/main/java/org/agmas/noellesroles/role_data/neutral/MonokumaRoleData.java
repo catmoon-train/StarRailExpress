@@ -139,6 +139,15 @@ public class MonokumaRoleData extends SimpleRoleData {
     /** 吃竹子剩余时间（tick，>0 表示正在吃；同步给客户端播放熊猫吃竹子动画） */
     public int eatBambooTicks = 0;
 
+    /**
+     * 一次性「全场广播」开关（只存在于服务端，不参与同步）。
+     *
+     * <p>{@link #shouldSyncWith} 在 isPanda 为 false 时只放行本人，所以「脱掉熊猫皮」时
+     * 必须先打开本开关再 {@link #sync()}：否则复位包发不到其他客户端，别人屏幕上会一直
+     * 留着熊猫（与 {@code SRERoleDataPlayerComponent#onRemoveRole} 同一个坑）。
+     */
+    private boolean broadcastPandaReset = false;
+
     public MonokumaRoleData(RoleDataContext context) {
         super(context);
     }
@@ -148,12 +157,37 @@ public class MonokumaRoleData extends SimpleRoleData {
             return;
         }
         this.isPanda = panda;
-        this.sync();
+        if (panda) {
+            this.sync();
+        } else {
+            dropPandaForm();
+        }
+    }
+
+    /**
+     * 立刻脱掉熊猫皮，并把复位状态广播给全场客户端。
+     *
+     * <p>只是把 isPanda 清零再 sync() 是不够的：清零后 {@link #shouldSyncWith} 只放行本人，
+     * 其他玩家客户端的 roleData 副本会永远停在 isPanda = true，继续把这名玩家画成熊猫。
+     */
+    public void dropPandaForm() {
+        this.isPanda = false;
+        broadcastPandaReset = true;
+        try {
+            this.sync();
+            if (player instanceof ServerPlayer sp) {
+                for (ServerPlayer p : sp.serverLevel().players()) {
+                    syncTo(p);
+                }
+            }
+        } finally {
+            broadcastPandaReset = false;
+        }
     }
 
     @Override
     public boolean shouldSyncWith(ServerPlayer player) {
-        return isPanda || this.player == player;
+        return broadcastPandaReset || isPanda || this.player == player;
     }
 
     // ==================== 生命周期 ====================
@@ -194,14 +228,9 @@ public class MonokumaRoleData extends SimpleRoleData {
         this.isPanda = false;
         this.kill_count = 0;
         this.frenzyVictims.clear();
-        this.sync();
-        // isPanda 清零后 shouldSyncWith 只含本人，熊猫皮会留在其他玩家的屏幕上；
-        // 这里显式广播给所有玩家，确保外观立即复位（无声换职业路径不走上面的广播）。
-        if (player instanceof ServerPlayer sp) {
-            for (ServerPlayer p : sp.serverLevel().players()) {
-                syncTo(p);
-            }
-        }
+        // 「脱掉熊猫皮」必须走全场广播：isPanda 清零后 shouldSyncWith 只放行本人，
+        // 普通 sync() 发不到其他客户端，别人屏幕上会一直留着熊猫皮。
+        dropPandaForm();
     }
 
     /**
@@ -610,15 +639,15 @@ public class MonokumaRoleData extends SimpleRoleData {
         }
 
         var gameComponent = SREGameWorldComponent.KEY.get(player.level());
-        if (!gameComponent.isRunning())
-            return;
-
-        // 职业已变更（不再是黑白熊）：立即退出黑白熊形态，恢复人形。
-        // 直接 addRole 的换职业（管理员指令 / 变身模式）不走转职链路，旧数据会继续 tick。
+        // 职业已变更（不再是黑白熊）：立即退出黑白熊形态、脱掉熊猫皮。
+        // 直接 addRole 的换职业（管理员指令 / 变身模式）不走转职链路，旧数据会继续 tick；
+        // 放在「游戏是否进行中」之前，局外换职业同样要复位外观。
         if (!gameComponent.isRole(player, ModRoles.MONOKUMA)) {
             clear();
             return;
         }
+        if (!gameComponent.isRunning())
+            return;
 
         // 狂暴前奏阶段
         if (phase == 2) {
