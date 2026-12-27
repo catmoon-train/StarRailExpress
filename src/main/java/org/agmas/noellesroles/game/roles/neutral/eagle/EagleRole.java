@@ -134,9 +134,10 @@ public final class EagleRole extends CustomWinnerRole {
         });
     }
 
+    /** 解锁所需充能：当前人数 / 6 - 1，至少 2 次。 */
     private static int requiredCharges(ServerLevel level) {
         int players = SREGameWorldComponent.KEY.get(level).getStartingPlayerCount();
-        return Math.max(4, players / 6 + 1);
+        return Math.max(2, players / 6 - 1);
     }
 
     /** 激光命中时充能；免疫由 BEFORE_KILL 返回 false 实现。 */

@@ -13,7 +13,7 @@ import java.util.UUID;
 /** 老鹰的充能、解锁与喷火状态；灼烧进度只在服务端使用，不参与同步。 */
 public class EagleRoleData extends SimpleRoleData {
     public int charge = 0;
-    public int requiredCharges = 4;
+    public int requiredCharges = 2;
     public boolean unlocked = false;
     public boolean flaming = false;
 
