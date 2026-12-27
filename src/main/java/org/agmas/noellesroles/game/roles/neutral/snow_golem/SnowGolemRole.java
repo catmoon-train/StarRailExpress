@@ -10,6 +10,7 @@ import io.wifi.starrailexpress.disguise.EntityDisguise;
 import io.wifi.starrailexpress.event.CanCollideWith;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameInitialized;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.data.MapStatusBarType;
@@ -163,6 +164,29 @@ public class SnowGolemRole extends NormalRole {
             }
             if (player.getUUID().equals(ball.getOwnerId())) {
                 ball.releaseInPlace();
+            }
+        }
+    }
+
+    /**
+     * 让该玩家正在推的雪球直接化掉（雪傀儡死亡时调用）。
+     *
+     * <p>
+     * 只处理「还捏在手里、没推出去」的雪球（{@code ownerId} 仍是该玩家）：
+     * 被技能【推出雪球】推出去后 {@code ownerId} 就已清空，那类留在地面上的雪球不在这里处理，
+     * 也不会因为雪傀儡死亡而消失。
+     */
+    public static void discardHeldBall(ServerPlayer player) {
+        if (player == null || player.level() == null || player.level().isClientSide) {
+            return;
+        }
+        for (SnowballRollEntity ball : player.serverLevel()
+                .getEntities(ModEntities.SNOWBALL_ROLL, entity -> true)) {
+            if (ball.isRemoved() || !ball.isHeld()) {
+                continue;
+            }
+            if (player.getUUID().equals(ball.getOwnerId())) {
+                ball.meltAway();
             }
         }
     }
@@ -375,6 +399,13 @@ public class SnowGolemRole extends NormalRole {
                 return TrueFalseResult.FALSE;
             }
             return TrueFalseResult.PASS;
+        });
+
+        // 雪傀儡死亡：正在推着、还没推出去的雪球跟着一起化掉（已经 launch 出去、留在地上的不管）
+        OnPlayerDeath.EVENT.register((player, deathReason) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                discardHeldBall(serverPlayer);
+            }
         });
 
         // 开局：清掉上一局残留的雪球，并给雪傀儡补上伪装 / 锁定保暖值

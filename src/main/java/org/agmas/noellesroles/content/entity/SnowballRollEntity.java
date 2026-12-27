@@ -411,11 +411,23 @@ public class SnowballRollEntity extends Entity {
 
         ServerPlayer owner = owner(level);
         if (isHeld()) {
+            // 掉线（玩家实体查不到）：雪球原地停下，等雪傀儡回来后还能接着推
+            if (owner == null) {
+                releaseInPlace();
+                return;
+            }
+            // 雪傀儡死亡 / 出局变成旁观者：还捏在手里、没推出去的雪球跟着一起化掉，
+            // 不能留在地面上（已经 launch 出去的雪球 ownerId 已清空，不在这里处理）。
+            //
+            // 必须先判「是否还活着」，再判职业：死亡时职业有可能已经被清掉，
+            // 先判职业会掉进下面的转职分支，变成原地停下而不是消失。
+            if (!GameUtils.isPlayerAliveAndSurvival(owner)) {
+                meltAway();
+                return;
+            }
             // 只有「当前仍是雪傀儡」的玩家才能继续推球：职业被换掉后雪球必须停下，
             // 否则任何职业只要接手了 ownerId 就能推着走。
-            if (owner == null || !GameUtils.isPlayerAliveAndSurvival(owner)
-                    || !SnowGolemRole.isSnowGolem(owner)) {
-                // 雪傀儡死亡 / 掉线 / 转职：雪球原地停下
+            if (!SnowGolemRole.isSnowGolem(owner)) {
                 releaseInPlace();
                 return;
             }
@@ -838,8 +850,18 @@ public class SnowballRollEntity extends Entity {
         return state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK);
     }
 
-    /** 化掉：粒子 + 音效后移除。 */
-    private void meltAway() {
+    /**
+     * 化掉：粒子 + 音效后移除。
+     *
+     * <p>
+     * 除了尺寸被压到 {@link #BASE_SIZE} 以下之外，雪傀儡死亡时也用它把
+     * 「还捏在手里、没推出去」的雪球一起清掉（见 {@code SnowGolemRole#discardHeldBall}）。
+     * 已经移除的实体直接返回，避免重复播音效。
+     */
+    public void meltAway() {
+        if (isRemoved()) {
+            return;
+        }
         if (this.level().isClientSide) {
             this.discard();
             return;
