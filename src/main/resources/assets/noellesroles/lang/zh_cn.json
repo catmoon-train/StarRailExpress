@@ -7114,6 +7114,8 @@
   "item.noellesroles.silenced_revolver": "消音左轮",
   "item.noellesroles.silenced_revolver.tooltip": "拥有左轮手枪的全部特性，开火音量更小且音高更高",
   "effect.noellesroles.no_dismount": "无法下车",
+  "effect.noellesroles.no_jump": "禁止跳跃",
+  "mob_effect.noellesroles.no_jump": "禁止跳跃",
   "item.noellesroles.fuel_can": "油桶",
   "item.noellesroles.fuel_can.tooltip": "右键停稳的载具补充50升燃油，用后消耗",
   "item.noellesroles.fuel_can.filled": "已补充 %s 升燃油。油量：%s / %s 升",

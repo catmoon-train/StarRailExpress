@@ -10,7 +10,6 @@ import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREWorldBlackoutComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
 import io.wifi.starrailexpress.event.AllowPlayerWin;
-import io.wifi.starrailexpress.event.RoleAllegianceEvents;
 import io.wifi.starrailexpress.event.GameplayExtensionEvents;
 import io.wifi.starrailexpress.event.SurvivingCountEvents;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
@@ -310,11 +309,11 @@ public class NavigatorRole extends NormalRole {
             applyLostWayDisguiseForPlayers(roleAssignments);
         });
 
-        // 迷途修饰符的阵营判断：潜伏中的迷途船长一律按杀手阵营判定（能力职业仍是船长），
-        // 于是所有走 {@code getAllegianceRole} 的阵营判断（杀手本能同伙、报幕、频道、误杀结算等）
-        // 都会把这个修饰符持有者当成杀手同伙。
-        RoleAllegianceEvents.OVERRIDE.register((level, playerId) ->
-                isLostWayConductor(level, playerId) ? ModRoles.NAVIGATOR : null);
+        // 迷途修饰符的阵营判断：由修饰符自带的「阵营修饰符标记」统一声明
+        // （见 {@code NRModifiers.LOST_WAY#setCampMark(RoleTeam.KILLER)}）。
+        // 所有走 {@code getAllegianceRole} / {@code RoleTeam} 权威判定的地方
+        // （杀手本能同伙、报幕、频道、误杀结算、刽子手与连环杀手的目标筛选等）
+        // 都会把这个修饰符持有者当成杀手阵营，能力职业仍是船长。
 
         // 迷途修饰符：阻止随平民/时间获胜，随杀手一同获胜
         AllowPlayerWin.EVENT.register((world, player, playerRole, winStatus, roundEnd, gameComponent) -> {

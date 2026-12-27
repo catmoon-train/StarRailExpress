@@ -6958,6 +6958,8 @@
   "item.noellesroles.silenced_revolver": "Silenced Revolver",
   "item.noellesroles.silenced_revolver.tooltip": "Inherits all Revolver mechanics, firing with lower volume and higher pitch",
   "effect.noellesroles.no_dismount": "No Dismount",
+  "effect.noellesroles.no_jump": "No Jump",
+  "mob_effect.noellesroles.no_jump": "No Jump",
   "item.noellesroles.fuel_can": "Fuel Can",
   "item.noellesroles.fuel_can.tooltip": "Right-click a stationary vehicle to add 50 litres of fuel; consumed on use",
   "item.noellesroles.fuel_can.filled": "Added %s litres. Fuel: %s / %s L",

@@ -63,7 +63,8 @@ public final class ExecutionerRoleScreenExtension implements RoleInventoryScreen
                         return true;
                     if (!GameUtils.isPlayerAliveAndSurvival(e))
                         return true;
-                    return ExecutionerRoleData.judgeRole(screen.player.level(), gameWorldComponent.getRole(e));
+                    // 玩家维度判定：被阵营修饰符标记纳入杀手阵营的玩家（如迷途船长）同样不可选
+                    return ExecutionerRoleData.judgeRole(screen.player.level(), e);
                 });
 
                 int apart = 36;

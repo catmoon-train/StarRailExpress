@@ -20,6 +20,7 @@ import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent.AlivePlayerRoleTeamInfo;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
@@ -176,6 +177,33 @@ public class ExecutionerRoleData extends SimpleRoleData {
     }
 
     /**
+     * 玩家维度的「不可选」判定（自动分配与手动选目标界面都走这个重载）。
+     *
+     * <p>
+     * 先按<b>实际阵营</b>判：被阵营修饰符标记纳入杀手阵营的玩家（例如带「迷途」修饰符的船长）
+     * 一律不可选，不因为他的能力职业是平民就被当成目标；再按能力职业走
+     * {@link #judgeRole(Level, SRERole)}。
+     *
+     * @param level  所在世界
+     * @param target 候选目标玩家，{@code null} 时视为不可选
+     * @return 是否为<b>不可选</b>角色
+     */
+    public static boolean judgeRole(Level level, Player target) {
+        if (level == null || target == null) {
+            return true;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.maybeGet(level).orElse(null);
+        if (game == null) {
+            return true;
+        }
+        // 阵营修饰符标记（如迷途船长被纳入杀手阵营）：按实际阵营判，不再按能力职业当成平民
+        if (RoleTeam.isKillerTeam(game.getAllegianceRole(target))) {
+            return true;
+        }
+        return judgeRole(level, game.getRole(target));
+    }
+
+    /**
      * 自动分配随机目标（仅限平民阵营，优先排除肉汁）
      */
     private boolean redirectTargetToAlivePelicanIfStashed(SREGameWorldComponent gameWorldComponent) {
@@ -263,8 +291,9 @@ public class ExecutionerRoleData extends SimpleRoleData {
                 continue;
             }
             final var role = gameWorldComponent.getRole(p);
+            // 目标筛选走玩家维度重载：被阵营修饰符标记纳入杀手阵营的玩家一律不可选
             if (role != null
-                    && !judgeRole(player.level(), role)) { // 只考虑平民、中立阵营
+                    && !judgeRole(player.level(), p)) { // 只考虑平民、中立阵营
                 eligibleTargets.add(p);
                 // 肉汁次优先，魔术师优先级最低：只有普通目标都选完了才会轮到它们
                 if (!RoleUtils.compareRole(role, ModRoles.MEATBALL)) {

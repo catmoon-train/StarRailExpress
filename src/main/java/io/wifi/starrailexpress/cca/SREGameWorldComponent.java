@@ -557,18 +557,37 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
         return roleWorldComponent.getRole(uuid);
     }
 
-    /** 查询玩家实际阵营身份，不改变当前能力职业；具体身份规则由业务模块覆盖。 */
+    /**
+     * 查询玩家实际阵营身份，不改变当前能力职业；具体身份规则由业务模块覆盖。
+     *
+     * <p>
+     * 解析顺序：{@link RoleAllegianceEvents#OVERRIDE}（业务模块的特殊身份覆盖）→ 修饰符声明的
+     * 「阵营修饰符标记」（{@link RoleTeam#campMarkOf}，如带「迷途」修饰符的船长被纳入杀手阵营）
+     * → 能力职业本身。
+     */
     public @Nullable SRERole getAllegianceRole(@Nullable Player player) {
         if (player == null) return null;
         SRERole override = RoleAllegianceEvents.OVERRIDE.invoker().resolve(player.level(), player.getUUID());
-        return override != null ? override : getRole(player);
+        if (override != null) return override;
+        SRERole marked = campMarkedRole(player.level(), player.getUUID());
+        return marked != null ? marked : getRole(player);
     }
 
-    /** 按 UUID 查询实际阵营，支持离线身份及世界修饰符，不依赖在线玩家实例。 */
+    /** 按 UUID 查询实际阵营，支持离线身份、世界修饰符与阵营修饰符标记，不依赖在线玩家实例。 */
     public @Nullable SRERole getAllegianceRole(@Nullable UUID uuid) {
         if (uuid == null) return null;
         SRERole override = RoleAllegianceEvents.OVERRIDE.invoker().resolve(world, uuid);
-        return override != null ? override : getRole(uuid);
+        if (override != null) return override;
+        SRERole marked = campMarkedRole(world, uuid);
+        return marked != null ? marked : getRole(uuid);
+    }
+
+    /**
+     * 把玩家身上修饰符的「阵营修饰符标记」折算成阵营代表职业；没有标记时返回 {@code null}。
+     * 见 {@link SREModifier#setCampMark(RoleTeam)}。
+     */
+    private @Nullable SRERole campMarkedRole(@Nullable net.minecraft.world.level.Level level, @Nullable UUID uuid) {
+        return RoleTeam.campMarkRepresentative(RoleTeam.campMarkOf(level, uuid));
     }
 
     /**

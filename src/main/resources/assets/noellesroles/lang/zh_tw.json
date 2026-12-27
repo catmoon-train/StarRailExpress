@@ -7017,6 +7017,8 @@
   "item.noellesroles.silenced_revolver": "消音左輪",
   "item.noellesroles.silenced_revolver.tooltip": "擁有左輪手槍的全部特性，開火音量更小且音高更高",
   "effect.noellesroles.no_dismount": "無法下車",
+  "effect.noellesroles.no_jump": "禁止跳躍",
+  "mob_effect.noellesroles.no_jump": "禁止跳躍",
   "item.noellesroles.fuel_can": "油桶",
   "item.noellesroles.fuel_can.tooltip": "右鍵停穩的載具補充50升燃油，用後消耗",
   "item.noellesroles.fuel_can.filled": "已補充 %s 升燃油。油量：%s / %s 升",

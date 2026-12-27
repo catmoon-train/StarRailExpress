@@ -18,6 +18,12 @@ package io.wifi.starrailexpress.api;
 import net.minecraft.network.chat.Component;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
+import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * 职业阵营 —— <b>全项目唯一权威的阵营来源</b>。
@@ -242,12 +248,81 @@ public enum RoleTeam {
 
     /** 玩家维度的实际阵营判断；职业池筛选仍使用 {@link #matches(SRERole)}。 */
     public boolean matchesPlayer(Player player) {
-        return player != null && matches(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+        if (player == null) {
+            return false;
+        }
+        // 阵营修饰符标记优先：持有带标记的修饰符即被纳入该阵营（如迷途船长 = 杀手阵营）
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == this;
+        }
+        return matches(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
     }
 
     /** 取得玩家实际阵营，不改变复制职业本身的静态阵营。 */
     public static RoleTeam ofPlayer(Player player) {
-        return player == null ? null : of(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+        if (player == null) {
+            return null;
+        }
+        RoleTeam mark = campMarkOf(player);
+        return mark != null ? mark : of(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+    }
+
+    // ───────────────────────── 阵营修饰符标记（玩家维度） ─────────────────────────
+
+    /**
+     * 读取玩家身上修饰符声明的「阵营修饰符标记」
+     * （{@link SREModifier#setCampMark(RoleTeam)}，修饰符定义侧调用）。
+     *
+     * <p>
+     * 拥有该修饰符的玩家会被纳入标记指定的阵营。标记只可能是 {@link #KILLER} 或
+     * {@link #CIVILIAN}；同一名玩家同时带有两种标记时按杀手阵营算；没有任何标记时返回
+     * {@code null}，由调用方回退到权威实际阵营。
+     *
+     * @param player 玩家，{@code null} 时返回 {@code null}
+     */
+    public static @Nullable RoleTeam campMarkOf(@Nullable Player player) {
+        return player == null ? null : campMarkOf(player.level(), player.getUUID());
+    }
+
+    /** 与 {@link #campMarkOf(Player)} 相同，只按世界 + UUID 判定（离线 / 只有 UUID 的场合用）。 */
+    public static @Nullable RoleTeam campMarkOf(@Nullable Level level, @Nullable UUID uuid) {
+        if (level == null || uuid == null) {
+            return null;
+        }
+        WorldModifierComponent modifiers = WorldModifierComponent.KEY.maybeGet(level).orElse(null);
+        if (modifiers == null) {
+            return null;
+        }
+        RoleTeam result = null;
+        for (SREModifier modifier : modifiers.getModifiers(uuid)) {
+            if (modifier == null) {
+                continue;
+            }
+            RoleTeam mark = modifier.getCampMark();
+            if (mark == null) {
+                continue;
+            }
+            if (mark == KILLER) {
+                return KILLER;
+            }
+            result = mark;
+        }
+        return result;
+    }
+
+    /**
+     * 阵营修饰符标记对应的「代表职业」：只用于把标记玩家纳入阵营判定，<b>不改变</b>能力职业。
+     * 标记不是杀手 / 平民阵营（或为 {@code null}）时返回 {@code null}。
+     */
+    public static @Nullable SRERole campMarkRepresentative(@Nullable RoleTeam mark) {
+        if (mark == KILLER) {
+            return TMMRoles.KILLER;
+        }
+        if (mark == CIVILIAN) {
+            return TMMRoles.CIVILIAN;
+        }
+        return null;
     }
 
     // ───────────────────────── 团队判定（权威入口） ─────────────────────────
@@ -362,6 +437,68 @@ public enum RoleTeam {
             return false;
         }
         return CIVILIAN.matches(role) || SHERIFF.matches(role) || NEUTRAL_INNOCENT.matches(role);
+    }
+
+    // ───────────────────────── 玩家维度入口（接入阵营修饰符标记） ─────────────────────────
+
+    /** 玩家维度：真正的杀手（{@link #isKiller(SRERole)}），{@link #campMarkOf} 标记优先。 */
+    public static boolean isKiller(Player player) {
+        if (player == null) {
+            return false;
+        }
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == KILLER;
+        }
+        return isKiller(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+    }
+
+    /** 玩家维度：杀手团队（{@link #isKillerTeam(SRERole)}），{@link #campMarkOf} 标记优先。 */
+    public static boolean isKillerTeam(Player player) {
+        if (player == null) {
+            return false;
+        }
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == KILLER;
+        }
+        return isKillerTeam(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+    }
+
+    /** 玩家维度：好人阵营本体（{@link #isInnocentCamp(SRERole)}），{@link #campMarkOf} 标记优先。 */
+    public static boolean isInnocentCamp(Player player) {
+        if (player == null) {
+            return false;
+        }
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == CIVILIAN;
+        }
+        return isInnocentCamp(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+    }
+
+    /** 玩家维度：好人阵营判定层（{@link #isInnocentCampJudged(SRERole)}），{@link #campMarkOf} 标记优先。 */
+    public static boolean isInnocentCampJudged(Player player) {
+        if (player == null) {
+            return false;
+        }
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == CIVILIAN;
+        }
+        return isInnocentCampJudged(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
+    }
+
+    /** 玩家维度：好人团队（{@link #isInnocentTeam(SRERole)}），{@link #campMarkOf} 标记优先。 */
+    public static boolean isInnocentTeam(Player player) {
+        if (player == null) {
+            return false;
+        }
+        RoleTeam mark = campMarkOf(player);
+        if (mark != null) {
+            return mark == CIVILIAN;
+        }
+        return isInnocentTeam(SREGameWorldComponent.getInstance(player).getAllegianceRole(player));
     }
 
     /**

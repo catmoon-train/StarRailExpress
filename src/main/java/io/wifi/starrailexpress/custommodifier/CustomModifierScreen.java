@@ -231,6 +231,33 @@ public class CustomModifierScreen extends CustomEditorScreen {
         r = toggle(r, PREFIX + ".label.chain_modifier", data.chainModifier,
                 value -> data.chainModifier = value);
         r = note(r, PREFIX + ".hint.chain_modifier", SREPanelStyle.MUTED);
+
+        // 阵营修饰符标记：按钮循环切换 默认（无标记）→ 平民阵营 → 杀手阵营
+        r = stateButton(r, PREFIX + ".label.camp_mark",
+                () -> Component.translatable(PREFIX + ".camp_mark." + campMarkKey(data.campMark)),
+                () -> data.campMark = nextCampMark(data.campMark), false);
+        r = note(r, PREFIX + ".hint.camp_mark", SREPanelStyle.MUTED);
+    }
+
+    /** 阵营修饰符标记对应的界面文案后缀：none / civilian / killer。 */
+    private static String campMarkKey(String value) {
+        String name = value == null ? "" : value.trim().toUpperCase();
+        if (RoleTeam.KILLER.name().equals(name)) {
+            return "killer";
+        }
+        if (RoleTeam.CIVILIAN.name().equals(name)) {
+            return "civilian";
+        }
+        return "none";
+    }
+
+    /** 阵营修饰符标记三态切换：默认（无标记）→ 平民阵营 → 杀手阵营 → 默认。 */
+    private static String nextCampMark(String value) {
+        return switch (campMarkKey(value)) {
+            case "none" -> RoleTeam.CIVILIAN.name();
+            case "civilian" -> RoleTeam.KILLER.name();
+            default -> "";
+        };
     }
 
     // ══════════════════════════════════════════════════════════════════

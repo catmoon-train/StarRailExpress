@@ -545,8 +545,8 @@ public class SREMurderGameMode extends GameMode {
         if (role == null) {
             // 职业未知（尚未落定 / 无职业）：只判与职业无关的限制，保持原有宽松行为
             return modifier.isTeamApplicable(null)
-                    && !(modifier.killerOnly && !RoleTeam.isKiller(null))
-                    && !(modifier.civilianOnly && !RoleTeam.isInnocentCamp(null))
+                    && !(modifier.killerOnly && !RoleTeam.isKiller((SRERole) null))
+                    && !(modifier.civilianOnly && !RoleTeam.isInnocentCamp((SRERole) null))
                     && !(modifier.notVigilante && RoleTeam.isSheriff(null));
         }
         return modifier.isApplicableTo(role, campRole);

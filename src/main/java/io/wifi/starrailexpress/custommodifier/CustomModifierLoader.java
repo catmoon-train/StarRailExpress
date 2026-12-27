@@ -263,6 +263,8 @@ public final class CustomModifierLoader {
         modifier.setHidden(data.hidden);
         // 修饰符类型：默认中性（留空 / 写错都回退到中性）
         modifier.setModifierType(ModifierType.parse(data.modifierType));
+        // 阵营修饰符标记：只接受杀手阵营 / 平民阵营，留空或写错按不标记处理
+        modifier.setCampMark(parseCampMark(data.campMark, data.englishId));
         // 连锁型修饰符：被分配时还会把同一个修饰符随机分给另一名符合阵营 / 职业 / 互斥判断的玩家
         modifier.setChainModifier(data.chainModifier);
         // 作者自定义标签：挂成 flags，介绍页的分类筛选与 inner.* 语义都跟着生效
@@ -663,6 +665,26 @@ public final class CustomModifierLoader {
             }
         }
         return result;
+    }
+
+    /**
+     * 解析「阵营修饰符标记」：留空返回 {@code null}；只接受 {@code KILLER} / {@code CIVILIAN}，
+     * 其它值（含警长、中立及其细分）记日志后忽略，避免把玩家错误地划进别的阵营。
+     */
+    private static RoleTeam parseCampMark(String name, String modifierId) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String trimmed = name.trim().toUpperCase();
+        if (RoleTeam.KILLER.name().equals(trimmed)) {
+            return RoleTeam.KILLER;
+        }
+        if (RoleTeam.CIVILIAN.name().equals(trimmed)) {
+            return RoleTeam.CIVILIAN;
+        }
+        SRE.LOGGER.warn("[CustomModifier] campMark of '{}' only accepts KILLER or CIVILIAN (configured: {}); ignored",
+                modifierId, name);
+        return null;
     }
 
     private static RoleTeam[] parseTeams(List<String> names) {

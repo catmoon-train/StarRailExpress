@@ -55,6 +55,14 @@ public class SREModifier extends SREAbstractInfoClass {
     public boolean civilianOnly = false;
     public boolean notVigilante = false;
     /**
+     * 阵营修饰符标记：拥有本修饰符的玩家会被纳入这个阵营（见 {@link #setCampMark(RoleTeam)}）。
+     *
+     * <p>
+     * 只接受 {@link RoleTeam#CIVILIAN}（平民阵营）与 {@link RoleTeam#KILLER}（杀手阵营），
+     * 其它阵营一律拒绝；默认 {@code null} 表示不标记。
+     */
+    private RoleTeam campMark = null;
+    /**
      * 绑定职业：拥有这些职业的玩家在分配修饰符时<b>必然</b>拿到本修饰符。
      *
      * <p>
@@ -1125,6 +1133,50 @@ public class SREModifier extends SREAbstractInfoClass {
             }
         }
         return false;
+    }
+
+    // ==================== 阵营修饰符标记 ====================
+
+    /**
+     * 阵营修饰符标记：声明「拥有本修饰符的玩家被纳入哪个阵营」，默认没有。
+     *
+     * <p>
+     * 与 {@link #civilianOnly} / {@link #killerOnly}（限制修饰符<b>发给谁</b>）不同，本方法决定
+     * <b>拿到之后</b>的阵营归属：玩家一旦持有本修饰符，所有走权威阵营判定的地方
+     * （{@link RoleTeam#isKiller(SRERole)}、{@link RoleTeam#isKillerTeam(SRERole)}、
+     * {@link RoleTeam#isInnocentCamp(SRERole)}、{@link RoleTeam#isInnocentTeam(SRERole)}
+     * 以及它们挂在 {@code SREGameWorldComponent#getAllegianceRole} 上的玩家维度入口）都会把他
+     * 按该阵营对待，能力职业不变。
+     *
+     * <p>
+     * 只接受 {@link RoleTeam#KILLER}（杀手阵营）与 {@link RoleTeam#CIVILIAN}（平民阵营），
+     * 其余阵营（警长 / 中立及其细分）一律拒绝；传 {@code null} 表示取消标记。
+     *
+     * @param team 要纳入的阵营，只能为 {@code KILLER} 或 {@code CIVILIAN}；{@code null} 取消标记
+     * @return this
+     * @throws IllegalArgumentException 传入了杀手 / 平民以外的阵营
+     */
+    public SREModifier setCampMark(RoleTeam team) {
+        if (team == null) {
+            this.campMark = null;
+            return this;
+        }
+        if (team != RoleTeam.KILLER && team != RoleTeam.CIVILIAN) {
+            throw new IllegalArgumentException(
+                    "阵营修饰符标记只接受杀手阵营（KILLER）或平民阵营（CIVILIAN），收到：" + team);
+        }
+        this.campMark = team;
+        return this;
+    }
+
+    /** 阵营修饰符标记：拥有本修饰符的玩家被纳入的阵营；未设置时为 {@code null}。 */
+    public RoleTeam getCampMark() {
+        return this.campMark;
+    }
+
+    /** 是否声明了阵营修饰符标记（默认没有）。 */
+    public boolean hasCampMark() {
+        return this.campMark != null;
     }
 
     /**

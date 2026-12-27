@@ -97,7 +97,13 @@ public class NRModifiers {
             .setDefaultMax(0)
             .setAddedVersion("4.4");
 
-    /** 迷途修饰符：仅分配给船长（隐藏修饰符），标记其属于杀手阵营。 */
+    /**
+     * 迷途修饰符：仅分配给船长（隐藏修饰符），标记其属于杀手阵营。
+     *
+     * <p>
+     * 阵营归属由修饰符自带的「阵营修饰符标记」声明（{@link SREModifier#setCampMark(RoleTeam)}）：
+     * 拥有本修饰符的玩家在所有权威阵营判定里都会被纳入杀手阵营，能力职业仍是船长。
+     */
     public static final SREModifier LOST_WAY = HMLModifiers.registerModifier(new SREModifier(
             Noellesroles.id("lost_way"),
             0x4A6FA5,
@@ -111,6 +117,8 @@ public class NRModifiers {
             return 0;
         }
     }).setModifierType(ModifierType.MARKER).setHidden(true)
+            // 阵营修饰符标记：拥有「迷途」的玩家被纳入杀手阵营（能力职业仍是船长）
+            .setCampMark(RoleTeam.KILLER)
             .setCanSetSpawnInfoInConfig(false)
             .setDefaultEnableChance(0)
             .setDefaultMax(0)

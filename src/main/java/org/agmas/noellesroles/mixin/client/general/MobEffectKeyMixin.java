@@ -102,6 +102,10 @@ public abstract class MobEffectKeyMixin {
                     || this.same(options.keyUp) || this.same(options.keyDown))
                 return true;
         }
+        // 禁止跳跃：只静默跳跃键，其它移动照常。
+        if (player.hasEffect(ModEffects.NO_JUMP) && this.same(options.keyJump)) {
+            return true;
+        }
 
         if (player.hasEffect(ModEffects.TAROT_ASSEMBLY) || player.hasEffect(ModEffects.INVENTORY_BANED)) {
             if (this.same(options.keyInventory))

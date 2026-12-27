@@ -1000,7 +1000,8 @@ public class ModPacketsReciever {
             if (payload.target() != null) {
               Player targetPlayer = actor.level().getPlayerByUUID(payload.target());
               if (targetPlayer != null && GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
-                if (gameWorldComponent.getRole(targetPlayer).isInnocent()) {
+                // 与选目标界面同一口径：被阵营修饰符标记纳入杀手阵营的玩家（如迷途船长）不能当目标
+                if (!ExecutionerRoleData.judgeRole(actor.level(), targetPlayer)) {
                   executionerPlayerComponent.setTarget(payload.target());
                 } else {
                   actor.displayClientMessage(

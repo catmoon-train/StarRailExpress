@@ -96,6 +96,16 @@ public class CustomModifierData {
     public String modifierType = "NEUTRAL";
 
     /**
+     * 阵营修饰符标记（{@code CIVILIAN} 平民阵营 / {@code KILLER} 杀手阵营；留空 = 默认不标记）。
+     *
+     * <p>
+     * 对应该修饰符的 {@code SREModifier#setCampMark(RoleTeam)}：拥有该修饰符的玩家会被纳入所选阵营，
+     * 只影响阵营归属判定，不改变能力职业。写错的值会被忽略并在日志里报错。
+     */
+    @SerializedName("campMark")
+    public String campMark = "";
+
+    /**
      * 连锁型修饰符：类似恋人 / 双重人格 / 双生之子 —— 被分配时还会把<b>同一个</b>修饰符随机分给
      * 另一名符合「阵营 + 职业 + 互斥」判断的玩家（见 {@code SREModifier#setChainModifier}）。
      *

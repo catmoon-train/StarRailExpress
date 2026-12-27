@@ -179,6 +179,14 @@ public class ModEffects {
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0x842EAA));
     public static final Holder<MobEffect> MOVEMENT_KEY_BLOCK = register("movement_key_block",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFF8C00));
+    /**
+     * 禁止跳跃：效果持续期间无法起跳。
+     * <p>
+     * 客户端按键侧由 {@code MobEffectKeyMixin} 静默跳跃键，行为侧由
+     * {@code NoJumpEffectMixin} 拦截 {@code LivingEntity#jumpFromGround}。
+     */
+    public static final Holder<MobEffect> NO_JUMP = register("no_jump",
+            new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xC62828));
 
     public static final Holder<MobEffect> MOUSE_UPSIDE_DOWN = register("mouse_upside_down",
             new SimpleMobEffect(MobEffectCategory.HARMFUL, 0xFFFFFF));

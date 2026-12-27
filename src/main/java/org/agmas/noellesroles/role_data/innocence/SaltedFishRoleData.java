@@ -83,6 +83,8 @@ public class SaltedFishRoleData extends SimpleRoleData {
     @Override
     public void init() {
         discardFakeBody();
+        // 任何时候重新初始化都要摘掉「禁止跳跃」，避免躺下期间留下的效果残留
+        player.removeEffect(ModEffects.NO_JUMP);
         activeTicks = 0;
         cooldownTicks = 0;
         flipTicks = 0;
@@ -158,6 +160,7 @@ public class SaltedFishRoleData extends SimpleRoleData {
                 discardFakeBody();
                 activeTicks = 0;
                 flipTicks = 0;
+                sp.removeEffect(ModEffects.NO_JUMP);
                 sync();
             }
             tickCooldown();
@@ -224,6 +227,8 @@ public class SaltedFishRoleData extends SimpleRoleData {
         flipTicks = 0;
         cooldownTicks = COOLDOWN_TICKS;
         discardFakeBody();
+        // 主动站起 / 自动到期都必须立刻摘掉禁止跳跃
+        sp.removeEffect(ModEffects.NO_JUMP);
         stopHorizontalMotion(sp);
         SREAbilityPlayerComponent.KEY.get(sp).setSkillCooldown(SKILL_ID, COOLDOWN_TICKS);
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 0.8f, 0.9f);
@@ -236,6 +241,8 @@ public class SaltedFishRoleData extends SimpleRoleData {
         player.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, 10, 0, false, false, false));
         player.addEffect(new MobEffectInstance(ModEffects.USED_BANED, 10, 0, false, false, false));
         player.addEffect(new MobEffectInstance(ModEffects.INVENTORY_BANED, 10, 0, false, false, false));
+        // 躺下期间禁止跳跃；退出技能 / 到期时由 finishActive 立即清除
+        player.addEffect(new MobEffectInstance(ModEffects.NO_JUMP, 10, 0, false, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false, false));
     }
 
