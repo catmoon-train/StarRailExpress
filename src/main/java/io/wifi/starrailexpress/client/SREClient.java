@@ -107,6 +107,8 @@ import io.wifi.starrailexpress.content.entity.NoteEntity;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.content.item.GrenadeItem;
 import io.wifi.starrailexpress.content.item.KnifeItem;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
+import io.wifi.starrailexpress.content.item.api.SREItemProperties.TrainWeapon;
 import io.wifi.starrailexpress.content.vote.client.RoleRotationCache;
 import io.wifi.starrailexpress.content.vote.client.RoleRotationClientReceiver;
 import io.wifi.starrailexpress.content.vote.client.VolunteerModeClientReceiver;
@@ -1781,11 +1783,18 @@ public class SREClient implements ClientModInitializer {
     }
 
     static Predicate<Player> isHoldSpecialItem = (player) -> {
-        if (player.getMainHandItem().getItem() instanceof KnifeItem)
+        var heldItem = player.getMainHandItem().getItem();
+        if (heldItem instanceof KnifeItem)
             return true;
-        if (player.getMainHandItem().getItem() instanceof GrenadeItem)
+        if (heldItem instanceof GrenadeItem)
             return true;
-        if (player.getMainHandItem().getItem() instanceof YinYangSwordItem)
+        if (heldItem instanceof YinYangSwordItem)
+            return true;
+        // 复用「拿刀自动透视」入口：手持枪械（左轮手枪、德林加、狙击步枪等）
+        // 或近战/投掷武器（飞刀、飞斧、短管霰弹枪、球棒等）时同样自动开启透视
+        if (heldItem instanceof HeldLikeRevolver)
+            return true;
+        if (heldItem instanceof TrainWeapon)
             return true;
         return false;
     };

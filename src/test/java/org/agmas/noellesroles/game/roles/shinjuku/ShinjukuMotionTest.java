@@ -91,13 +91,15 @@ class ShinjukuMotionTest {
             assertEquals(0,left,1e-8);
         }
         assertEquals(3.75,ShinjukuMotion.dashRange(true,forward,forward.scale(5)));
+        assertEquals(8.75,ShinjukuMotion.dashRange(true,forward,forward.scale(10)),1e-7);
+        assertEquals(11.6,ShinjukuMotion.dashRange(true,forward,forward.scale(20)),1e-7);
         assertEquals(9.6,ShinjukuMotion.dashRange(false,forward,forward.scale(5)));
     }
 
     @Test void tripleDashAndParryRespectRecoveryAndChargeCap() {
         for (boolean sukuna : new boolean[]{true,false}) {
             var steps = new ShinjukuMotion.Steps(sukuna);
-            int interval = sukuna ? 8 : 6, refill = sukuna ? 40 : 35;
+            int interval = sukuna ? 7 : 6, refill = sukuna ? 32 : 35;
             assertTrue(steps.spend(0));
             assertFalse(steps.spend(interval-1));
             assertTrue(steps.spend(interval));

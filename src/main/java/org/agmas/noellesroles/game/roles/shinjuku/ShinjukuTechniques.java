@@ -18,13 +18,23 @@ final class ShinjukuTechniques {
 
     static int range(int kind, boolean charged) {
         return switch (kind) {
-            case 9 -> 40;
+            case 9 -> 46;
             case 10 -> 18;
             case 13 -> 50;
             case 14, 18 -> 100;
             case 16, 17 -> charged ? 44 : 24;
             default -> throw new IllegalArgumentException("未知术式：" + kind);
         };
+    }
+
+    static int meleeInterval(boolean sukuna, int kind) {
+        if (kind == 4) return 9;
+        return sukuna && (kind == 1 || kind == 2) ? 5 : 6;
+    }
+
+    /** 展延只卸正面的苍、赫；短冲可顶着术式前进，出拳至收招期间不能卸力。 */
+    static boolean dampens(int kind, boolean amplifying, boolean facing, boolean dashing, boolean attacking) {
+        return (kind == 16 || kind == 17) && amplifying && facing && (dashing || !attacking);
     }
 
     static int chant(boolean red, int slot, boolean evolved, boolean home) {
@@ -61,6 +71,12 @@ final class ShinjukuTechniques {
         if (kind == 9) return base + (++dismantles & 1);
         if (kind == 10) return base + (++cleaves & 1);
         return inherited && sustained(kind) ? Math.round(base * .85f) : base;
+    }
+
+    /** 在分摊余波前只结算一次减伤，展延与普通防御不叠加。 */
+    static int defendedDamage(int amount, boolean blocked, boolean dampened) {
+        if (blocked) return Math.max(1, amount / 3);
+        return dampened ? (amount + 1) / 2 : amount;
     }
 
     /** 每次未格挡的有效命中只判一次，余波不会再次打断。 */
