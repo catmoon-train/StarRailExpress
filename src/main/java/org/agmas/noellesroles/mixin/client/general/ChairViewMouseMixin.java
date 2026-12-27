@@ -2,7 +2,6 @@ package org.agmas.noellesroles.mixin.client.general;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Mth;
 import org.agmas.noellesroles.wheelchair.ModularWheelchairEntity;
 import org.agmas.noellesroles.wheelchair.client.ChairClient;
@@ -33,8 +32,11 @@ abstract class ChairViewMouseMixin {
     private void chair$updateView(CallbackInfo ci) {
         var mc = Minecraft.getInstance();
         var player = mc.player;
-        // 即使在界面中或车外也记录按键边沿，避免按住 Alt 上车或关闭界面时误触发。
-        boolean down = Screen.hasAltDown();
+        // 即使在界面中或车外也记录按键边沿，避免按住跟随键 上车或关闭界面时误触发。
+        // 默认左 Alt 可与其他功能同键，直接读取物理键以免原版只派发给其中一个绑定。
+        boolean down = ChairClient.FOLLOW.isDefault()
+                ? com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT)
+                : ChairClient.FOLLOW.isDown();
         boolean pressed = down && !chair$altDown;
         chair$altDown = down;
         if (player == null || !(player.getVehicle() instanceof ModularWheelchairEntity chair)

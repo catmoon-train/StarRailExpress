@@ -1070,7 +1070,8 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             case "propeller" -> {
                 if (!module.enabled() && !hasPoweredMotor()) { tell(p, "rotor_motor_required"); return; }
                 modules.put(id, module.enabled(!module.enabled()));
-                tell(p, module.enabled() ? "rotor_off" : "rotor_on");
+                if (module.enabled()) tell(p, "rotor_off");
+                else tell(p, "rotor_on", Component.keybind("key.noellesroles.chair_follow"));
             }
             case "motor", "lamp" -> {
                 if (!module.enabled() && battery() == null) { tell(p, "no_power"); return; }

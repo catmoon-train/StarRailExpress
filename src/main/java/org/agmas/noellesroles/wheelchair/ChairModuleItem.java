@@ -126,6 +126,8 @@ public final class ChairModuleItem extends Item {
             case "cargo" -> tips.add(Component.translatable("chair.tip.storage", module.cargo().size(), module.capacity(def)));
             case "seat" -> { if (!def.slots().isEmpty()) tips.add(Component.translatable("chair.tip.seat")); }
             case "motor" -> tips.add(Component.translatable("chair.tip.motor", module.power(def)));
+            case "slew_bearing" -> tips.add(Component.translatable("chair.tip.slew_follow",
+                    Component.keybind("key.noellesroles.chair_follow")).withStyle(net.minecraft.ChatFormatting.YELLOW));
             case "lamp", "track", "dock", "cannon", "grapple" -> tips.add(Component.translatable("chair.tip." + def.behavior()));
         }
     }

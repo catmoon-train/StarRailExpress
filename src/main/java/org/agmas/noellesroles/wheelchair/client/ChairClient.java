@@ -9,6 +9,7 @@ import org.agmas.noellesroles.wheelchair.*;
 import org.lwjgl.glfw.GLFW;
 
 public final class ChairClient {
+    public static final KeyMapping FOLLOW = new KeyMapping("key.noellesroles.chair_follow", GLFW.GLFW_KEY_LEFT_ALT, "key.categories.misc");
     private static final KeyMapping MANAGE = new KeyMapping("key.noellesroles.chair", GLFW.GLFW_KEY_KP_8, "key.categories.misc");
     private static final java.util.Map<net.minecraft.world.item.Item,ChairData.ModuleInstance> templates=new java.util.HashMap<>();
     public static net.minecraft.world.item.ItemStack catalogStack(net.minecraft.world.item.ItemStack stack) {
@@ -108,6 +109,7 @@ public final class ChairClient {
         ClientPlayNetworking.registerGlobalReceiver(CreativeModuleDefaults.Update.ID,(message,ctx) ->
             templates.put(message.stack().getItem(),message.stack().get(org.agmas.noellesroles.ModDataComponentTypes.CHAIR_MODULE)));
         KeyBindingHelper.registerKeyBinding(MANAGE);
+        KeyBindingHelper.registerKeyBinding(FOLLOW);
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc,screen,width,height) -> {
             if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
                     || screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {

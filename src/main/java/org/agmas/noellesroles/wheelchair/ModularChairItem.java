@@ -73,6 +73,8 @@ public final class ModularChairItem extends Item {
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.open_gunsmith").withStyle(net.minecraft.ChatFormatting.GOLD));
         tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.gunsmith_key",
             net.minecraft.network.chat.Component.keybind("key.noellesroles.chair")).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        tips.add(net.minecraft.network.chat.Component.translatable("chair.tip.view_lock",
+            net.minecraft.network.chat.Component.keybind("key.noellesroles.chair_follow")).withStyle(net.minecraft.ChatFormatting.YELLOW));
         // 大装配只预览底盘直接挂点，完整层级在改装台查看。
         slots.entrySet().stream().filter(entry -> slots.size() <= 16 || !entry.getKey().contains("/"))
             .limit(16).map(Map.Entry::getValue).sorted(java.util.Comparator.comparing(ChairData.SlotSpec::name))
