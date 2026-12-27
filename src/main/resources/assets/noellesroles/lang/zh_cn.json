@@ -6196,6 +6196,7 @@
   "message.noellesroles.cavalry.shop_need_spear": "需要把矛放在快捷栏中",
   "message.noellesroles.cavalry.shop_already_enchanted": "这把矛已经附魔过突进了",
   "message.noellesroles.cavalry.shop_lunge_lore": "为快捷栏中的下界合金矛附魔突进 III（一局一次）",
+  "message.noellesroles.cavalry.horse_owner_only": "只有召唤这匹马的骑兵才能骑乘",
   "skill.noellesroles.nature_spirit.camouflage": "叶隐",
   "message.noellesroles.nature_spirit.entry": "林间传来了自然精灵的低语",
   "message.noellesroles.nature_spirit.camouflage.start": "你化作了脚下的方块",

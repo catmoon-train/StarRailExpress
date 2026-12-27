@@ -17,6 +17,7 @@ package org.agmas.noellesroles.content.entity;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -35,6 +36,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.content.item.PredecessorHorseArmorItem;
 
+import java.util.UUID;
+
 /**
  * 超级猪马 - 超级猪马蹄铁召唤的临时坐骑。
  * 从天而降，落地时爆炸（仅视觉/音效），可三人乘骑，120 秒后消失。
@@ -47,6 +50,7 @@ public class SuperPigHorseEntity extends Horse {
 
     private int lifeTicks = 0;
     private boolean landed = false;
+    private UUID exclusiveRiderUuid = null;
 
     public SuperPigHorseEntity(EntityType<? extends Horse> entityType, Level level) {
         super(entityType, level);
@@ -86,8 +90,19 @@ public class SuperPigHorseEntity extends Horse {
         return true;
     }
 
+    public void setExclusiveRider(UUID riderUuid) {
+        this.exclusiveRiderUuid = riderUuid;
+    }
+
+    public boolean canBeRiddenBy(Entity rider) {
+        return this.exclusiveRiderUuid == null || this.exclusiveRiderUuid.equals(rider.getUUID());
+    }
+
     @Override
     protected boolean canAddPassenger(Entity passenger) {
+        if (!canBeRiddenBy(passenger)) {
+            return false;
+        }
         return this.getPassengers().size() < 3;
     }
 
@@ -133,6 +148,13 @@ public class SuperPigHorseEntity extends Horse {
         }
         // 替换原版马交互（喂食/驯服/打开背包），右键直接上马
         if (!player.isPassenger() && this.getPassengers().size() < 3) {
+            if (!canBeRiddenBy(player)) {
+                if (!this.level().isClientSide) {
+                    player.displayClientMessage(
+                            Component.translatable("message.noellesroles.cavalry.horse_owner_only"), true);
+                }
+                return InteractionResult.FAIL;
+            }
             if (!this.level().isClientSide) {
                 player.startRiding(this);
             }
@@ -200,6 +222,9 @@ public class SuperPigHorseEntity extends Horse {
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putInt("SuperPigLifeTicks", this.lifeTicks);
         compoundTag.putBoolean("SuperPigLanded", this.landed);
+        if (this.exclusiveRiderUuid != null) {
+            compoundTag.putUUID("SuperPigExclusiveRider", this.exclusiveRiderUuid);
+        }
     }
 
     @Override
@@ -207,6 +232,9 @@ public class SuperPigHorseEntity extends Horse {
         super.readAdditionalSaveData(compoundTag);
         this.lifeTicks = compoundTag.getInt("SuperPigLifeTicks");
         this.landed = compoundTag.getBoolean("SuperPigLanded");
+        this.exclusiveRiderUuid = compoundTag.hasUUID("SuperPigExclusiveRider")
+                ? compoundTag.getUUID("SuperPigExclusiveRider")
+                : null;
         updateArmorAttributes();
     }
 }

@@ -6445,6 +6445,7 @@
   "message.noellesroles.cavalry.shop_need_spear": "Need the spear in your hotbar",
   "message.noellesroles.cavalry.shop_already_enchanted": "This spear is already enchanted with Lunge",
   "message.noellesroles.cavalry.shop_lunge_lore": "Enchant the Netherite Spear in your hotbar with Lunge III (once per round)",
+  "message.noellesroles.cavalry.horse_owner_only": "Only the Cavalry who summoned this horse can ride it",
   "skill.noellesroles.nature_spirit.camouflage": "Leaf Hiding",
   "message.noellesroles.nature_spirit.entry": "A whisper of the Nature Spirit drifts through the woods",
   "message.noellesroles.nature_spirit.camouflage.start": "You become the block beneath your feet",

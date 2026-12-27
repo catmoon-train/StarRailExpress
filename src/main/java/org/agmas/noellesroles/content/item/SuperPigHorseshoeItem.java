@@ -33,8 +33,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import org.agmas.noellesroles.content.entity.SuperPigHorseEntity;
 import org.agmas.noellesroles.init.ModEntities;
+import org.agmas.noellesroles.role.ModRoles;
 
 import java.util.List;
 
@@ -88,6 +90,9 @@ public class SuperPigHorseshoeItem extends Item {
         SuperPigHorseEntity horse = new SuperPigHorseEntity(ModEntities.SUPER_PIG_HORSE, level);
         horse.setPos(base.getX() + 0.5, base.getY() + dropHeight, base.getZ() + 0.5);
         horse.setYRot(player.getYRot());
+        if (SREGameWorldComponent.KEY.get(level).isRole(player, ModRoles.CAVALRY)) {
+            horse.setExclusiveRider(player.getUUID());
+        }
         level.addFreshEntity(horse);
 
         // 召唤音效 + 天降起点闪光
