@@ -158,6 +158,9 @@ public class NoellesrolesClient implements ClientModInitializer {
     public static KeyMapping abilityBind = KeyBindingHelper
             .registerKeyBinding(new KeyMapping("key.noellesroles.ability",
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.starrailexpress.keybinds"));
+    public static KeyMapping skillWheelBind = KeyBindingHelper
+            .registerKeyBinding(new KeyMapping("key.noellesroles.skill_wheel",
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, "category.starrailexpress.keybinds"));
 
     public static KeyMapping taskInstinctOptionBind = KeyBindingHelper
             .registerKeyBinding(new KeyMapping("key.noellesroles.task_instinct_option",

@@ -54,9 +54,7 @@ public class ClientAbilityHandler {
     private static boolean unifiedSkillHeld;
     private static int heldSlot = -1;
 
-    private static boolean abilityKeyTracking = false;
-    private static long abilityHoldStartMs = 0L;
-    private static boolean abilityWheelOpened = false;
+    private static boolean skillWheelOpened = false;
 
     private static boolean nextKeyTracking = false;
     private static long nextHoldStartMs = 0L;
@@ -73,8 +71,7 @@ public class ClientAbilityHandler {
     }
 
     public static void onWheelClosed() {
-        abilityKeyTracking = false;
-        abilityWheelOpened = false;
+        skillWheelOpened = false;
         nextKeyTracking = false;
         nextWheelOpened = false;
     }
@@ -82,8 +79,7 @@ public class ClientAbilityHandler {
     public static void tickSkillKeys(Minecraft client, boolean abilityPressed, boolean nextPressed) {
         if (client.player == null || client.level == null || client.screen != null || isBlockedSplitObserver(client)) {
             if (client.screen == null) {
-                abilityKeyTracking = false;
-                abilityWheelOpened = false;
+                skillWheelOpened = false;
                 nextKeyTracking = false;
                 nextWheelOpened = false;
             }
@@ -96,40 +92,25 @@ public class ClientAbilityHandler {
         boolean hasUnified = RoleSkill.hasUnifiedSkills(role)
                 && !org.agmas.noellesroles.game.fake_steve.FakeSteveDirector.ownsBody(body);
 
-        // ── 技能键：短按直接释放，长按呼出释放轮盘 ─────────────────────────
-        boolean abilityDown = NoellesrolesClient.abilityBind.isDown();
-        if (abilityPressed && !abilityKeyTracking) {
-            if (org.agmas.noellesroles.game.modes.echo.client.EchoRollClient.handleAbility(client)) {
-                abilityDown = false;
-            } else {
-                abilityKeyTracking = true;
-                abilityHoldStartMs = Util.getMillis();
-                abilityWheelOpened = false;
-            }
-        } else if (abilityDown && !abilityKeyTracking) {
-            abilityKeyTracking = true;
-            abilityHoldStartMs = Util.getMillis();
-            abilityWheelOpened = false;
+        // ── 技能键：短按直接释放 ───────────────────────────────────────────
+        if (abilityPressed && !org.agmas.noellesroles.game.modes.echo.client.EchoRollClient.handleAbility(client)) {
+            handler(client);
         }
 
-        if (abilityKeyTracking && abilityDown && !abilityWheelOpened) {
-            if (hasUnified && Util.getMillis() - abilityHoldStartMs >= WHEEL_HOLD_THRESHOLD_MS) {
-                // 只列出当前可见（已解锁）的技能，避免露出尚未解锁的技能槽位
+        // ── 技能轮盘键（默认 ~）：按住呼出释放轮盘 ─────────────────────────
+        boolean wheelDown = NoellesrolesClient.skillWheelBind.isDown();
+        if (wheelDown && !skillWheelOpened) {
+            if (hasUnified) {
                 List<Definition> defs = RoleSkill.getVisibleDefinitions(role, body);
                 if (!defs.isEmpty()) {
-                    abilityWheelOpened = true;
+                    skillWheelOpened = true;
                     client.execute(() -> client.setScreen(
-                            new SkillWheelScreen(SkillWheelScreen.Mode.CAST, NoellesrolesClient.abilityBind, role, defs)));
+                            new SkillWheelScreen(SkillWheelScreen.Mode.CAST, NoellesrolesClient.skillWheelBind, role, defs)));
                     return;
                 }
             }
-        } else if (abilityKeyTracking && !abilityDown) {
-            boolean opened = abilityWheelOpened;
-            abilityKeyTracking = false;
-            abilityWheelOpened = false;
-            if (!opened && !org.agmas.noellesroles.game.modes.echo.client.EchoRollClient.handleAbility(client)) {
-                handler(client);
-            }
+        } else if (!wheelDown) {
+            skillWheelOpened = false;
         }
 
         // ── 切换技能键：短按顺次切换，长按呼出选择轮盘 ──────────────────────
