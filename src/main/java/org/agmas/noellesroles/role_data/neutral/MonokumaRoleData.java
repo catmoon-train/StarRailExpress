@@ -93,6 +93,14 @@ public class MonokumaRoleData extends SimpleRoleData {
      * 试炼期间被杀的玩家留档：uuid 用于定位在线玩家，pos 用于复活落点。
      */
     public record FrenzyVictim(UUID uuid, Vec3 pos) {}
+
+    /**
+     * 「试炼受害者登记窗口」是否开启（仅服务端，不参与同步）。
+     *
+     * <p>完成试炼变身（phase 变为 3）的那一击之后，同一次 AOE 里排在后面的目标还会陆续被击杀，
+     * 而那时 phase 已经是 3。这个开关让这些受害者也能继续登记，等下一 tick 统一复活转化。
+     */
+    private boolean frenzyConversionPending = false;
     /** 仅服务端：杀人计数 */
     public int kill_count = 0;
     // ==================== 状态 ====================
@@ -228,6 +236,7 @@ public class MonokumaRoleData extends SimpleRoleData {
         this.isPanda = false;
         this.kill_count = 0;
         this.frenzyVictims.clear();
+        this.frenzyConversionPending = false;
         // 「脱掉熊猫皮」必须走全场广播：isPanda 清零后 shouldSyncWith 只放行本人，
         // 普通 sync() 发不到其他客户端，别人屏幕上会一直留着熊猫皮。
         dropPandaForm();
@@ -339,10 +348,15 @@ public class MonokumaRoleData extends SimpleRoleData {
 
     /**
      * 试炼（狂暴前奏阶段）期间被黑白杀死时登记受害者。
-     * 仅在 phase==2（狂暴前奏/试炼中）记录，且同一玩家去重；黑白完成试炼变身时据此一并转化。
+     *
+     * <p>记录条件：狂暴前奏中（phase==2），或刚完成变身、尚在下一 tick 结算前的登记窗口内
+     * （{@link #frenzyConversionPending}）——同一次 AOE 里排在后面的目标是在本体变身之后
+     * 才被击杀的，也必须一并复活转化。同一玩家去重。
      */
     public void registerFrenzyVictim(ServerPlayer victim) {
-        if (phase != 2 || victim == null)
+        if (victim == null)
+            return;
+        if (phase != 2 && !frenzyConversionPending)
             return;
         if (victim.equals(player))
             return;
@@ -484,25 +498,54 @@ public class MonokumaRoleData extends SimpleRoleData {
                 SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.0f, 0.5f);
 
         // 试炼完成：把试炼（狂暴前奏）期间被黑白杀死的玩家复活并一并转化为黑白熊。
-        // 延迟到干净的服务端任务栈执行：完成试炼的最后一击此刻仍在死亡流程中，
-        // 该受害者尚未进入观察者状态，立即转换会被 isSpectator 检查跳过。
-        if (!frenzyVictims.isEmpty()) {
-            List<FrenzyVictim> victims = new ArrayList<>(frenzyVictims);
-            frenzyVictims.clear();
-            if (sp.getServer() != null) {
-                sp.getServer().execute(() -> {
-                    try {
-                        for (FrenzyVictim v : victims) {
-                            doConvertVictimToBear(sp.serverLevel(), v);
-                        }
-                    } catch (Exception e) {
-                        org.agmas.noellesroles.Noellesroles.LOGGER.error("黑白试炼转化玩家失败", e);
-                    }
-                });
-            }
-        }
+        //
+        // 必须留到下一 tick 再结算，不能当场做：完成试炼的这一击此刻还在死亡流程里
+        // （GameMode#killPlayer 先调 role.onKill，之后才把受害者切成观察者），当场转换会被
+        // isSpectator 检查跳过；而服务端线程上的 server.execute 是内联执行的，同样躲不开这个顺序。
+        // 同一次 AOE 里排在后面才被击杀的目标此刻也还没进入死亡进程，一并留到下一 tick 统一复活。
+        frenzyConversionPending = true;
+        scheduleFrenzyVictimConversion(sp);
+
         this.sync();
     }
+
+    /**
+     * 把试炼期间被黑白击杀的玩家留到下一 tick 统一复活并转化为黑白熊。
+     *
+     * <p>用 {@link net.minecraft.server.TickTask} 排到下一 tick：那时本次 AOE 的所有受害者的死亡
+     * 流程都走完了、已切成观察者，{@link #doConvertVictimToBear} 的 isSpectator 检查才会通过。
+     * 受害者名单在任务真正执行时才取出，所以变身之后才被击杀的目标也能覆盖到。
+     */
+    private void scheduleFrenzyVictimConversion(ServerPlayer sp) {
+        var server = sp.getServer();
+        if (server == null) {
+            frenzyConversionPending = false;
+            frenzyVictims.clear();
+            return;
+        }
+        server.tell(new net.minecraft.server.TickTask(server.getTickCount() + 1, () -> {
+            try {
+                List<FrenzyVictim> victims = new ArrayList<>(frenzyVictims);
+                frenzyVictims.clear();
+                if (victims.isEmpty())
+                    return;
+                if (phase != 3)
+                    return; // 黑白已退出黑白熊形态（转职 / 死亡 / 局结束）
+                if (!SREGameWorldComponent.KEY.get(sp.serverLevel()).isRunning())
+                    return;
+                ServerLevel level = sp.serverLevel();
+                for (FrenzyVictim v : victims) {
+                    doConvertVictimToBear(level, v);
+                }
+            } catch (Exception e) {
+                org.agmas.noellesroles.Noellesroles.LOGGER.error("黑白试炼转化玩家失败", e);
+            } finally {
+                // 登记窗口只开一个 tick：之后黑白再击杀的玩家不再复活转化。
+                frenzyConversionPending = false;
+            }
+        }));
+    }
+
     /**
      * 把试炼（狂暴前奏）期间被黑白杀死的玩家复活并转化为黑白熊（phase 3），作为白黑的同伴。
      * 仅复活当前在线且处于观察者（已死亡）状态的玩家；离线或仍在场的存活玩家会被跳过。
