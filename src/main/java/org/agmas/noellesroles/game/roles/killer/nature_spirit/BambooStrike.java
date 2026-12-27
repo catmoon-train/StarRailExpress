@@ -9,7 +9,12 @@ public record BambooStrike(Vec3 start, Vec3 end) {
     public static final int WARNING = 10;
     public static final int THRUST = 6;
     public static final int LIFETIME = 30;
-    static final double RADIUS = 6;
+    static final double RADIUS = 7.5;
+
+    // 原来每 60 tick 一波；按 7/4 倍频率累计，保留不足一 tick 的余量。
+    static int waveAge(int elapsed) {
+        return elapsed < 0 ? -1 : elapsed * 7 % 240 / 7;
+    }
 
     /** 从球内一点沿单位方向到球面的距离。 */
     static double reach(Vec3 offset, Vec3 direction) {

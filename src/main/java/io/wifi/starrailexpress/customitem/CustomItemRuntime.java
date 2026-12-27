@@ -1543,6 +1543,9 @@ public final class CustomItemRuntime {
         if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.level().isClientSide()) {
             return;
         }
+        if (HandCuffsItem.hasHandCuff(serverPlayer)) {
+            HandCuffsItem.putOffHandCuff(serverPlayer);
+        }
         ItemStack cuff = getCuffOn(serverPlayer);
         CustomItemData data = CustomItemLoader.getData(cuff);
         if (data == null || data.kind() != CustomItemData.Kind.CUFF) {

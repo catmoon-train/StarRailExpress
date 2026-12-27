@@ -29,11 +29,21 @@ class BambooStrikeTest {
     }
 
     @Test
-    void diagonalAndVerticalShotsStayInsideSixBlocks() {
+    void sevenWavesPer240Ticks() {
+        int waves = 0;
+        for (int t = 0; t < 240; t++) {
+            if (BambooStrike.waveAge(t) == 0) waves++;
+        }
+        assertEquals(7, waves);
+        assertEquals(0, BambooStrike.waveAge(240));
+    }
+
+    @Test
+    void diagonalAndVerticalShotsStayInsideBuffedRadius() {
         Vec3 offset = new Vec3(4.6, 0, -3.2);
         for (Vec3 dir : new Vec3[] { new Vec3(0, 1, 0), new Vec3(-1, -0.3, 1).normalize(), offset.normalize() }) {
-            assertEquals(6, offset.add(dir.scale(BambooStrike.reach(offset, dir))).length(), 1e-6);
-            assertEquals(6, offset.subtract(dir.scale(BambooStrike.reach(offset, dir.reverse()))).length(), 1e-6);
+            assertEquals(7.5, offset.add(dir.scale(BambooStrike.reach(offset, dir))).length(), 1e-6);
+            assertEquals(7.5, offset.subtract(dir.scale(BambooStrike.reach(offset, dir.reverse()))).length(), 1e-6);
         }
     }
 }
