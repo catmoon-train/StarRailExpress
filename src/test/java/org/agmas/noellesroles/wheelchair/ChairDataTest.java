@@ -9,6 +9,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
@@ -89,6 +90,37 @@ class ChairDataTest {
                 "/data/noellesroles/wheelchair/modules/" + name + ".json")), StandardCharsets.UTF_8)) {
             return ModuleDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
         }
+    }
+
+    @Test void tiltedBodyKeepsFeetAtEntityBase() throws Exception {
+        var small = wheel("wheel");
+        var medium = wheel("4wd_wheel");
+        var base = new Vec3(3, 64, -2);
+        for (double step : new double[]{0, .0625, .5}) {
+            var support = new ChairGroundSupport();
+            support.add("left", new Vec3(-.5, 0, 0), small, -step);
+            support.add("right", new Vec3(.5, 0, 0), step == 0 ? medium : small, 0);
+            var pose = support.solve();
+            assertTrue(pose.side() > 0);
+            var bounds = new ChairCollisionBounds(pose, 30);
+            bounds.add(Vec3.ZERO, 0, .4, .4, .56);
+            for (boolean supported : new boolean[]{true, false}) {
+                var box = ChairCollisionBounds.box(base, bounds.size(supported));
+                assertEquals(base.y, box.minY);
+                assertTrue(box.maxY + 1e-6 >= base.y + pose.transform(new Vec3(.4, .56, 0)).y);
+            }
+        }
+    }
+
+    @Test void blockedExpansionKeepsSafeDimensionsAndRetries() {
+        var previous = new Vector3f(.8f, .685f, .8f);
+        var target = new Vector3f(1.2f, 1.5f, 1);
+        var wall = ChairCollisionBounds.fit(previous, target, size -> size.x <= 1);
+        assertEquals(new Vector3f(.8f, 1.5f, .8f), wall);
+        var ceiling = ChairCollisionBounds.fit(previous, target, size -> size.y <= 1);
+        assertEquals(new Vector3f(1.2f, .685f, 1), ceiling);
+        assertEquals(previous, ChairCollisionBounds.fit(previous, target, size -> false));
+        assertEquals(target, ChairCollisionBounds.fit(wall, target, size -> true));
     }
 
     @Test void mixedAxlesPitchWithoutLosingContact() throws Exception {
