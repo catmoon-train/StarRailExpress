@@ -32,6 +32,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<org.joml.Vector3f> BODY_SIZE =
         SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.VECTOR3);
+    // 保留旧版同步字段及编号，新版的主碰撞箱始终从实体脚底开始。
     private static final EntityDataAccessor<Float> CLEARANCE =
         SynchedEntityData.defineId(ModularWheelchairEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<org.joml.Vector3f> DRIVE =
@@ -348,13 +349,10 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         return EntityDimensions.scalable(Math.max(size.x, size.z), size.y);
     }
 
-    // 原版移动和传送都会重新生成包围盒。实体坐标保留在轮下路面，净空仅作用于车身。
+    // 始终让原版移动、落地和传送共用实体脚底，轮组悬挂仅影响姿态与驱动。
     @Override protected AABB makeBoundingBox() {
         if (entityData == null) return super.makeBoundingBox();
-        var size = entityData.get(BODY_SIZE);
-        double bottom = getY() + entityData.get(CLEARANCE);
-        return new AABB(getX() - size.x * .5, bottom, getZ() - size.z * .5,
-                getX() + size.x * .5, bottom + size.y, getZ() + size.z * .5);
+        return ChairCollisionBounds.box(position(), entityData.get(BODY_SIZE));
     }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
@@ -363,30 +361,12 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             var size = entityData.get(BODY_SIZE);
             if (Math.abs(getBbWidth() - Math.max(size.x, size.z)) > .01 || Math.abs(getBbHeight() - size.y) > .01)
                 refreshDimensions();
-            else setBoundingBox(makeBoundingBox());
-        }
-        else if (CLEARANCE.equals(key)) setBoundingBox(makeBoundingBox());
-    }
-
-    @Override public void move(MoverType type, Vec3 movement) {
-        // 只有已验证的轮下支撑才抵消向下的重力位移。跳跃、坠落和水平越阶交给原版。
-        boolean supported = type == MoverType.SELF && movement.y < 0 && movement.y >= -.1
-                && entityData.get(CLEARANCE) > 0 && !entityData.get(ROTOR_ACTIVE);
-        if (!supported) {
-            super.move(type, movement);
-            return;
-        }
-        double before = getY();
-        super.move(type, new Vec3(movement.x, 0, movement.z));
-        if (getY() == before) {
-            setOnGround(true);
-            setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
-            resetFallDistance();
+            setBoundingBox(makeBoundingBox());
         }
     }
 
     /** 车身范围按模型的主要结构取值，不计座椅、门、灯、旋翼等附件。 */
-    private void updateCollisionBody(ChairBodyPose pose, Map<String, SlotSpec> mounts, boolean supported) {
+    private void updateCollisionBody(ChairBodyPose pose, Map<String, SlotSpec> mounts, boolean supported, boolean placing) {
         var bounds = new ChairCollisionBounds(pose, getYRot());
         bounds.add(Vec3.ZERO, 0, isFourWheel() ? .4375 : .4, isFourWheel() ? 1 : .4,
                 frame() == ChairFrame.BICYCLE ? .8 : .56);
@@ -399,10 +379,15 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             bounds.add(mount.position(), mount.yaw() + module.rotation(),
                     (mini ? .44 : .72) * scale, (mini ? .56 : 1.06) * scale, (mini ? 1.48 : .76) * scale);
         }
-        float lift = supported ? (float)Math.max(0, Math.min(.3, .125 + bounds.minY)) : 0;
-        var size = bounds.size();
-        if (entityData.get(CLEARANCE) != lift) entityData.set(CLEARANCE, lift);
-        if (!entityData.get(BODY_SIZE).equals(size)) entityData.set(BODY_SIZE, size);
+        var size = bounds.size(supported);
+        var previous = entityData.get(BODY_SIZE);
+        if (previous.equals(size)) return;
+        // 放置时必须交给物品逻辑检查完整尺寸，不能用旧的小盒绕过检查。
+        if (!placing) {
+            size = ChairCollisionBounds.fit(previous, size, candidate ->
+                    !level().getBlockCollisions(this, ChairCollisionBounds.box(position(), candidate)).iterator().hasNext());
+        }
+        if (!previous.equals(size)) entityData.set(BODY_SIZE, size);
     }
 
     // 转弯导致外包盒变宽时，禁止原版按正方形宽度自动挪车。放置时另行检查真实包围盒。
@@ -425,7 +410,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
             resolved.put(path, mount);
             if (ChairGroundSupport.runningGear(def)) support.probe(this, path, mount.position(), def);
         }
-        updateCollisionBody(support.solve(), resolved, support.supportsBase());
+        updateCollisionBody(support.solve(), resolved, support.supportsBase(), true);
     }
 
     private boolean initialized;
@@ -706,7 +691,7 @@ public final class ModularWheelchairEntity extends WheelchairEntity {
         } else {
             currentPose = groundPose;
         }
-        updateCollisionBody(currentPose, resolved, !flying && support.supportsBase());
+        updateCollisionBody(currentPose, resolved, !flying && support.supportsBase(), false);
         entityData.set(BODY_POSE, currentPose.packed());
         // 大装配只在附近有玩家时创建空挂点，分刻生成交互实体，物理计算不等待实体创建。
         boolean showEmpty = resolved.size() <= 128 || level().hasNearbyAlivePlayer(getX(), getY(), getZ(), 12);
