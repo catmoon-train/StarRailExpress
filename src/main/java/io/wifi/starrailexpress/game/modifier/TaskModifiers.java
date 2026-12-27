@@ -23,8 +23,8 @@ public final class TaskModifiers {
     public static final SREModifier DISORDERED = HMLModifiers.registerModifier(new SREModifier(
             SRE.id("disordered"),
             0xA855F7,
-            null, null, false, false).setModifierType(ModifierType.NEUTRAL))
-            .setDefaultEnableChance(1000)
+            null, null, false, false).setModifierType(ModifierType.POSITIVE))
+            .setDefaultEnableChance(300)
             .setDefaultMax(1)
             .setAddedVersion("4.5");
 
