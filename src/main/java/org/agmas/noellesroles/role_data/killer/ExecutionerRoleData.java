@@ -180,9 +180,13 @@ public class ExecutionerRoleData extends SimpleRoleData {
      * 玩家维度的「不可选」判定（自动分配与手动选目标界面都走这个重载）。
      *
      * <p>
-     * 先按<b>实际阵营</b>判：被阵营修饰符标记纳入杀手阵营的玩家（例如带「迷途」修饰符的船长）
-     * 一律不可选，不因为他的能力职业是平民就被当成目标；再按能力职业走
-     * {@link #judgeRole(Level, SRERole)}。
+     * 先按<b>真实阵营</b>（{@link RoleTeam#isKillerTeamReal}，不看伪装）判：被阵营修饰符标记纳入
+     * 杀手阵营的玩家（例如带「迷途」修饰符的船长）一律不可选，不因为他的能力职业是平民就被当成
+     * 目标；再按能力职业走 {@link #judgeRole(Level, SRERole)}。
+     *
+     * <p>
+     * 这里刻意用真实层：伪装成杀手团队的平民（魔术师）真实仍是平民，照旧可被锁定（优先级最低，
+     * 由 {@link #judgeRole(Level, SRERole)} 的魔术师分支处理），与杀手本能等判定层的口径区分开。
      *
      * @param level  所在世界
      * @param target 候选目标玩家，{@code null} 时视为不可选
@@ -196,8 +200,8 @@ public class ExecutionerRoleData extends SimpleRoleData {
         if (game == null) {
             return true;
         }
-        // 阵营修饰符标记（如迷途船长被纳入杀手阵营）：按实际阵营判，不再按能力职业当成平民
-        if (RoleTeam.isKillerTeam(game.getAllegianceRole(target))) {
+        // 阵营修饰符标记（如迷途船长被纳入杀手阵营）：按真实阵营判，不再按能力职业当成平民
+        if (RoleTeam.isKillerTeamReal(game.getAllegianceRole(target))) {
             return true;
         }
         return judgeRole(level, game.getRole(target));

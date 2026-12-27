@@ -1163,7 +1163,7 @@ public class SREModifier extends SREAbstractInfoClass {
         }
         if (team != RoleTeam.KILLER && team != RoleTeam.CIVILIAN) {
             throw new IllegalArgumentException(
-                    "阵营修饰符标记只接受杀手阵营（KILLER）或平民阵营（CIVILIAN），收到：" + team);
+                    "campMark only accepts RoleTeam.KILLER or RoleTeam.CIVILIAN, got: " + team);
         }
         this.campMark = team;
         return this;
