@@ -18,6 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -38,7 +40,7 @@ public final class BambooFrenzy extends SimpleRoleData {
     public static final ResourceLocation FX = Noellesroles.id("nature_frenzy");
     private static final ResourceLocation REASON = Noellesroles.id("bamboo_spear");
     static final int DURATION = 15 * 20;
-    private static final int INTERVAL = 3 * 20;
+    private static final AttributeModifier SPEED = new AttributeModifier(FX, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final int COUNT = 56;
     private final List<BambooStrike> strikes = new ArrayList<>(COUNT);
     private final Set<UUID> hit = new HashSet<>();
@@ -52,31 +54,31 @@ public final class BambooFrenzy extends SimpleRoleData {
         if (!(player instanceof ServerPlayer owner)) return;
         int remaining = SREPlayerPsychoComponent.KEY.get(owner).getPsychoTicks();
         if (remaining <= 0 || remaining > DURATION || !GameUtils.isPlayerAliveAndSurvival(owner)) {
-            if (!strikes.isEmpty()) clear();
+            clear();
             return;
         }
         // 在组件首次扣时后起波，不依赖两个组件的 tick 先后顺序。
-        int age = (DURATION - remaining - 1) % INTERVAL;
+        var speed = owner.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && !speed.hasModifier(FX)) speed.addTransientModifier(SPEED);
+        int age = BambooStrike.waveAge(DURATION - remaining - 1);
         if (age == 0) launch(owner);
         if (age > BambooStrike.WARNING && age <= BambooStrike.WARNING + BambooStrike.THRUST) {
             resolve(owner, age);
-            if (age == BambooStrike.WARNING + BambooStrike.THRUST) clear();
+            if (age == BambooStrike.WARNING + BambooStrike.THRUST) clearWave();
         }
     }
 
     private void launch(ServerPlayer owner) {
-        clear();
+        clearWave();
         Vec3 center = owner.getEyePosition().add(0, -0.55, 0);
         var random = owner.getRandom();
         List<Entry> effects = new ArrayList<>(COUNT);
         int[] faces = new int[6];
-        // 只对地形采样，不读取目标。先在可见水平截面取点，再向两侧找本房间的表面。
+        // 全范围取点，地形只决定起刺面，不截断穿墙路径。
         for (int i = 0; i < COUNT * 2 && strikes.size() < COUNT; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
             Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
-            double limit = center.distanceTo(clip(owner, center, center.add(radial.scale(RADIUS))).getLocation());
-            if (limit < 0.2) continue;
-            Vec3 offset = radial.scale((limit - 0.1) * Math.sqrt(random.nextDouble()));
+            Vec3 offset = radial.scale(RADIUS * Math.sqrt(random.nextDouble()));
             Vec3 point = center.add(offset);
             double yaw = random.nextDouble() * Math.PI * 2;
             double slope = switch (i % 4) {
@@ -88,10 +90,7 @@ public final class BambooFrenzy extends SimpleRoleData {
             BlockHitResult surface = clip(owner, point, point.add(axis.scale(BambooStrike.reach(offset, axis))));
             if (surface.getType() == HitResult.Type.MISS) continue;
             Vec3 start = surface.getLocation().subtract(axis.scale(0.025));
-            Vec3 opposite = point.subtract(axis.scale(BambooStrike.reach(offset, axis.reverse())));
-            Vec3 end = clip(owner, point, opposite).getLocation();
-            if (start.distanceToSqr(end) < 0.64 || !visible(owner, center, start)) continue;
-            if (!visible(owner, center, end.lerp(point, 0.01))) end = point;
+            Vec3 end = point.subtract(axis.scale(BambooStrike.reach(offset, axis.reverse())));
             if (start.distanceToSqr(end) < 0.64) continue;
             strikes.add(new BambooStrike(start, end));
             // 每个朝向最多两个分身，所有竹枪合包。相对位移避免远坐标下浮点精度丢失。
@@ -115,12 +114,10 @@ public final class BambooFrenzy extends SimpleRoleData {
                     || RoleTeam.isKillerTeamReal(game.getRole(sp)))) continue;
             if (target instanceof TrainDummyEntity dummy && !dummy.canReceiveHits()) continue;
             Vec3 middle = target.getBoundingBox().getCenter();
-            if (!visible(owner, owner.getEyePosition(), middle)) continue;
             int damage = 0;
             for (BambooStrike strike : strikes) {
                 int amount = strike.damage(target.getBoundingBox(), age);
-                // 预警后关门也能躲过。只在枪尖扫到时复查，避免逐根逐帧射线检测。
-                if (amount > damage && visible(owner, strike.start(), middle)) damage = amount;
+                damage = Math.max(damage, amount);
                 if (damage == 10) break;
             }
             if (damage == 0) continue;
@@ -137,11 +134,15 @@ public final class BambooFrenzy extends SimpleRoleData {
         return owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
     }
 
-    private static boolean visible(ServerPlayer owner, Vec3 from, Vec3 to) {
-        return clip(owner, from, to).getType() == HitResult.Type.MISS;
+    @Override public void clear() {
+        clearWave();
+        if (player instanceof ServerPlayer owner) {
+            var speed = owner.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null && speed.hasModifier(FX)) speed.removeModifier(FX);
+        }
     }
 
-    @Override public void clear() {
+    private void clearWave() {
         strikes.clear();
         hit.clear();
     }
