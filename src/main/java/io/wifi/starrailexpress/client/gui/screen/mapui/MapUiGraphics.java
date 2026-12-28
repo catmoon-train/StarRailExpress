@@ -16,7 +16,12 @@
 package io.wifi.starrailexpress.client.gui.screen.mapui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
 import io.wifi.starrailexpress.SRE;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -186,6 +191,25 @@ public final class MapUiGraphics {
         int destX = x + (w - destW) / 2;
         int destY = y + (h - destH) / 2;
         g.blit(texture, destX, destY, 0.0f, 0.0f, destW, destH, destW, destH);
+    }
+
+    /** 月洞窗采用与 drawCover 一样的中心等比裁切。一个扇面画完整张图，不逐行开启裁剪。 */
+    public static void drawRoundCover(GuiGraphics g, ResourceLocation texture, int cx, int cy, float radius) {
+        int[] size = textureSize(texture);
+        int w = Math.max(1, size[0]), h = Math.max(1, size[1]);
+        float u = .5F * Math.min(w, h) / w, v = .5F * Math.min(w, h) / h;
+        g.flush();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, texture);
+        var matrix = g.pose().last().pose();
+        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX);
+        buffer.addVertex(matrix, cx, cy, 0).setUv(.5F, .5F);
+        for (int i = 0; i <= 96; i++) {
+            float angle = Mth.TWO_PI * i / 96;
+            float x = Mth.cos(angle), y = -Mth.sin(angle);
+            buffer.addVertex(matrix, cx + x * radius, cy + y * radius, 0).setUv(.5F + u * x, .5F + v * y);
+        }
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
     /** 读 PNG IHDR，避免整图解码。 */

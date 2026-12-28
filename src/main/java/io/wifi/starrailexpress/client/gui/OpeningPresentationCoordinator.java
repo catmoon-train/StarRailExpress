@@ -29,6 +29,8 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.gui.screen.mapui.MapIntroClientCache;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.content.vote.client.RoleRotationCache;
+import io.wifi.starrailexpress.content.vote.client.SpringDeparture;
+import io.wifi.starrailexpress.content.vote.client.VoteStyle;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
 import net.minecraft.Util;
@@ -53,6 +55,7 @@ public final class OpeningPresentationCoordinator {
     private static final long DEPARTURE_STALL_MS = 30_000L;
     private static long resultScreenDeadline;
     private static long departureDeadline;
+    private static long springStartedAt;
     private static int highestStartingFade;
     private static int lowestRunningFade;
     private static boolean suppressInterruptedFade;
@@ -68,6 +71,7 @@ public final class OpeningPresentationCoordinator {
         departure.clear();
         // 结果页到点收起，黑幕仍等运镜、选职或世界淡入接管，不能一起掀开。
         long now = Util.getMillis();
+        springStartedAt = 0L;
         resultScreenDeadline = now + RESULT_SCREEN_MS;
         departureDeadline = now + DEPARTURE_STALL_MS;
         highestStartingFade = -1;
@@ -331,8 +335,8 @@ public final class OpeningPresentationCoordinator {
     }
 
     /** Runs after Screen.render: destination artwork and text fade together. */
-    public static void renderScreenOverlay(Screen screen, GuiGraphics graphics, float partialTick) {
-        if (Minecraft.getInstance().screen != screen || !departure.isVisible()) return;
+    public static void renderScreenOverlay(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (Minecraft.getInstance().screen != screen) return;
         boolean outgoing = isVoteResultScreen(screen);
         // 暂停菜单等普通界面不能被黑幕覆盖；仅保留选职接管时的淡出。
         boolean selecting = screen instanceof RoleRotationScreen || screen instanceof VolunteerOpenSelectScreen
@@ -340,17 +344,39 @@ public final class OpeningPresentationCoordinator {
         if (outgoing || (selecting && departure.isReleasing())) {
             renderCurtain(graphics, partialTick, outgoing);
         }
+        // 结果界面仍接收输入时，风格菜单最后绘制，不被发车幕布盖住。
+        if (outgoing && screen instanceof MapVoteScreen vote) {
+            graphics.pose().pushPose();
+            try {
+                graphics.pose().translate(0, 0, 1000);
+                vote.renderResultOverlay(graphics, mouseX, mouseY, departure.opacity(partialTick));
+                graphics.flush();
+            } finally {
+                graphics.pose().popPose();
+            }
+        }
     }
 
     private static void renderCurtain(GuiGraphics graphics, float partialTick, boolean outgoingScreen) {
         if (!departure.isVisible())
             return;
-        int alpha = Math.round(255.0F * departure.opacity(partialTick));
+        float opacity = departure.opacity(partialTick);
+        int alpha = Math.round(255.0F * opacity);
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 1000);
-        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24);
-        graphics.flush();
-        graphics.pose().popPose();
+        try {
+            graphics.pose().translate(0, 0, 1000);
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24);
+            graphics.flush();
+            if (VoteStyle.isSpring()) {
+                long now = Util.getMillis();
+                if (springStartedAt == 0L) springStartedAt = now;
+                float fade = departure.isReleasing() ? opacity : Math.max(0, (opacity - .55F) / .45F);
+                SpringDeparture.render(graphics, mapId, (now - springStartedAt) / 1000F, fade);
+                graphics.flush();
+            }
+        } finally {
+            graphics.pose().popPose();
+        }
         if (outgoingScreen) {
             departure.frameRendered(partialTick);
         }

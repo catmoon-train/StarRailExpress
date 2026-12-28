@@ -58,6 +58,11 @@ public final class VoteFlowTransition {
             startedAt = 0L;
             return;
         }
+        if (VoteStyle.isSpring()) {
+            float fade = 1 - VoteFlowFrame.ease(t * 2.5F);
+            if (fade > 0) g.fill(0, 0, width, height, VoteFlowFrame.withAlpha(0xFF3B0B20, (int) (180 * fade)));
+            return;
+        }
         float eased = VoteFlowFrame.ease(t);
         int veil = (int) ((1.0F - eased) * 220.0F);
         g.fill(0, 0, width, height, VoteFlowFrame.withAlpha(0xFF080604, veil));

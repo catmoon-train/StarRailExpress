@@ -111,6 +111,7 @@ public final class RolePoolVoteScreen extends Screen {
     }
 
     private void styleChanged() {
+        hoveredIndex = -1;
         revealFocus();
     }
 
@@ -139,7 +140,9 @@ public final class RolePoolVoteScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (VoteStyle.isChristmas()) {
+        if (VoteStyle.isSpring()) {
+            SpringFestival.backdrop(g, width, height, (System.currentTimeMillis() - openedAt) / 1000F, false);
+        } else if (VoteStyle.isChristmas()) {
             christmas().backdrop.render(g, width, height, (System.currentTimeMillis() - openedAt) / 1000F);
         } else {
             VoteFlowFrame.renderBackground(g, width, height);
@@ -151,11 +154,24 @@ public final class RolePoolVoteScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         if (VoteStyle.isChristmas()) {
             christmas().render(g, mouseX, mouseY);
+        } else if (VoteStyle.isSpring()) {
+            var layout = springLayout();
+            SpringFestival.header(g, font, width, height, "pool", ClientVoteCache.getRemainingSeconds());
+            SpringMapVote.lacquerPanel(g, layout.list());
+            SpringMapVote.lacquerPanel(g, layout.panel());
+            var list = layout.list();
+            var detail = layout.panel();
+            renderBoard(g, styleMenu.isOpen() ? -1 : mouseX, mouseY, list.x(), list.y(), list.w(), list.h());
+            renderDetail(g, detail.x(), detail.y(), detail.w(), detail.h());
         } else {
             renderClassic(g, mouseX, mouseY);
         }
         styleMenu.render(g, font, width, mouseX, mouseY);
         VoteFlowTransition.render(g, width, height);
+    }
+
+    private SpringVoteLayout.Pools springLayout() {
+        return SpringVoteLayout.pools(width, height);
     }
 
     private void renderClassic(GuiGraphics g, int mouseX, int mouseY) {
@@ -641,7 +657,7 @@ public final class RolePoolVoteScreen extends Screen {
             else detailScroll -= (int) Math.round(verticalAmount * DETAIL_LINE_H * 3);
             return true;
         }
-        if (mouseX < b.x() + listW) {
+        if (mouseX < (VoteStyle.isSpring() ? springLayout().list().right() : b.x() + listW)) {
             scrollTarget -= (float) verticalAmount * ROW_H * 1.5F;
         } else {
             detailScroll -= (int) Math.round(verticalAmount * DETAIL_LINE_H * 3);
@@ -692,7 +708,8 @@ public final class RolePoolVoteScreen extends Screen {
         }
         float rowTop = focusIndex * ROW_H;
         VoteFlowFrame.Bounds b = VoteFlowFrame.layout(width, height);
-        int viewportH = Math.max(10, b.h() - 72 - HEADER_H - 8);
+        int panelH = VoteStyle.isSpring() ? springLayout().list().h() : b.h() - 72;
+        int viewportH = Math.max(10, panelH - HEADER_H - 8);
         if (rowTop < scrollTarget) {
             scrollTarget = rowTop;
         }

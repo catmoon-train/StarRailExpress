@@ -35,6 +35,7 @@ public final class GameModeVoteScreen extends Screen {
     private final VoteStyle.Menu styleMenu = new VoteStyle.Menu(this::styleChanged);
 
     private static final int ROW_H = 31;
+    private final SpringModeVote spring = new SpringModeVote();
     private ChristmasModeTickets tickets;
     private int focusIndex;
     private int hoveredIndex = -1;
@@ -56,13 +57,15 @@ public final class GameModeVoteScreen extends Screen {
 
     private void styleChanged() {
         tickets = null;
-        if (!VoteStyle.isChristmas()) revealFocus();
+        spring.clearPointer();
+        if (VoteStyle.current() == VoteStyle.CLASSIC) revealFocus();
     }
 
     @Override
     protected void init() {
         styleMenu.close();
         tickets = null;
+        spring.clearPointer();
         openedAt = System.currentTimeMillis();
         focusChangedAt = openedAt;
         changeFocus(ClientVoteCache.getSelectedIndices().stream().findFirst().orElse(focusIndex));
@@ -75,7 +78,9 @@ public final class GameModeVoteScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (VoteStyle.isChristmas()) {
+        if (VoteStyle.isSpring()) {
+            SpringFestival.backdrop(g, width, height, (System.currentTimeMillis() - openedAt) / 1000F, false);
+        } else if (VoteStyle.isChristmas()) {
             tickets().renderBackground(g, (System.currentTimeMillis() - openedAt) / 1000F);
         } else {
             VoteFlowFrame.renderBackground(g, width, height);
@@ -85,7 +90,9 @@ public final class GameModeVoteScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        if (VoteStyle.isChristmas()) {
+        if (VoteStyle.isSpring()) {
+            spring.render(g, font, width, height, styleMenu.isOpen() ? -1 : mouseX, mouseY, System.currentTimeMillis(), focusIndex);
+        } else if (VoteStyle.isChristmas()) {
             tickets().render(g, mouseX, mouseY, focusIndex);
         } else {
             renderDepartureBoard(g, mouseX, mouseY);
@@ -240,7 +247,15 @@ public final class GameModeVoteScreen extends Screen {
         }
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         int index = hoveredIndex;
-        if (VoteStyle.isChristmas()) {
+        if (VoteStyle.isSpring()) {
+            var layout = springLayout();
+            int dragged = spring.beginDrag(layout, mouseX, mouseY, focusIndex);
+            if (dragged >= 0) {
+                changeFocus(dragged);
+                return true;
+            }
+            index = layout.rowAt(mouseX, mouseY);
+        } else if (VoteStyle.isChristmas()) {
             int step = tickets().pageStep(mouseX, mouseY);
             if (step != 0) {
                 moveFocus(step);
@@ -256,12 +271,35 @@ public final class GameModeVoteScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private SpringVoteLayout.Modes springLayout() {
+        return spring.layout(width, height, ClientVoteCache.getOptions().size(), focusIndex);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (button == 0 && VoteStyle.isSpring() && !styleMenu.isOpen()) {
+            int next = spring.drag(springLayout(), y, focusIndex);
+            if (next >= 0) {
+                changeFocus(next);
+                return true;
+            }
+        }
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        if (button == 0) spring.endDrag();
+        return super.mouseReleased(x, y, button);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (styleMenu.isOpen()) return true;
-        if (VoteStyle.isChristmas()) {
+        if (VoteStyle.current() != VoteStyle.CLASSIC) {
             if (verticalAmount == 0) return false;
-            moveFocus(verticalAmount < 0 ? 1 : -1);
+            int step = verticalAmount < 0 ? 1 : -1;
+            moveFocus(VoteStyle.isSpring() ? spring.scroll(springLayout(), step) : step);
             return true;
         }
         scrollTarget -= (float) verticalAmount * ROW_H * 1.5F;
@@ -271,6 +309,16 @@ public final class GameModeVoteScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (styleMenu.keyPressed(keyCode)) return true;
+        if (VoteStyle.isSpring() && keyCode >= 266 && keyCode <= 269) {
+            int count = springLayout().count();
+            moveFocus(switch (keyCode) {
+                case 266 -> -count;
+                case 267 -> count;
+                case 268 -> -focusIndex;
+                default -> ClientVoteCache.getOptions().size();
+            });
+            return true;
+        }
         boolean christmas = VoteStyle.isChristmas();
         int direction = switch (keyCode) {
             case 262 -> christmas ? 1 : 0;
@@ -294,7 +342,7 @@ public final class GameModeVoteScreen extends Screen {
         int size = ClientVoteCache.getOptions().size();
         if (size == 0) return;
         changeFocus(Mth.clamp(focusIndex + direction, 0, size - 1));
-        if (!VoteStyle.isChristmas()) revealFocus();
+        if (VoteStyle.current() == VoteStyle.CLASSIC) revealFocus();
         playClick(1.15F);
     }
 

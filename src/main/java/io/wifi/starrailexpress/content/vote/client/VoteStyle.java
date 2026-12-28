@@ -9,7 +9,8 @@ import org.lwjgl.glfw.GLFW;
 /** Persist stable IDs, not the position of a style in the menu. */
 public enum VoteStyle {
     CLASSIC("classic"),
-    CHRISTMAS("christmas");
+    CHRISTMAS("christmas"),
+    SPRING("spring");
 
     private static final VoteStyle[] STYLES = values();
     private final String id;
@@ -30,6 +31,10 @@ public enum VoteStyle {
 
     public static boolean isChristmas() {
         return current() == CHRISTMAS;
+    }
+
+    public static boolean isSpring() {
+        return current() == SPRING;
     }
 
     /** Each screen owns its open state. Only the chosen style carries over. */
@@ -65,7 +70,11 @@ public enum VoteStyle {
             VoteStyle selected = current();
             int accent = VoteFlowFrame.GOLD;
             int ink = VoteFlowFrame.TEXT;
-            int background = selected == CHRISTMAS ? 0xFF103931 : 0xFF211E1B;
+            int background = switch (selected) {
+                case SPRING -> 0xFF621D2B;
+                case CHRISTMAS -> 0xFF103931;
+                case CLASSIC -> 0xFF211E1B;
+            };
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
             g.fill(x, TOP, right, TOP + HEIGHT, background);

@@ -19,6 +19,9 @@ import io.wifi.starrailexpress.client.gui.screen.mapui.MapUiGraphics;
 import io.wifi.starrailexpress.client.gui.screen.mapui.MapVoteLayout;
 import io.wifi.starrailexpress.client.gui.screen.maprotation.MapIntroDetail;
 import io.wifi.starrailexpress.content.vote.client.ChristmasVoteBackdrop;
+import io.wifi.starrailexpress.content.vote.client.SpringFestival;
+import io.wifi.starrailexpress.content.vote.client.SpringMapVote;
+import io.wifi.starrailexpress.content.vote.client.SpringVoteLayout;
 import io.wifi.starrailexpress.content.vote.client.VoteStyle;
 import io.wifi.starrailexpress.content.vote.client.VoteFlowFrame;
 import io.wifi.starrailexpress.content.vote.client.VoteFlowTransition;
@@ -67,6 +70,7 @@ public class MapVoteScreen extends Screen {
     private List<FormattedCharSequence> detailLines = List.of();
     private String detailCacheKey = "";
     private int detailScroll = 0;
+    private int springPageLines = 1;
     private long lastMapClickAt;
     private int lastMapClickIndex = -1;
 
@@ -138,6 +142,10 @@ public class MapVoteScreen extends Screen {
             g.fill(0, 0, width, height, 0xFF000000);
             return;
         }
+        if (VoteStyle.isSpring()) {
+            SpringFestival.backdrop(g, width, height, backdrop.animTime(), isShowingResult());
+            return;
+        }
         if (useChristmasView()) {
             christmas.background.render(g, width, height, backdrop.animTime());
             return;
@@ -154,9 +162,10 @@ public class MapVoteScreen extends Screen {
             return;
         }
         float dt = backdrop.advance(targetMapId());
-        if (useChristmasView()) {
+        if (VoteStyle.current() != VoteStyle.CLASSIC) {
             super.render(g, mouseX, mouseY, partialTick);
-            christmas.render(g, mouseX, mouseY, dt);
+            if (VoteStyle.isSpring()) renderSpring(g, styleMenu.isOpen() ? -1 : mouseX, mouseY, System.currentTimeMillis(), dt);
+            else christmas.render(g, mouseX, mouseY, dt);
             if (!isShowingResult()) styleMenu.render(g, font, width, mouseX, mouseY);
             VoteFlowTransition.render(g, width, height);
             return;
@@ -178,6 +187,90 @@ public class MapVoteScreen extends Screen {
         if (isShowingResult()) renderDeparture(g, l, result);
         else styleMenu.render(g, font, width, mouseX, mouseY);
         VoteFlowTransition.render(g, width, height);
+    }
+
+    /** 复用官服的站牌与圣诞站台，切换风格不重开屏幕，也不重置投票、倒计时或幕布。 */
+    public void renderResultOverlay(GuiGraphics g, int mouseX, int mouseY, float opacity) {
+        if (opacity > .55F && !VoteStyle.isSpring()) {
+            float dt = backdrop.advance(resultMapId);
+            if (useChristmasView()) {
+                christmas.background.render(g, width, height, backdrop.animTime());
+                christmas.render(g, mouseX, mouseY, dt);
+            } else {
+                backdrop.renderBackdrop(g);
+                g.fill(0, 0, width, height, 0x98080604);
+                var layout = MapVoteLayout.of(width, height);
+                renderDestination(g, layout);
+                renderDeparture(g, layout, 1);
+            }
+            int shade = Math.round(255 * (1 - opacity) / .45F);
+            if (shade > 0) g.fill(0, 0, width, height, shade << 24);
+        }
+        styleMenu.render(g, font, width, mouseX, mouseY);
+    }
+
+    private void renderSpring(GuiGraphics g, int mouseX, int mouseY, long now, float dt) {
+        SpringFestival.header(g, font, width, height, isShowingResult() ? "result" : "map",
+                isShowingResult() ? -1 : remainingSeconds());
+        if (isShowingResult()) {
+            long elapsed = Math.max(0, now - resultStartedAt);
+            SpringMapVote.finale(g, font, width, height, resultName(), modeName(), departureStatus(elapsed), elapsed);
+            return;
+        }
+        if (rows.isEmpty()) {
+            SpringMapVote.empty(g, font, width, height);
+            return;
+        }
+        var layout = SpringVoteLayout.maps(width, height, rows.size(), focusIndex);
+        int hovered = layout.rowAt(mouseX, mouseY);
+        SpringMapVote.navigation(g, font, layout, rows.size(), mouseX, mouseY, width, height);
+        for (int i = 0; i < layout.count(); i++) {
+            int index = layout.first() + i;
+            MapRow row = rows.get(index);
+            row.hover = MapUiGraphics.approach(row.hover, hovered == index ? 1 : 0, dt, 14);
+            SpringMapVote.row(g, font, layout.row(i), row.name(), voteCount(row.id()), row.info.canSelect(),
+                    index == focusIndex, row.id().equals(votedMapId), row.hover);
+        }
+        MapRow row = focused();
+        SpringMapVote.destination(g, font, layout, row.id(), row.name(), capacity(row), modeName(),
+                row.info.canSelect(), row.id().equals(votedMapId), mouseX, mouseY);
+        var detail = layout.detail();
+        renderSpringDetails(g, row, detail);
+    }
+
+    private void renderSpringDetails(GuiGraphics g, MapRow row, SpringVoteLayout.Box detail) {
+        int tx = detail.x(), lineY = detail.y(), tw = detail.w(), bottom = detail.bottom();
+        int lineH = detail.h() < 90 ? 11 : 15;
+        float scale = tw >= 225 ? 1.15F : 1;
+        ensureDetail(row, (int) ((tw - 6) / scale));
+        int visible = Math.max(1, (bottom - lineY + 2) / lineH);
+        springPageLines = visible;
+        int maxScroll = Math.max(0, detailLines.size() - visible);
+        detailScroll = Mth.clamp(detailScroll, 0, maxScroll);
+        g.enableScissor(tx, lineY, tx + tw, bottom + 2);
+        g.pose().pushPose();
+        g.pose().translate(tx, lineY, 0);
+        g.pose().scale(scale, scale, 1);
+        for (int i = 0; i < visible && i + detailScroll < detailLines.size(); i++) {
+            g.drawString(font, detailLines.get(i + detailScroll), 0, Math.round(i * lineH / scale), 0xFFFFF2D9, false);
+        }
+        g.pose().popPose();
+        if (maxScroll > 0) {
+            int track = bottom - lineY;
+            int thumb = Math.max(6, track * visible / detailLines.size());
+            int pos = lineY + (track - thumb) * detailScroll / maxScroll;
+            g.fill(tx + tw - 2, lineY, tx + tw, bottom, 0xFF76322A);
+            g.fill(tx + tw - 2, pos, tx + tw, pos + thumb, 0xFFFFDA92);
+        }
+        g.disableScissor();
+    }
+
+    private static Component departureStatus(long elapsed) {
+        if (OpeningPresentationCoordinator.shouldCoverVoteGui()) return Component.translatable("gui.sre.spring.loading");
+        return elapsed < RESULT_COUNTDOWN_MS
+                ? Component.translatable("gui.sre.map_vote.result_countdown", String.format(java.util.Locale.ROOT,
+                        "%.1f", (RESULT_COUNTDOWN_MS - elapsed) / 1000F))
+                : Component.translatable("gui.sre.map_vote.result_departing");
     }
 
     private void renderDestination(GuiGraphics g, MapVoteLayout l) {
@@ -381,10 +474,7 @@ public class MapVoteScreen extends Screen {
         g.fill(Math.round(centerX) - half, railY, Math.round(centerX) + half, railY + 1,
                 VoteFlowFrame.withAlpha(VoteFlowFrame.GOLD_DIM, alpha / 2));
         long elapsed = System.currentTimeMillis() - resultStartedAt;
-        Component status = elapsed < RESULT_COUNTDOWN_MS
-                ? Component.translatable("gui.sre.map_vote.result_countdown", String.format(java.util.Locale.ROOT,
-                        "%.1f", Math.max(0, (RESULT_COUNTDOWN_MS - elapsed) / 1000.0F)))
-                : Component.translatable("gui.sre.map_vote.result_departing");
+        Component status = departureStatus(elapsed);
         VoteFlowFrame.scaledCentered(g, font, status, centerX, railY + 13, 1,
                 VoteFlowFrame.withAlpha(VoteFlowFrame.MUTED, alpha));
         float travel = Mth.clamp(elapsed / (float) RESULT_COUNTDOWN_MS, 0, 1);
@@ -418,15 +508,36 @@ public class MapVoteScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isShowingResult()) return true;
         if (styleMenu.click(width, mouseX, mouseY, button)) {
             lastMapClickIndex = -1;
             return true;
         }
+        if (isShowingResult()) return true;
         if (button == 0 && useChristmasView()) {
             return christmas.click(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
         }
         if (button == 0) {
+            if (VoteStyle.isSpring()) {
+                if (rows.isEmpty()) return false;
+                var layout = SpringVoteLayout.maps(width, height, rows.size(), focusIndex);
+                int index = layout.rowAt(mouseX, mouseY);
+                if (index >= 0) {
+                    handleMapClick(index);
+                    return true;
+                }
+                if (layout.inWindow(mouseX, mouseY)) {
+                    handleMapClick(focusIndex);
+                    return true;
+                }
+                lastMapClickIndex = -1;
+                if (layout.submit().contains(mouseX, mouseY)) {
+                    submitFocused();
+                    return true;
+                }
+                int step = layout.turn(mouseX, mouseY, rows.size());
+                if (step != 0) moveFocus(step);
+                return step != 0;
+            }
             var l = MapVoteLayout.of(width, height);
             int index = stationAt(mouseX, mouseY, l);
             if (index >= 0) {
@@ -464,7 +575,11 @@ public class MapVoteScreen extends Screen {
             }
             return true;
         }
-        int pageLines = useChristmasView() ? christmas.detailPageLines : DETAIL_PAGE_LINES;
+        int pageLines = switch (VoteStyle.current()) {
+            case SPRING -> springPageLines;
+            case CHRISTMAS -> christmas.detailPageLines;
+            case CLASSIC -> DETAIL_PAGE_LINES;
+        };
         switch (keyCode) {
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> { moveFocus(1); return true; }
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> { moveFocus(-1); return true; }
@@ -512,8 +627,8 @@ public class MapVoteScreen extends Screen {
             detailCacheKey = "";
             return;
         }
-        boolean postcard = useChristmasView();
-        String key = row.id() + "|" + wrapW + (postcard ? "|postcard" : "");
+        VoteStyle style = VoteStyle.current();
+        String key = row.id() + "|" + wrapW + "|" + style;
         if (key.equals(detailCacheKey)) {
             return;
         }
@@ -521,7 +636,18 @@ public class MapVoteScreen extends Screen {
         detailCacheKey = key;
         // 投票界面自己已有大标题，详情不重复输出「名称 + ID」
         detailLines = MapIntroDetail.build(font, Math.max(60, wrapW), row.info, false);
-        if (postcard) detailLines = christmas.paperDetails(row, wrapW, detailLines);
+        if (style != VoteStyle.CLASSIC) {
+            var lines = new ArrayList<>(font.split(row.description(), wrapW));
+            if (summary != null) {
+                for (Component rule : summary.ruleLines(2)) lines.addAll(font.split(rule, wrapW));
+            }
+            lines.addAll(detailLines);
+            // 新春深漆面和圣诞浅色明信片共用详情，只调整墨色，不改动经典布局的样式。
+            int emphasis = style == VoteStyle.SPRING ? 0xFFFFDA92 : ChristmasMapView.RED;
+            int body = style == VoteStyle.SPRING ? 0xFFFFF2D9 : ChristmasMapView.NAVY;
+            detailLines = lines.stream().<FormattedCharSequence>map(line -> sink -> line.accept((index, textStyle, codePoint) ->
+                    sink.accept(index, textStyle.withColor(textStyle.isBold() ? emphasis : body), codePoint))).toList();
+        }
         if (!sameRow) {
             detailScroll = 0;
         }
@@ -631,17 +757,6 @@ public class MapVoteScreen extends Screen {
                 renderRoute(g, mouseX, mouseY, l, dt);
                 renderActions(g, l);
             }
-        }
-
-        private List<FormattedCharSequence> paperDetails(MapRow row, int wrapW, List<FormattedCharSequence> details) {
-            var lines = new ArrayList<>(font.split(row.description(), wrapW));
-            if (summary != null) {
-                for (Component rule : summary.ruleLines(2)) lines.addAll(font.split(rule, wrapW));
-            }
-            lines.addAll(details);
-            // 纸面上将浅色详情文字换成深色油墨，不改动原版详情的样式。
-            return lines.stream().<FormattedCharSequence>map(line -> sink -> line.accept((index, style, codePoint) ->
-                    sink.accept(index, style.withColor(style.isBold() ? RED : NAVY), codePoint))).toList();
         }
 
         private void renderDestination(GuiGraphics g, ChristmasMapVoteLayout l, long now) {
@@ -849,10 +964,7 @@ public class MapVoteScreen extends Screen {
                     Math.min(3F, h / 48F), PAPER);
             if (!mode.isBlank()) centered(g, Component.literal(mode), cx, y + h * 60 / 100, w - 38, 1, ICE);
 
-            Component status = elapsed < RESULT_COUNTDOWN_MS
-                    ? Component.translatable("gui.sre.map_vote.result_countdown", String.format(java.util.Locale.ROOT,
-                            "%.1f", (RESULT_COUNTDOWN_MS - elapsed) / 1000F))
-                    : Component.translatable("gui.sre.map_vote.result_departing");
+            Component status = departureStatus(elapsed);
             int statusY = y + h * 79 / 100;
             int half = Math.min(w / 2 - 24, Math.max(75, font.width(status) / 2 + 39));
             g.fill(cx - half, statusY - 9, cx + half, statusY + 10, 0xFF0D1428);
