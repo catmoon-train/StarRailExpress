@@ -121,6 +121,13 @@ public class AreasSettings {
     // ==================== map ====================
     @Category("map")
     public boolean noReset = false;
+    public enum TrainStyle { SINGLE, DOUBLE, SMALL }
+    @Category("map")
+    public boolean randomTrain = false;
+    @Category("map")
+    public TrainStyle trainStyle = TrainStyle.SINGLE;
+    @Category("map")
+    public int trainCars = 5;
     @Category("map")
     public boolean mustCopy = false;
     @Category("map")

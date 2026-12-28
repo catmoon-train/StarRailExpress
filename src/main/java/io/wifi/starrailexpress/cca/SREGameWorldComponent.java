@@ -968,7 +968,7 @@ public class SREGameWorldComponent implements AutoSyncedComponent, ServerTicking
             perPlayerDarknessTime.remove(player.getUUID());
             return;
         }
-        if (!(player.getZ() >= 19000)) {
+        if (areas.areasSettings.randomTrain || player.getZ() < 19000) {
             if (gameCCA.getGameMode().enablePlayAreaDetections()) {
                 if (checkPlayerIsOutOfAreas(player, areas)) {
                     if (org.agmas.noellesroles.game.roles.killer.manipulator.InControlCCA

@@ -56,6 +56,9 @@ public final class ProceduralMapPlacement {
      */
     public static final BlockPos SHINJUKU_ARENA_SOUTH_ORIGIN = new BlockPos(-25998, 288, -24078);
 
+    /** 随机列车：最多 68 × 128 格，X -28000..-27989，Y 192..208，Z 16000..24703。 */
+    public static final BlockPos RANDOM_TRAIN_ORIGIN = new BlockPos(-28000, 192, 16000);
+
     private ProceduralMapPlacement() {
     }
 

@@ -178,6 +178,9 @@ public class AllSettingsModule implements TabModule {
         List<Object> flatList = new ArrayList<>();
         boolean searching = !searchQuery.isEmpty();
         List<SettingsEntry> source = searching ? flattenAll(allSettingsEntries) : allSettingsEntries;
+        if (cachedRoot instanceof io.wifi.starrailexpress.api.AreasSettings settings && !settings.randomTrain) {
+            source = source.stream().filter(e -> !e.path.equals("trainStyle") && !e.path.equals("trainCars")).toList();
+        }
         String lastCategory = null;
         // 每个分类一共有几项：折叠后写在标题上（「▸ 视觉 · 10 项」），免得不知道藏了什么。
         // 必须**先整体数一遍**：边遍历边数的话，标题是在该分类第一项处插的，永远只会数到 1。

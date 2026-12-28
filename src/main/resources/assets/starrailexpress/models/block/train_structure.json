@@ -1,0 +1,4 @@
+{
+  "parent":"minecraft:block/cube_bottom_top",
+  "textures":{"top":"minecraft:block/lodestone_top","bottom":"minecraft:block/polished_deepslate","side":"minecraft:block/structure_block_save"}
+}

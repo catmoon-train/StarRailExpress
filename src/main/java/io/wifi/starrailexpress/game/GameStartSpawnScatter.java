@@ -16,8 +16,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 仅由 baseInitialize 的开局出生循环持有；不修改房间锚点或共享传送方法。 */
-final class GameStartSpawnScatter {
+/** 开局出生分散与生成地图的安全站位检查。 */
+public final class GameStartSpawnScatter {
+    /** 优先保留原锚点；仅碰撞或悬空时才按真实地板碰撞面就近修正。 */
+    public static Vec3 nearestRoomSpawn(ServerLevel level, Vec3 anchor, AABB bounds) {
+        Vec3 best = null;
+        double distance = Double.MAX_VALUE;
+        for (int dx=-2; dx<=2; dx++) for (int dz=-2; dz<=2; dz++) {
+            var column = new SpawnScatterSearch.Point(Math.floor(anchor.x)+dx+.5, anchor.y, Math.floor(anchor.z)+dz+.5);
+            for (double y : safeHeights(level,column,.3,1.8,bounds)) {
+                var pos = new Vec3(column.x(),y,column.z());
+                double cost = anchor.distanceToSqr(pos);
+                if (cost>=distance || Math.abs(y-anchor.y)>1.1) continue;
+                if (cost==0) return anchor;
+                best=pos; distance=cost;
+            }
+        }
+        return best;
+    }
     private final Map<ServerLevel, List<AABB>> reservations = new HashMap<>();
 
     /** 返回 null 表示范围内无安全点，由调用方执行旧传送并告警。 */

@@ -64,7 +64,7 @@ public class MapScanner {
             }
             // scanAllTaskBlocks(serverLevel);
             var areas = AreasWorldComponent.KEY.get(serverLevel);
-            if (!io.wifi.starrailexpress.mapsystem.MapPackageLoader.hasActivePackageTasks(serverLevel)) {
+            if (!areas.areasSettings.randomTrain && !io.wifi.starrailexpress.mapsystem.MapPackageLoader.hasActivePackageTasks(serverLevel)) {
                 MapScannerManager.loadOrScanAndSaveScannerArea(serverLevel, areas);
             }
             for (var player : serverLevel.players()) {
@@ -116,45 +116,51 @@ public class MapScanner {
      */
     public static void testTaskBlocksAndAddToGameUtils(HashSet<String> sabotageMinigameIds,
             HashSet<String> collectedMinigameIds, ServerLevel level, BlockPos checkPos, BlockPos savePos) {
+        collectTask(sabotageMinigameIds, collectedMinigameIds, level, checkPos, savePos, GameUtils.taskBlocks);
+    }
+
+    /** 结构编辑独立收集，不改变正在使用的全局任务缓存。 */
+    public static void collectTask(HashSet<String> sabotageMinigameIds, HashSet<String> collectedMinigameIds,
+            ServerLevel level, BlockPos checkPos, BlockPos savePos, java.util.Map<BlockPos, Integer> points) {
         var blockState = level.getBlockState(checkPos);
         if (blockState.isAir())
             return;
         // blockCounts++;
         if (blockState.is(ModBlocks.VENDING_MACHINES_BLOCK)
                 && blockState.getValue(VendingMachinesBlock.HALF).equals(DoubleBlockHalf.LOWER)) {
-            GameUtils.taskBlocks.put(savePos, 11);
+            points.put(savePos, 11);
         } else if (blockState.is(ModBlocks.LOTTERY_MACHINE_BLOCK)) {
-            GameUtils.taskBlocks.put(savePos, 23);
+            points.put(savePos, 23);
         } else if (blockState.is(ModBlocks.SUPPLY_CRATE_BLOCK)) {
-            GameUtils.taskBlocks.put(savePos, 12);
+            points.put(savePos, 12);
         } else if (blockState.is(Blocks.NOTE_BLOCK)) {
-            GameUtils.taskBlocks.put(savePos, 10);
+            points.put(savePos, 10);
         } else if (blockState.is(Blocks.BLACK_CONCRETE) || blockState.is(ModSceneBlocks.TREADMILL_BLOCK)) {
             BlockPos blockPos7 = checkPos.above();
             var blockState2 = level.getBlockState(blockPos7);
             if (blockState2.is(BlockTags.WOOL_CARPETS) || blockState2.is(BlockTags.AIR)) {
-                GameUtils.taskBlocks.put(savePos, 5);
+                points.put(savePos, 5);
             }
         } else if (blockState.is(ModSceneBlocks.TREADMILL)
                 && blockState.getValue(org.agmas.noellesroles.content.block.scene.TreadmillMachineBlock.PART)
                         .equals(BedPart.FOOT)) {
-            GameUtils.taskBlocks.put(savePos, 5);
+            points.put(savePos, 5);
         } else if (blockState.is(ModSceneBlocks.WEIGHTLIFTING_BENCH)
                 && blockState.getValue(org.agmas.noellesroles.content.block.scene.WeightliftingBenchBlock.PART)
                         .equals(BedPart.HEAD)) {
-            GameUtils.taskBlocks.put(savePos, 5);
+            points.put(savePos, 5);
         } else if (blockState.getBlock() instanceof TrimmedBedBlock
                 && blockState.getValue(BlockStateProperties.BED_PART).equals(BedPart.HEAD)) {
-            GameUtils.taskBlocks.put(savePos, 4);
+            points.put(savePos, 4);
         } else if (blockState.getBlock() instanceof ToiletBlock) {
-            GameUtils.taskBlocks.put(savePos, 8);
+            points.put(savePos, 8);
         } else if (blockState.getBlock() instanceof MountableBlock) {
-            GameUtils.taskBlocks.put(savePos, 9);
+            points.put(savePos, 9);
         } else if (blockState.getBlock() instanceof SmallDoorBlock
                 && blockState.getValue(SmallDoorBlock.HALF).equals(DoubleBlockHalf.LOWER)) {
             if (level.getBlockEntity(checkPos) instanceof SmallDoorBlockEntity entity) {
                 if (entity.getKeyName() != null && !entity.getKeyName().isEmpty())
-                    GameUtils.taskBlocks.put(savePos, 7);
+                    points.put(savePos, 7);
             }
         } else if (blockState.getBlock() instanceof FoodPlatterBlock) {
             if (level.getBlockEntity(checkPos) instanceof BeveragePlateBlockEntity entity) {
@@ -165,18 +171,18 @@ public class MapScanner {
                     // 这样拥有「清扫灰尘」/「修剪灌木」任务的玩家也能透视到它们
                     int toolTaskType = sceneToolTaskType(items);
                     if (toolTaskType != 0) {
-                        GameUtils.taskBlocks.put(savePos, toolTaskType);
+                        points.put(savePos, toolTaskType);
                     } else {
                         ItemStack item_0 = items.get(0);
                         Item item_ = item_0.getItem();
                         if ((item_ instanceof CocktailItem)
                                 || ((item_ instanceof PotionItem) && !(item_ instanceof ThrowablePotionItem))
                                 || (item_ instanceof HoneyBottleItem)) {
-                            GameUtils.taskBlocks.put(savePos, 2);
+                            points.put(savePos, 2);
                         } else {
                             FoodProperties foodPro = item_0.get(DataComponents.FOOD);
                             if (foodPro != null) {
-                                GameUtils.taskBlocks.put(savePos, 1);
+                                points.put(savePos, 1);
                             }
                         }
                     }
@@ -185,14 +191,14 @@ public class MapScanner {
             }
         } else if (blockState.getBlock() instanceof LecternBlock) {
             if (blockState.getValue(LecternBlock.HAS_BOOK)) {
-                GameUtils.taskBlocks.put(savePos, 6);
+                points.put(savePos, 6);
             }
         } else if (blockState.getBlock() instanceof SprinklerBlock) {
-            GameUtils.taskBlocks.put(savePos, 3);
+            points.put(savePos, 3);
         } else if (blockState.getBlock() instanceof TaskInstinctShowableInterface it) {
             if (!it.isTaskInstinctAnchor(blockState)) return;
             int instinctId = it.taskInstinctId();
-            GameUtils.taskBlocks.put(savePos, instinctId);
+            points.put(savePos, instinctId);
             // 收集小游戏任务点方块的 minigameId（type 14 = MinigameQuestBlock, 15 =
             // MinigameQuestPanelBlock）
             if (instinctId == 14 || instinctId == 15) {
@@ -210,23 +216,23 @@ public class MapScanner {
         }
         // ───── 场景任务方块扫描 ─────
         if (blockState.is(ModSceneBlocks.STOVE)) {
-            GameUtils.taskBlocks.put(savePos, 16); // 炉灶 — 取暖
+            points.put(savePos, 16); // 炉灶 — 取暖
         } else if (blockState.is(ModSceneBlocks.DUST)) {
-            GameUtils.taskBlocks.put(savePos, 17); // 灰尘 — 清扫
+            points.put(savePos, 17); // 灰尘 — 清扫
         } else if (blockState.is(ModSceneBlocks.TRANSPORT_POINT)) {
             if (blockState.getValue(org.agmas.noellesroles.content.block.scene.TransportPointBlock.END)) {
-                GameUtils.taskBlocks.put(savePos, 19); // 运输点终点 — 深红色
+                points.put(savePos, 19); // 运输点终点 — 深红色
             } else {
-                GameUtils.taskBlocks.put(savePos, 18); // 运输点起点 — 亮绿色
+                points.put(savePos, 18); // 运输点起点 — 亮绿色
             }
         } else if (blockState.is(ModSceneBlocks.STATUE)) {
-            GameUtils.taskBlocks.put(savePos, 20); // 雕像 — 祷告
+            points.put(savePos, 20); // 雕像 — 祷告
         } else if (blockState.is(ModSceneBlocks.BUSH)) {
-            GameUtils.taskBlocks.put(savePos, 21); // 灌木 — 修剪
+            points.put(savePos, 21); // 灌木 — 修剪
         } else if (blockState.is(ModSceneBlocks.CROP)) {
-            GameUtils.taskBlocks.put(savePos, 22); // 草垫 — 活动筋骨
+            points.put(savePos, 22); // 草垫 — 活动筋骨
         } else if (blockState.is(Blocks.BELL)) {
-            GameUtils.taskBlocks.put(savePos, 24); // 钟 — 摇铃会议
+            points.put(savePos, 24); // 钟 — 摇铃会议
         }
     }
 

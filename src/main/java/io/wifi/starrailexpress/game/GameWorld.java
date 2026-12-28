@@ -44,7 +44,8 @@ final class GameWorld {
         player.stopRiding();
         player.stopSleeping();
         if (pos != null) {
-            player.teleportTo(pos.x(), pos.y() + 1, pos.z());
+            var settings = AreasWorldComponent.KEY.get(player.level()).areasSettings;
+            player.teleportTo(pos.x(), pos.y() + (settings.randomTrain ? 0 : 1), pos.z());
         } else if (player instanceof ServerPlayer sp) {
             sp.setGameMode(GameType.SPECTATOR);
         }
@@ -72,7 +73,7 @@ final class GameWorld {
         if (rooms.size() > 1) rooms.remove((Integer) GameUtils.roomToPlayer.getOrDefault(player.getUUID(), 0));
         int picked = rooms.get(player.getRandom().nextInt(rooms.size()));
         Vec3 pos = GameUtils.getSpawnPos(areas, picked);
-        if (pos != null) player.teleportTo(pos.x(), pos.y() + 1, pos.z());
+        if (pos != null) player.teleportTo(pos.x(), pos.y() + (areas.areasSettings.randomTrain ? 0 : 1), pos.z());
     }
 
     static Vec3 getSpawnPos(AreasWorldComponent areas, int room) {

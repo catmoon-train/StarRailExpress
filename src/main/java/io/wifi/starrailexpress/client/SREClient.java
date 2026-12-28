@@ -367,6 +367,7 @@ public class SREClient implements ClientModInitializer {
         SceneAssetClient.initialize();
         SceneAssetNetwork.registerClientReceivers();
         io.wifi.starrailexpress.mapsystem.client.MapEditorClient.initialize();
+        io.wifi.starrailexpress.train.TrainEditorClient.initialize();
         ClientScheduler.init();
         ClientSkinCache.init();
         MorphApiClient.registerClient();

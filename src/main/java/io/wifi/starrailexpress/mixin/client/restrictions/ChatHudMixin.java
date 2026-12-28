@@ -73,7 +73,9 @@ public class ChatHudMixin {
         if (alpha == 0) return;
         if (tone.sprite != null) {
             var sprite = Minecraft.getInstance().getGuiSprites().getSprite(tone.sprite);
-            graphics.blit(x, y, 0, right - x, bottom - y, sprite, 0.76f, 0.76f, 0.82f, alpha / 255f);
+            graphics.blit(x, y, 0, right - x, bottom - y, sprite, 0.92f, 0.92f, 1f, alpha / 255f);
+            io.wifi.starrailexpress.client.gui.ReplaySkinFx.draw(graphics, tone, x, y, right, bottom, alpha,
+                    Minecraft.getInstance().gui.getGuiTicks() - line.addedTime(), line.addedTime());
         } else {
             int base = color & 0xFF000000;
             graphics.fillGradient(x, y, right, bottom, base | tone.background,

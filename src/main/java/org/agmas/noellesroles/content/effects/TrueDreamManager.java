@@ -209,6 +209,8 @@ public final class TrueDreamManager {
 
     private static boolean startImmediateEpisode(ServerPlayer player, @Nullable BedSpot bed,
                                                     Vec3 startViewPos, int rawDurationTicks) {
+        // 不接管其它技能正在控制的失重身体，否则技能在梦中结束后会恢复过时的失重快照。
+        if (player.isNoGravity() && !isImmersed(player) && !SleepingBagManager.isSleeping(player.getUUID())) return false;
         cleanupPlayer(player);
         int dreamTicks = Mth.clamp(rawDurationTicks, 100, TrueDreamPolicy.MAX_DREAM_DURATION_TICKS);
         removeTrueDreamSilently(player);
@@ -407,7 +409,8 @@ public final class TrueDreamManager {
     }
 
     private static void tickDrowsy(ServerPlayer player, DreamSession session, MobEffectInstance effect) {
-        if (ModEffects.isInAnyDomain(player) || player.level().dimension() != session.dimension) {
+        if (ModEffects.isInAnyDomain(player) || player.level().dimension() != session.dimension
+                || (player.isNoGravity() && !SleepingBagManager.isSleeping(player.getUUID()))) {
             session.phase = Phase.IDLE;
             session.remainingTicks = 60;
             sendAwake(player, false);

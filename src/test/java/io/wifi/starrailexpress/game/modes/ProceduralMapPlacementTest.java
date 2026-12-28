@@ -101,6 +101,18 @@ class ProceduralMapPlacementTest {
     }
 
     @Test
+    void randomTrainNeverOverlapsOtherMaps() {
+        var origin = ProceduralMapPlacement.RANDOM_TRAIN_ORIGIN;
+        assertTrue(ProceduralMapPlacement.isValidBox(origin, 12, 68 * 128));
+        for (var other : new BlockPos[]{ProceduralMapPlacement.WHEELCHAIR_WAR_ORIGIN,
+                ProceduralMapPlacement.DOOR_HOTEL_ORIGIN.offset(-28, 0, 0),
+                ProceduralMapPlacement.SETTLEMENT_STAGE_CENTER.offset(-16, 0, -15),
+                ProceduralMapPlacement.SHINJUKU_ARENA_ORIGIN, ProceduralMapPlacement.SHINJUKU_ARENA_SOUTH_ORIGIN}) {
+            assertFalse(ProceduralMapPlacement.boxesOverlap(origin, 12, 68 * 128, other, 205, 2501));
+        }
+    }
+
+    @Test
     void normalPlayAreaOriginsAreRejected() {
         // 正 X、Z 在 0 附近就是普通游玩地图所在区域，程序化地图绝不允许落在这里
         assertFalse(ProceduralMapPlacement.isValidBox(new BlockPos(0, 64, 0), 96, 96));

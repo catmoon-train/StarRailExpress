@@ -278,10 +278,8 @@ public final class DreamWalker extends RemotePlayer {
                 return;
             }
         }
-        // 刚入梦或回放交还控制时接地标记可能尚未刷新，不吞掉贴地的第一次跳跃。
-        if (jump && !onGround() && velY <= 0 && DreamGround.supported(level(), position(), 0.001D)) {
-            setOnGround(true);
-        }
+        // 回放和旁观切换可能留下旧的接地标记。起跳必须重新确认脚下有碰撞面，不能按住跳跃在空中续跳。
+        if (jump) setOnGround(velY <= 0 && DreamGround.supported(level(), position(), 0.001D));
 
         float moveFwd = (forward ? 1.0F : 0.0F) - (backward ? 1.0F : 0.0F);
         float moveStrafe = (left ? 1.0F : 0.0F) - (right ? 1.0F : 0.0F);
@@ -319,6 +317,7 @@ public final class DreamWalker extends RemotePlayer {
             if (horizontalCollision && jump && inputLen > 0) velY = 0.30D;
         } else if (this.onGround() && jump) {
             this.velY = JUMP_VY;
+            setOnGround(false);
             if (sprint && inputLen > 1.0E-4D) {
                 double yawRad = Math.toRadians(this.dreamYaw);
                 this.velX -= Math.sin(yawRad) * 0.16D;

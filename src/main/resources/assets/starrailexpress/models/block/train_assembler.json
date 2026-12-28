@@ -1,0 +1,4 @@
+{
+  "parent":"minecraft:block/cube_bottom_top",
+  "textures":{"top":"minecraft:block/rail","bottom":"minecraft:block/polished_deepslate","side":"minecraft:block/crafter_north"}
+}

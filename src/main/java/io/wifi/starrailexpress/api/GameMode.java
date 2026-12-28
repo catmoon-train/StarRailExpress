@@ -445,7 +445,7 @@ public abstract class GameMode {
      */
     public void limitSpectatorPlayer(ServerPlayer player, SREGameWorldComponent gameWorldComponent,
             AreasWorldComponent areas) {
-        if (!AllowSpectatorPlayerInAreas.EVENT.invoker().allowInAreas(player)) {
+        if (!areas.areasSettings.randomTrain && !AllowSpectatorPlayerInAreas.EVENT.invoker().allowInAreas(player)) {
             GameUtils.limitPlayerToBox(player, areas.getPlayArea());
         }
     }

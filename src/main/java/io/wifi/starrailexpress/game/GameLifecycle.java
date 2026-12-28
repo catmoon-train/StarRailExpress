@@ -149,6 +149,17 @@ final class GameLifecycle {
             return;
         }
         // 地图配置体检：配置损坏时直接取消开局，避免把玩家送到默认游玩区（世界原点）后集体掉落虚空。
+        if (areas.areasSettings.randomTrain) {
+            // 部件自带房间和区块数据，不允许静态地图的差分重置覆盖这一局。
+            if (!io.wifi.starrailexpress.train.TrainRound.prepare(world, areas)) {
+                isStartingGame = false;
+                clearForcedReadyPlayers();
+                return;
+            }
+            resetEntities(world);
+            trueStartGame(world, gameMode, time);
+            return;
+        }
         String invalidReason = validateMapAreasForStart(world, areas);
         if (invalidReason != null) {
             SRE.LOGGER.error("地图 {} 配置不可用（{}），已取消开局", areas.mapName, invalidReason);
@@ -553,7 +564,7 @@ final class GameLifecycle {
             Vec3 pos = getSpawnPos(areas, roomToPlayer.getOrDefault(player.getUUID(), 1));
             if (spawnScatter != null) {
                 Vec3 originalSpawn = (pos != null ? pos : player.position().add(areas.getPlayAreaOffset()))
-                        .add(0, 1, 0);
+                        .add(0, areas.areasSettings.randomTrain ? 0 : 1, 0);
                 Vec3 scattered = spawnScatter.find(player, originalSpawn, areas.getPlayArea());
                 if (scattered != null) {
                     if (pos != null) {
@@ -570,7 +581,7 @@ final class GameLifecycle {
                 }
             }
             if (pos != null) {
-                player.teleportTo(pos.x(), pos.y() + 1, pos.z());
+                player.teleportTo(pos.x(), pos.y() + (areas.areasSettings.randomTrain ? 0 : 1), pos.z());
             } else {
                 Vec3 pos1 = player.position().add(areas.getPlayAreaOffset());
                 player.teleportTo(player.serverLevel(), pos1.x(), pos1.y() + 1, pos1.z(), Set.of(), 0, 0);

@@ -468,6 +468,9 @@ public class MapManagerSettingsCommand {
       } else {
         Class<?> fieldType = access.field.getType();
         Object value = convertStringToValue(valueStr, fieldType);
+        if (access.field.getName().equals("trainCars") && value instanceof Integer cars && (cars < 5 || cars > 64)) {
+          throw new SimpleCommandExceptionType(Component.translatable("sre.map_helper.settings.trainCars")).create();
+        }
         access.field.set(access.owner, value);
         source.sendSuccess(
             () -> Component.translatable("sre.area_manager.set.success", path, valueStr)

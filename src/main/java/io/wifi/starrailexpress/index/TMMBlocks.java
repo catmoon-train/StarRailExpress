@@ -701,6 +701,20 @@ public interface TMMBlocks {
             new org.agmas.noellesroles.game.modes.fourthroom.block.FourthRoomTableBlock(),
             ModBlocks.BLOCK_CREATIVE_GROUP);
 
+    Block TRAIN_STRUCTURE = sreBlockRegistrar.create("train_structure",
+            new io.wifi.starrailexpress.content.block.TrainEditorBlock());
+    Block TRAIN_ASSEMBLER = sreBlockRegistrar.create("train_assembler",
+            new io.wifi.starrailexpress.content.block.TrainEditorBlock());
+    Item TRAIN_STRUCTURE_ITEM = sreItemRegistrar.create("train_structure",
+            new BlockItem(TRAIN_STRUCTURE, new Item.Properties().rarity(Rarity.EPIC)),
+            new net.minecraft.resources.ResourceKey[] { CreativeModeTabs.OP_BLOCKS });
+    Item TRAIN_ASSEMBLER_ITEM = sreItemRegistrar.create("train_assembler",
+            new BlockItem(TRAIN_ASSEMBLER, new Item.Properties().rarity(Rarity.EPIC)),
+            new net.minecraft.resources.ResourceKey[] { CreativeModeTabs.OP_BLOCKS });
+    Item TRAIN_SPAWN_TOOL = sreItemRegistrar.create("train_spawn_tool",
+            new io.wifi.starrailexpress.content.item.TrainSpawnTool(),
+            new net.minecraft.resources.ResourceKey[] { CreativeModeTabs.OP_BLOCKS });
+
     // 实体交互方块 - 普通版本
     Block ENTITY_INTERACTION_BLOCK = sreBlockRegistrar.create("entity_interaction_block",
             new EntityInteractionBlock(BlockBehaviour.Properties.of()
