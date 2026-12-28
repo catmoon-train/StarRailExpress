@@ -1,4 +1,4 @@
-{
+﻿{
   "item.noellesroles.sukuna_dismantle.desc": "列車上的單體斬擊。\n按住使用鍵蓄力，鬆開時斬向前方 6 格內的目標。\n不能穿牆，與普通刀共用冷卻。",
   "item.noellesroles.gojo_red.desc": "列車上的單發術式。\n按使用鍵沿視線直線發射，射程 32 格，遇牆停止。\n與左輪手槍共用冷卻，誤殺按警長規則處理。",
   "item.noellesroles.vehicle_lock.desc": "[key:right_click]停穩的空載具上鎖，防盜鎖會變成對應的鑰匙。\n攜帶鑰匙乘坐時，按 Y 同意或按 N 拒絕其他人的乘車申請。",
@@ -52,7 +52,7 @@
   "item.noellesroles.chair_rigid_bearing.desc": "裝在輪椅底部，提供左右兩個掛點，可連接車輪或履帶。",
   "item.noellesroles.chair_differential_bearing.desc": "兩側裝上車輪或履帶後，W/S 讓兩側共同驅動，A/D 讓兩側反向驅動以轉向。",
   "item.noellesroles.chair_hub_bearing.desc": "安裝車輪後，按 A/D 可讓車輪轉向，鬆開後回正。",
-  "item.noellesroles.chair_slew_bearing.desc": "坐在軸承連接的座位上，按 [key:chair_follow] 讓軸承跟隨視角轉動，再按一次固定目前朝向。",
+  "item.noellesroles.chair_slew_bearing.desc": "坐在軸承連接的座位上，按 [key:chair_follow] 讓軸承跟隨視角轉動，再按一次固定當前朝向。",
   "item.noellesroles.chair_budget_seat.desc": "裝在輪椅上方，提供一個乘坐位置。",
   "item.noellesroles.chair_seat.desc": "提供一個乘坐位置，還帶兩個扶手掛點和一個後掛架。",
   "item.noellesroles.chair_lamp.desc": "裝好後[key:right_click]開關。亮燈時照亮掛點朝向，每秒消耗 1 點電量。",
@@ -201,7 +201,7 @@
   "item.noellesroles.mint_candies.desc": "使用後恢復50%%的心情值。",
   "item.noellesroles.written_note.desc": "記錄員職業專屬道具，[key:right_click]記錄玩家的身份",
   "item.noellesroles.bomb.desc": "炸彈客職業專屬道具，[key:right_click]玩家將手中的炸彈傳遞出去，炸彈會在一定時間後爆炸，並炸死持有者",
-  "item.noellesroles.wheelchair.desc": "老人職業專屬道具，[key:right_click]可以在地面上防止輪椅",
+  "item.noellesroles.wheelchair.desc": "老人職業專屬道具，[key:right_click]可以在地面上放置輪椅",
   "item.noellesroles.lock.desc": "鎖，用於鎖門，當殺手使用開鎖器開鎖時，需要手動進行開鎖。",
   "item.noellesroles.pocket_watch.desc": "懷錶，[key:right_click]查看局內遊戲時間，有60秒cd。",
   "item.noellesroles.adrenaline.desc": "一次性用品，藥劑師職業專屬道具，[key:right_click]對玩家使用，增加目標2點體力上限。",
