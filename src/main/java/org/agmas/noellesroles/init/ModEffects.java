@@ -64,6 +64,7 @@ import org.agmas.noellesroles.game.roles.killer.warlock.WarlockDomainManager;
 import org.agmas.noellesroles.game.roles.killer.pooler.PoolerDomainManager;
 import org.agmas.noellesroles.game.roles.shinjuku.GojoRole;
 import org.agmas.noellesroles.game.roles.shinjuku.ShinjukuDuel;
+import org.agmas.noellesroles.game.roles.neutral.leader.LeaderFollowerEffects;
 import org.agmas.noellesroles.role_data.innocence.FoolRoleData;
 
 public class ModEffects {
@@ -1353,8 +1354,11 @@ public class ModEffects {
     public static void init() {
         TargetingEvents.ALLOW_GUN_TARGET.register((actor, target) ->
                 !(target instanceof LivingEntity living) || !living.hasEffect(GUN_TARGET_IMMUNITY));
+        // 技能目标免疫仍拦住一切敌对/影响类技能；唯一例外是领袖的招募（非敌对，且目标职业必须在可招募名单内），
+        // 否则轮盘恶魔这类自带技能目标免疫的可招募职业在双端选人阶段就会被过滤掉，领袖永远选不中它。
         TargetingEvents.ALLOW_SKILL_TARGET.register((actor, target) ->
-                !(target instanceof LivingEntity living) || !living.hasEffect(SKILL_TARGET_IMMUNITY));
+                !(target instanceof LivingEntity living) || !living.hasEffect(SKILL_TARGET_IMMUNITY)
+                        || LeaderFollowerEffects.pierceSkillTargetImmunity(actor, target));
         // 客户端传入实体编号的旧枪械协议也不能伪造命中免疫目标。
         ItemGameplayEvents.ALLOW_GUN_FIRE.register((player, targetId) -> {
             var target = player.serverLevel().getEntity(targetId);

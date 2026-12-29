@@ -757,6 +757,9 @@ public final class LeaderFollowerEffects {
      * <li>禁止：亡命徒 / 超级亡命徒 / 领袖自身 / 假史蒂夫。</li>
      * </ul>
      *
+     * <p>名单里的职业若自带技能目标免疫（如轮盘恶魔），选人阶段由
+     * {@link #pierceSkillTargetImmunity} 放行，否则这里判定可招募、实际却永远选不中。
+     *
      * @param role 目标职业
      * @return 是否可被领袖招募
      */
@@ -794,6 +797,29 @@ public final class LeaderFollowerEffects {
         }
         // 蜜蜂家族：仅可对蜂后释放，其余蜜蜂家族职业（工蜂、胡蜂等）禁止
         return !(role instanceof BeeFamilyRole) || path.equals("bee_queen");
+    }
+
+    /**
+     * 技能目标免疫（{@code skill_target_immunity}）的唯一例外：领袖的招募不是敌对行为。
+     *
+     * <p>自带技能目标免疫的职业（当前为轮盘恶魔）会在 {@code TargetingEvents.ALLOW_SKILL_TARGET}
+     * 的双端选人阶段被直接过滤掉，于是 {@link #isRecruitableRole} 判定它「可招募」、实际却永远
+     * 选不中——领袖唯一的招募技能只能空放。这里按纯职业态放行：出招者是领袖，且目标职业在可招募名单内。
+     *
+     * <p>客户端同样同步了全场职业，双端判定结果一致；一方职业查不到时保守返回 {@code false}，
+     * 维持原有的免疫拦截。
+     */
+    public static boolean pierceSkillTargetImmunity(net.minecraft.world.entity.player.Player actor,
+            net.minecraft.world.entity.Entity target) {
+        if (actor == null || !(target instanceof net.minecraft.world.entity.player.Player targetPlayer)
+                || actor == targetPlayer) {
+            return false;
+        }
+        if (!SREGameWorldComponent.KEY.get(actor.level()).isRole(actor, ModRoles.LEADER)) {
+            return false;
+        }
+        SRERole targetRole = SREGameWorldComponent.KEY.get(targetPlayer.level()).getRole(targetPlayer);
+        return isRecruitableRole(targetRole);
     }
 
     /**

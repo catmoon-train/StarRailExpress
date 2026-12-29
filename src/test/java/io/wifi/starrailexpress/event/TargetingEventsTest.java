@@ -108,6 +108,26 @@ class TargetingEventsTest {
         assertTrue(effects.contains("EffectBroadcastSync.register(SKILL_TARGET_IMMUNITY)"));
     }
 
+    @Test void leaderRecruitPiercesSkillTargetImmunityOfRecruitableRoles() throws Exception {
+        // 轮盘恶魔自带技能目标免疫，若不为例外放行，领袖的技能在双端选人阶段就选不中它。
+        String effects = read("org/agmas/noellesroles/init/ModEffects.java");
+        int gate = effects.indexOf("TargetingEvents.ALLOW_SKILL_TARGET.register(");
+        assertTrue(gate > 0);
+        String listener = effects.substring(gate, effects.indexOf("ItemGameplayEvents.ALLOW_GUN_FIRE", gate));
+        assertTrue(listener.contains("!living.hasEffect(SKILL_TARGET_IMMUNITY)"));
+        // 免疫否决在前：除领袖招募外，其它技能依旧被免疫拦住。
+        assertTrue(listener.indexOf("SKILL_TARGET_IMMUNITY") < listener.indexOf("pierceSkillTargetImmunity"));
+        assertTrue(listener.contains("|| LeaderFollowerEffects.pierceSkillTargetImmunity(actor, target)"));
+        String leader = read("org/agmas/noellesroles/game/roles/neutral/leader/LeaderFollowerEffects.java");
+        int helper = leader.indexOf("public static boolean pierceSkillTargetImmunity(");
+        assertTrue(helper > 0);
+        String body = leader.substring(helper, leader.indexOf("public static boolean tryRecruit(", helper));
+        // 只有领袖本人、且目标职业在可招募名单内才放行；名单外/角色未知保守拒绝。
+        assertTrue(body.contains("isRole(actor, ModRoles.LEADER)"));
+        assertTrue(body.contains("return isRecruitableRole(targetRole);"));
+        assertTrue(body.indexOf("isRole(actor, ModRoles.LEADER)") < body.indexOf("isRecruitableRole(targetRole)"));
+    }
+
     private static String read(String path) throws Exception {
         return Files.readString(JAVA.resolve(path)).replace("\r\n", "\n");
     }
