@@ -76,6 +76,9 @@ import java.util.UUID;
  * 任一方达成胜利条件时即按该方单独结算。辅助组不属于三方中的任何一方，是支援方，不以击败其他组
  * 为目标，只按自身职业的判定结算（如林家子弟花光开局资金即获胜）。
  *
+ * <p>单人锁局兜底：当场上只剩 1 名玩家、且此时没有任何胜利条件能走通（典型情况是只剩领袖——
+ * 他的胜利只依附追随者），对局会直接结束并判定为无人获胜。
+ *
  * <p>本模式专属效果（不作用于其它模式）：
  * <ul>
  * <li>兔兔万岁的技能冷却固定为 {@value #RABBIT_SKILL_COOLDOWN_SECONDS} 秒</li>
@@ -316,26 +319,36 @@ public class SREThreeWayWarGameMode extends SREBaseCustomizationGameMode {
         tickPassiveMoney(serverWorld, gameWorldComponent);
         tickRabbitSkillCooldown(serverWorld, gameWorldComponent);
 
-        boolean anyAlive = false;
+        int aliveCount = 0;
         for (ServerPlayer player : serverWorld.players()) {
             if (GameUtils.isPlayerAliveAndSurvival(player)) {
-                anyAlive = true;
-                break;
+                aliveCount++;
             }
         }
 
         WinStatus winStatus = WinStatus.NONE;
-        if (!anyAlive) {
+        if (aliveCount == 0) {
             winStatus = WinStatus.NO_PLAYER;
         } else if (!SREGameTimeComponent.KEY.get(serverWorld).hasTime()) {
             winStatus = WinStatus.TIME;
         }
 
+        // 兜底判定依据：进入胜利条件判定前，本 tick 是否已有结算（无人存活 / 时间到）
+        WinStatus baseWinStatus = winStatus;
         // 三方（教父组 / 蜜蜂组 / 兔兔组）各自独立判定，任一方达成胜利条件即按该方单独结算；
         // 辅助组不参与三方对立，只按自身职业的判定结算
         WinStatus modified = allowGameEnd(serverWorld, winStatus, gameWorldComponent);
         if (modified != WinStatus.NOT_MODIFY) {
             winStatus = modified;
+        }
+
+        // 单人锁局兜底：场上只剩 1 名玩家，而这一 tick 里任何胜利条件都走不通
+        // （典型场景：只剩领袖——他的胜利只依附追随者，追随者全死即永远达不成，
+        // 对局会一直卡在那里无法结束）。这种情况下无论如何都要结束对局，判定为无人获胜。
+        // 只在本 tick 本来就没有结算（baseWinStatus == NONE）且没有机制改写结算时兜底，
+        // 以免覆盖其它刻意返回 NONE 的锁局（鹈鹕、教父、时刻锁局等）。
+        if (aliveCount == 1 && baseWinStatus == WinStatus.NONE && winStatus == WinStatus.NONE) {
+            winStatus = WinStatus.NO_PLAYER;
         }
 
         if (winStatus != WinStatus.NONE
