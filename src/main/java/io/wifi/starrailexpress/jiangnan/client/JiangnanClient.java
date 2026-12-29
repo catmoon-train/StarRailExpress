@@ -17,7 +17,6 @@ public final class JiangnanClient {
 
         BlockEntityRenderers.register(JiangnanBlocks.ARCH_BE, JiangnanArchBlockEntityRenderer::new);
         BlockEntityRenderers.register(JiangnanBlocks.NATURE_BE, JiangnanNatureBlockEntityRenderer::new);
-        BlockEntityRenderers.register(JiangnanBlocks.PROP_BE, JiangnanPropBlockEntityRenderer::new);
         BlockEntityRenderers.register(JiangnanBlocks.BRONZE_BELL_BE, JiangnanInteractiveRenderers.BronzeBell::new);
         BlockEntityRenderers.register(JiangnanBlocks.CULVERT_BE, JiangnanInteractiveRenderers.Culvert::new);
         BlockEntityRenderers.register(JiangnanBlocks.FOLK_TASK_BE, JiangnanInteractiveRenderers.FolkTask::new);

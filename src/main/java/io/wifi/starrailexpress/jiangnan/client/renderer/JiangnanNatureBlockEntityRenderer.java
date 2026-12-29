@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.wifi.starrailexpress.jiangnan.JiangnanBlocks;
 import io.wifi.starrailexpress.jiangnan.block.JiangnanNatureBlockEntity;
-import io.wifi.starrailexpress.jiangnan.block.JiangnanTaihuRockBlock;
 import io.wifi.starrailexpress.jiangnan.client.mesh.JiangnanMeshPrimitives;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -16,6 +15,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+/**
+ * 江南草木渲染器：叶冠、竹竿、太湖石由区块烘焙像素模型，这里只补画会动的部分
+ * （垂柳丝带、水面涟漪与水下锦鲤）。
+ */
 public class JiangnanNatureBlockEntityRenderer implements BlockEntityRenderer<JiangnanNatureBlockEntity> {
     public JiangnanNatureBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -25,6 +28,9 @@ public class JiangnanNatureBlockEntityRenderer implements BlockEntityRenderer<Ji
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockState state = be.getBlockState();
         Block block = state.getBlock();
+        if (block != JiangnanBlocks.WILLOW_CANOPY && block != JiangnanBlocks.LOTUS_POND) {
+            return;
+        }
         Level lvl = be.getLevel();
         BlockPos pos = be.getBlockPos();
         float time = lvl != null ? (lvl.getGameTime() + partialTick) * 0.06f : 0f;
@@ -32,25 +38,16 @@ public class JiangnanNatureBlockEntityRenderer implements BlockEntityRenderer<Ji
 
         poseStack.pushPose();
         VertexConsumer vc = bufferSource.getBuffer(JiangnanMeshPrimitives.SOLID_PAINT);
-
-        if (block == JiangnanBlocks.TAIHU_ROCK) {
-            int variant = state.getValue(JiangnanTaihuRockBlock.VARIANT);
-            JiangnanMeshPrimitives.submitQuads(poseStack, vc, JiangnanMeshPrimitives.TAIHU_ROCKS[variant], packedLight);
-        } else if (block == JiangnanBlocks.WILLOW_CANOPY) {
-            renderWillow(poseStack, vc, time, seed, packedLight);
-        } else if (block == JiangnanBlocks.BAMBOO_CLUSTER) {
-            renderBamboo(poseStack, vc, time, seed, packedLight);
-        } else if (block == JiangnanBlocks.LOTUS_POND) {
+        if (block == JiangnanBlocks.WILLOW_CANOPY) {
+            renderWillowStrands(poseStack, vc, time, seed, packedLight);
+        } else {
             renderLotusAndKoi(poseStack, vc, time, seed, packedLight);
         }
-
         poseStack.popPose();
     }
 
-    private static void renderWillow(PoseStack poseStack, VertexConsumer vc, float time, float seed, int light) {
-        // 苍劲垂枝顶冠 + 7 缕随风轻摇垂柳丝带
-        JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, 0.30f, 0.76f, 0.30f, 0.70f, 0.96f, 0.70f,
-                0.28f, 0.22f, 0.16f, 1.0f, light);
+    /** 7 缕随风轻摇的垂柳丝带，自柳冠下沿垂下。 */
+    private static void renderWillowStrands(PoseStack poseStack, VertexConsumer vc, float time, float seed, int light) {
         for (int i = 0; i < 7; i++) {
             double ang = (Math.PI * 2.0 * i) / 7.0 + seed;
             float rx = 0.5f + (float) Math.cos(ang) * (0.28f + (i % 2) * 0.22f);
@@ -62,8 +59,8 @@ public class JiangnanNatureBlockEntityRenderer implements BlockEntityRenderer<Ji
             for (int seg = 0; seg < 4; seg++) {
                 float t0 = seg / 4.0f;
                 float t1 = (seg + 1) / 4.0f;
-                float y0 = 0.88f - t0 * drop;
-                float y1 = 0.88f - t1 * drop;
+                float y0 = 0.78f - t0 * drop;
+                float y1 = 0.78f - t1 * drop;
                 float x0 = rx + swayX * t0 * t0;
                 float z0 = rz + swayZ * t0 * t0;
                 float x1 = rx + swayX * t1 * t1;
@@ -78,46 +75,15 @@ public class JiangnanNatureBlockEntityRenderer implements BlockEntityRenderer<Ji
         }
     }
 
-    private static void renderBamboo(PoseStack poseStack, VertexConsumer vc, float time, float seed, int light) {
-        float[] ox = {0.22f, 0.68f, 0.44f, 0.78f};
-        float[] oz = {0.26f, 0.22f, 0.62f, 0.74f};
-        float[] heights = {2.2f, 2.75f, 1.85f, 2.45f};
-        for (int i = 0; i < 4; i++) {
-            float sway = Mth.sin(time + i * 1.2f + seed) * 0.06f;
-            poseStack.pushPose();
-            poseStack.translate(ox[i], 0.0f, oz[i]);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(sway * 28.0f + (i - 1.5f) * 3.0f));
-            for (int j = 0; j < 4; j++) {
-                float y0 = j * (heights[i] / 4.0f);
-                float y1 = (j + 1) * (heights[i] / 4.0f) - 0.03f;
-                JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, -0.045f, y0, -0.045f, 0.045f, y1, 0.045f,
-                        0.30f, 0.50f, 0.34f, 1.0f, light);
-                if (j >= 2) {
-                    JiangnanMeshPrimitives.drawQuadImmediate(poseStack, vc,
-                            0.0f, y1, 0.0f, 0.26f, y1 + 0.08f, 0.08f,
-                            0.32f, y1 + 0.03f, -0.04f, 0.0f, y1 - 0.02f, 0.0f,
-                            0.28f, 0.52f, 0.36f, 0.92f, light);
-                }
-            }
-            poseStack.popPose();
-        }
-    }
-
+    /** 荷叶与花苞见方块模型，这里画水面涟漪与水下绕圈游动的朱砂小锦鲤。 */
     private static void renderLotusAndKoi(PoseStack poseStack, VertexConsumer vc, float time, float seed, int light) {
-        // 荷叶圆盘 + 粉白莲花苞
         float bob = Mth.sin(time + seed) * 0.015f;
         JiangnanMeshPrimitives.drawWaveRing(poseStack, vc, 0.05f + bob, 0.02f, 0.42f, 0.24f, 0.48f, 0.32f, 0.96f, 10);
         poseStack.pushPose();
         poseStack.translate(0.5f, 0.06f + bob, 0.5f);
         JiangnanMeshPrimitives.drawWaveRing(poseStack, vc, 0.0f, 0.01f, 0.34f, 0.26f, 0.52f, 0.35f, 0.96f, 10);
-        // 粉白菡萏花冠
-        JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, -0.08f, 0.02f, -0.08f, 0.08f, 0.16f, 0.08f,
-                0.96f, 0.72f, 0.76f, 1.0f, light);
-        JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, -0.04f, 0.14f, -0.04f, 0.04f, 0.22f, 0.04f,
-                0.98f, 0.88f, 0.70f, 1.0f, light);
         poseStack.popPose();
 
-        // 水下绕圈游动的朱砂小锦鲤
         float angle = time * 0.8f + seed;
         float kx = 0.5f + Mth.cos(angle) * 0.35f;
         float kz = 0.5f + Mth.sin(angle) * 0.35f;

@@ -30,9 +30,10 @@ public class JiangnanTaihuRockBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** 太湖石固定造型由区块烘焙像素模型，variant 通过方块状态的 y 旋转区分。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

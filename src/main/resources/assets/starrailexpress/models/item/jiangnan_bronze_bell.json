@@ -1,3 +1,22 @@
 {
-  "parent": "starrailexpress:block/jiangnan_bronze_bell"
+  "parent": "starrailexpress:block/jiangnan_bronze_bell",
+  "elements": [
+    {"from":[1,2,6],"to":[3,13,10],"faces":{"north":{"texture":"#calligraphy_desk_wood"},"east":{"texture":"#calligraphy_desk_wood"},"south":{"texture":"#calligraphy_desk_wood"},"west":{"texture":"#calligraphy_desk_wood"},"up":{"texture":"#calligraphy_desk_wood"},"down":{"texture":"#calligraphy_desk_wood"}}},
+    {"from":[0.5,0,5],"to":[3.5,2,11],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[1,11,5],"to":[3,13,6],"faces":{"north":{"texture":"#opera_gong_lacquer"},"east":{"texture":"#opera_gong_lacquer"},"south":{"texture":"#opera_gong_lacquer"},"west":{"texture":"#opera_gong_lacquer"},"up":{"texture":"#opera_gong_lacquer"},"down":{"texture":"#opera_gong_lacquer"}}},
+    {"from":[13,2,6],"to":[15,13,10],"faces":{"north":{"texture":"#calligraphy_desk_wood"},"east":{"texture":"#calligraphy_desk_wood"},"south":{"texture":"#calligraphy_desk_wood"},"west":{"texture":"#calligraphy_desk_wood"},"up":{"texture":"#calligraphy_desk_wood"},"down":{"texture":"#calligraphy_desk_wood"}}},
+    {"from":[12.5,0,5],"to":[15.5,2,11],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[13,11,5],"to":[15,13,6],"faces":{"north":{"texture":"#opera_gong_lacquer"},"east":{"texture":"#opera_gong_lacquer"},"south":{"texture":"#opera_gong_lacquer"},"west":{"texture":"#opera_gong_lacquer"},"up":{"texture":"#opera_gong_lacquer"},"down":{"texture":"#opera_gong_lacquer"}}},
+    {"from":[0,13,5.5],"to":[16,15,10.5],"faces":{"north":{"texture":"#opera_gong_lacquer"},"east":{"texture":"#opera_gong_lacquer"},"south":{"texture":"#opera_gong_lacquer"},"west":{"texture":"#opera_gong_lacquer"},"up":{"texture":"#opera_gong_lacquer"},"down":{"texture":"#opera_gong_lacquer"}}},
+    {"from":[7,11,7],"to":[9,13,9],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[6,10,6],"to":[10,11,10],"faces":{"north":{"texture":"#patina"},"east":{"texture":"#patina"},"south":{"texture":"#patina"},"west":{"texture":"#patina"},"up":{"texture":"#patina"},"down":{"texture":"#patina"}}},
+    {"from":[5,5,5],"to":[11,10,11],"faces":{"north":{"texture":"#patina"},"east":{"texture":"#patina"},"south":{"texture":"#patina"},"west":{"texture":"#patina"},"up":{"texture":"#patina"},"down":{"texture":"#patina"}}},
+    {"from":[4.75,8,4.75],"to":[11.25,9,11.25],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[4,3,4],"to":[12,5,12],"faces":{"north":{"texture":"#patina"},"east":{"texture":"#patina"},"south":{"texture":"#patina"},"west":{"texture":"#patina"},"up":{"texture":"#patina"},"down":{"texture":"#patina"}}},
+    {"from":[3.5,2,3.5],"to":[12.5,3,12.5],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[7,1,7],"to":[9,2,9],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[5,6,4.5],"to":[5.75,7,5],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[8,6,4.5],"to":[8.75,7,5],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[10,6,4.5],"to":[10.75,7,5],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}}
+  ]
 }

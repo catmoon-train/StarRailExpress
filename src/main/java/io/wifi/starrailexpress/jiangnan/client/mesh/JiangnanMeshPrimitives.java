@@ -19,31 +19,6 @@ public final class JiangnanMeshPrimitives {
     public static final ResourceLocation WHITE_TEXTURE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     public static final RenderType SOLID_PAINT = RenderType.entityTranslucent(WHITE_TEXTURE);
 
-    public static final List<JiangnanMeshGeometry.Quad> EAVE_STRAIGHT = JiangnanMeshGeometry.buildCurvedEave(false, false, false);
-    public static final List<JiangnanMeshGeometry.Quad> EAVE_OUTER = JiangnanMeshGeometry.buildCurvedEave(true, false, false);
-    public static final List<JiangnanMeshGeometry.Quad> EAVE_INNER = JiangnanMeshGeometry.buildCurvedEave(false, true, false);
-    public static final List<JiangnanMeshGeometry.Quad> EAVE_RIDGE = JiangnanMeshGeometry.buildCurvedEave(false, false, true);
-    public static final List<JiangnanMeshGeometry.Quad> PAVILION_ROOF = JiangnanMeshGeometry.buildPavilionRoof();
-    public static final List<JiangnanMeshGeometry.Quad>[] BRIDGE_PARTS = new List[]{
-            JiangnanMeshGeometry.buildBridgeTrim(0),
-            JiangnanMeshGeometry.buildBridgeTrim(1),
-            JiangnanMeshGeometry.buildBridgeTrim(2),
-            JiangnanMeshGeometry.buildBridgeTrim(3)
-    };
-    public static final List<JiangnanMeshGeometry.Quad> LATTICE_PANEL = JiangnanMeshGeometry.buildLatticePanel();
-    public static final List<JiangnanMeshGeometry.Quad>[] TAIHU_ROCKS = new List[]{
-            JiangnanMeshGeometry.buildTaihuRock(0),
-            JiangnanMeshGeometry.buildTaihuRock(1),
-            JiangnanMeshGeometry.buildTaihuRock(2)
-    };
-    public static final List<JiangnanMeshGeometry.Quad> BELL_STAND = JiangnanMeshGeometry.buildBellStand();
-    public static final List<JiangnanMeshGeometry.Quad> BELL_BODY = JiangnanMeshGeometry.buildBronzeBellBody();
-    public static final List<JiangnanMeshGeometry.Quad> TAISHI_CHAIR = JiangnanMeshGeometry.buildTaishiChair();
-    public static final List<JiangnanMeshGeometry.Quad> DRUM_STOOL = JiangnanMeshGeometry.buildDrumStool();
-    public static final List<JiangnanMeshGeometry.Quad> PALACE_LANTERN_LIT = JiangnanMeshGeometry.buildPalaceLanternShell(true);
-    public static final List<JiangnanMeshGeometry.Quad> PALACE_LANTERN_OFF = JiangnanMeshGeometry.buildPalaceLanternShell(false);
-    public static final List<JiangnanMeshGeometry.Quad> STONE_LANTERN_LIT = JiangnanMeshGeometry.buildStoneLanternShell(true);
-    public static final List<JiangnanMeshGeometry.Quad> STONE_LANTERN_OFF = JiangnanMeshGeometry.buildStoneLanternShell(false);
     public static final List<JiangnanMeshGeometry.Quad> WUPENG_HULL = JiangnanMeshGeometry.buildWupengBoatHull();
 
     private JiangnanMeshPrimitives() {
@@ -118,7 +93,7 @@ public final class JiangnanMeshPrimitives {
     }
 
     /**
-     * 贴图渲染类型：alpha 裁剪、双面可见的实体贴图，供民俗任务点方块的像素贴图使用。
+     * 贴图渲染类型：alpha 裁剪、双面可见的实体贴图，供江南方块的活动件（布、纸、灯芯、铁件等）使用。
      */
     public static RenderType texturedCutout(ResourceLocation texture) {
         return RenderType.entityCutoutNoCull(texture);
@@ -138,6 +113,14 @@ public final class JiangnanMeshPrimitives {
         texturedFace(vc, pose, mat, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0f, 0f, 1f, packedLight);
         texturedFace(vc, pose, mat, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1f, 0f, 0f, packedLight);
         texturedFace(vc, pose, mat, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1f, 0f, 0f, packedLight);
+    }
+    /**
+     * 贴图立方体快捷入口：直接指定贴图与渲染缓冲，坐标与方块模型一致（1/16 格为单位）。
+     */
+    public static void drawTextureBox(PoseStack poseStack, MultiBufferSource buffer, ResourceLocation texture,
+            float x0, float y0, float z0, float x1, float y1, float z1, int packedLight) {
+        drawTexturedBox(poseStack, buffer.getBuffer(texturedCutout(texture)),
+                x0, y0, z0, x1, y1, z1, packedLight);
     }
 
     /**

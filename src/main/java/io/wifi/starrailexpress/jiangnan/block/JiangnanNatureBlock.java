@@ -60,9 +60,10 @@ public class JiangnanNatureBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** 固定枝叶由区块烘焙像素模型，垂柳丝带、浮叶水波与锦鲤见方块实体渲染器。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
+    "variant=0": {
       "model": "starrailexpress:block/jiangnan_taihu_rock"
+    },
+    "variant=1": {
+      "model": "starrailexpress:block/jiangnan_taihu_rock",
+      "y": 90
+    },
+    "variant=2": {
+      "model": "starrailexpress:block/jiangnan_taihu_rock",
+      "y": 180
     }
   }
 }

@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 
 public class JiangnanCulvertHatchBlock extends VentHatchBlock implements EntityBlock {
     public static final MapCodec<JiangnanCulvertHatchBlock> CODEC = simpleCodec(JiangnanCulvertHatchBlock::new);
@@ -31,9 +32,13 @@ public class JiangnanCulvertHatchBlock extends VentHatchBlock implements EntityB
         return CODEC;
     }
 
+    /**
+     * 地面、顶面的井口框体用区块烘焙像素模型，翻盖木板由方块实体按开启进度翻转；
+     * 岸墙拱形铁栅水门没有对应模型，继续整块交给方块实体渲染。
+     */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return state.getValue(FACE) == AttachFace.WALL ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     @Override

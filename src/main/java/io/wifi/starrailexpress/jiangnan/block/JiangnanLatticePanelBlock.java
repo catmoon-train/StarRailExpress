@@ -47,9 +47,10 @@ public class JiangnanLatticePanelBlock extends BaseEntityBlock implements AutoRe
         return CODEC;
     }
 
+    /** 关闭时用区块烘焙的像素模型，打开时交给方块实体按开启角度旋转。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return state.getValue(OPEN) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     @Override

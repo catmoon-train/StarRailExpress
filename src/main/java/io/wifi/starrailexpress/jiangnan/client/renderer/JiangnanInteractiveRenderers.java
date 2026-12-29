@@ -10,16 +10,27 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.AttachFace;
-import net.minecraft.resources.ResourceLocation;
 
 public final class JiangnanInteractiveRenderers {
+    private static final ResourceLocation TEX_FOLK_WOOD = SRE.id("textures/block/jiangnan_folk_wood.png");
+    private static final ResourceLocation TEX_SLATE = SRE.id("textures/block/jiangnan_slate.png");
+    private static final ResourceLocation TEX_BRONZE = SRE.id("textures/block/jiangnan_bronze.png");
+    private static final ResourceLocation TEX_PATINA = SRE.id("textures/block/jiangnan_patina.png");
+    private static final ResourceLocation TEX_IRON = SRE.id("textures/block/jiangnan_tea_stove_kettle.png");
+    private static final ResourceLocation TEX_WELL_STONE = SRE.id("textures/block/jiangnan_well_winch_stone.png");
+
     private JiangnanInteractiveRenderers() {
     }
 
+    private static VertexConsumer textured(MultiBufferSource bufferSource, ResourceLocation texture) {
+        return bufferSource.getBuffer(JiangnanMeshPrimitives.texturedCutout(texture));
+    }
+
+    /** 青铜古钟：钟架见方块模型，这里画可摆动的钟身与敲响时的声波。 */
     public static class BronzeBell implements BlockEntityRenderer<JiangnanBronzeBellBlockEntity> {
         public BronzeBell(BlockEntityRendererProvider.Context ctx) {
         }
@@ -29,18 +40,39 @@ public final class JiangnanInteractiveRenderers {
                            MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
             poseStack.pushPose();
             JiangnanArchBlockEntityRenderer.rotateHorizontal(poseStack, be.getBlockState().getValue(JiangnanBronzeBellBlock.FACING));
-            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.BELL_STAND, packedLight);
-
             int ringTicks = be.getRingTicks();
             float swing = 0.0f;
             if (ringTicks > 0) {
                 float elapsed = (60.0f - ringTicks) + partialTick;
                 swing = Mth.sin(elapsed * 0.55f) * (float) Math.exp(-elapsed * 0.055f) * 26.0f;
             }
+            // 与 JSON 模型共用 1/16 格坐标，绕钟架横梁下沿的挂点摆动。
             poseStack.pushPose();
-            poseStack.translate(0.5f, 1.50f, 0.5f);
+            poseStack.translate(0.5f, 13 / 16f, 0.5f);
             poseStack.mulPose(Axis.XP.rotationDegrees(swing));
-            JiangnanMeshPrimitives.submitQuads(poseStack, bufferSource, JiangnanMeshPrimitives.BELL_BODY, packedLight);
+            poseStack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            poseStack.translate(-8f, -13f, -8f);
+            // 钟钮、钟肩、钟身、腰箍、钟口、钟唇、钟舌与三处乳钉。
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    7, 11, 7, 9, 13, 9, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_PATINA,
+                    6, 10, 6, 10, 11, 10, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_PATINA,
+                    5, 5, 5, 11, 10, 11, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    4.75f, 8, 4.75f, 11.25f, 9, 11.25f, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_PATINA,
+                    4, 3, 4, 12, 5, 12, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    3.5f, 2, 3.5f, 12.5f, 3, 12.5f, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    7, 1, 7, 9, 2, 9, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    5, 6, 4.5f, 5.75f, 7, 5, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    8, 6, 4.5f, 8.75f, 7, 5, packedLight);
+            JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                    10, 6, 4.5f, 10.75f, 7, 5, packedLight);
             poseStack.popPose();
 
             if (ringTicks > 0) {
@@ -62,6 +94,10 @@ public final class JiangnanInteractiveRenderers {
         }
     }
 
+    /**
+     * 暗渠盖：地面/顶面的青石井口由方块模型绘制，这里只画按开启进度掀起的木板盖；
+     * 岸墙拱形铁栅水门没有像素模型，整块按新贴图重绘。
+     */
     public static class Culvert implements BlockEntityRenderer<JiangnanCulvertBlockEntity> {
         public Culvert(BlockEntityRendererProvider.Context ctx) {
         }
@@ -69,39 +105,53 @@ public final class JiangnanInteractiveRenderers {
         @Override
         public void render(JiangnanCulvertBlockEntity be, float partialTick, PoseStack poseStack,
                            MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-            poseStack.pushPose();
-            VertexConsumer vc = bufferSource.getBuffer(JiangnanMeshPrimitives.SOLID_PAINT);
             AttachFace face = be.getBlockState().getValue(JiangnanCulvertHatchBlock.FACE);
-            Direction facing = be.getBlockState().getValue(JiangnanCulvertHatchBlock.FACING);
-            JiangnanArchBlockEntityRenderer.rotateHorizontal(poseStack, facing);
+            poseStack.pushPose();
+            JiangnanArchBlockEntityRenderer.rotateHorizontal(poseStack,
+                    be.getBlockState().getValue(JiangnanCulvertHatchBlock.FACING));
             float openProg = be.getOpenProgress();
 
             if (face == AttachFace.WALL) {
-                // 河岸拱形铁栅水门
-                JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, 0.04f, 0.02f, 0.88f, 0.14f, 0.96f, 0.98f,
-                        0.38f, 0.40f, 0.40f, 1.0f, packedLight);
-                JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, 0.86f, 0.02f, 0.88f, 0.96f, 0.96f, 0.98f,
-                        0.38f, 0.40f, 0.40f, 1.0f, packedLight);
+                // 河岸拱形铁栅水门：青石门柱 + 上掀铁栅。
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_WELL_STONE,
+                        0.04f, 0.02f, 0.88f, 0.14f, 0.96f, 0.98f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_WELL_STONE,
+                        0.86f, 0.02f, 0.88f, 0.96f, 0.96f, 0.98f, packedLight);
                 poseStack.pushPose();
                 poseStack.translate(0.0f, 0.96f, 0.92f);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-openProg * 88.0f));
                 poseStack.translate(0.0f, -0.96f, -0.92f);
                 for (int b = 0; b < 4; b++) {
                     float bx = 0.22f + b * 0.17f;
-                    JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, bx, 0.06f, 0.90f, bx + 0.05f, 0.92f, 0.96f,
-                            0.18f, 0.19f, 0.21f, 1.0f, packedLight);
+                    JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_SLATE,
+                            bx, 0.06f, 0.90f, bx + 0.05f, 0.92f, 0.96f, packedLight);
                 }
                 poseStack.popPose();
             } else {
-                // 青石枯井口 + 翻盖木板
-                JiangnanMeshPrimitives.drawWaveRing(poseStack, vc, 0.05f, 0.34f, 0.48f, 0.46f, 0.49f, 0.48f, 1.0f, 12);
-                poseStack.pushPose();
-                poseStack.translate(0.5f, 0.06f, 0.14f);
-                poseStack.mulPose(Axis.XP.rotationDegrees(-openProg * 95.0f));
-                poseStack.translate(-0.5f, -0.06f, -0.14f);
-                JiangnanMeshPrimitives.drawBoxImmediate(poseStack, vc, 0.12f, 0.04f, 0.12f, 0.88f, 0.11f, 0.88f,
-                        0.28f, 0.20f, 0.14f, 1.0f, packedLight);
-                poseStack.popPose();
+                // 青石枯井的翻盖木板，坐标取自方块模型，绕南侧铰链掀起。
+                poseStack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+                poseStack.translate(0f, 3f, 14f);
+                poseStack.mulPose(Axis.XP.rotationDegrees(openProg * 92f));
+                poseStack.translate(0f, -3f, -14f);
+                float[][] planks = {{2f, 4.875f}, {5f, 7.875f}, {8f, 10.875f}, {11f, 13.875f}};
+                for (float[] plank : planks) {
+                    JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_FOLK_WOOD,
+                            2f, 1f, plank[0], 14f, 2.25f, plank[1], packedLight);
+                }
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_SLATE,
+                        3f, 2.25f, 2f, 5f, 2.75f, 14f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_SLATE,
+                        11f, 2.25f, 2f, 13f, 2.75f, 14f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_IRON,
+                        3f, 2.75f, 12f, 5f, 3.5f, 14f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_IRON,
+                        11f, 2.75f, 12f, 13f, 3.5f, 14f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_IRON,
+                        6f, 2.25f, 4f, 7f, 3f, 5f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_IRON,
+                        9f, 2.25f, 4f, 10f, 3f, 5f, packedLight);
+                JiangnanMeshPrimitives.drawTextureBox(poseStack, bufferSource, TEX_BRONZE,
+                        6f, 3f, 4f, 10f, 4f, 5f, packedLight);
             }
             poseStack.popPose();
         }
@@ -111,14 +161,11 @@ public final class JiangnanInteractiveRenderers {
     public static class FolkTask implements BlockEntityRenderer<JiangnanFolkTaskBlockEntity> {
         private static final ResourceLocation TEX_TEA_EMBER =
                 SRE.id("textures/block/jiangnan_tea_stove_ember.png");
-        private static final ResourceLocation TEX_FOLK_WOOD =
-                SRE.id("textures/block/jiangnan_folk_wood.png");
         private static final ResourceLocation TEX_DYE_CLOTH =
                 SRE.id("textures/block/jiangnan_dye_rack_cloth.png");
         private static final ResourceLocation TEX_INKSTONE =
                 SRE.id("textures/block/jiangnan_folk_inkstone.png");
         private static final ResourceLocation TEX_BUCKET = SRE.id("textures/block/jiangnan_well_bucket.png");
-        private static final ResourceLocation TEX_BRONZE = SRE.id("textures/block/jiangnan_bronze.png");
         private static final ResourceLocation TEX_GONG_BRASS =
                 SRE.id("textures/block/jiangnan_opera_gong_brass.png");
 
@@ -148,18 +195,9 @@ public final class JiangnanInteractiveRenderers {
             poseStack.popPose();
         }
 
-        private static VertexConsumer textured(MultiBufferSource bufferSource, ResourceLocation texture) {
-            return bufferSource.getBuffer(JiangnanMeshPrimitives.texturedCutout(texture));
-        }
-
-        private static void texBox(PoseStack poseStack, MultiBufferSource bufferSource, ResourceLocation texture,
-                float x0, float y0, float z0, float x1, float y1, float z1, int light) {
-            JiangnanMeshPrimitives.drawTexturedBox(poseStack, textured(bufferSource, texture),
-                    x0, y0, z0, x1, y1, z1, light);
-        }
-
         private static void renderTeaStove(PoseStack pose, MultiBufferSource buffers, float time, float act) {
-            texBox(pose, buffers, TEX_TEA_EMBER, 5, 1, 3.875f, 11, 5, 4, LightTexture.FULL_BRIGHT);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_TEA_EMBER,
+                    5, 1, 3.875f, 11, 5, 4, LightTexture.FULL_BRIGHT);
             float steamY = 12.5f + Mth.sin(time * 1.4f) * 0.5f + act * 4;
             JiangnanMeshPrimitives.drawBoxImmediate(pose, buffers.getBuffer(JiangnanMeshPrimitives.SOLID_PAINT),
                     14, steamY, 7.5f, 15, steamY + 1.5f, 8.5f,
@@ -181,14 +219,18 @@ public final class JiangnanInteractiveRenderers {
 
         private static void renderCalligraphyDesk(PoseStack pose, MultiBufferSource buffers, int light, float act) {
             float x = 4 + Mth.sin(act * 12) * 1.5f;
-            texBox(pose, buffers, TEX_FOLK_WOOD, x, 11.25f, 6, x + 5, 11.75f, 6.5f, light);
-            texBox(pose, buffers, TEX_INKSTONE, x + 5, 11.25f, 6, x + 6, 11.75f, 6.5f, light);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_FOLK_WOOD,
+                    x, 11.25f, 6, x + 5, 11.75f, 6.5f, light);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_INKSTONE,
+                    x + 5, 11.25f, 6, x + 6, 11.75f, 6.5f, light);
         }
 
         private static void renderWellWinch(PoseStack pose, MultiBufferSource buffers, int light, float act) {
             float bottom = 5 + Mth.sin(act * Mth.PI) * 4.25f;
-            texBox(pose, buffers, TEX_FOLK_WOOD, 7.75f, bottom + 4, 7.75f, 8.25f, 14, 8.25f, light);
-            texBox(pose, buffers, TEX_BUCKET, 6, bottom, 6, 10, bottom + 4, 10, light);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_FOLK_WOOD,
+                    7.75f, bottom + 4, 7.75f, 8.25f, 14, 8.25f, light);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_BUCKET,
+                    6, bottom, 6, 10, bottom + 4, 10, light);
         }
 
         private static void renderOperaGong(PoseStack pose, MultiBufferSource buffers, int light, float act) {
@@ -197,7 +239,7 @@ public final class JiangnanInteractiveRenderers {
             pose.translate(8, 15, 8);
             pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(act * 18) * 12));
             pose.translate(0, -4, 0);
-            texBox(pose, buffers, TEX_BRONZE, -1, -1, -1, 1, 1, 0, light);
+            JiangnanMeshPrimitives.drawTextureBox(pose, buffers, TEX_BRONZE, -1, -1, -1, 1, 1, 0, light);
             pose.mulPose(Axis.XP.rotationDegrees(90));
             JiangnanMeshPrimitives.drawTexturedDisc(pose, textured(buffers, TEX_GONG_BRASS), 0, 0, 5, 12, light);
             pose.popPose();

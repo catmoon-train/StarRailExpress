@@ -25,6 +25,7 @@ public class JiangnanPavilionRoofBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** 亭顶跨 5×5 格，由方块实体把像素模型放大到原覆盖范围后绘制。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;

@@ -101,8 +101,8 @@ class JiangnanMoonBridgeTest {
             }
         }
         var textures = read("models/block/jiangnan_moon_bridge").getAsJsonObject("textures");
-        assertEquals("minecraft:block/chiseled_stone_bricks", textures.get("particle").getAsString());
-        assertEquals("minecraft:block/chiseled_stone_bricks", read("models/item/jiangnan_moon_bridge").get("parent").getAsString());
+        assertEquals("#well_winch_stone", textures.get("particle").getAsString());
+        assertEquals("starrailexpress:block/jiangnan_moon_bridge", read("models/item/jiangnan_moon_bridge").get("parent").getAsString());
         for (String locale : List.of("zh_cn", "zh_tw", "en_us")) {
             assertFalse(read("lang/" + locale).get("block.starrailexpress.jiangnan_moon_bridge").getAsString().isBlank());
         }

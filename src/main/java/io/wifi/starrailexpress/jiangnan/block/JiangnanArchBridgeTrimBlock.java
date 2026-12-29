@@ -55,9 +55,10 @@ public class JiangnanArchBridgeTrimBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** 栏板固定造型由区块烘焙像素模型，不再由方块实体整块重绘。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

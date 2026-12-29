@@ -69,9 +69,10 @@ public class JiangnanSeatBlock extends MountableBlock implements EntityBlock {
         return CODEC;
     }
 
+    /** 座椅无活动件，直接用区块烘焙的像素模型。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

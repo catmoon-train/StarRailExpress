@@ -55,9 +55,10 @@ public class JiangnanCurvedEaveBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** 飞檐固定造型由区块烘焙像素模型，方块实体只补画檐角风铎。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

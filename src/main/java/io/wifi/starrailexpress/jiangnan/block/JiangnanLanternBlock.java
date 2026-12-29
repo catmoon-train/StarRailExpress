@@ -70,9 +70,10 @@ public class JiangnanLanternBlock extends BaseEntityBlock implements LightBlockI
         return CODEC;
     }
 
+    /** 灯架与灯罩由区块烘焙像素模型，方块实体只补画点亮时的灯芯光晕。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override

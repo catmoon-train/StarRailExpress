@@ -53,9 +53,10 @@ public class JiangnanBronzeBellBlock extends BaseEntityBlock implements TaskInst
         return CODEC;
     }
 
+    /** 钟架由区块烘焙像素模型，钟身与声波由方块实体渲染器绘制（可摆动）。 */
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.MODEL;
     }
 
     @Override
