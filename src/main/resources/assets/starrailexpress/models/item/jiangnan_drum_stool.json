@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/calcite"
-  }
+  "parent": "starrailexpress:block/jiangnan_drum_stool"
 }

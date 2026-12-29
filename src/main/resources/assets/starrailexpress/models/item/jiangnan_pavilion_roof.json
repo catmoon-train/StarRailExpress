@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/deepslate_tiles"
-  }
+  "parent": "starrailexpress:block/jiangnan_pavilion_roof"
 }

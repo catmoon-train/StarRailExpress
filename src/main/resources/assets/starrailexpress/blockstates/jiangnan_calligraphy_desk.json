@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "starrailexpress:block/jiangnan_calligraphy_desk"
+    },
+    "facing=east": {
+      "model": "starrailexpress:block/jiangnan_calligraphy_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "starrailexpress:block/jiangnan_calligraphy_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "starrailexpress:block/jiangnan_calligraphy_desk",
+      "y": 270
     }
   }
 }

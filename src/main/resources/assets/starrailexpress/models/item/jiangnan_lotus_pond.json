@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/moss_block"
-  }
+  "parent": "starrailexpress:block/jiangnan_lotus_pond"
 }

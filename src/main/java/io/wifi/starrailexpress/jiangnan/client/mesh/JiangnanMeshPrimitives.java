@@ -141,16 +141,22 @@ public final class JiangnanMeshPrimitives {
     }
 
     /**
-     * 竖直双面贴图薄片（布料、纸面等）：上边缘在 zTop、下边缘在 zBottom，整张贴图铺满。
+     * 竖直双面贴图薄片。分段摆动时，每片只采样整幅布上的一段。
      */
     public static void drawTexturedCard(PoseStack poseStack, VertexConsumer vc,
             float x0, float x1, float yTop, float yBottom, float zTop, float zBottom, int packedLight) {
+        drawTexturedCard(poseStack, vc, x0, x1, yTop, yBottom, zTop, zBottom, 0f, 1f, packedLight);
+    }
+
+    public static void drawTexturedCard(PoseStack poseStack, VertexConsumer vc,
+            float x0, float x1, float yTop, float yBottom, float zTop, float zBottom,
+            float vTop, float vBottom, int packedLight) {
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
-        emitTextured(vc, pose, mat, x0, yTop, zTop, 0f, 0f, 1f, 0f, 0f, packedLight);
-        emitTextured(vc, pose, mat, x1, yTop, zTop, 0f, 0f, 1f, 1f, 0f, packedLight);
-        emitTextured(vc, pose, mat, x1, yBottom, zBottom, 0f, 0f, 1f, 1f, 1f, packedLight);
-        emitTextured(vc, pose, mat, x0, yBottom, zBottom, 0f, 0f, 1f, 0f, 1f, packedLight);
+        emitTextured(vc, pose, mat, x0, yTop, zTop, 0f, 0f, 1f, 0f, vTop, packedLight);
+        emitTextured(vc, pose, mat, x1, yTop, zTop, 0f, 0f, 1f, 1f, vTop, packedLight);
+        emitTextured(vc, pose, mat, x1, yBottom, zBottom, 0f, 0f, 1f, 1f, vBottom, packedLight);
+        emitTextured(vc, pose, mat, x0, yBottom, zBottom, 0f, 0f, 1f, 0f, vBottom, packedLight);
     }
 
     /**

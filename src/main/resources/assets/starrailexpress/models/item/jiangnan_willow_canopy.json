@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/azalea_leaves"
-  }
+  "parent": "starrailexpress:block/jiangnan_willow_canopy"
 }

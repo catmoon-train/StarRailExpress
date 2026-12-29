@@ -1,5 +1,77 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/chiseled_stone_bricks"
-  }
+    "particle": "#well_winch_stone",
+    "well_winch_stone": "starrailexpress:block/jiangnan_well_winch_stone",
+    "limestone": "starrailexpress:block/jiangnan_limestone"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        17,
+        200,
+        0
+      ],
+      "translation": [
+        -0.0,
+        1.78,
+        0
+      ],
+      "scale": [
+        0.796,
+        0.796,
+        0.796
+      ]
+    }
+  },
+  "elements": [
+    {"from":[0,0,4],"to":[3,4,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[0,4,3.5],"to":[3,5,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[0,7,4],"to":[3,8,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[0,7,11],"to":[3,8,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[3,3,4],"to":[5,6,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[3,6,3.5],"to":[5,7,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[3,9,4],"to":[5,10,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[3,9,11],"to":[5,10,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[5,5,4],"to":[7,7,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[5,7,3.5],"to":[7,8,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[5,10,4],"to":[7,11,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[5,10,11],"to":[7,11,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[7,6,4],"to":[9,7,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[7,7,3.5],"to":[9,8,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[7,10,4],"to":[9,11,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[7,10,11],"to":[9,11,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[9,5,4],"to":[11,7,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[9,7,3.5],"to":[11,8,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[9,10,4],"to":[11,11,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[9,10,11],"to":[11,11,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[11,3,4],"to":[13,6,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[11,6,3.5],"to":[13,7,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[11,9,4],"to":[13,10,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[11,9,11],"to":[13,10,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[13,0,4],"to":[16,4,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[13,4,3.5],"to":[16,5,12.5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[13,7,4],"to":[16,8,5],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[13,7,11],"to":[16,8,12],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[0,5,4],"to":[1,7,5],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[-0.25,8,3.75],"to":[1.25,9,5.25],"faces":{"north":{"uv":[14.5,7,16.0,8],"texture":"#limestone"},"east":{"uv":[10.75,7,12.25,8],"texture":"#limestone"},"south":{"uv":[0,7,1.5,8],"texture":"#limestone"},"west":{"uv":[3.75,7,5.25,8],"texture":"#limestone"},"up":{"uv":[0,3.75,1.5,5.25],"texture":"#limestone"},"down":{"uv":[0,10.75,1.5,12.25],"texture":"#limestone"}}},
+    {"from":[0,5,11],"to":[1,7,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[-0.25,8,10.75],"to":[1.25,9,12.25],"faces":{"north":{"uv":[14.5,7,16.0,8],"texture":"#limestone"},"east":{"uv":[3.75,7,5.25,8],"texture":"#limestone"},"south":{"uv":[0,7,1.5,8],"texture":"#limestone"},"west":{"uv":[10.75,7,12.25,8],"texture":"#limestone"},"up":{"uv":[0,10.75,1.5,12.25],"texture":"#limestone"},"down":{"uv":[0,3.75,1.5,5.25],"texture":"#limestone"}}},
+    {"from":[3,7,4],"to":[4,9,5],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[2.75,10,3.75],"to":[4.25,11,5.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[3,7,11],"to":[4,9,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[2.75,10,10.75],"to":[4.25,11,12.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[7.5,8,4],"to":[8.5,10,5],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[7.25,11,3.75],"to":[8.75,12,5.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[7.5,8,11],"to":[8.5,10,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[7.25,11,10.75],"to":[8.75,12,12.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[12,7,4],"to":[13,9,5],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[11.75,10,3.75],"to":[13.25,11,5.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[12,7,11],"to":[13,9,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[11.75,10,10.75],"to":[13.25,11,12.25],"faces":{"north":{"texture":"#limestone"},"east":{"texture":"#limestone"},"south":{"texture":"#limestone"},"west":{"texture":"#limestone"},"up":{"texture":"#limestone"},"down":{"texture":"#limestone"}}},
+    {"from":[15,5,4],"to":[16,7,5],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[14.75,8,3.75],"to":[16.25,9,5.25],"faces":{"north":{"uv":[0,7,1.5,8],"texture":"#limestone"},"east":{"uv":[10.75,7,12.25,8],"texture":"#limestone"},"south":{"uv":[14.5,7,16.0,8],"texture":"#limestone"},"west":{"uv":[3.75,7,5.25,8],"texture":"#limestone"},"up":{"uv":[14.5,3.75,16.0,5.25],"texture":"#limestone"},"down":{"uv":[14.5,10.75,16.0,12.25],"texture":"#limestone"}}},
+    {"from":[15,5,11],"to":[16,7,12],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[14.75,8,10.75],"to":[16.25,9,12.25],"faces":{"north":{"uv":[0,7,1.5,8],"texture":"#limestone"},"east":{"uv":[3.75,7,5.25,8],"texture":"#limestone"},"south":{"uv":[14.5,7,16.0,8],"texture":"#limestone"},"west":{"uv":[10.75,7,12.25,8],"texture":"#limestone"},"up":{"uv":[14.5,10.75,16.0,12.25],"texture":"#limestone"},"down":{"uv":[14.5,3.75,16.0,5.25],"texture":"#limestone"}}}
+  ]
 }

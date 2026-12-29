@@ -1,22 +1,49 @@
 {
   "parent": "minecraft:block/block",
-  "credit": "StarRail Express",
   "textures": {
-    "particle": "starrailexpress:block/jiangnan_tea_stove_clay",
-    "clay": "starrailexpress:block/jiangnan_tea_stove_clay",
-    "ember": "starrailexpress:block/jiangnan_tea_stove_ember",
-    "kettle": "starrailexpress:block/jiangnan_tea_stove_kettle"
+    "particle": "#tea_stove_clay",
+    "tea_stove_clay": "starrailexpress:block/jiangnan_tea_stove_clay",
+    "folk_inkstone": "starrailexpress:block/jiangnan_folk_inkstone",
+    "tea_stove_kettle": "starrailexpress:block/jiangnan_tea_stove_kettle",
+    "bronze": "starrailexpress:block/jiangnan_bronze",
+    "calligraphy_desk_wood": "starrailexpress:block/jiangnan_calligraphy_desk_wood",
+    "tea_stove_ember": "starrailexpress:block/jiangnan_tea_stove_ember"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        208,
+        0
+      ],
+      "translation": [
+        -0.0,
+        1.21,
+        0
+      ],
+      "scale": [
+        0.829,
+        0.829,
+        0.829
+      ]
+    }
   },
   "elements": [
-    {"from": [4, 0, 4], "to": [12, 6, 12], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "west": {"texture": "#clay"}, "east": {"texture": "#clay"}}},
-    {"from": [3.2, 6, 3.2], "to": [12.8, 7.2, 12.8], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "west": {"texture": "#clay"}, "east": {"texture": "#clay"}}},
-    {"from": [5.5, 1, 2.6], "to": [10.5, 4, 4.4], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#ember"}, "south": {"texture": "#clay"}, "west": {"texture": "#ember"}, "east": {"texture": "#ember"}}},
-    {"from": [6, 7.2, 6], "to": [10, 10.2, 10], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [6.6, 10.2, 6.6], "to": [9.4, 10.8, 9.4], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [7.6, 10.8, 7.6], "to": [8.4, 11.3, 8.4], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [5.9, 10.2, 7.4], "to": [6.5, 11.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [9.5, 10.2, 7.4], "to": [10.1, 11.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [5.9, 11.9, 7.4], "to": [10.1, 12.6, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}},
-    {"from": [10, 8.2, 7.4], "to": [11.4, 8.9, 8.6], "faces": {"down": {"texture": "#kettle"}, "up": {"texture": "#kettle"}, "north": {"texture": "#kettle"}, "south": {"texture": "#kettle"}, "west": {"texture": "#kettle"}, "east": {"texture": "#kettle"}}}
+    {"from":[2,0,2],"to":[14,1,14],"faces":{"north":{"texture":"#tea_stove_clay"},"east":{"texture":"#tea_stove_clay"},"south":{"texture":"#tea_stove_clay"},"west":{"texture":"#tea_stove_clay"},"up":{"texture":"#tea_stove_clay"},"down":{"texture":"#tea_stove_clay"}}},
+    {"from":[3,1,5],"to":[13,5,13],"faces":{"north":{"texture":"#tea_stove_clay"},"east":{"texture":"#tea_stove_clay"},"south":{"texture":"#tea_stove_clay"},"west":{"texture":"#tea_stove_clay"},"up":{"texture":"#tea_stove_clay"},"down":{"texture":"#tea_stove_clay"}}},
+    {"from":[3,1,3],"to":[5,5,5],"faces":{"north":{"texture":"#tea_stove_clay"},"east":{"texture":"#tea_stove_clay"},"south":{"texture":"#tea_stove_clay"},"west":{"texture":"#tea_stove_clay"},"up":{"texture":"#tea_stove_clay"},"down":{"texture":"#tea_stove_clay"}}},
+    {"from":[11,1,3],"to":[13,5,5],"faces":{"north":{"texture":"#tea_stove_clay"},"east":{"texture":"#tea_stove_clay"},"south":{"texture":"#tea_stove_clay"},"west":{"texture":"#tea_stove_clay"},"up":{"texture":"#tea_stove_clay"},"down":{"texture":"#tea_stove_clay"}}},
+    {"from":[5,1,4],"to":[11,5,5],"faces":{"north":{"texture":"#folk_inkstone"},"east":{"texture":"#folk_inkstone"},"south":{"texture":"#folk_inkstone"},"west":{"texture":"#folk_inkstone"},"up":{"texture":"#folk_inkstone"},"down":{"texture":"#folk_inkstone"}}},
+    {"from":[3,5,3],"to":[13,6,13],"faces":{"north":{"texture":"#tea_stove_clay"},"east":{"texture":"#tea_stove_clay"},"south":{"texture":"#tea_stove_clay"},"west":{"texture":"#tea_stove_clay"},"up":{"texture":"#tea_stove_clay"},"down":{"texture":"#tea_stove_clay"}}},
+    {"from":[2.5,6,2.5],"to":[13.5,7,13.5],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[5,7,5],"to":[11,8,11],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[4,8,4],"to":[12,11,12],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[5,11,5],"to":[11,12,11],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[7,12,7],"to":[9,12.75,9],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[4,11,7.5],"to":[5,14,8.5],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[11,11,7.5],"to":[12,14,8.5],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[4,14,7.5],"to":[12,15,8.5],"faces":{"north":{"texture":"#calligraphy_desk_wood"},"east":{"texture":"#calligraphy_desk_wood"},"south":{"texture":"#calligraphy_desk_wood"},"west":{"texture":"#calligraphy_desk_wood"},"up":{"texture":"#calligraphy_desk_wood"},"down":{"texture":"#calligraphy_desk_wood"}}},
+    {"from":[12,9,7],"to":[14,10.5,9],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}},
+    {"from":[14,10,7],"to":[15.5,12,9],"faces":{"north":{"texture":"#tea_stove_kettle"},"east":{"texture":"#tea_stove_kettle"},"south":{"texture":"#tea_stove_kettle"},"west":{"texture":"#tea_stove_kettle"},"up":{"texture":"#tea_stove_kettle"},"down":{"texture":"#tea_stove_kettle"}}}
   ]
 }

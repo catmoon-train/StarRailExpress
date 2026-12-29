@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/polished_andesite"
-  }
+  "parent": "starrailexpress:block/jiangnan_arch_bridge_trim"
 }

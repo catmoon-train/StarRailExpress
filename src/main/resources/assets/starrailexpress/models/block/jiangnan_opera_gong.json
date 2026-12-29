@@ -1,20 +1,75 @@
 {
   "parent": "minecraft:block/block",
-  "credit": "StarRail Express",
   "textures": {
-    "particle": "starrailexpress:block/jiangnan_opera_gong_lacquer",
-    "lacquer": "starrailexpress:block/jiangnan_opera_gong_lacquer",
-    "brass": "starrailexpress:block/jiangnan_opera_gong_brass"
+    "particle": "#opera_gong_lacquer",
+    "opera_gong_lacquer": "starrailexpress:block/jiangnan_opera_gong_lacquer",
+    "calligraphy_desk_wood": "starrailexpress:block/jiangnan_calligraphy_desk_wood",
+    "bronze": "starrailexpress:block/jiangnan_bronze",
+    "opera_gong_brass": "starrailexpress:block/jiangnan_opera_gong_brass"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        16,
+        203,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -1.49,
+        0
+      ],
+      "scale": [
+        0.61,
+        0.61,
+        0.61
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.22,
+        0.22,
+        0.22
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    }
   },
   "elements": [
-    {"from": [1.2, 0, 7.0], "to": [2.4, 22.4, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [13.6, 0, 7.0], "to": [14.8, 22.4, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [1.2, 21.0, 6.8], "to": [14.8, 22.4, 8.6], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [1.2, 0, 7.0], "to": [14.8, 1.2, 8.8], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [5.0, 17.2, 7.7], "to": [5.4, 21.0, 8.1], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [10.6, 17.2, 7.7], "to": [11.0, 21.0, 8.1], "faces": {"down": {"texture": "#lacquer"}, "up": {"texture": "#lacquer"}, "north": {"texture": "#lacquer"}, "south": {"texture": "#lacquer"}, "west": {"texture": "#lacquer"}, "east": {"texture": "#lacquer"}}},
-    {"from": [3.0, 11.4, 7.5], "to": [13.0, 15.4, 8.5], "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
-    {"from": [5.8, 8.4, 7.5], "to": [10.2, 18.4, 8.5], "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}},
-    {"from": [4.5, 9.9, 7.5], "to": [11.5, 16.9, 8.5], "rotation": {"origin": [8, 13.4, 8], "axis": "z", "angle": 45}, "faces": {"down": {"texture": "#brass"}, "up": {"texture": "#brass"}, "north": {"texture": "#brass"}, "south": {"texture": "#brass"}, "west": {"texture": "#brass"}, "east": {"texture": "#brass"}}}
+    {"from":[0,0,4],"to":[4,2,12],"faces":{"north":{"texture":"#calligraphy_desk_wood"},"east":{"texture":"#calligraphy_desk_wood"},"south":{"texture":"#calligraphy_desk_wood"},"west":{"texture":"#calligraphy_desk_wood"},"up":{"texture":"#calligraphy_desk_wood"},"down":{"texture":"#calligraphy_desk_wood"}}},
+    {"from":[1,2,7],"to":[3,19,9],"faces":{"north":{"uv":[13,0,15,16],"texture":"#opera_gong_lacquer"},"east":{"uv":[7,0,9,16],"texture":"#opera_gong_lacquer"},"south":{"uv":[1,0,3,16],"texture":"#opera_gong_lacquer"},"west":{"uv":[7,0,9,16],"texture":"#opera_gong_lacquer"},"up":{"uv":[1,7,3,9],"texture":"#opera_gong_lacquer"},"down":{"uv":[1,7,3,9],"texture":"#opera_gong_lacquer"}}},
+    {"from":[0.75,3,6.75],"to":[3.25,4,9.25],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[0.75,17,6.75],"to":[3.25,18,9.25],"faces":{"north":{"uv":[12.75,0,15.25,1],"texture":"#bronze"},"east":{"uv":[6.75,0,9.25,1],"texture":"#bronze"},"south":{"uv":[0.75,0,3.25,1],"texture":"#bronze"},"west":{"uv":[6.75,0,9.25,1],"texture":"#bronze"},"up":{"uv":[0.75,6.75,3.25,9.25],"texture":"#bronze"},"down":{"uv":[0.75,6.75,3.25,9.25],"texture":"#bronze"}}},
+    {"from":[12,0,4],"to":[16,2,12],"faces":{"north":{"texture":"#calligraphy_desk_wood"},"east":{"texture":"#calligraphy_desk_wood"},"south":{"texture":"#calligraphy_desk_wood"},"west":{"texture":"#calligraphy_desk_wood"},"up":{"texture":"#calligraphy_desk_wood"},"down":{"texture":"#calligraphy_desk_wood"}}},
+    {"from":[13,2,7],"to":[15,19,9],"faces":{"north":{"uv":[1,0,3,16],"texture":"#opera_gong_lacquer"},"east":{"uv":[7,0,9,16],"texture":"#opera_gong_lacquer"},"south":{"uv":[13,0,15,16],"texture":"#opera_gong_lacquer"},"west":{"uv":[7,0,9,16],"texture":"#opera_gong_lacquer"},"up":{"uv":[13,7,15,9],"texture":"#opera_gong_lacquer"},"down":{"uv":[13,7,15,9],"texture":"#opera_gong_lacquer"}}},
+    {"from":[12.75,3,6.75],"to":[15.25,4,9.25],"faces":{"north":{"texture":"#bronze"},"east":{"texture":"#bronze"},"south":{"texture":"#bronze"},"west":{"texture":"#bronze"},"up":{"texture":"#bronze"},"down":{"texture":"#bronze"}}},
+    {"from":[12.75,17,6.75],"to":[15.25,18,9.25],"faces":{"north":{"uv":[0.75,0,3.25,1],"texture":"#bronze"},"east":{"uv":[6.75,0,9.25,1],"texture":"#bronze"},"south":{"uv":[12.75,0,15.25,1],"texture":"#bronze"},"west":{"uv":[6.75,0,9.25,1],"texture":"#bronze"},"up":{"uv":[12.75,6.75,15.25,9.25],"texture":"#bronze"},"down":{"uv":[12.75,6.75,15.25,9.25],"texture":"#bronze"}}},
+    {"from":[0,19,6.5],"to":[16,21,9.5],"faces":{"north":{"uv":[0,0,16,2],"texture":"#opera_gong_lacquer"},"east":{"uv":[6.5,0,9.5,2],"texture":"#opera_gong_lacquer"},"south":{"uv":[0,0,16,2],"texture":"#opera_gong_lacquer"},"west":{"uv":[6.5,0,9.5,2],"texture":"#opera_gong_lacquer"},"up":{"uv":[0,6.5,16,9.5],"texture":"#opera_gong_lacquer"},"down":{"uv":[0,6.5,16,9.5],"texture":"#opera_gong_lacquer"}}},
+    {"from":[1,21,7],"to":[15,22,9],"faces":{"north":{"uv":[1,0,15,1],"texture":"#calligraphy_desk_wood"},"east":{"uv":[7,0,9,1],"texture":"#calligraphy_desk_wood"},"south":{"uv":[1,0,15,1],"texture":"#calligraphy_desk_wood"},"west":{"uv":[7,0,9,1],"texture":"#calligraphy_desk_wood"},"up":{"uv":[1,7,15,9],"texture":"#calligraphy_desk_wood"},"down":{"uv":[1,7,15,9],"texture":"#calligraphy_desk_wood"}}},
+    {"from":[3,2,7.5],"to":[13,3,8.5],"faces":{"north":{"texture":"#opera_gong_lacquer"},"east":{"texture":"#opera_gong_lacquer"},"south":{"texture":"#opera_gong_lacquer"},"west":{"texture":"#opera_gong_lacquer"},"up":{"texture":"#opera_gong_lacquer"},"down":{"texture":"#opera_gong_lacquer"}}},
+    {"from":[0,21,6.5],"to":[2,22,7],"faces":{"north":{"uv":[14,0,16,1],"texture":"#bronze"},"east":{"uv":[9,0,9.5,1],"texture":"#bronze"},"south":{"uv":[0,0,2,1],"texture":"#bronze"},"west":{"uv":[6.5,0,7.0,1],"texture":"#bronze"},"up":{"uv":[0,6.5,2,7.0],"texture":"#bronze"},"down":{"uv":[0,9,2,9.5],"texture":"#bronze"}}},
+    {"from":[14,21,6.5],"to":[16,22,7],"faces":{"north":{"uv":[0,0,2,1],"texture":"#bronze"},"east":{"uv":[9,0,9.5,1],"texture":"#bronze"},"south":{"uv":[14,0,16,1],"texture":"#bronze"},"west":{"uv":[6.5,0,7.0,1],"texture":"#bronze"},"up":{"uv":[14,6.5,16,7.0],"texture":"#bronze"},"down":{"uv":[14,9,16,9.5],"texture":"#bronze"}}},
+    {"from":[5,15,7.25],"to":[6,19,8.75],"faces":{"north":{"uv":[10,0,11,4],"texture":"#calligraphy_desk_wood"},"east":{"uv":[7.25,0,8.75,4],"texture":"#calligraphy_desk_wood"},"south":{"uv":[5,0,6,4],"texture":"#calligraphy_desk_wood"},"west":{"uv":[7.25,0,8.75,4],"texture":"#calligraphy_desk_wood"},"up":{"uv":[5,7.25,6,8.75],"texture":"#calligraphy_desk_wood"},"down":{"uv":[5,7.25,6,8.75],"texture":"#calligraphy_desk_wood"}}},
+    {"from":[10,15,7.25],"to":[11,19,8.75],"faces":{"north":{"uv":[5,0,6,4],"texture":"#calligraphy_desk_wood"},"east":{"uv":[7.25,0,8.75,4],"texture":"#calligraphy_desk_wood"},"south":{"uv":[10,0,11,4],"texture":"#calligraphy_desk_wood"},"west":{"uv":[7.25,0,8.75,4],"texture":"#calligraphy_desk_wood"},"up":{"uv":[10,7.25,11,8.75],"texture":"#calligraphy_desk_wood"},"down":{"uv":[10,7.25,11,8.75],"texture":"#calligraphy_desk_wood"}}}
   ]
 }

@@ -102,7 +102,8 @@ public class JiangnanFolkTaskBlock extends BaseEntityBlock
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        // 固定结构由区块烘焙，活动部件由方块实体渲染，避免重复绘制。
+        return RenderShape.MODEL;
     }
 
     @Override

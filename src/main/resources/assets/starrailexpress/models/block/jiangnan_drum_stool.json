@@ -1,5 +1,33 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/calcite"
-  }
+    "particle": "#porcelain",
+    "porcelain": "starrailexpress:block/jiangnan_porcelain"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        26,
+        213,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.62,
+        0
+      ],
+      "scale": [
+        0.973,
+        0.973,
+        0.973
+      ]
+    }
+  },
+  "elements": [
+    {"from":[3,0,3],"to":[13,1,13],"faces":{"north":{"texture":"#porcelain"},"east":{"texture":"#porcelain"},"south":{"texture":"#porcelain"},"west":{"texture":"#porcelain"},"up":{"texture":"#porcelain"},"down":{"texture":"#porcelain"}}},
+    {"from":[4,1,4],"to":[12,2,12],"faces":{"north":{"texture":"#porcelain"},"east":{"texture":"#porcelain"},"south":{"texture":"#porcelain"},"west":{"texture":"#porcelain"},"up":{"texture":"#porcelain"},"down":{"texture":"#porcelain"}}},
+    {"from":[3,2,3],"to":[13,8,13],"faces":{"north":{"uv":[0,0,16,16],"texture":"#porcelain"},"east":{"uv":[0,0,16,16],"texture":"#porcelain"},"south":{"uv":[0,0,16,16],"texture":"#porcelain"},"west":{"uv":[0,0,16,16],"texture":"#porcelain"},"up":{"texture":"#porcelain"},"down":{"texture":"#porcelain"}}},
+    {"from":[4,8,4],"to":[12,9,12],"faces":{"north":{"texture":"#porcelain"},"east":{"texture":"#porcelain"},"south":{"texture":"#porcelain"},"west":{"texture":"#porcelain"},"up":{"texture":"#porcelain"},"down":{"texture":"#porcelain"}}},
+    {"from":[3,9,3],"to":[13,10,13],"faces":{"north":{"texture":"#porcelain"},"east":{"texture":"#porcelain"},"south":{"texture":"#porcelain"},"west":{"texture":"#porcelain"},"up":{"uv":[0,0,16,16],"texture":"#porcelain"},"down":{"texture":"#porcelain"}}}
+  ]
 }
