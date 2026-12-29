@@ -30,6 +30,7 @@ public class PonderStateOverlayElement implements PonderOverlayElement {
     private final List<PonderLocalizedText> lines;
     private final int accent;
     private boolean visible = true;
+    private int shownAt;
 
     public PonderStateOverlayElement(PonderLocalizedText title, List<Bar> bars, Float progressBefore,
                                      Float progressAfter, List<PonderLocalizedText> lines, int accent) {
@@ -42,7 +43,11 @@ public class PonderStateOverlayElement implements PonderOverlayElement {
     }
 
     public PonderStateOverlayElement addTo(SceneBuilder scene) {
-        scene.addInstruction(ps -> { ps.addElement(this); this.visible = true; });
+        scene.addInstruction(ps -> {
+            shownAt = ps.getCurrentTime();
+            ps.addElement(this);
+            visible = true;
+        });
         return this;
     }
 
@@ -53,6 +58,8 @@ public class PonderStateOverlayElement implements PonderOverlayElement {
     public void render(PonderScene scene, PonderUI screen, GuiGraphics graphics, float partialTicks) {
         if (!visible) return;
         Font font = Minecraft.getInstance().font;
+        // 用场景时间而不是现实时间插值，暂停、拖动和重播保持一致。
+        float progress = Mth.clamp((scene.getCurrentTime() - shownAt + partialTicks) / 16.0F, 0, 1);
         // 不画整块半透明面板和外框：原来那块会横跨大半个屏幕，压住场景本身。
         // 状态条本身保留窄轨道，文字加投影保证在任意背景上都读得清。
         int x = 16;
@@ -77,7 +84,7 @@ public class PonderStateOverlayElement implements PonderOverlayElement {
                     barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(bar.before(), 0, 1)),
                     textY + 7, 0x80AAAAAA);
             graphics.fill(barX + 1, textY + 1,
-                    barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(bar.after(), 0, 1)),
+                    barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(Mth.lerp(progress, bar.before(), bar.after()), 0, 1)),
                     textY + 7, bar.color());
             textY += 10;
         }
@@ -92,7 +99,7 @@ public class PonderStateOverlayElement implements PonderOverlayElement {
                     barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(before, 0, 1)),
                     textY + 7, 0x80AAAAAA);
             graphics.fill(barX + 1, textY + 1,
-                    barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(after, 0, 1)),
+                    barX + 1 + Math.round((BAR_WIDTH - 2) * Mth.clamp(Mth.lerp(progress, before, after), 0, 1)),
                     textY + 7, accent);
             textY += 13;
         }

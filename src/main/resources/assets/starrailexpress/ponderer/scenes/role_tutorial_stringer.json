@@ -8,8 +8,8 @@
     "noellesroles:thread_ball"
   ],
   "title": {
-    "en_us": "丝线人",
     "zh_cn": "丝线人",
+    "en_us": "Stringer",
     "zh_tw": "絲線人"
   },
   "structures": [
@@ -21,8 +21,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "丝线人",
         "zh_cn": "丝线人",
+        "en_us": "Stringer",
         "zh_tw": "絲線人"
       },
       "steps": [
@@ -37,12 +37,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "stringer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -53,14 +54,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,56 +72,28 @@
         },
         {
           "type": "text",
-          "duration": 112,
+          "duration": 97,
           "text": {
-            "en_us": "Only created by the Command Block event.",
-            "zh_cn": "仅由命令方块事件产生。",
-            "zh_tw": "僅由命令方塊事件產生。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 122
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 55,
-          "text": {
-            "en_us": "割开他们的喉咙。",
             "zh_cn": "割开他们的喉咙。",
+            "en_us": "Catch your prey in your threads.",
             "zh_tw": "割開他們的喉嚨。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 65
+          "duration": 107
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -128,8 +101,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "丝线人",
         "zh_cn": "丝线人",
+        "en_us": "Stringer",
         "zh_tw": "絲線人"
       },
       "steps": [
@@ -144,107 +117,119 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "stringer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Tether: Select two players in your inventory. They cannot be more than 10 blocks apart for 60 seconds. 90-second cooldown.",
-                "zh_cn": "牵线：打开背包选择两名玩家，使他们在60秒内不能相距超过10格，冷却90秒。",
-                "zh_tw": "牽線：打開背包選擇兩名玩家，使他們在60秒內不能相距超過10格，冷卻90秒。"
-              },
-              {
-                "en_us": "Starts with a Thread Spool and Thread Blade. The spool pulls the nearest entangled player in front of you and roots you for 0.3 seconds; 5-second cooldown. The blade only kills a visible entangled or tethered player within 3.5 blocks; 10-second cooldown.",
-                "zh_cn": "初始携带线轴和丝刃。线轴将最近被缠丝的玩家拽到身前，自身禁锢0.3秒，冷却5秒。丝刃只能击杀3.5格内视线中的被缠丝或被牵线玩家，冷却10秒。",
-                "zh_tw": "初始攜帶線軸和絲刃。線軸將最近被纏絲的玩家拽到身前，自身禁錮0.3秒，冷卻5秒。絲刃只能擊殺3.5格內視線中的被纏絲或被牽線玩家，冷卻10秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "stringer_skill_target_0",
-            "outline": -2707392
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
         },
         {
-          "type": "starrailexpress:role_timer",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "lines": [
-              {
-                "en_us": "Tether: Select two players in your inventory. They cannot be more than 10 blocks apart for 60 seconds. 90-second cooldown.",
-                "zh_cn": "牵线：打开背包选择两名玩家，使他们在60秒内不能相距超过10格，冷却90秒。",
-                "zh_tw": "牽線：打開背包選擇兩名玩家，使他們在60秒內不能相距超過10格，冷卻90秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFFF00"
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 36
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:thread_spool",
-          "linkId": "stringer_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Tether: Select two players in your inventory. They cannot be more than 10 blocks apart for 60 seconds. 90-second cooldown.",
-            "zh_cn": "牵线：打开背包选择两名玩家，使他们在60秒内不能相距超过10格，冷却90秒。",
-            "zh_tw": "牽線：打開背包選擇兩名玩家，使他們在60秒內不能相距超過10格，冷卻90秒。"
+            "zh_cn": "缠丝：使视线内15格内的玩家发光并缓慢II，持续10秒，冷却35秒。",
+            "en_us": "Entangle: A visible player within 15 blocks receives Glowing and Slowness II for 10 seconds. 35-second cooldown.",
+            "zh_tw": "纏絲：使視線內15格內的玩家發光並緩慢II，持續10秒，冷卻35秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -254,60 +239,362 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_screen",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "stringer_skill_target_1",
-            "outline": -2707392
+            "title": "ponder.starrailexpress.screen.select_player",
+            "hint": "ponder.starrailexpress.screen.pick_hint",
+            "columns": 6
           }
         },
         {
           "type": "idle",
-          "duration": 15
+          "duration": 40
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "stringer_skill_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+            "action": "dismiss"
+          }
         },
         {
           "type": "idle",
-          "duration": 30
+          "duration": 26
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            5,
+            1,
+            4
+          ],
+          "blockPos2": [
+            5,
+            1,
+            4
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 40,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 26
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "RED",
+            "duration": 28,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Starts with a Thread Spool and Thread Blade. The spool pulls the nearest entangled player in front of you and roots you for 0.3 seconds; 5-second cooldown. The blade only kills a visible entangled or tethered player within 3.5 blocks; 10-second cooldown.",
+            "zh_cn": "牵线：打开背包选择两名玩家，使他们在60秒内不能相距超过10格，冷却90秒。",
+            "en_us": "Tether: Select two players in your inventory. They cannot be more than 10 blocks apart for 60 seconds. 90-second cooldown.",
+            "zh_tw": "牽線：打開背包選擇兩名玩家，使他們在60秒內不能相距超過10格，冷卻90秒。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:thread_ball"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:thread_ball",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开锁器；丝线团，像手榴弹一样投掷，禁锢范围内玩家2秒并缠丝15秒。",
+            "en_us": "Shop: Lockpick 80 coins; Thread Ball 250 coins. Throw it like a grenade to root nearby players for 2 seconds and entangle them for 15 seconds.",
+            "zh_tw": "開鎖器；絲線團，像手榴彈一樣投擲，禁錮範圍內玩家2秒並纏絲15秒。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:thread_spool"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:thread_spool"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:thread_blade"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:thread_blade"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
             "zh_cn": "初始携带线轴和丝刃。线轴将最近被缠丝的玩家拽到身前，自身禁锢0.3秒，冷却5秒。丝刃只能击杀3.5格内视线中的被缠丝或被牵线玩家，冷却10秒。",
+            "en_us": "Starts with a Thread Spool and Thread Blade. The spool pulls the nearest entangled player in front of you and roots you for 0.3 seconds; 5-second cooldown. The blade only kills a visible entangled or tethered player within 3.5 blocks; 10-second cooldown.",
             "zh_tw": "初始攜帶線軸和絲刃。線軸將最近被纏絲的玩家拽到身前，自身禁錮0.3秒，冷卻5秒。絲刃只能擊殺3.5格內視線中的被纏絲或被牽線玩家，冷卻10秒。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            1.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -318,8 +605,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -327,8 +614,8 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "丝线人",
         "zh_cn": "丝线人",
+        "en_us": "Stringer",
         "zh_tw": "絲線人"
       },
       "steps": [
@@ -343,13 +630,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "stringer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -360,129 +652,20 @@
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:lockpick",
-          "linkId": "stringer_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Shop: Lockpick 80 coins; Thread Ball 250 coins. Throw it like a grenade to root nearby players for 2 seconds and entangle them for 15 seconds.",
-            "zh_cn": "商店：开锁器80金币；丝线团250金币，像手榴弹一样投掷，禁锢范围内玩家2秒并缠丝15秒。",
-            "zh_tw": "商店：開鎖器80金幣；絲線團250金幣，像手榴彈一樣投擲，禁錮範圍內玩家2秒並纏絲15秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 200
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "丝线人",
-        "zh_cn": "丝线人",
-        "zh_tw": "絲線人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "stringer_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "stringer_target",
-            "outline": -2707392
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Entangle: A visible player within 15 blocks receives Glowing and Slowness II for 10 seconds. 35-second cooldown.",
-                "zh_cn": "缠丝：使视线内15格内的玩家发光并缓慢II，持续10秒，冷却35秒。",
-                "zh_tw": "纏絲：使視線內15格內的玩家發光並緩慢II，持續10秒，冷卻35秒。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Entangle: A visible player within 15 blocks receives Glowing and Slowness II for 10 seconds. 35-second cooldown.",
-            "zh_cn": "缠丝：使视线内15格内的玩家发光并缓慢II，持续10秒，冷却35秒。",
-            "zh_tw": "纏絲：使視線內15格內的玩家發光並緩慢II，持續10秒，冷卻35秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

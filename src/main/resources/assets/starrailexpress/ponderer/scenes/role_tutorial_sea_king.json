@@ -5,12 +5,13 @@
     "minecraft:trident"
   ],
   "title": {
-    "en_us": "Sea King",
     "zh_cn": "海王",
+    "en_us": "Sea King",
     "zh_tw": "海王"
   },
   "structures": [
-    "starrailexpress:role_tutorial_water"
+    "starrailexpress:role_tutorial_water",
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Sea King",
         "zh_cn": "海王",
+        "en_us": "Sea King",
         "zh_tw": "海王"
       },
       "steps": [
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 101,
           "text": {
-            "en_us": "The legend of the sea never fades!",
             "zh_cn": "海上的神话永不落幕！",
+            "en_us": "The legend of the sea never fades!",
             "zh_tw": "海上的神話永不落幕！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,131 +90,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Sea King",
-        "zh_cn": "海王",
-        "zh_tw": "海王"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "sea_king_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_items",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "sea_king",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:monokuma_revolver",
-          "linkId": "sea_king_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "en_us": "Starts with a Loyalty III Trident; cannot pick up Revolvers.",
-            "zh_cn": "开局拥有一把忠诚3的三叉戟，无法捡起左轮手枪。",
-            "zh_tw": "開局擁有一把忠誠3的三叉戟，無法撿起左輪手槍。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 158
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:trident",
-          "linkId": "sea_king_line_item_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Has Water Breathing and automatically gains Dolphin's Grace in water.",
-            "zh_cn": "自带水下呼吸效果，进入水中会自动获得海豚的恩惠。",
-            "zh_tw": "自帶水下呼吸效果，進入水中會自動獲得海豚的恩惠。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -220,8 +99,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Sea King",
         "zh_cn": "海王",
+        "en_us": "Sea King",
         "zh_tw": "海王"
       },
       "steps": [
@@ -236,116 +115,257 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill: press the skill key to give players in water within a 20-block radius 5 seconds of Weaving and Glowing.",
-                "zh_cn": "技能：按下技能键，使半径20格球形范围内处于水中的玩家获得5秒束缚和发光效果。",
-                "zh_tw": "技能：按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒束縛和發光效果。"
-              }
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              2.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              3.5,
               1.0,
-              4.0
+              2.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_skill_target_0",
-            "outline": -16730920
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              2.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "play_sound",
+          "sound": "minecraft:item.trident.return",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFCC00"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFCC00"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "d",
+            "color": "0xFFCC00"
+          }
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Skill: press the skill key to give players in water within a 20-block radius 5 seconds of Weaving and Glowing.",
-                "zh_cn": "技能：按下技能键，使半径20格球形范围内处于水中的玩家获得5秒束缚和发光效果。",
-                "zh_tw": "技能：按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒束縛和發光效果。"
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 16
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:trident",
-          "linkId": "sea_king_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "d",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "按下技能键，使半径20格球形范围内处于水中的玩家获得5秒移动封印、按键封印、转向封印和发光效果。",
             "en_us": "Skill: press the skill key to give players in water within a 20-block radius 5 seconds of Weaving and Glowing.",
-            "zh_cn": "技能：按下技能键，使半径20格球形范围内处于水中的玩家获得5秒束缚和发光效果。",
-            "zh_tw": "技能：按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒束縛和發光效果。"
+            "zh_tw": "按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒移動封印、按鍵封印、轉向封印和發光效果。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            2.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              2.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:item.trident.return",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "按下技能键，使半径20格球形范围内处于水中的玩家获得5秒移动封印、按键封印、转向封印和发光效果。",
+            "en_us": "Skill: press the skill key to give players in water within a 20-block radius 5 seconds of Weaving and Glowing.",
+            "zh_tw": "按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒移動封印、按鍵封印、轉向封印和發光效果。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            2.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -356,23 +376,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "support",
       "title": {
-        "en_us": "Sea King",
         "zh_cn": "海王",
+        "en_us": "Sea King",
         "zh_tw": "海王"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -381,20 +401,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "sea_king",
-            "columns": 4
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -402,67 +427,115 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              5.5,
               1.0,
-              4.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_death_target_0",
-            "outline": -16730920
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "sea_king_death_target_0",
-            "pos": [
-              3.0,
-              1.0,
-              4.0
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:item.trident.return",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
           "type": "text",
-          "duration": 171,
+          "duration": 190,
           "text": {
-            "en_us": "The shop sells an extra trident for 150 coin; a trident hit kills players",
-            "zh_cn": "商店可以花150金币额外购买一把三叉戟，三叉戟命中玩家会使其死亡",
-            "zh_tw": "商店可以花150金幣額外購買一把三叉戟，三叉戟命中玩家會使其死亡"
+            "zh_cn": "按下技能键，使半径20格球形范围内处于水中的玩家获得5秒移动封印、按键封印、转向封印和发光效果。",
+            "en_us": "Skill: press the skill key to give players in water within a 20-block radius 5 seconds of Weaving and Glowing.",
+            "zh_tw": "按下技能鍵，使半徑20格球形範圍內處於水中的玩家獲得5秒移動封印、按鍵封印、轉向封印和發光效果。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 181
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "body",
+      "id": "tools",
       "title": {
-        "en_us": "Sea King",
         "zh_cn": "海王",
+        "en_us": "Sea King",
         "zh_tw": "海王"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -471,12 +544,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -484,40 +570,375 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              4.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_victim"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:trident"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:trident"
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:trident",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
           }
         },
         {
           "type": "starrailexpress:role_death",
           "attachKeyFrame": true,
           "parameters": {
-            "linkId": "sea_king_victim",
+            "linkId": "b",
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              4.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:trident"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "三叉戟只有在命中玩家的时候才能回收，命中到方块上会消失。",
+            "en_us": "The trident can only be retrieved when it hits a player; it disappears on hitting a block.",
+            "zh_tw": "三叉戟只有在命中玩家的時候才能回收，命中到方塊上會消失。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -116.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:trident"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:trident"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:trident",
+            "from": [
+              2.5,
+              2.1,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+            "to": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            2
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "三叉戟只有在命中玩家的时候才能回收，命中到方块上会消失。",
+            "en_us": "The trident can only be retrieved when it hits a player; it disappears on hitting a block.",
+            "zh_tw": "三叉戟只有在命中玩家的時候才能回收，命中到方塊上會消失。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "海王",
+        "en_us": "Sea King",
+        "zh_tw": "海王"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            1.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "trainmurdermystery:revolver",
+          "linkId": "item_1"
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            1,
+            1,
+            3
+          ],
+          "blockPos2": [
+            1,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver"
           }
         },
         {
           "type": "text",
           "duration": 133,
           "text": {
-            "en_us": "The Sea King's trident drops as a Revolver on death.",
             "zh_cn": "海王死后三叉戟会掉落为左轮手枪。",
+            "en_us": "The Sea King's trident drops as a Revolver on death.",
             "zh_tw": "海王死後三叉戟會掉落為左輪手槍。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -528,17 +949,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "task",
       "title": {
-        "en_us": "Sea King",
         "zh_cn": "海王",
+        "en_us": "Sea King",
         "zh_tw": "海王"
       },
       "steps": [
@@ -553,20 +974,105 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sea_king_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:trident"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "trident",
+                "en_us": "trident",
+                "zh_tw": "trident"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 178,
+          "text": {
+            "zh_cn": "完成两个任务后必定获得一把忠诚 III 三叉戟(单局仅触发一次)",
+            "en_us": "Guaranteed a Loyalty III Trident after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把忠誠 III 三叉戟(單局僅觸發一次)"
+          },
+          "point": [
+            2.5,
+            1.95,
+            2.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 188
+        },
+        {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            3.5,
+            1.0,
+            2.5
           ],
           "motion": [
             0.0,
@@ -574,49 +1080,75 @@
             0.0
           ],
           "count": 1,
-          "item": "minecraft:trident",
-          "linkId": "sea_king_line_item_0",
+          "item": "trainmurdermystery:revolver",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            2
+          ],
           "attachKeyFrame": true
         },
         {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
           "type": "text",
-          "duration": 95,
+          "duration": 92,
           "text": {
-            "en_us": "Only spawns on underwater maps.",
-            "zh_cn": "仅会在水下地图刷新。",
-            "zh_tw": "僅會在水下地圖刷新。"
+            "zh_cn": "无法捡起左轮手枪。",
+            "en_us": "You cannot pick up Revolvers.",
+            "zh_tw": "無法撿起左輪手槍。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            2.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 105
+          "duration": 102
         },
         {
-          "type": "text",
-          "duration": 70,
-          "text": {
-            "en_us": "Infinite stamina.",
-            "zh_cn": "无限体力。",
-            "zh_tw": "無限體力。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "swimming"
+          }
         },
         {
-          "type": "idle",
-          "duration": 80
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
         },
         {
           "type": "indicate_success",
@@ -624,32 +1156,92 @@
             3,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 164,
           "text": {
-            "en_us": "The trident can only be retrieved when it hits a player; it disappears on hitting a block.",
-            "zh_cn": "三叉戟只有在命中玩家的时候才能回收，命中到方块上会消失。",
-            "zh_tw": "三叉戟只有在命中玩家的時候才能回收，命中到方塊上會消失。"
+            "zh_cn": "自带水下呼吸效果，进入水中会自动获得海豚的恩惠。",
+            "en_us": "Has Water Breathing and automatically gains Dolphin's Grace in water.",
+            "zh_tw": "自帶水下呼吸效果，進入水中會自動獲得海豚的恩惠。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 174
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "海王",
+        "en_us": "Sea King",
+        "zh_tw": "海王"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_water",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "sea_king",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_phantom"
   ],
   "title": {
-    "en_us": "Phantom",
     "zh_cn": "幽灵",
+    "en_us": "Phantom",
     "zh_tw": "幽靈"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Phantom",
         "zh_cn": "幽灵",
+        "en_us": "Phantom",
         "zh_tw": "幽靈"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "Turn invisible, but be careful not to bump into anyone.",
             "zh_cn": "变成隐身状态，但小心别撞到人。",
+            "en_us": "Turn invisible, but be careful not to bump into anyone.",
             "zh_tw": "變成隱身狀態，但小心別撞到人。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "skill",
       "title": {
-        "en_us": "Phantom",
         "zh_cn": "幽灵",
+        "en_us": "Phantom",
         "zh_tw": "幽靈"
       },
       "steps": [
@@ -113,80 +114,126 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
         },
         {
           "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "phantom_main",
+            "linkId": "a",
             "to": [
-              4.1,
+              3.5,
               1.0,
-              2.0
+              4.5
             ],
-            "duration": 40
-          },
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              3.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
           "type": "idle",
-          "duration": 25
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Use the skill to go invisible; it does not hide items in hand and you keep your collision box while invisible",
             "zh_cn": "使用技能可隐身，不会隐藏手上的物品，隐身时你仍然拥有碰撞体积",
+            "en_us": "Use the skill to go invisible; it does not hide items in hand and you keep your collision box while invisible",
             "zh_tw": "使用技能可隱身，不會隱藏手上的物品，隱身時你仍然擁有碰撞體積"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -197,8 +244,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

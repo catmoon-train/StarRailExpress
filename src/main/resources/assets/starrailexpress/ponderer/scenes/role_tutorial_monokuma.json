@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_monokuma"
   ],
   "title": {
-    "en_us": "Monokuma",
     "zh_cn": "黑白",
+    "en_us": "Monokuma",
     "zh_tw": "黑白"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Monokuma",
         "zh_cn": "黑白",
+        "en_us": "Monokuma",
         "zh_tw": "黑白"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -68,16 +69,45 @@
         },
         {
           "type": "text",
+          "duration": 55,
+          "text": {
+            "zh_cn": "依附任意一方获胜",
+            "en_us": "依附任意一方获胜",
+            "zh_tw": "依附任意一方獲勝"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 65
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
           "duration": 148,
           "text": {
-            "en_us": "Hope blooming in despair, or despair spreading through hope?",
             "zh_cn": "绝望中绽放的希望，还是希望中蔓延的绝望？",
+            "en_us": "Hope blooming in despair, or despair spreading through hope?",
             "zh_tw": "絕望中綻放的希望，還是希望中蔓延的絕望？"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,63 +118,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Monokuma",
-        "zh_cn": "黑白",
-        "zh_tw": "黑白"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "monokuma_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 126,
-          "text": {
-            "en_us": "You hold a special Revolver (50% chance to hit).",
-            "zh_cn": "你持有一把特制左轮（50%概率命中）。",
-            "zh_tw": "你持有一把特製左輪（50%概率命中）。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 136
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -152,8 +127,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Monokuma",
         "zh_cn": "黑白",
+        "en_us": "Monokuma",
         "zh_tw": "黑白"
       },
       "steps": [
@@ -168,194 +143,24 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Yin-Yang Sword: right-click to charge 1 second then release a 3.2-block AOE kill (up to 2 people at once); Q triggers a dash.",
-                "zh_cn": "阴阳剑右键蓄力1秒后释放3.2格范围AOE击杀（一次最多2人），Q键触发冲刺。",
-                "zh_tw": "陰陽劍右鍵蓄力1秒後釋放3.2格範圍AOE擊殺（一次最多2人），Q鍵觸發衝刺。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "monokuma_skill_target_0",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "monokuma_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 45
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 15
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "monokuma_skill_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:yinyang_sword",
-          "linkId": "monokuma_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Yin-Yang Sword: right-click to charge 1 second then release a 3.2-block AOE kill (up to 2 people at once); Q triggers a dash.",
-            "zh_cn": "阴阳剑右键蓄力1秒后释放3.2格范围AOE击杀（一次最多2人），Q键触发冲刺。",
-            "zh_tw": "陰陽劍右鍵蓄力1秒後釋放3.2格範圍AOE擊殺（一次最多2人），Q鍵觸發衝刺。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vitals",
-      "title": {
-        "en_us": "Monokuma",
-        "zh_cn": "黑白",
-        "zh_tw": "黑白"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "monokuma_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_vitals",
-          "attachKeyFrame": true,
-          "parameters": {
-            "bars": [
-              {
-                "label": "ponder.starrailexpress.label.vitals",
-                "before": 0.4,
-                "after": 1.0,
-                "color": -65536
-              },
-              {
-                "label": "ponder.starrailexpress.label.shield",
-                "before": 0.0,
-                "after": 0.7,
-                "color": -16776961
-              }
-            ],
-            "lines": [
-              {
-                "en_us": "Gain 1 layer of shield, Yin-Yang Sword; all players' movement speed drops 20%.",
-                "zh_cn": "获得1层护盾、阴阳剑，全服玩家移速降低20%。",
-                "zh_tw": "獲得1層護盾、陰陽劍，全服玩家移速降低20%。"
-              }
+              3.5
             ]
           }
         },
@@ -364,180 +169,80 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_skill_target_0",
-            "outline": -65536
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "义警",
+              "en_us": "Vigilante",
+              "zh_tw": "義警"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
         },
         {
           "type": "idle",
-          "duration": 35
+          "duration": 26
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:yinyang_sword",
-          "linkId": "monokuma_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 180,
-          "text": {
-            "en_us": "Gain 1 layer of shield, Yin-Yang Sword; all players' movement speed drops 20%.",
-            "zh_cn": "获得1层护盾、阴阳剑，全服玩家移速降低20%。",
-            "zh_tw": "獲得1層護盾、陰陽劍，全服玩家移速降低20%。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 190
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Monokuma",
-        "zh_cn": "黑白",
-        "zh_tw": "黑白"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "monokuma_main"
+            "action": "dismiss"
           }
         },
         {
-          "type": "starrailexpress:role_hide",
-          "parameters": {
-            "linkId": "monokuma_main",
-            "visible": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_panel",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "monokuma_disguised",
-            "skin": "noellesroles:textures/entity/custom_psycho/white_psycho.png"
-          }
-        },
-        {
-          "type": "starrailexpress:role_scale",
-          "parameters": {
-            "linkId": "monokuma_main",
-            "scale": 1.5
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
             "lines": [
               {
-                "en_us": "You disguise as a Vigilante; you appear as a Vigilante to others.",
-                "zh_cn": "你伪装为义警，对外显示为义警身份。",
-                "zh_tw": "你偽裝為義警，對外顯示為義警身份。"
-              },
-              {
-                "en_us": "During this, after killing total players / 7, the frenzy ends and you transform into [Monokuma].",
-                "zh_cn": "在此期间击杀总玩家数量/7后疯魔结束变身为[黑白熊]。",
-                "zh_tw": "在此期間擊殺總玩家數量/7後瘋魔結束變身為[黑白熊]。"
-              },
-              {
-                "en_us": "[Monokuma] form: nearly invulnerable, but cannot pick up items; 4-block aura effect.",
-                "zh_cn": "被黑白击杀的玩家会变成小黑白熊，小黑白熊不具有无敌和金币光环。",
-                "zh_tw": "被黑白擊殺的玩家會變成小黑白熊，小黑白熊不具有無敵和金幣光環。"
-              },
-              {
-                "en_us": "Invulnerable only means you don't die from normal attacks; forced deaths like the void and Voodoo cannot be blocked.",
-                "zh_cn": "[黑白熊]形态：几乎无敌，但无法拾取物品，周围4格光环效果。",
-                "zh_tw": "[黑白熊]形態：幾乎無敵，但無法拾取物品，周圍4格光環效果。"
-              },
-              {
-                "en_us": "At game end, win by attaching to the team of the nearest living player within 6 blocks.",
-                "zh_cn": "黑白熊光环内的玩家每5秒获得8金币、无限体力。",
-                "zh_tw": "黑白熊光環內的玩家每5秒獲得8金幣、無限體力。"
+                "zh_cn": "左轮手枪",
+                "en_us": "Revolver",
+                "zh_tw": "左輪手槍"
               }
             ],
-            "color": 16753920
+            "title": "ponder.starrailexpress.label.items"
           }
-        },
-        {
-          "type": "idle",
-          "duration": 25
         },
         {
           "type": "text",
           "duration": 157,
           "text": {
-            "en_us": "You disguise as a Vigilante; you appear as a Vigilante to others.",
             "zh_cn": "你伪装为义警，对外显示为义警身份。",
+            "en_us": "You disguise as a Vigilante; you appear as a Vigilante to others.",
             "zh_tw": "你偽裝為義警，對外顯示為義警身份。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -547,44 +252,256 @@
           "duration": 167
         },
         {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.05,
+                "color": -16776961
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "35 秒",
+                "en_us": "35 s",
+                "zh_tw": "35 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:yinyang_sword"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 157,
+          "text": {
+            "zh_cn": "当你被任何攻击命中时，进入[狂暴前奏]阶段（35秒）：",
+            "en_us": "When hit by any attack, you enter [Rampage Prelude] (35 seconds):",
+            "zh_tw": "當你被任何攻擊命中時，進入[狂暴前奏]階段（35秒）："
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 167
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_death_target_1",
-            "outline": -65536
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:yinyang_sword"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:yinyang_sword"
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 8,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "monokuma_death_target_1",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "During this, after killing total players / 7, the frenzy ends and you transform into [Monokuma].",
-            "zh_cn": "在此期间击杀总玩家数量/7后疯魔结束变身为[黑白熊]。",
-            "zh_tw": "在此期間擊殺總玩家數量/7後瘋魔結束變身為[黑白熊]。"
+            "zh_cn": "阴阳剑右键蓄力1秒后释放3.2格范围AOE击杀（一次最多4人），丢弃键触发冲刺。",
+            "en_us": "Yin-Yang Sword: right-click to charge 1 second then release a 3.2-block AOE kill (up to 4 people at once); Q triggers a dash.",
+            "zh_tw": "陰陽劍右鍵蓄力1秒後釋放3.2格範圍AOE擊殺（一次最多4人），丟棄鍵觸發衝刺。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -598,96 +515,189 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_death_target_2",
-            "outline": -65536
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "e",
+            "skin": "minecraft:textures/entity/player/wide/zuri.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "f",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:yinyang_sword"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:yinyang_sword"
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "monokuma_death_target_2",
+            "linkId": "e",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "f",
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "3 / 3",
+                "en_us": "3 / 3",
+                "zh_tw": "3 / 3"
+              }
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "[Monokuma] form: nearly invulnerable, but cannot pick up items; 4-block aura effect.",
-            "zh_cn": "被黑白击杀的玩家会变成小黑白熊，小黑白熊不具有无敌和金币光环。",
-            "zh_tw": "被黑白擊殺的玩家會變成小黑白熊，小黑白熊不具有無敵和金幣光環。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "黑白",
+              "en_us": "Monokuma",
+              "zh_tw": "黑白"
+            },
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Invulnerable only means you don't die from normal attacks; forced deaths like the void and Voodoo cannot be blocked.",
-            "zh_cn": "[黑白熊]形态：几乎无敌，但无法拾取物品，周围4格光环效果。",
-            "zh_tw": "[黑白熊]形態：幾乎無敵，但無法拾取物品，周圍4格光環效果。"
+            "zh_cn": "在此期间击杀达到“当前存活玩家数/6（至少3人）”后疯魔结束，变身为[黑白熊]。",
+            "en_us": "During this, once your kills reach alive players / 6 (at least 3), the frenzy ends and you transform into [Monokuma].",
+            "zh_tw": "在此期間擊殺達到「當前存活玩家數/6（至少3人）」後瘋魔結束，變身為[黑白熊]。"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "At game end, win by attaching to the team of the nearest living player within 6 blocks.",
-            "zh_cn": "黑白熊光环内的玩家每5秒获得8金币、无限体力。",
-            "zh_tw": "黑白熊光環內的玩家每5秒獲得8金幣、無限體力。"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
+            3.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -698,17 +708,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "support",
       "title": {
-        "en_us": "Monokuma",
         "zh_cn": "黑白",
+        "en_us": "Monokuma",
         "zh_tw": "黑白"
       },
       "steps": [
@@ -723,46 +733,317 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "monokuma_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "黑白",
+              "en_us": "Monokuma",
+              "zh_tw": "黑白"
+            },
+            "lines": [
+              {
+                "zh_cn": "+8 金币",
+                "en_us": "+8 coins",
+                "zh_tw": "+8 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "trainmurdermystery:revolver",
+          "linkId": "item_1"
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "blockPos2": [
+            2,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
           }
         },
         {
           "type": "text",
-          "duration": 72,
+          "duration": 171,
           "text": {
-            "en_us": "Wins by attachment",
-            "zh_cn": "依附获胜",
-            "zh_tw": "依附獲勝"
+            "zh_cn": "黑白熊光环内的玩家每5秒获得8金币、无限体力。",
+            "en_us": "Players inside the aura gain 8 coin and infinite stamina every 5 seconds.",
+            "zh_tw": "黑白熊光環內的玩家每5秒獲得8金幣、無限體力。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 82
+          "duration": 181
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.35
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x999999"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Only appears in lobbies of 10+ players and only by transforming via the Monokuma modifier.",
-            "zh_cn": "仅在10人及以上的对局中出现，仅能通过黑白修饰符转变而成。",
-            "zh_tw": "僅在10人及以上的對局中出現，僅能通過黑白修飾符轉變而成。"
+            "zh_cn": "吃竹子：只属于真[黑白熊]，按下技能键吃竹子，期间体型变大且无法移动，6格内其他玩家会受到缓慢；冷却60秒。",
+            "en_us": "Eating Bamboo: only the real [Monokuma] has it; press the skill key to eat, growing in size and unable to move, and players within 6 blocks get Slowness; 60s cooldown.",
+            "zh_tw": "吃竹子：只屬於真[黑白熊]，按下技能鍵吃竹子，期間體型變大且無法移動，6格內其他玩家會受到緩慢；冷卻60秒。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -772,37 +1053,140 @@
           "duration": 200
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "黑白",
+        "en_us": "Monokuma",
+        "zh_tw": "黑白"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "亡命徒",
+              "en_us": "Loose End",
+              "zh_tw": "亡命徒"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
-          "duration": 160,
+          "duration": 99,
           "text": {
-            "en_us": "Invulnerability lifts after the good team or the bad team dies off.",
-            "zh_cn": "无敌仅代表不会因为普通攻击死亡，但虚空、巫毒等强制死亡无法抵挡。",
-            "zh_tw": "無敵僅代表不會因為普通攻擊死亡，但虛空、巫毒等強制死亡無法抵擋。"
+            "zh_cn": "亡命徒可以将你杀死。",
+            "en_us": "The Loose End can still kill you.",
+            "zh_tw": "亡命徒可以將你殺死。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 170
+          "duration": 109
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

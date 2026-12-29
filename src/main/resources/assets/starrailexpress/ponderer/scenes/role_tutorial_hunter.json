@@ -5,8 +5,8 @@
     "minecraft:bow"
   ],
   "title": {
-    "en_us": "Hunter",
     "zh_cn": "猎人",
+    "en_us": "Hunter",
     "zh_tw": "獵人"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Hunter",
         "zh_cn": "猎人",
+        "en_us": "Hunter",
         "zh_tw": "獵人"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hunter_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 86,
           "text": {
-            "en_us": "Hunt and tame in parallel.",
             "zh_cn": "猎杀与驯养并行。",
+            "en_us": "Hunt and tame in parallel.",
             "zh_tw": "獵殺與馴養並行。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "combat",
       "title": {
-        "en_us": "Hunter",
         "zh_cn": "猎人",
+        "en_us": "Hunter",
         "zh_tw": "獵人"
       },
       "steps": [
@@ -113,163 +114,89 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hunter_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:bow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
             "lines": [
               {
-                "en_us": "The bow enters a 5-second cooldown after killing a player",
-                "zh_cn": "弓在击杀玩家后进入5秒冷却",
-                "zh_tw": "弓在擊殺玩家後進入5秒冷卻"
+                "zh_cn": "bow",
+                "en_us": "bow",
+                "zh_tw": "bow"
+              },
+              {
+                "zh_cn": "tipped arrow",
+                "en_us": "tipped arrow",
+                "zh_tw": "tipped arrow"
               }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
             ],
-            "yaw": 180.0,
-            "linkId": "hunter_skill_target_0",
-            "outline": -6270419
-          }
-        },
-        {
-          "type": "idle",
-          "duration": 15
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "hunter_skill_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:bow",
-          "linkId": "hunter_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 142,
-          "text": {
-            "en_us": "The bow enters a 5-second cooldown after killing a player",
-            "zh_cn": "弓在击杀玩家后进入5秒冷却",
-            "zh_tw": "弓在擊殺玩家後進入5秒冷卻"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 152
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Hunter",
-        "zh_cn": "猎人",
-        "zh_tw": "獵人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hunter_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "hunter",
-            "columns": 4
+            "title": "ponder.starrailexpress.label.items"
           }
         },
         {
           "type": "text",
           "duration": 124,
           "text": {
-            "en_us": "Starts with a Bow; the shop sells Poison Arrows",
             "zh_cn": "开局自带一把弓，商店中可购买毒箭",
+            "en_us": "Starts with a Bow; the shop sells Poison Arrows",
             "zh_tw": "開局自帶一把弓，商店中可購買毒箭"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -279,247 +206,324 @@
           "duration": 134
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "The shop sells a random horse for 50 coin (40% Rainbow Horseshoe, 40% Crescent Sama Horseshoe, 20% Super Pig Horseshoe)",
-            "zh_cn": "商店花费50金币可购买随机马匹(40%彩虹马蹄铁,40%残月萨马蹄铁,20%超级猪马蹄铁)",
-            "zh_tw": "商店花費50金幣可購買隨機馬匹(40%彩虹馬蹄鐵,40%殘月薩馬蹄鐵,20%超級豬馬蹄鐵)"
-          },
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            2.08,
-            3.0
+            1.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:bow"
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 20
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 140,
-          "text": {
-            "en_us": "Spend 185 coin to buy a horse armor left by predecessors",
-            "zh_cn": "花费185金币可购买前人留下的马铠",
-            "zh_tw": "花費185金幣可購買前人留下的馬鎧"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 150
-        },
-        {
-          "type": "text",
-          "duration": 106,
-          "text": {
-            "en_us": "Can buy Lights Out and Camera Disable",
-            "zh_cn": "可购买关灯、监控失灵",
-            "zh_tw": "可購買關燈、監控失靈"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 116
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Hunter",
-        "zh_cn": "猎人",
-        "zh_tw": "獵人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:tipped_arrow",
+            "from": [
+              1.5,
+              2.1,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "hunter_main"
+            "to": [
+              5.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hunter_ally",
-            "outline": -6270419
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
-            "lines": [
-              {
-                "en_us": "Spawns bound with the Tamer",
-                "zh_cn": "与驯马师绑定生成",
-                "zh_tw": "與馴馬師綁定生成"
-              }
-            ],
-            "color": -6270419
-          }
-        },
-        {
-          "type": "text",
-          "duration": 88,
-          "text": {
-            "en_us": "Spawns bound with the Tamer",
-            "zh_cn": "与驯马师绑定生成",
-            "zh_tw": "與馴馬師綁定生成"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 98
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Hunter",
-        "zh_cn": "猎人",
-        "zh_tw": "獵人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hunter_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "poison_arrow:name",
-          "linkId": "hunter_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hunter_death_target_0",
-            "outline": -6270419
+            "linkId": "a",
+            "item": "minecraft:bow"
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "hunter_death_target_0",
+            "linkId": "b",
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 3",
+                "en_us": "1 / 3",
+                "zh_tw": "1 / 3"
+              }
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            1,
+            0,
+            3
+          ],
           "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 142,
+          "text": {
+            "zh_cn": "弓在击杀玩家后进入5秒冷却",
+            "en_us": "The bow enters a 5-second cooldown after killing a player",
+            "zh_tw": "弓在擊殺玩家後進入5秒冷卻"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 152
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              1.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -116.57
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:tipped_arrow",
+            "from": [
+              1.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              1.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:bow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              5.5,
+              1.0,
+              1.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 0.6667
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 3",
+                "en_us": "2 / 3",
+                "zh_tw": "2 / 3"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -63.43
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:tipped_arrow",
+            "from": [
+              1.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              5.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:bow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              5.5,
+              1.0,
+              5.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.6667,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "3 / 3",
+                "en_us": "3 / 3",
+                "zh_tw": "3 / 3"
+              },
+              {
+                "zh_cn": "tipped arrow",
+                "en_us": "tipped arrow",
+                "zh_tw": "tipped arrow"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "text",
           "duration": 115,
           "text": {
-            "en_us": "Every 3 kills grants an extra Poison Arrow",
             "zh_cn": "每击杀3个玩家会额外获得一根毒箭",
+            "en_us": "Every 3 kills grants an extra Poison Arrow",
             "zh_tw": "每擊殺3個玩家會額外獲得一根毒箭"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -529,34 +533,25 @@
           "duration": 125
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:bow",
-          "linkId": "hunter_line_item_1",
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
-        },
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": {
+        "zh_cn": "猎人",
+        "en_us": "Hunter",
+        "zh_tw": "獵人"
+      },
+      "steps": [
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "hunter_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
           "attachKeyFrame": true
         },
         {
@@ -564,26 +559,153 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hunter_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:bow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "item": "trainmurdermystery:bat"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "d",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "d",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:rainbow_horseshoe"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "noellesroles:super_pig_horseshoe"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            2
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "On death, gives every other Killer-team member (including Killer-side neutrals and the Magician) a random horse",
             "zh_cn": "死亡时会给予其它杀手阵营(含杀手方中立、魔术师)每人一匹随机的马",
+            "en_us": "On death, gives every other Killer-team member (including Killer-side neutrals and the Magician) a random horse",
             "zh_tw": "死亡時會給予其他殺手陣營(含殺手方中立、魔術師)每人一匹隨機的馬"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -594,8 +716,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

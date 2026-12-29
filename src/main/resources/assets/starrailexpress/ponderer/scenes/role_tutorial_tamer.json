@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_tamer"
   ],
   "title": {
-    "en_us": "Tamer",
     "zh_cn": "驯马师",
+    "en_us": "Tamer",
     "zh_tw": "馴馬師"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Tamer",
         "zh_cn": "驯马师",
+        "en_us": "Tamer",
         "zh_tw": "馴馬師"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "tamer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 103,
           "text": {
-            "en_us": "Provide horses for your companions.",
             "zh_cn": "为你的同伴提供马匹。",
+            "en_us": "Provide horses for your companions.",
             "zh_tw": "為你的同伴提供馬匹。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "trade",
       "title": {
-        "en_us": "Tamer",
         "zh_cn": "驯马师",
+        "en_us": "Tamer",
         "zh_tw": "馴馬師"
       },
       "steps": [
@@ -113,34 +114,116 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "tamer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "tamer",
-            "columns": 4
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 90,
+          "text": {
+            "zh_cn": "与猎人绑定生成",
+            "en_us": "Spawns bound with the Hunter",
+            "zh_tw": "與獵人綁定生成"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 100
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:horse_spawn_egg"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "horse spawn egg",
+                "en_us": "horse spawn egg",
+                "zh_tw": "horse spawn egg"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "可以购买随机一匹彩虹马/残月萨马(随机获得对应马蹄铁)",
             "en_us": "The shop sells a random Rainbow Horse / Crescent Sama for 100 coin (you get the corresponding horseshoe)",
-            "zh_cn": "商店花费100金币可购买随机一匹彩虹马/残月萨马(随机获得对应马蹄铁)",
-            "zh_tw": "商店花費100金幣可購買隨機一匹彩虹馬/殘月薩馬(隨機獲得對應馬蹄鐵)"
+            "zh_tw": "可以購買隨機一匹彩虹馬/殘月薩馬(隨機獲得對應馬蹄鐵)"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -150,17 +233,70 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-200 金币",
+                "en_us": "-200 coins",
+                "zh_tw": "-200 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:predecessor_horse_armor"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "前人留下的马铠",
+                "en_us": "Predecessor's Horse Armor",
+                "zh_tw": "前人留下的馬鎧"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
           "type": "text",
           "duration": 140,
           "text": {
+            "zh_cn": "可以购买前人留下的马铠",
             "en_us": "Spend 200 coin to buy a horse armor left by predecessors",
-            "zh_cn": "花费200金币可购买前人留下的马铠",
-            "zh_tw": "花費200金幣可購買前人留下的馬鎧"
+            "zh_tw": "可以購買前人留下的馬鎧"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -170,25 +306,70 @@
           "duration": 150
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-200 金币",
+                "en_us": "-200 coins",
+                "zh_tw": "-200 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:super_pig_horseshoe"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "超级猪马蹄铁",
+                "en_us": "Super Pig Horseshoe",
+                "zh_tw": "超級豬馬蹄鐵"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 117,
           "text": {
+            "zh_cn": "可以购买超级猪马蹄铁",
             "en_us": "Spend 200 coin to buy a Super Pig Horseshoe",
-            "zh_cn": "花费200金币可购买超级猪马蹄铁",
-            "zh_tw": "花費200金幣可購買超級豬馬蹄鐵"
+            "zh_tw": "可以購買超級豬馬蹄鐵"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -199,91 +380,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Tamer",
-        "zh_cn": "驯马师",
-        "zh_tw": "馴馬師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "tamer_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "tamer_ally",
-            "outline": -2968436
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
-            "lines": [
-              {
-                "en_us": "Spawns bound with the Hunter",
-                "zh_cn": "与猎人绑定生成",
-                "zh_tw": "與獵人綁定生成"
-              }
-            ],
-            "color": -2968436
-          }
-        },
-        {
-          "type": "text",
-          "duration": 90,
-          "text": {
-            "en_us": "Spawns bound with the Hunter",
-            "zh_cn": "与猎人绑定生成",
-            "zh_tw": "與獵人綁定生成"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 100
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

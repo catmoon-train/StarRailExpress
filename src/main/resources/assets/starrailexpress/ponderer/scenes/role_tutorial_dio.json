@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_dio"
   ],
   "title": {
-    "en_us": "Dio",
     "zh_cn": "迪奥",
+    "en_us": "Dio",
     "zh_tw": "迪奧"
   },
   "structures": [
-    "starrailexpress:role_tutorial_graveyard"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Dio",
         "zh_cn": "迪奥",
+        "en_us": "Dio",
         "zh_tw": "迪奧"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "dio_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 178,
           "text": {
-            "en_us": "The limits of human power are absolute — which is why, I'll stop being human!",
             "zh_cn": "人类的能力是有极限的，所以，我不做人啦！",
+            "en_us": "The limits of human power are absolute — which is why, I'll stop being human!",
             "zh_tw": "人類的能力是有極限的，所以，我不做人啦！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +89,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Dio",
         "zh_cn": "迪奥",
+        "en_us": "Dio",
         "zh_tw": "迪奧"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,313 +114,207 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "dio_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:throwing_knife",
-          "linkId": "dio_skill_item_0"
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "飞刀",
+                "en_us": "Throwing Knife",
+                "zh_tw": "飛刀"
+              },
+              {
+                "zh_cn": "blackout",
+                "en_us": "blackout",
+                "zh_tw": "blackout"
+              },
+              {
+                "zh_cn": "开锁器",
+                "en_us": "Lockpick",
+                "zh_tw": "開鎖器"
+              },
+              {
+                "zh_cn": "压路机",
+                "en_us": "压路机",
+                "zh_tw": "壓路機"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "starrailexpress:blackout"
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:throwing_knife",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "starrailexpress:blackout"
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "dio_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
+            "color": -14935006,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -1,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 175,
           "text": {
-            "en_us": "Active skill - Time Stop: base duration 10 seconds; each successful use adds +0.5 seconds to the next; 15-second cooldown; unlocked by devouring corpses.",
-            "zh_cn": "飞刀：Q键或右键蓄力投掷飞刀，远程武器。",
-            "zh_tw": "飛刀：Q鍵或右鍵蓄力投擲飛刀，遠程武器。"
+            "zh_cn": "商店可购买飞刀、停电、开锁器和压路机。",
+            "en_us": "The shop sells Throwing Knives, Power Outage, Lockpicks, and a Road Roller.",
+            "zh_tw": "商店可購買飛刀、停電、開鎖器和壓路機。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 185
         },
         {
-          "type": "text",
-          "duration": 149,
-          "text": {
-            "en_us": "The Clockmaker, Jotaro, and Sakuya can move during time stop.",
-            "zh_cn": "在时间停止期间，除了你以外的大部分玩家将无法移动、无法使用物品。",
-            "zh_tw": "在時間停止期間，除了你以外的大部分玩家將無法移動、無法使用物品。"
-          },
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:throwing_knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:throwing_knife"
         },
         {
           "type": "idle",
-          "duration": 159
+          "duration": 12
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Dio",
-        "zh_cn": "迪奥",
-        "zh_tw": "迪奧"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:throwing_knife",
+            "from": [
+              2.5,
+              2.1,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "dio_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "During time stop, most players but you cannot move or use items.",
-                "zh_cn": "主动技能-时间停止：基础持续时间10秒，每成功释放一次下次时长+0.5秒，冷却15秒,吸食尸体解锁。",
-                "zh_tw": "主動技能-時間停止：基礎持續時間10秒，每成功釋放一次下次時長+0.5秒，冷卻15秒,吸食屍體解鎖。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_skill_target_0",
-            "outline": -10496
-          }
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "dio_main",
             "to": [
-              4.1,
-              1.0,
-              2.0
+              5.5,
+              1.9,
+              3.5
             ],
-            "duration": 45
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 15
+            "arc": 0.45,
+            "duration": 12
+          }
         },
         {
           "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "dio_skill_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "text",
-          "duration": 155,
-          "text": {
-            "en_us": "During time stop, most players but you cannot move or use items.",
-            "zh_cn": "主动技能-时间停止：基础持续时间10秒，每成功释放一次下次时长+0.5秒，冷却15秒,吸食尸体解锁。",
-            "zh_tw": "主動技能-時間停止：基礎持續時間10秒，每成功釋放一次下次時長+0.5秒，冷卻15秒,吸食屍體解鎖。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 165
-        },
-        {
-          "type": "text",
-          "duration": 67,
-          "text": {
-            "en_us": "Special Passive",
-            "zh_cn": "特殊被动",
-            "zh_tw": "特殊被動"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 77
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Dio",
-        "zh_cn": "迪奥",
-        "zh_tw": "迪奧"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "b",
             "pos": [
-              3.0,
+              5.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "dio",
-            "columns": 4
+              3.5
+            ]
           }
         },
         {
           "type": "text",
           "duration": 166,
           "text": {
+            "zh_cn": "飞刀：丢弃键或右键蓄力投掷飞刀，远程武器。",
             "en_us": "Throwing Knife: Q or right-click to charge and throw; a ranged weapon.",
-            "zh_cn": "商店可购买飞刀、停电、撬锁器。",
-            "zh_tw": "商店可購買飛刀、停電、撬鎖器。"
+            "zh_tw": "飛刀：丟棄鍵或右鍵蓄力投擲飛刀，遠程武器。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -430,23 +325,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "body",
+      "id": "skill",
       "title": {
-        "en_us": "Dio",
         "zh_cn": "迪奥",
+        "en_us": "Dio",
         "zh_tw": "迪奧"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -455,12 +350,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "dio_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -468,40 +364,400 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "dio_victim"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
           "type": "starrailexpress:role_death",
           "attachKeyFrame": true,
           "parameters": {
-            "linkId": "dio_victim",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.eat",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "基础持续时间10秒，每成功释放一次下次时长+0.5秒，冷却15秒,吸食尸体解锁。",
+            "en_us": "Active skill - Time Stop: base duration 10 seconds; each successful use adds +0.5 seconds to the next; 15-second cooldown; unlocked by devouring corpses.",
+            "zh_tw": "基礎持續時間10秒，每成功釋放一次下次時長+0.5秒，冷卻15秒,吸食屍體解鎖。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "基础持续时间10秒，每成功释放一次下次时长+0.5秒，冷却15秒,吸食尸体解锁。",
+            "en_us": "Active skill - Time Stop: base duration 10 seconds; each successful use adds +0.5 seconds to the next; 15-second cooldown; unlocked by devouring corpses.",
+            "zh_tw": "基礎持續時間10秒，每成功釋放一次下次時長+0.5秒，冷卻15秒,吸食屍體解鎖。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            2
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 155,
+          "text": {
+            "zh_cn": "在时间停止期间，除了你以外的大部分玩家将无法移动、无法使用物品。",
+            "en_us": "During time stop, most players but you cannot move or use items.",
+            "zh_tw": "在時間停止期間，除了你以外的大部分玩家將無法移動、無法使用物品。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 165
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "d",
+            "color": "0x00FFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 149,
+          "text": {
+            "zh_cn": "钟表匠、承太郎、女仆长咲夜在时间停止期间可以移动。",
+            "en_us": "The Clockmaker, Jotaro, and Sakuya can move during time stop.",
+            "zh_tw": "鐘錶匠、承太郎、女僕長咲夜在時間停止期間可以移動。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 159
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "title": {
+        "zh_cn": "迪奥",
+        "en_us": "Dio",
+        "zh_tw": "迪奧"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.eat",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 / 8",
+                "en_us": "8 / 8",
+                "zh_tw": "8 / 8"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
           }
         },
         {
           "type": "text",
           "duration": 112,
           "text": {
-            "en_us": "Unlocked after devouring several corpses",
             "zh_cn": "需要吸食数个尸体后解锁",
+            "en_us": "Unlocked after devouring several corpses",
             "zh_tw": "需要吸食數個屍體後解鎖"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -511,286 +767,98 @@
           "duration": 122
         },
         {
-          "type": "text",
-          "duration": 135,
-          "text": {
-            "en_us": "Devouring another corpse adds 30s of temporary health",
-            "zh_cn": "下一次吸食尸体增加30s临时生命",
-            "zh_tw": "下一次吸食屍體增加30s臨時生命"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 145
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Dio",
-        "zh_cn": "迪奥",
-        "zh_tw": "迪奧"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "dio_main"
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_target",
-            "outline": -10496
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "action": "face",
+            "linkId": "c",
+            "yaw": 116.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.3,
+                "color": -16776961
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "The shop sells Throwing Knives, Power Outage, and Lockpicks.",
-                "zh_cn": "你无法透视承太郎，承太郎也无法透视到你。",
-                "zh_tw": "你無法透視承太郎，承太郎也無法透視到你。"
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
               }
             ]
           }
         },
         {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "en_us": "The shop sells Throwing Knives, Power Outage, and Lockpicks.",
-            "zh_cn": "你无法透视承太郎，承太郎也无法透视到你。",
-            "zh_tw": "你無法透視承太郎，承太郎也無法透視到你。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 158
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Dio",
-        "zh_cn": "迪奥",
-        "zh_tw": "迪奧"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_ally",
-            "outline": -10496
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
-            "lines": [
-              {
-                "en_us": "Takes up 2 Killer slots, spawns bound with Jotaro (Sheriff team), and spontaneously ignites in daytime.",
-                "zh_cn": "占用2个杀手位，与承太郎(警长阵营)绑定生成，会在白天自燃。",
-                "zh_tw": "佔用2個殺手位，與承太郎(警長陣營)綁定生成，會在白天自燃。"
-              }
-            ],
-            "color": -10496
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Takes up 2 Killer slots, spawns bound with Jotaro (Sheriff team), and spontaneously ignites in daytime.",
-            "zh_cn": "占用2个杀手位，与承太郎(警长阵营)绑定生成，会在白天自燃。",
-            "zh_tw": "佔用2個殺手位，與承太郎(警長陣營)綁定生成，會在白天自燃。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Dio",
-        "zh_cn": "迪奥",
-        "zh_tw": "迪奧"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "dio_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You can see through Jotaro within 7 blocks (highlighted in gold, no need to enable instinct).",
-            "zh_cn": "钟表匠、承太郎、女仆长咲夜在时间停止期间可以移动。",
-            "zh_tw": "鐘錶匠、承太郎、女僕長咲夜在時間停止期間可以移動。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 72,
-          "text": {
-            "en_us": "The Final Carnival",
-            "zh_cn": "最后的狂欢",
-            "zh_tw": "最後的狂歡"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 82
-        },
-        {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 151,
           "text": {
-            "en_us": "On being hit, immune to death and gain 30s of temporary health",
             "zh_cn": "被击中后，免疫死亡，获得30s的临时生命",
+            "en_us": "On being hit, immune to death and gain 30s of temporary health",
             "zh_tw": "被擊中後，免疫死亡，獲得30s的臨時生命"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -800,9 +868,227 @@
           "duration": 161
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.0,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 121,
+          "text": {
+            "zh_cn": "期间被击中一次直接死亡。",
+            "en_us": "During this, one more hit kills you outright.",
+            "zh_tw": "期間被擊中一次直接死亡。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 131
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.eat",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.3,
+                "color": -16776961
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 135,
+          "text": {
+            "zh_cn": "下一次吸食尸体增加30s临时生命",
+            "en_us": "Devouring another corpse adds 30s of temporary health",
+            "zh_tw": "下一次吸食屍體增加30s臨時生命"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 145
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "text",
+          "duration": 104,
+          "text": {
+            "zh_cn": "期间获得速度提升。",
+            "en_us": "During this, you gain a Speed boost.",
+            "zh_tw": "期間獲得速度提升。"
+          },
+          "point": [
+            1.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 114
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

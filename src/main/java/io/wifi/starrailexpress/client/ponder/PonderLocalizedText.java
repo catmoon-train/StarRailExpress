@@ -72,6 +72,14 @@ public final class PonderLocalizedText {
         return of("");
     }
 
+    /** 编辑器保存时保留所有语言，不能把当前客户端的显示文字写回三语场景。 */
+    public JsonElement toJson() {
+        if (byLang.containsKey("plain")) return new com.google.gson.JsonPrimitive(byLang.get("plain"));
+        JsonObject object = new JsonObject();
+        byLang.forEach(object::addProperty);
+        return object;
+    }
+
     /** 当前语言下的纯文本；用于计算宽度。 */
     public String plain() {
         String selected = "en_us";

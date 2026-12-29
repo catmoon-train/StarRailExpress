@@ -1,0 +1,455 @@
+{
+  "formatVersion": 1,
+  "id": "starrailexpress:role_tutorial.spirit_walker",
+  "items": [
+    "starrailexpress:role_ponder_spirit_walker"
+  ],
+  "title": {
+    "zh_cn": "灵界行者",
+    "en_us": "Spirit Walker",
+    "zh_tw": "靈界行者"
+  },
+  "structures": [
+    "starrailexpress:role_tutorial_common"
+  ],
+  "tags": [],
+  "customTags": {},
+  "scenes": [
+    {
+      "id": "faction",
+      "title": {
+        "zh_cn": "灵界行者",
+        "en_us": "Spirit Walker",
+        "zh_tw": "靈界行者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 68,
+          "text": {
+            "zh_cn": "平民阵营",
+            "en_us": "Civilian Faction",
+            "zh_tw": "平民陣營"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 78
+        },
+        {
+          "type": "text",
+          "duration": 140,
+          "text": {
+            "zh_cn": "灵魂离体，游离于生死之间。",
+            "en_us": "Step outside your body and drift between life and death.",
+            "zh_tw": "靈魂離體，游離於生死之間。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 150
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "title": {
+        "zh_cn": "灵界行者",
+        "en_us": "Spirit Walker",
+        "zh_tw": "靈界行者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:puppeteer_body",
+          "pos": [
+            1.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0x8BEAFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.5,
+              3.5
+            ],
+            "duration": 15,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "按下技能键使灵魂离开身体，再次按下技能键返回本体。",
+            "en_us": "Press the skill key to make your soul leave your body, and press it again to return to your body.",
+            "zh_tw": "按下技能鍵使靈魂離開身體，再次按下技能鍵返回本體。"
+          },
+          "point": [
+            2.5,
+            2.45,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.5,
+              3.5
+            ],
+            "duration": 22,
+            "from": [
+              2.5,
+              1.5,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              2.0,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              4.5,
+              1.5,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "灵魂能飞，能穿墙，且最远离开身体30格",
+            "en_us": "The soul can fly and pass through walls, and can get at most 30 blocks away from your body",
+            "zh_tw": "靈魂能飛，能穿牆，且最遠離開身體30格"
+          },
+          "point": [
+            5.5,
+            3.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -0.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xA48BFA"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "灵魂飞行期间，你能够看到其它玩家的皮肤，察觉到处于里世界的玩家，但是无法听到别人发出的声音。",
+            "en_us": "While your soul is flying, you can see the skins of other players and notice players in the Otherworld, but you cannot hear any sound others make.",
+            "zh_tw": "靈魂飛行期間，你能夠看到其他玩家的皮膚，察覺到處於裏世界的玩家，但是無法聽到別人發出的聲音。"
+          },
+          "point": [
+            5.5,
+            3.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 104.04
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              5.15,
+              3.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 18,
+            "from": [
+              5.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "text",
+          "duration": 151,
+          "text": {
+            "zh_cn": "其它人无法通过本能透视到处于灵魂状态的你",
+            "en_us": "Others cannot see you with instinct while you are in soul form",
+            "zh_tw": "其他人無法通過本能透視到處於靈魂狀態的你"
+          },
+          "point": [
+            1.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 161
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    }
+  ]
+}

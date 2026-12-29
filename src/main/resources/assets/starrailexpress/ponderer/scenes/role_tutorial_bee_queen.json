@@ -5,12 +5,14 @@
     "starrailexpress:role_ponder_bee_queen"
   ],
   "title": {
-    "en_us": "Bee Queen",
     "zh_cn": "蜂后",
+    "en_us": "Bee Queen",
     "zh_tw": "蜂後"
   },
   "structures": [
-    "starrailexpress:role_tutorial_graveyard"
+    "starrailexpress:role_tutorial_graveyard",
+    "starrailexpress:role_tutorial_carriage",
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Bee Queen",
         "zh_cn": "蜂后",
+        "en_us": "Bee Queen",
         "zh_tw": "蜂後"
       },
       "steps": [
@@ -34,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +53,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -68,16 +71,45 @@
         },
         {
           "type": "text",
+          "duration": 106,
+          "text": {
+            "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has its own independent win condition",
+            "zh_tw": "擁有獨立勝利條件"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 116
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
           "duration": 113,
           "text": {
-            "en_us": "🐝 Revive corpses and build your bee army!",
             "zh_cn": "🐝 组成你的蜜蜂大军！",
+            "en_us": "🐝 Revive corpses and build your bee army!",
             "zh_tw": "🐝 組成你的蜜蜂大軍！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +120,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "rescue",
       "title": {
-        "en_us": "Bee Queen",
         "zh_cn": "蜂后",
+        "en_us": "Bee Queen",
         "zh_tw": "蜂後"
       },
       "steps": [
@@ -113,75 +145,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 99,
-          "text": {
-            "en_us": "Owns the Bee Family text channel.",
-            "zh_cn": "拥有蜜蜂家族文字频道。",
-            "zh_tw": "擁有蜜蜂家族文字頻道。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 109
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Bee Queen",
-        "zh_cn": "蜂后",
-        "zh_tw": "蜂後"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "bee_queen_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "bee_queen",
-            "columns": 4
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -189,40 +159,184 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_death_target_0",
-            "outline": -3584
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "bee_queen_death_target_0",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-75 金币",
+                "en_us": "-75 coins",
+                "zh_tw": "-75 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "工蜂",
+              "en_us": "Worker Bee",
+              "zh_tw": "工蜂"
+            },
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Spend 75 coin and right-click a corpse to revive it as a Worker Bee. A Worker Bee lives at most 120s. After a Worker Bee poisons someone, it dies immediately.",
             "zh_cn": "花费75金币，右键尸体，将其复活为工蜂。工蜂最多可存活120s。工蜂使人中毒后，会立即死亡。",
+            "en_us": "Spend 75 coin and right-click a corpse to revive it as a Worker Bee. A Worker Bee lives at most 120s. After a Worker Bee poisons someone, it dies immediately.",
             "zh_tw": "花費75金幣，右鍵屍體，將其復活為工蜂。工蜂最多可存活120s。工蜂使人中毒後，會立即死亡。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -232,99 +346,53 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "bee_queen_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "bee_queen_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Aim at a player's corpse, spend 300 coin on 【Choose Heir】: when you die, they revive as the new Bee Queen. The new Bee Queen inherits your coin. If their coin is below 100, they receive 100 coin.",
-            "zh_cn": "对准一名玩家尸体，花费300金币【选择继承者】，你死亡后，它将复活成为新的蜂后。新的蜂后将会继承你的金币。如果他的金币数量少于100金币，它将会得到100金币。",
-            "zh_tw": "對準一名玩家屍體，花費300金幣【選擇繼承者】，你死亡後，它將復活成為新的蜂後。新的蜂後將會繼承你的金幣。如果他的金幣數量少於100金幣，它將會得到100金幣。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "bee_queen_death_target_2",
-            "outline": -3584
-          }
+          "duration": 24
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "bee_queen_death_target_2",
+            "linkId": "c",
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+50 金币",
+                "en_us": "+50 coins",
+                "zh_tw": "+50 金幣"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 144,
           "text": {
-            "en_us": "After a Bee Family member kills a player, you get 50 coin.",
             "zh_cn": "蜜蜂家族成员杀死一名玩家后，你将得到50金币。",
+            "en_us": "After a Bee Family member kills a player, you get 50 coin.",
             "zh_tw": "蜜蜂家族成員殺死一名玩家後，你將得到50金幣。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -335,23 +403,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "body",
+      "id": "skill",
       "title": {
-        "en_us": "Bee Queen",
         "zh_cn": "蜂后",
+        "en_us": "Bee Queen",
         "zh_tw": "蜂後"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -360,12 +428,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -373,40 +442,179 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_victim"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
           "type": "starrailexpress:role_death",
           "attachKeyFrame": true,
           "parameters": {
-            "linkId": "bee_queen_victim",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-120 金币",
+                "en_us": "-120 coins",
+                "zh_tw": "-120 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 18
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 32
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-75 金币",
+                "en_us": "-75 coins",
+                "zh_tw": "-75 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.bee.loop_aggressive",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "马蜂",
+              "en_us": "Wasp",
+              "zh_tw": "馬蜂"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Spend 150 coin to trigger 【Summon Empowerment】, making the next corpse you revive become a Wasp.",
-            "zh_cn": "可使用150金币触发【召唤强化】，使下次右键尸体复活为马蜂。",
-            "zh_tw": "可使用150金幣觸發【召喚強化】，使下次右鍵屍體復活為馬蜂。"
+            "zh_cn": "先按技能键购买召唤强化，再右键尸体支付复活费用。这一次起来的是马蜂。",
+            "en_us": "Buy Summon Empowerment with the skill key, then right-click a body and pay for revival. This time a Wasp rises.",
+            "zh_tw": "先按技能鍵購買召喚強化，再右鍵屍體支付復活費用。這一次起來的是馬蜂。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -417,23 +625,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "bond",
       "title": {
-        "en_us": "Bee Queen",
         "zh_cn": "蜂后",
+        "en_us": "Bee Queen",
         "zh_tw": "蜂後"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -442,101 +650,267 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "text",
-          "duration": 65,
-          "text": {
-            "en_us": "The Bee Family",
-            "zh_cn": "蜜蜂家族",
-            "zh_tw": "蜜蜂家族"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 75
-        },
-        {
-          "type": "text",
-          "duration": 140,
-          "text": {
-            "en_us": "Win by surviving to the end together with the Bee Family",
-            "zh_cn": "和蜜蜂家族一同存活到最后胜利",
-            "zh_tw": "和蜜蜂家族一同存活到最後勝利"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 150
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "bee_queen_death_target_2",
-            "outline": -3584
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "bee_queen_death_target_2",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "indicate_success",
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 34
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-300 金币",
+                "en_us": "-300 coins",
+                "zh_tw": "-300 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "GREEN",
+            "duration": 45,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "highlight_section",
           "blockPos": [
-            3,
-            0,
+            4,
+            1,
             3
-          ]
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 166,
+          "text": {
+            "zh_cn": "用技能切换键选「选择继承者」，瞄准尸体按技能键标记。",
+            "en_us": "Switch to Choose Heir. Aim at a body and use the skill key to mark it.",
+            "zh_tw": "用技能切換鍵選「選擇繼承者」，瞄準屍體按技能鍵標記。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 176
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": -180.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "蜂后",
+              "en_us": "Bee Queen",
+              "zh_tw": "蜂後"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "If the Bee Family dies off, the new Bee Queen and all summoned Worker Bees and Wasps revert to their original roles.",
-            "zh_cn": "若蜜蜂家族死亡，新的蜂后、所有召唤的工蜂和马蜂将会变回原有职业。",
-            "zh_tw": "若蜜蜂家族死亡，新的蜂後、所有召喚的工蜂和馬蜂將會變回原有職業。"
+            "zh_cn": "你死亡时，继承者才以蜂后身份复活，继承金币，余额至少为100。",
+            "en_us": "Only when you die does the heir revive as Queen, inheriting your coins with a minimum balance of 100.",
+            "zh_tw": "你死亡時，繼承者才以蜂後身份復活，繼承金幣，餘額至少為100。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -547,8 +921,232 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": {
+        "zh_cn": "蜂后",
+        "en_us": "Bee Queen",
+        "zh_tw": "蜂後"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_carriage",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "idle",
+          "duration": 36
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 35,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 35,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 116.57
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "text",
+          "duration": 178,
+          "text": {
+            "zh_cn": "切换到家族频道技能，按技能键开关与蜂群的文字联络。",
+            "en_us": "Switch to the family channel skill and use the skill key to toggle hive chat.",
+            "zh_tw": "切換到家族頻道技能，按技能鍵開關與蜂群的文字聯絡。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 188
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

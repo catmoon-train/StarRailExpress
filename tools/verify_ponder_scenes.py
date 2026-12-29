@@ -31,6 +31,19 @@ NAMES = os.path.join(ASSETS, "role_name_goals", "lang", "zh_cn.json")
 
 LOCALES = ("zh_cn", "en_us", "zh_tw")
 COLOR_RE = re.compile(r"§[0-9a-fk-orA-FK-OR]")
+LINK_RE = re.compile(r"\[([^\[\]]*)\]\(([^()\s]*)\)")
+KEY_RE = re.compile(r"\[key:([A-Za-z0-9_]+)\]")
+ICON_RE = re.compile(r"\[icon:[A-Za-z0-9_]+\]")
+# 与 gen_ponder_scenes.KEY_LABELS 的简体中文列保持一致：字幕里的键名是可读文字。
+KEY_LABELS = {
+    "skill": "技能键", "ability": "技能键", "next_skill": "技能切换键",
+    "right_click": "右键", "left_click": "左键", "middle_click": "中键",
+    "sneak": "潜行键", "sprint": "疾跑键", "drop": "丢弃键", "jump": "跳跃键",
+    "attack": "攻击键", "use": "使用键", "forward": "前进键", "left": "左移键",
+    "esc": "Esc", "fool_prayer": "愚者祈祷键", "chair": "就座键",
+    "chair_follow": "跟随就座键", "r": "R 键",
+}
+PREFIX_RE = re.compile(r"^\s*(?:#{1,6}\s*|[-*+]\s+|\d+[.)、]\s*)")
 
 # 通用胜利目标：不是介绍原文，但属于游戏规则本身，允许出现在第一段。
 GENERIC_GOALS = {
@@ -59,7 +72,16 @@ def load(path):
 
 
 def clean(text):
-    return COLOR_RE.sub("", text or "").replace("%%", "%").strip()
+    """与 gen_ponder_scenes.plain 对齐：去掉富文本标记、列表序号与颜色码。"""
+    text = COLOR_RE.sub("", text or "")
+    text = LINK_RE.sub(lambda m: m.group(1), text)
+    text = KEY_RE.sub(lambda m: KEY_LABELS.get(m.group(1), m.group(1).upper()
+                                                if len(m.group(1)) <= 3 else m.group(1)), text)
+    text = ICON_RE.sub("", text)
+    text = text.replace("%%", "%").replace("**", "")
+    while text.startswith("> "):
+        text = text[2:].lstrip()
+    return PREFIX_RE.sub("", text).strip()
 
 
 def check_scene(path):
@@ -184,8 +206,13 @@ def main():
                 if step.get("type") != "text":
                     continue
                 value = clean((step.get("text") or {}).get("zh_cn", ""))
-                if value and value not in allowed:
-                    warn(scene_id, "正文不是介绍原文：%s" % value[:40])
+                if not value or value in allowed:
+                    continue
+                # 分镜允许把相邻两句用 `3+4` 拼成一条字幕：拆开后逐句都能对上原文即可。
+                pieces = [piece for piece in value.split(" ") if piece]
+                if len(pieces) > 1 and all(piece in allowed for piece in pieces):
+                    continue
+                warn(scene_id, "正文不是介绍原文：%s" % value[:40])
 
     print("scenes checked:", len(files))
     print("errors:", len(errors))

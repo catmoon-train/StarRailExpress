@@ -5,11 +5,12 @@
     "starrailexpress:role_ponder_ghost_eye"
   ],
   "title": {
-    "en_us": "Ghost Eye Yang Jian",
     "zh_cn": "鬼眼·杨间",
+    "en_us": "Ghost Eye Yang Jian",
     "zh_tw": "鬼眼·楊間"
   },
   "structures": [
+    "starrailexpress:role_tutorial_corridor",
     "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Ghost Eye Yang Jian",
         "zh_cn": "鬼眼·杨间",
+        "en_us": "Ghost Eye Yang Jian",
         "zh_tw": "鬼眼·楊間"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ghost_eye_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The Ghost Eye periodically scans nearby players, revealing them as white outlines; deploying the Domain blocks Killer see-through and blinds enemies.",
             "zh_cn": "一双眼睛究竟能看到什么呢？",
+            "en_us": "The Ghost Eye periodically scans nearby players, revealing them as white outlines; deploying the Domain blocks Killer see-through and blinds enemies.",
             "zh_tw": "一雙眼睛究竟能看到什麼呢？"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +90,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "vision",
       "title": {
-        "en_us": "Ghost Eye Yang Jian",
         "zh_cn": "鬼眼·杨间",
+        "en_us": "Ghost Eye Yang Jian",
         "zh_tw": "鬼眼·楊間"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,81 +115,63 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ghost_eye_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Uncanny Domain: Press the ability key to open a domain with a 13-block radius for 6 seconds, with a 70-second cooldown.",
-                "zh_cn": "诡域：按技能键展开半径13格的诡域，持续6秒，冷却70秒。",
-                "zh_tw": "詭域：按技能鍵展開半徑13格的詭域，持續6秒，冷卻70秒。"
-              },
-              {
-                "en_us": "The domain follows you but only traps players within range when you cast it.",
-                "zh_cn": "诡域随你移动，只困住展开瞬间在范围内的玩家。",
-                "zh_tw": "詭域隨你移動，只困住展開瞬間在範圍內的玩家。"
-              },
-              {
-                "en_us": "Everyone inside can see the red mist marking the boundary.",
-                "zh_cn": "域内所有人都能通过红雾辨认边界。",
-                "zh_tw": "域內所有人都能透過紅霧辨認邊界。"
-              },
-              {
-                "en_us": "Your instinct reveals the outlines of everyone else inside for the entire duration.",
-                "zh_cn": "你能持续用直觉看见域内其他玩家的轮廓。",
-                "zh_tw": "你能持續用直覺看見域內其他玩家的輪廓。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
         },
         {
-          "type": "highlight_section",
+          "type": "set_block",
+          "block": "minecraft:stone",
           "blockPos": [
             3,
-            0,
+            1,
             3
           ],
-          "duration": 220,
-          "color": "blue"
+          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Trapped players lose Killer Instinct and suffer Slowness II, Darkness and Blindness.\nWalking out leads them back inside.",
-                "zh_cn": "被困者失去杀手直觉，受到缓慢II、黑暗和失明，试图走出边界时会绕回域内。",
-                "zh_tw": "被困者失去殺手直覺，受到緩慢II、黑暗和失明，試圖走出邊界時會繞回域內。"
+                "zh_cn": "16 秒",
+                "en_us": "16 s",
+                "zh_tw": "16 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
+          }
         },
         {
           "type": "spawn_particles",
-          "particle": "minecraft:sculk_soul",
+          "particle": "minecraft:sonic_boom",
           "pos": [
-            3.0,
-            1.9,
-            3.0
+            2.5,
+            1.0,
+            3.5
           ],
           "distribution": "box",
           "spread": [
@@ -198,23 +182,45 @@
           "count": 8,
           "duration": 60,
           "motion": [
-            0,
+            0.0,
             0.04,
-            0
+            0.0
           ]
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Players on opposite sides cannot see one another, even during a Ghost Eye scan.",
-            "zh_cn": "诡域内外的玩家互相看不见，鬼眼扫描也无法越过边界。",
-            "zh_tw": "詭域內外的玩家互相看不見，鬼眼掃描也無法越過邊界。"
+            "zh_cn": "鬼眼：每16秒自动扫描周围20格，以白色轮廓显示范围内的玩家，持续2秒。",
+            "en_us": "Ghost Eye: Every 16 seconds, a scan reveals players within 20 blocks as white outlines for 2 seconds.",
+            "zh_tw": "鬼眼：每16秒自動掃描周圍20格，以白色輪廓顯示範圍內的玩家，持續2秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -224,18 +230,126 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              4.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 158,
+          "text": {
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)。",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)。"
+          },
+          "point": [
+            4.5,
+            2.17,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 168
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vision",
+      "id": "domain",
       "title": {
-        "en_us": "Ghost Eye Yang Jian",
         "zh_cn": "鬼眼·杨间",
+        "en_us": "Ghost Eye Yang Jian",
         "zh_tw": "鬼眼·楊間"
       },
       "steps": [
@@ -250,12 +364,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ghost_eye_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -263,26 +378,229 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              3.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ghost_eye_target",
-            "outline": 4294967295
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "pos": [
+              6.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Ghost Eye: Every 16 seconds, a scan reveals players within 20 blocks as white outlines for 2 seconds.",
-                "zh_cn": "鬼眼：每16秒自动扫描周围20格，以白色轮廓显示范围内的玩家，持续2秒。",
-                "zh_tw": "鬼眼：每16秒自動掃描周圍20格，以白色輪廓顯示範圍內的玩家，持續2秒。"
+                "zh_cn": "6 秒",
+                "en_us": "6 s",
+                "zh_tw": "6 秒"
               }
+            ]
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            0,
+            0,
+            1
+          ],
+          "blockPos2": [
+            4,
+            1,
+            5
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -9034445,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFF4ED"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "visible": false
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "诡域：按技能键展开半径13格的诡域，持续6秒，冷却70秒。",
+            "en_us": "Uncanny Domain: Press the ability key to open a domain with a 13-block radius for 6 seconds, with a 70-second cooldown.",
+            "zh_tw": "詭域：按技能鍵展開半徑13格的詭域，持續6秒，冷卻70秒。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              2.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            1,
+            0,
+            0
+          ],
+          "blockPos2": [
+            5,
+            1,
+            4
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "text",
+          "duration": 176,
+          "text": {
+            "zh_cn": "诡域随你移动，但只会困住展开瞬间处在技能范围内的玩家。",
+            "en_us": "The domain follows you but only traps players within range when you cast it.",
+            "zh_tw": "詭域隨你移動，但只會困住展開瞬間處在技能範圍內的玩家。"
+          },
+          "point": [
+            3.5,
+            2.17,
+            2.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 186
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:portal",
+          "pos": [
+            5.5,
+            1.0,
+            4.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
             ]
           }
         },
@@ -290,14 +608,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Ghost Eye: Every 16 seconds, a scan reveals players within 20 blocks as white outlines for 2 seconds.",
-            "zh_cn": "鬼眼：每16秒自动扫描周围20格，以白色轮廓显示范围内的玩家，持续2秒。",
-            "zh_tw": "鬼眼：每16秒自動掃描周圍20格，以白色輪廓顯示範圍內的玩家，持續2秒。"
+            "zh_cn": "被困者失去本能透视，受到缓慢II、黑暗和失明，玩家试图走出边界时会绕回域内。",
+            "en_us": "Trapped players lose Killer Instinct and suffer Slowness II, Darkness and Blindness. Walking out leads them back inside.",
+            "zh_tw": "被困者失去本能透視，受到緩慢II、黑暗和失明，玩家試圖走出邊界時會繞回域內。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.39,
+            2.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -307,108 +625,75 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Ghost Eye Yang Jian",
-        "zh_cn": "鬼眼·杨间",
-        "zh_tw": "鬼眼·楊間"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
+          "type": "highlight_section",
+          "blockPos": [
+            6,
+            1,
+            5
+          ],
+          "blockPos2": [
+            6,
+            1,
+            5
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "ghost_eye_main"
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:monokuma_revolver",
-          "linkId": "ghost_eye_line_item_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 12
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "ghost_eye_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hide",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "ghost_eye_main"
+            "linkId": "c",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -1,
+            "alpha": 0.45,
+            "mode": "fog"
           }
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 182,
           "text": {
-            "en_us": "Complete two tasks for a revolver; if you die before getting it, a revolver drops where you fell.",
-            "zh_cn": "完成两个任务后获得左轮手枪；在获得左轮手枪之前阵亡，会在死亡位置掉落一把左轮手枪。",
-            "zh_tw": "完成兩個任務後獲得左輪手槍；在獲得左輪手槍之前陣亡，會在死亡位置掉落一把左輪手槍。"
+            "zh_cn": "诡域内外的玩家互相看不见，鬼眼扫描无法越过边界。",
+            "en_us": "Players on opposite sides cannot see one another, even during a Ghost Eye scan.",
+            "zh_tw": "詭域內外的玩家互相看不見，鬼眼掃描無法越過邊界。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.61,
+            2.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 192
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

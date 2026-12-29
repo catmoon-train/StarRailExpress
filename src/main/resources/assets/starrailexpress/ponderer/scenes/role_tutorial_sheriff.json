@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_sheriff"
   ],
   "title": {
-    "en_us": "Sheriff",
     "zh_cn": "警卫",
+    "en_us": "Sheriff",
     "zh_tw": "警衛"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Sheriff",
         "zh_cn": "警卫",
+        "en_us": "Sheriff",
         "zh_tw": "警衛"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sheriff_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 122,
           "text": {
-            "en_us": "Use your gun to complete tasks and earn coins.",
             "zh_cn": "保护列车上的乘客。",
+            "en_us": "Use your gun to complete tasks and earn coins.",
             "zh_tw": "保護列車上的乘客。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Sheriff",
         "zh_cn": "警卫",
+        "en_us": "Sheriff",
         "zh_tw": "警衛"
       },
       "steps": [
@@ -113,12 +114,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sheriff_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -126,135 +140,82 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "sheriff_skill_target_0",
-            "outline": -14972187
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:handcuffs",
-          "linkId": "sheriff_skill_item_0"
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:handcuffs",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            3.0
-          ],
-          "direction": "down"
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "sheriff_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Handcuffs: right-click another player to cuff them; a cuffed player is slowed and cannot left-click interact.",
-            "zh_cn": "手铐：对其他玩家右键使用，被拷住的玩家行动受限且无法进行左键交互。",
-            "zh_tw": "手銬：對其他玩家右鍵使用，被拷住的玩家行動受限且無法進行左鍵交互。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Sheriff",
-        "zh_cn": "警卫",
-        "zh_tw": "警衛"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "sheriff_main"
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_currency",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "sheriff",
-            "columns": 4
+            "lines": [
+              {
+                "zh_cn": "-150 金币",
+                "en_us": "-150 coins",
+                "zh_tw": "-150 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:handcuffs"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "手铐",
+                "en_us": "Handcuffs",
+                "zh_tw": "手銬"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
           }
         },
         {
           "type": "text",
           "duration": 101,
           "text": {
-            "en_us": "You can buy Handcuffs in the shop.",
             "zh_cn": "可在商店中购买手铐",
+            "en_us": "You can buy Handcuffs in the shop.",
             "zh_tw": "可在商店中購買手銬"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -264,202 +225,165 @@
           "duration": 111
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Sheriff",
-        "zh_cn": "警卫",
-        "zh_tw": "警衛"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "sheriff_main"
+            "linkId": "a",
+            "item": "noellesroles:handcuffs"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:monokuma_revolver",
-          "linkId": "sheriff_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 155,
-          "text": {
-            "en_us": "After completing two tasks you earn a Revolver (once per match).",
-            "zh_cn": "完成两个任务后可获得一把左轮手枪(单局仅触发一次)。",
-            "zh_tw": "完成兩個任務後可獲得一把左輪手槍(單局僅觸發一次)。"
-          },
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:handcuffs"
         },
         {
-          "type": "idle",
-          "duration": 165
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "sheriff_death_target_1",
-            "outline": -14972187
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "sheriff_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 139,
-          "text": {
-            "en_us": "If you kill a Civilian, you die from the wrongful kill.",
-            "zh_cn": "如果杀死平民,你会因误杀平民而亡。",
-            "zh_tw": "如果殺死平民,你會因誤殺平民而亡。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 149
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "sheriff_skill_target_2",
-            "outline": -14972187
+            "linkId": "a"
           }
         },
         {
           "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "sheriff_main",
+            "linkId": "b",
             "pose": "crouching"
-          },
-          "attachKeyFrame": true
+          }
         },
         {
-          "type": "highlight_section",
+          "type": "indicate_redstone",
           "blockPos": [
-            2,
-            0,
-            2
-          ],
-          "blockPos2": [
             4,
             0,
-            4
+            3
           ],
-          "duration": 240,
-          "color": "green"
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "sheriff_main",
-            "pose": "standing"
-          },
           "attachKeyFrame": true
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手铐：对其他玩家右键使用，被拷住的玩家行动受限且无法进行左键交互。",
+            "en_us": "Handcuffs: right-click another player to cuff them; a cuffed player is slowed and cannot left-click interact.",
+            "zh_tw": "手銬：對其他玩家右鍵使用，被拷住的玩家行動受限且無法進行左鍵交互。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "count": 1,
-          "item": "noellesroles:handcuffs",
-          "linkId": "sheriff_line_item_2",
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:knife"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手铐：对其他玩家右键使用，被拷住的玩家行动受限且无法进行左键交互。",
+            "en_us": "Handcuffs: right-click another player to cuff them; a cuffed player is slowed and cannot left-click interact.",
+            "zh_tw": "手銬：對其他玩家右鍵使用，被拷住的玩家行動受限且無法進行左鍵交互。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 60
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 140,
           "text": {
-            "en_us": "A cuffed player can break free by holding the sneak key.",
             "zh_cn": "被手铐拷住的玩家可通过按住潜行键来挣脱控制。",
+            "en_us": "A cuffed player can break free by holding the sneak key.",
             "zh_tw": "被手銬拷住的玩家可通過按住潛行鍵來掙脫控制。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -470,8 +394,483 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "title": {
+        "zh_cn": "警卫",
+        "en_us": "Sheriff",
+        "zh_tw": "警衛"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "左轮手枪",
+                "en_us": "Revolver",
+                "zh_tw": "左輪手槍"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 158,
+          "text": {
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)。",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)。"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 168
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver",
+            "from": [
+              3.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 158,
+          "text": {
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)。",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)。"
+          },
+          "point": [
+            3.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 168
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "警卫",
+        "en_us": "Sheriff",
+        "zh_tw": "警衛"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 139,
+          "text": {
+            "zh_cn": "如果杀死平民,你会因误杀平民而亡。",
+            "en_us": "If you kill a Civilian, you die from the wrongful kill.",
+            "zh_tw": "如果殺死平民,你會因誤殺平民而亡。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 149
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "警卫",
+        "en_us": "Sheriff",
+        "zh_tw": "警衛"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "sheriff",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

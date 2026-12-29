@@ -1,0 +1,1420 @@
+{
+  "formatVersion": 1,
+  "id": "starrailexpress:role_tutorial.director",
+  "items": [
+    "noellesroles:silver_screen",
+    "noellesroles:recorder",
+    "trainmurdermystery:lockpick"
+  ],
+  "title": {
+    "zh_cn": "导演",
+    "en_us": "Director",
+    "zh_tw": "導演"
+  },
+  "structures": [
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
+  ],
+  "tags": [],
+  "customTags": {},
+  "scenes": [
+    {
+      "id": "faction",
+      "title": {
+        "zh_cn": "导演",
+        "en_us": "Director",
+        "zh_tw": "導演"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 61,
+          "text": {
+            "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
+            "zh_tw": "中立陣營"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 71
+        },
+        {
+          "type": "text",
+          "duration": 104,
+          "text": {
+            "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has an independent victory condition",
+            "zh_tw": "擁有獨立勝利條件"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 114
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "记录幕布中的杀机，挑选你的主演并上演完美终章。",
+            "en_us": "Capture fatal scenes on the silver screen, cast your Lead Actor, and direct the final act.",
+            "zh_tw": "記錄幕布中的殺機，挑選你的主演並上演完美終章。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "investigation",
+      "title": {
+        "zh_cn": "导演",
+        "en_us": "Director",
+        "zh_tw": "導演"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:silver_screen"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "银幕",
+                "en_us": "Silver Screen",
+                "zh_tw": "銀幕"
+              },
+              {
+                "zh_cn": "录像机",
+                "en_us": "Recorder",
+                "zh_tw": "錄影機"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开局自带1个银幕与1个录像机，商店可以购买银幕、开锁器与录像机。",
+            "en_us": "You start with 1 Silver Screen and 1 Recorder; the shop sells Silver Screen (100 coins), Lockpick (150 coins) and Recorder (100 coins).",
+            "zh_tw": "開局自帶1個銀幕與1個錄影機，商店可以購買銀幕、開鎖器與錄影機。"
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:silver_screen"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            0,
+            1
+          ],
+          "blockPos2": [
+            6,
+            1,
+            5
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "create_entity",
+          "entity": "minecraft:armor_stand",
+          "pos": [
+            3.5,
+            1.0,
+            2.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "右键地板可在前方展开长20格、高3格、宽8格的银幕区域并生成隐藏相机架。",
+            "en_us": "Right-click a floor to project a 20x3x8 Silver Screen zone ahead and place a hidden camera stand.",
+            "zh_tw": "右鍵地板可在前方展開長20格、高3格、寬8格的銀幕區域並生成隱藏相機架。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            3,
+            1,
+            2
+          ],
+          "blockPos2": [
+            3,
+            1,
+            2
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:film",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "4 秒",
+                "en_us": "4 s",
+                "zh_tw": "4 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:film"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当玩家在银幕区域内因刀、左轮手枪、球棒、短管霰弹枪、手榴弹、飞刀、飞斧或弹幕死亡时，相机架会显现4秒并记录死因，随后重新变为仅导演可见，同时给予导演对应死因的胶片。",
+            "en_us": "When a player dies inside the zone from a Knife, Revolver, Bat, Short Shotgun, Grenade, Throwing Knife, Throwing Axe, or Danmuku, the stand reveals itself for 4 seconds and records that cause before becoming visible only to you again; you also receive a Film recording that cause.",
+            "zh_tw": "當玩家在銀幕區域內因刀、左輪手槍、球棒、短管霰彈槍、手榴彈、飛刀、飛斧或彈幕死亡時，相機架會顯現4秒並記錄死因，隨後重新變為僅導演可見，同時給予導演對應死因的膠片。"
+          },
+          "point": [
+            1.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "text",
+          "duration": 146,
+          "text": {
+            "zh_cn": "相机架显现期间可被其他玩家使用武器摧毁。",
+            "en_us": "Revealed stands can be destroyed by other players' weapons.",
+            "zh_tw": "相機架顯現期間可被其他玩家使用武器摧毀。"
+          },
+          "point": [
+            1.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 156
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "导演",
+        "en_us": "Director",
+        "zh_tw": "導演"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:recorder"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:recorder"
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "右键使用录像机开始录制，录制时间持续20秒。",
+            "en_us": "Right-click your Recorder to start recording for 20 seconds; any of those causes happening inside a 10-block cone in front of you is recorded, and each one gives you a Film of that cause.",
+            "zh_tw": "右鍵使用錄影機開始錄製，錄製時間持續20秒。"
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 90,
+            "from": [
+              1.5,
+              1.1,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.1,
+              1.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 90,
+            "from": [
+              1.5,
+              1.1,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.1,
+              5.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "胶片",
+                "en_us": "Film",
+                "zh_tw": "膠片"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 153,
+          "text": {
+            "zh_cn": "录制期间，导演前方10格锥形范围内发生的上述死因都会被记录，并各给予你一张对应死因的胶片。",
+            "en_us": "The Recorder then needs 60 seconds before it can be used again.",
+            "zh_tw": "錄製期間，導演前方10格錐形範圍內發生的上述死因都會被記錄，並各給予你一張對應死因的膠片。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 163
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "title": {
+        "zh_cn": "导演",
+        "en_us": "Director",
+        "zh_tw": "導演"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_carriage",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_screen",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": "ponder.starrailexpress.screen.select_player",
+            "hint": "ponder.starrailexpress.screen.pick_hint",
+            "columns": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "未开幕时可在背包中选择一名非特殊职业的玩家作为主演（可随时更换目标）。",
+            "en_us": "Before Opening, choose another role-eligible player in your inventory as your Lead Actor (you may switch targets at any time).",
+            "zh_tw": "未開幕時可在背包中選擇一名非特殊職業的玩家作為主演（可隨時更換目標）。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xEDC461"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 167,
+          "text": {
+            "zh_cn": "可开启本能，但仅能看到自己选定的主演。",
+            "en_us": "Instinct can be toggled on, highlighting only your selected Lead Actor.",
+            "zh_tw": "可開啟本能，但僅能看到自己選定的主演。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 177
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -12172183,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "40 秒",
+                "en_us": "40 s",
+                "zh_tw": "40 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "技能【构想】： 进入构想状态，获得无敌、隐身与里世界视野，持续40秒，冷却100秒。",
+            "en_us": "Skill [Conceive]: enter a state of Concealment with invulnerability, invisibility and the otherworld's sight for 40 seconds, on a 100 second cooldown.",
+            "zh_tw": "技能【構想】： 進入構想狀態，獲得無敵、隱身與裏世界視野，持續40秒，冷卻100秒。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:film"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:film"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "技能【预演】： 手持胶片释放技能可将其加入预演名单（上限与要求数量均为开局人数/6），潜行释放可移除最近一次加入的胶片；开幕后无法使用此技能。",
+            "en_us": "Skill [Rehearse]: while holding a Film, use the skill to add it to the rehearsal list (the cap and the required count are both the starting player count divided by 6); sneaking removes the most recently added Film; this skill cannot be used after the Opening begins.",
+            "zh_tw": "技能【預演】： 手持膠片釋放技能可將其加入預演名單（上限與要求數量均為開局人數/6），潛行釋放可移除最近一次加入的膠片；開幕後無法使用此技能。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "技能【开幕】： 一局仅一次，需已选定主演且预演名单集齐要求数量的胶片。",
+            "en_us": "Skill [Opening]: once per match; requires a selected Lead Actor and a rehearsal list filled with the required number of Films.",
+            "zh_tw": "技能【開幕】： 一局僅一次，需已選定主演且預演名單集齊要求數量的膠片。"
+          },
+          "point": [
+            2.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "主演",
+              "en_us": "Lead Actor",
+              "zh_tw": "主演"
+            },
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.1,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 151,
+          "text": {
+            "zh_cn": "释放后将目标变为拥有2层护盾的主演。",
+            "en_us": "It turns the target into a Lead Actor with 2 layers of shield.",
+            "zh_tw": "釋放後將目標變為擁有2層護盾的主演。"
+          },
+          "point": [
+            2.64,
+            1.95,
+            3.36
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 161
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 137,
+          "text": {
+            "zh_cn": "超时未完成则导演与主演一同死亡",
+            "en_us": "If the time runs out, both you and the Lead Actor die.",
+            "zh_tw": "超時未完成則導演與主演一同死亡"
+          },
+          "point": [
+            2.64,
+            2.17,
+            3.36
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 147
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "导演",
+        "en_us": "Director",
+        "zh_tw": "導演"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "director",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    }
+  ]
+}

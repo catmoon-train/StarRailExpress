@@ -47,3 +47,4 @@ tools/quickbuild/__pycache__/
 __pycache__/
 /.pi/
 /sre-pack-compat
+HANDOFF.md

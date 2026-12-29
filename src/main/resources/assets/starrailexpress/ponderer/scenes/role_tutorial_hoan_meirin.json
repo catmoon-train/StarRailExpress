@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_hoan_meirin"
   ],
   "title": {
-    "en_us": "Hoan meirin",
     "zh_cn": "红师傅",
+    "en_us": "Hoan meirin",
     "zh_tw": "紅師傅"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Hoan meirin",
         "zh_cn": "红师傅",
+        "en_us": "Hoan meirin",
         "zh_tw": "紅師傅"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hoan_meirin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 108,
           "text": {
-            "en_us": "\"I've been right here waiting for you\"",
             "zh_cn": "“我一直在这里等着你”",
+            "en_us": "\"I've been right here waiting for you\"",
             "zh_tw": "“我一直在這裏等著你”"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +90,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "movement",
       "title": {
-        "en_us": "Hoan meirin",
         "zh_cn": "红师傅",
+        "en_us": "Hoan meirin",
         "zh_tw": "紅師傅"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,140 +115,92 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hoan_meirin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "text",
-          "duration": 108,
-          "text": {
-            "en_us": "You start with one layer of Qi Shield.",
-            "zh_cn": "你默认拥有一层气盾。",
-            "zh_tw": "你默認擁有一層氣盾。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 118
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Hoan meirin",
-        "zh_cn": "红师傅",
-        "zh_tw": "紅師傅"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hoan_meirin_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Press the skill key for 10s of Levitation II. 60s cooldown.",
-                "zh_cn": "按下技能键获得10s漂浮II效果。冷却60s。",
-                "zh_tw": "按下技能鍵獲得10s漂浮II效果。冷卻60s。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+            "duration": 50
+          }
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Press the skill key for 10s of Levitation II. 60s cooldown.",
-                "zh_cn": "按下技能键获得10s漂浮II效果。冷却60s。",
-                "zh_tw": "按下技能鍵獲得10s漂浮II效果。冷卻60s。"
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
-          "type": "idle",
-          "duration": 40
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              3.5,
+              3.5
+            ],
+            "duration": 28,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 146,
           "text": {
-            "en_us": "Press the skill key for 10s of Levitation II. 60s cooldown.",
             "zh_cn": "按下技能键获得10s漂浮II效果。冷却60s。",
+            "en_us": "Press the skill key for 10s of Levitation II. 60s cooldown.",
             "zh_tw": "按下技能鍵獲得10s漂浮II效果。冷卻60s。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            4.45,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -257,70 +211,74 @@
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              5.05,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "hoan_meirin_main",
+            "action": "glide",
+            "linkId": "a",
             "to": [
-              4.1,
+              2.5,
               1.0,
-              2.0
+              3.5
             ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
+            "duration": 14,
+            "from": [
+              2.5,
+              3.5,
+              3.5
+            ]
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1667,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 128,
           "text": {
-            "en_us": "During this, press the skill key again to end it.",
             "zh_cn": "期间可再次按下技能键关闭技能。",
+            "en_us": "During this, press the skill key again to end it.",
             "zh_tw": "期間可再次按下技能鍵關閉技能。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -330,44 +288,115 @@
           "duration": 138
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              5.0,
+              0.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "hoan_meirin_death_target_2",
-            "outline": -815996
+            "duration": 18
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            0,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "hoan_meirin_death_target_2",
+            "linkId": "a",
             "pos": [
-              5.0,
+              0.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "如果你周围5格内没人，你将在60s后死去。",
             "en_us": "Passive - Fear of Loneliness: if no one is within 5 blocks of you, you die after 60s.",
-            "zh_cn": "被动-惧怕孤独：如果你周围5格内没人，你将在60s后死去。",
-            "zh_tw": "被動-懼怕孤獨：如果你周圍5格內沒人，你將在60s後死去。"
+            "zh_tw": "如果你周圍5格內沒人，你將在60s後死去。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            0.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -378,23 +407,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "combat",
       "title": {
-        "en_us": "Hoan meirin",
         "zh_cn": "红师傅",
+        "en_us": "Hoan meirin",
         "zh_tw": "紅師傅"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -403,106 +432,144 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hoan_meirin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "text",
-          "duration": 81,
-          "text": {
-            "en_us": "An easter-egg character",
-            "zh_cn": "彩蛋角色",
-            "zh_tw": "彩蛋角色"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
         },
         {
-          "type": "idle",
-          "duration": 91
-        },
-        {
-          "type": "text",
-          "duration": 90,
-          "text": {
-            "en_us": "Only spawns on jumpable maps",
-            "zh_cn": "只在可跳跃地图中生成",
-            "zh_tw": "只在可跳躍地圖中生成"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 100
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
           "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "hoan_meirin_main",
+            "linkId": "a",
             "to": [
-              4.1,
+              3.5,
               1.0,
-              2.0
+              3.5
             ],
-            "duration": 40
-          },
+            "duration": 12
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.2
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 5",
+                "en_us": "1 / 5",
+                "zh_tw": "1 / 5"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.2,
+              "after": 0.4
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 5",
+                "en_us": "2 / 5",
+                "zh_tw": "2 / 5"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "text",
           "duration": 94,
           "text": {
-            "en_us": "Can punch people (left-click).",
             "zh_cn": "可以用拳头揍人（左键）。",
+            "en_us": "Can punch people (left-click).",
             "zh_tw": "可以用拳頭揍人（左鍵）。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -512,44 +579,147 @@
           "duration": 104
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.4,
+              "after": 0.6
+            },
+            "lines": [
+              {
+                "zh_cn": "3 / 5",
+                "en_us": "3 / 5",
+                "zh_tw": "3 / 5"
+              }
             ],
-            "yaw": 180.0,
-            "linkId": "hoan_meirin_death_target_3",
-            "outline": -815996
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.6,
+              "after": 0.8
+            },
+            "lines": [
+              {
+                "zh_cn": "4 / 5",
+                "en_us": "4 / 5",
+                "zh_tw": "4 / 5"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.8,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 / 5",
+                "en_us": "5 / 5",
+                "zh_tw": "5 / 5"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "hoan_meirin_death_target_3",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 160,
           "text": {
-            "en_us": "Hitting the same person 5 times kills them. Has cerebellum penalty.",
             "zh_cn": "揍同一人5次会使其死亡。有小脑惩罚。",
+            "en_us": "Hitting the same person 5 times kills them. Has cerebellum penalty.",
             "zh_tw": "揍同一人5次會使其死亡。有小腦懲罰。"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -559,25 +729,216 @@
           "duration": 170
         },
         {
-          "type": "indicate_success",
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "defense",
+      "title": {
+        "zh_cn": "红师傅",
+        "en_us": "Hoan meirin",
+        "zh_tw": "紅師傅"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.05,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 108,
+          "text": {
+            "zh_cn": "你默认拥有一层气盾。",
+            "en_us": "You start with one layer of Qi Shield.",
+            "zh_tw": "你默認擁有一層氣盾。"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 118
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.05,
+                "after": 0.0,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "highlight_section",
           "blockPos": [
-            3,
+            2,
             0,
-            3
-          ]
+            2
+          ],
+          "blockPos2": [
+            4,
+            1,
+            4
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              0.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              5.5,
+              1.0,
+              5.5
+            ],
+            "duration": 10
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Shields you gain from the Bartender are Qi Shields; when a Qi Shield breaks, it knocks back nearby people",
             "zh_cn": "你通过酒保获得的盾为气盾，气盾被打破后会击退周围人",
+            "en_us": "Shields you gain from the Bartender are Qi Shields; when a Qi Shield breaks, it knocks back nearby people",
             "zh_tw": "你通過酒保獲得的盾為氣盾，氣盾被打破後會擊退周圍人"
           },
           "point": [
-            3.0,
-            2.92,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -588,8 +949,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

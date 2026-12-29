@@ -5,12 +5,12 @@
     "noellesroles:mushroom_sample"
   ],
   "title": {
-    "en_us": "Mushroom Scholar",
     "zh_cn": "菌菇学者",
+    "en_us": "Mushroom Scholar",
     "zh_tw": "菌菇學者"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Mushroom Scholar",
         "zh_cn": "菌菇学者",
+        "en_us": "Mushroom Scholar",
         "zh_tw": "菌菇學者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mushroom_scholar_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 164,
           "text": {
-            "en_us": "Cultivate mushrooms by the bedside, telling the safe from the deadly.",
             "zh_cn": "在床边培育菌子，辨别安全与剧毒的实验结果。",
+            "en_us": "Cultivate mushrooms by the bedside, telling the safe from the deadly.",
             "zh_tw": "在床邊培育菌子，辨別安全與劇毒的實驗結果。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,8 +89,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -97,14 +98,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Mushroom Scholar",
         "zh_cn": "菌菇学者",
+        "en_us": "Mushroom Scholar",
         "zh_tw": "菌菇學者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,111 +114,165 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mushroom_scholar_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Use the skill-switch key to switch to skill 2; hold a mushroom and press the skill key to brew it into mushroom extract, 90s cd.",
-                "zh_cn": "可使用技能切换键切换到第二技能，手持蘑菇时按技能键可将蘑菇调制为对应蘑菇素，冷却 90 秒。",
-                "zh_tw": "可使用技能切換鍵切換到第二技能，手持蘑菇時按技能鍵可將蘑菇調製為對應蘑菇素，冷卻 90 秒。"
-              }
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
             ]
-          },
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:white_bed",
+          "blockPos": [
+            2,
+            1,
+            2
+          ],
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:mushroom_sample"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -180.0
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "mushroom_scholar_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
+            "progress": {
+              "before": 0.0,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 3",
+                "en_us": "1 / 3",
+                "zh_tw": "1 / 3"
+              }
             ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 12
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:mushroom_sample",
-          "linkId": "mushroom_scholar_line_item_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 0.6667
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 3",
+                "en_us": "2 / 3",
+                "zh_tw": "2 / 3"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.6667,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "3 / 3",
+                "en_us": "3 / 3",
+                "zh_tw": "3 / 3"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Within 3 blocks of a bed, press the skill key to open the \"cultivate mushrooms\" minigame: drag two differently colored potions onto the sample and run 3 experiments.",
             "zh_cn": "处在床的 3 格范围内时，按技能键可打开“培育菌子”小游戏：将两种不同颜色的药水拖到研究台上的菌子样本，完成 3 次实验。",
+            "en_us": "Within 3 blocks of a bed, press the skill key to open the \"cultivate mushrooms\" minigame: drag two differently colored potions onto the sample and run 3 experiments.",
             "zh_tw": "處在床的 3 格範圍內時，按技能鍵可打開“培育菌子”小遊戲：將兩種不同顏色的藥水拖到研究臺上的菌子樣本，完成 3 次實驗。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -227,38 +282,61 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
+            "linkId": "a",
+            "item": "noellesroles:safe_mushroom"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "无毒蘑菇",
+                "en_us": "Safe Mushroom",
+                "zh_tw": "無毒蘑菇"
+              },
+              {
+                "zh_cn": "剧毒蘑菇",
+                "en_us": "Deadly Mushroom",
+                "zh_tw": "劇毒蘑菇"
+              }
             ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "next_ability",
-            "text": "ponder.starrailexpress.ponder.press_next_ability"
-          },
-          "attachKeyFrame": true
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:poisonous_mushroom"
+          }
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
         },
         {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            3.5,
+            1.0,
+            4.5
           ],
           "motion": [
             0.0,
@@ -266,22 +344,21 @@
             0.0
           ],
           "count": 1,
-          "item": "noellesroles:mushroom_essence",
-          "linkId": "mushroom_scholar_line_item_1",
-          "attachKeyFrame": true
+          "item": "noellesroles:safe_mushroom",
+          "linkId": "item_1"
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Use the skill-switch key to switch to skill 2; hold a mushroom and press the skill key to brew it into mushroom extract, 90s cd.",
-            "zh_cn": "可使用技能切换键切换到第二技能，手持蘑菇时按技能键可将蘑菇调制为对应蘑菇素，冷却 90 秒。",
-            "zh_tw": "可使用技能切換鍵切換到第二技能，手持蘑菇時按技能鍵可將蘑菇調製為對應蘑菇素，冷卻 90 秒。"
+            "zh_cn": "实验完成后会依据调配过程获得无毒蘑菇或剧毒蘑菇，蘑菇可以被菌菇学者按丢弃键丢出。",
+            "en_us": "After an experiment, gain a non-toxic or toxic mushroom based on the process; mushrooms can be dropped with Q.",
+            "zh_tw": "實驗完成後會依據調配過程獲得無毒蘑菇或劇毒蘑菇，蘑菇可以被菌菇學者按丟棄鍵丟出。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -292,23 +369,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "support",
       "title": {
-        "en_us": "Mushroom Scholar",
         "zh_cn": "菌菇学者",
+        "en_us": "Mushroom Scholar",
         "zh_tw": "菌菇學者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -317,51 +394,509 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mushroom_scholar_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "mushroom_scholar",
-            "columns": 4
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:safe_mushroom"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:safe_mushroom"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 148,
+          "text": {
+            "zh_cn": "无毒蘑菇食用后会获得 20 秒负面效果抵抗",
+            "en_us": "Non-toxic mushroom: 20s negative-effect resistance on eating",
+            "zh_tw": "無毒蘑菇食用後會獲得 20 秒負面效果抵抗"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
           ],
-          "count": 1,
-          "item": "noellesroles:mushroom_sample",
-          "linkId": "mushroom_scholar_shop_line_0",
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 158
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:poisonous_mushroom"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:poisonous_mushroom"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFF4444"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "3 秒",
+                "en_us": "3 s",
+                "zh_tw": "3 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              4.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 178,
+          "text": {
+            "zh_cn": "剧毒蘑菇食用后会获得 20 秒故障和缓慢 I，并在3秒内无法控制方向。",
+            "en_us": "Toxic mushroom: 20s Glitch and Slowness I, plus 3s of no directional control.",
+            "zh_tw": "劇毒蘑菇食用後會獲得 20 秒故障和緩慢 I，並在3秒內無法控制方向。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 188
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:safe_mushroom"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              4.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              4.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:mushroom_essence"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0333,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "90 秒",
+                "en_us": "90 s",
+                "zh_tw": "90 秒"
+              },
+              {
+                "zh_cn": "蘑菇素",
+                "en_us": "Mushroom Essence",
+                "zh_tw": "蘑菇素"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "可使用技能切换键切换到第二技能，手持蘑菇时按技能键可将蘑菇调制为对应蘑菇素，冷却 90 秒。",
+            "en_us": "Use the skill-switch key to switch to skill 2; hold a mushroom and press the skill key to brew it into mushroom extract, 90s cd.",
+            "zh_tw": "可使用技能切換鍵切換到第二技能，手持蘑菇時按技能鍵可將蘑菇調製為對應蘑菇素，冷卻 90 秒。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "菌菇学者",
+        "en_us": "Mushroom Scholar",
+        "zh_tw": "菌菇學者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:mushroom_essence"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:mushroom_essence",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "蘑菇素可投掷，命中方块或玩家后使周围玩家获得对应蘑菇的效果。",
+            "en_us": "Mushroom extract is throwable; on hitting a block or player, nearby players get the matching mushroom effect.",
+            "zh_tw": "蘑菇素可投擲，命中方塊或玩家後使周圍玩家獲得對應蘑菇的效果。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:mushroom_sample"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "菌子样本",
+                "en_us": "Mushroom Sample",
+                "zh_tw": "菌子樣本"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 130,
           "text": {
-            "en_us": "Starts with a mushroom sample; shop sells samples.",
             "zh_cn": "开局拥有一份菌子样本，商店可购买菌子样本。",
+            "en_us": "Starts with a mushroom sample; shop sells samples.",
             "zh_tw": "開局擁有一份菌子樣本，商店可購買菌子樣本。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -372,23 +907,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "shop",
       "title": {
-        "en_us": "Mushroom Scholar",
         "zh_cn": "菌菇学者",
+        "en_us": "Mushroom Scholar",
         "zh_tw": "菌菇學者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -397,186 +932,42 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mushroom_scholar_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:mushroom_sample",
-          "linkId": "mushroom_scholar_line_item_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 20
         },
         {
-          "type": "text",
-          "duration": 99,
-          "text": {
-            "en_us": "Only on maps with sleeping tasks.",
-            "zh_cn": "只在启用睡觉任务的地图中生成。",
-            "zh_tw": "只在啟用睡覺任務的地圖中生成。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "mushroom_scholar",
+            "columns": 4
+          }
         },
         {
           "type": "idle",
-          "duration": 109
+          "duration": 80
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:safe_mushroom",
-          "linkId": "mushroom_scholar_line_item_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "After an experiment, gain a non-toxic or toxic mushroom based on the process; mushrooms can be dropped with Q.",
-            "zh_cn": "实验完成后会依据调配过程获得无毒蘑菇或剧毒蘑菇，蘑菇可以被菌菇学者按Q键丢出。",
-            "zh_tw": "實驗完成後會依據調配過程獲得無毒蘑菇或劇毒蘑菇，蘑菇可以被菌菇學者按Q鍵丟出。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "en_us": "Non-toxic mushroom: 20s negative-effect resistance on eating",
-            "zh_cn": "无毒蘑菇食用后会获得 20 秒负面效果抵抗",
-            "zh_tw": "無毒蘑菇食用後會獲得 20 秒負面效果抵抗"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 158
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:poisonous_mushroom",
-          "linkId": "mushroom_scholar_line_item_3",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 178,
-          "text": {
-            "en_us": "Toxic mushroom: 20s Glitch and Slowness I, plus 3s of no directional control.",
-            "zh_cn": "剧毒蘑菇食用后会获得 20 秒故障和缓慢 I，并在3秒内无法控制方向。",
-            "zh_tw": "劇毒蘑菇食用後會獲得 20 秒故障和緩慢 I，並在3秒內無法控制方向。"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 188
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:mushroom_essence",
-          "linkId": "mushroom_scholar_line_item_4",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Mushroom extract is throwable; on hitting a block or player, nearby players get the matching mushroom effect.",
-            "zh_cn": "蘑菇素可投掷，命中方块或玩家后使周围玩家获得对应蘑菇的效果。",
-            "zh_tw": "蘑菇素可投擲，命中方塊或玩家後使周圍玩家獲得對應蘑菇的效果。"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

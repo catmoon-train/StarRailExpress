@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_net_cop"
   ],
   "title": {
-    "en_us": "Net Cop",
     "zh_cn": "网警",
+    "en_us": "Net Cop",
     "zh_tw": "網警"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Net Cop",
         "zh_cn": "网警",
+        "en_us": "Net Cop",
         "zh_tw": "網警"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 149,
           "text": {
-            "en_us": "Maintain order on the train and bring the killers to justice!",
             "zh_cn": "维护列车的秩序，让杀手得到应有的制裁！",
+            "en_us": "Maintain order on the train and bring the killers to justice!",
             "zh_tw": "維護列車的秩序，讓殺手得到應有的制裁！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,63 +89,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Net Cop",
-        "zh_cn": "网警",
-        "zh_tw": "網警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "net_cop_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 160,
-          "text": {
-            "en_us": "Only spawns on maps where you can jump and that have minigame tasks",
-            "zh_cn": "仅在可跳跃且拥有小游戏任务的地图中刷新",
-            "zh_tw": "僅在可跳躍且擁有小遊戲任務的地圖中刷新"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 170
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -152,14 +98,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Net Cop",
         "zh_cn": "网警",
+        "en_us": "Net Cop",
         "zh_tw": "網警"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -168,177 +114,114 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_axe"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
             "lines": [
               {
-                "en_us": "After the Net Cop kills a player with a melee weapon, the weapon enters a 20-second cooldown; killing with an Explosive Crossbow puts the crossbow on a 12-second cooldown.",
-                "zh_cn": "网警使用近战武器击杀玩家后会使武器进入20秒冷却，使用爆炸弩击杀玩家时会使弩进入12秒冷却。",
-                "zh_tw": "網警使用近戰武器擊殺玩家後會使武器進入20秒冷卻，使用爆炸弩擊殺玩家時會使弩進入12秒冷卻。"
+                "zh_cn": "Dream的铁斧",
+                "en_us": "Dream's Iron Axe",
+                "zh_tw": "Dream的鐵斧"
               }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 85,
-          "text": {
-            "en_us": "Has a passive coin income",
-            "zh_cn": "拥有被动游戏币收入",
-            "zh_tw": "擁有被動遊戲幣收入"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 95
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "net_cop_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 34
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_axe"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Using the skill swaps your main-hand item to the off-hand; using it again swaps back.",
             "zh_cn": "释放技能可以将主手物品放到副手，再次释放技能取回副手上的物品。",
+            "en_us": "Using the skill swaps your main-hand item to the off-hand; using it again swaps back.",
             "zh_tw": "釋放技能可以將主手物品放到副手，再次釋放技能取回副手上的物品。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "net_cop_skill_target_2",
-            "outline": -16728104
-          }
-        },
-        {
-          "type": "idle",
-          "duration": 15
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "net_cop_skill_target_2",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "After the Net Cop kills a player with a melee weapon, the weapon enters a 20-second cooldown; killing with an Explosive Crossbow puts the crossbow on a 12-second cooldown.",
-            "zh_cn": "网警使用近战武器击杀玩家后会使武器进入20秒冷却，使用爆炸弩击杀玩家时会使弩进入12秒冷却。",
-            "zh_tw": "網警使用近戰武器擊殺玩家後會使武器進入20秒冷卻，使用爆炸弩擊殺玩家時會使弩進入12秒冷卻。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -349,23 +232,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "combat",
       "title": {
-        "en_us": "Net Cop",
         "zh_cn": "网警",
+        "en_us": "Net Cop",
         "zh_tw": "網警"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -374,95 +257,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "net_cop",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 124,
-          "text": {
-            "en_us": "You have no coin system and never earn any coin",
-            "zh_cn": "你没有金币系统且不会获得任何金币",
-            "zh_tw": "你沒有金幣系統且不會獲得任何金幣"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 134
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "The shop trades in minigame tokens: you may buy one of an Iron Axe / Diamond Sword / Heavy Hammer (buying grants 8 Wind Charges), and can buy an Explosive Crossbow and Firework Rocket",
-            "zh_cn": "商店中使用小游戏代币交易，可选择购买铁斧/钻石剑/重锤(购买后会获得8个风弹)的其中一个，可购买爆炸弩和烟花火箭",
-            "zh_tw": "商店中使用小遊戲代幣交易，可選擇購買鐵斧/鑽石劍/重錘(購買後會獲得8個風彈)的其中一個，可購買爆炸弩和煙花火箭"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "body",
-      "title": {
-        "en_us": "Net Cop",
-        "zh_cn": "网警",
-        "zh_tw": "網警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              1.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "net_cop_main"
+              3.5
+            ]
           }
         },
         {
@@ -470,152 +283,144 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_victim"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_axe"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
           }
         },
         {
           "type": "starrailexpress:role_death",
           "attachKeyFrame": true,
           "parameters": {
-            "linkId": "net_cop_victim",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+              3.5
+            ]
           }
         },
         {
-          "type": "text",
-          "duration": 167,
-          "text": {
-            "en_us": "When the Net Cop dies, the melee weapon they carry drops as a Revolver.",
-            "zh_cn": "网警死后，身上的近战武器会掉落为左轮手枪",
-            "zh_tw": "網警死後，身上的近戰武器會掉落為左輪手槍"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 177
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "mood",
-      "title": {
-        "en_us": "Net Cop",
-        "zh_cn": "网警",
-        "zh_tw": "網警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_timer",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "net_cop_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_mood",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Completing a minigame task restores an extra 30% Sanity; the Net Cop's minigame task refresh is not limited by normal tasks",
-                "zh_cn": "完成小游戏任务会额外恢复30%心情值，网警的小游戏任务刷新不受普通任务限制",
-                "zh_tw": "完成小遊戲任務會額外恢復30%心情值，網警的小遊戲任務刷新不受普通任務限制"
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
               }
             ]
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Completing a minigame task restores an extra 30% Sanity; the Net Cop's minigame task refresh is not limited by normal tasks",
-            "zh_cn": "完成小游戏任务会额外恢复30%心情值，网警的小游戏任务刷新不受普通任务限制",
-            "zh_tw": "完成小遊戲任務會額外恢復30%心情值，網警的小遊戲任務刷新不受普通任務限制"
-          },
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:crossbow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -75.96
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:crossbow"
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 20
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vitals",
-      "title": {
-        "en_us": "Net Cop",
-        "zh_cn": "网警",
-        "zh_tw": "網警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:firework_rocket",
+            "from": [
+              1.5,
+              2.1,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "net_cop_main"
+            "to": [
+              5.5,
+              1.9,
+              4.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
           }
         },
         {
@@ -625,27 +430,49 @@
             "bars": [
               {
                 "label": "ponder.starrailexpress.label.vitals",
-                "before": 0.4,
-                "after": 1.0,
+                "before": 1.0,
+                "after": 0.0,
                 "color": -65536
-              },
-              {
-                "label": "ponder.starrailexpress.label.shield",
-                "before": 0.0,
-                "after": 0.7,
-                "color": -16776961
               }
-            ],
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.6
+            },
             "lines": [
               {
-                "en_us": "The Explosive Crossbow kills the player hit by the firework and deals splash damage to nearby players (this damage drains virtual health but cannot be lethal).",
-                "zh_cn": "爆炸弩会击杀烟花火箭命中的那个玩家，并对周围玩家造成溅射伤害(此伤害会扣除虚拟血量，但不会致死)",
-                "zh_tw": "爆炸弩會擊殺煙花火箭命中的那個玩家，並對周圍玩家造成濺射傷害(此傷害會扣除虛擬血量，但不會致死)"
-              },
-              {
-                "en_us": "The Dream Heavy Hammer's virtual-health damage ignores virtual shields and normal shields (including weak and timed shields)",
-                "zh_cn": "注：重锤造成的虚拟血量伤害无视一切护盾",
-                "zh_tw": "注：重錘造成的虛擬血量傷害無視一切護盾"
+                "zh_cn": "12 秒",
+                "en_us": "12 s",
+                "zh_tw": "12 秒"
               }
             ]
           }
@@ -654,14 +481,209 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The Explosive Crossbow kills the player hit by the firework and deals splash damage to nearby players (this damage drains virtual health but cannot be lethal).",
-            "zh_cn": "爆炸弩会击杀烟花火箭命中的那个玩家，并对周围玩家造成溅射伤害(此伤害会扣除虚拟血量，但不会致死)",
-            "zh_tw": "爆炸弩會擊殺煙花火箭命中的那個玩家，並對周圍玩家造成濺射傷害(此傷害會扣除虛擬血量，但不會致死)"
+            "zh_cn": "网警使用铁斧/钻石剑/重锤击杀玩家后，该武器进入20秒冷却；爆炸弩每次直接命中玩家后都会使弩进入12秒冷却。",
+            "en_us": "After the Net Cop kills a player with the Iron Axe / Diamond Sword / Heavy Hammer, that weapon enters a 20-second cooldown; every direct crossbow hit puts the Explosive Crossbow on a 12-second cooldown.",
+            "zh_tw": "網警使用鐵斧/鑽石劍/重錘擊殺玩家後，該武器進入20秒冷卻；爆炸弩每次直接命中玩家後都會使弩進入12秒冷卻。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "e",
+            "skin": "minecraft:textures/entity/player/wide/zuri.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:crossbow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:crossbow"
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:firework_rocket",
+            "from": [
+              1.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.0,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "e",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.75,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "e",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "爆炸弩直接命中烟花火箭命中的玩家时会扣除其20点虚拟血量（归零才死亡），并对周围玩家造成会扣除虚拟血量但不会致死的溅射伤害",
+            "en_us": "The Explosive Crossbow takes 20 virtual health off the player hit by the firework (they die only when it reaches zero) and deals splash damage that drains virtual health but cannot be lethal.",
+            "zh_tw": "爆炸弩直接命中煙花火箭命中的玩家時會扣除其20點虛擬血量（歸零才死亡），並對周圍玩家造成會扣除虛擬血量但不會致死的濺射傷害"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -675,39 +697,80 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_skill_target_1",
-            "outline": -16728104
+            "linkId": "f",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_mace"
+          }
         },
         {
-          "type": "idle",
-          "duration": 35
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.6,
+                "color": -65536
+              },
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.15,
+                "after": 0.15,
+                "color": -16776961
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The Dream Heavy Hammer's virtual-health damage ignores virtual shields and normal shields (including weak and timed shields)",
             "zh_cn": "注：重锤造成的虚拟血量伤害无视一切护盾",
+            "en_us": "The Dream Heavy Hammer's virtual-health damage ignores virtual shields and normal shields (including weak and timed shields)",
             "zh_tw": "注：重錘造成的虛擬血量傷害無視一切護盾"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            1.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -718,23 +781,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "task",
       "title": {
-        "en_us": "Net Cop",
         "zh_cn": "网警",
+        "en_us": "Net Cop",
         "zh_tw": "網警"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -743,26 +806,289 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "net_cop_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "完成普通任务会获得1个游戏代币，完成小游戏任务会额外获得1个游戏代币",
+            "en_us": "Completing a normal task grants 1 game token; completing a minigame task grants 1 extra game token",
+            "zh_tw": "完成普通任務會獲得1個遊戲代幣，完成小遊戲任務會額外獲得1個遊戲代幣"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 0.5,
+                "after": 0.8,
+                "color": -16711936
+              }
+            ],
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ]
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Completing a normal task grants 1 game token; completing a minigame task grants 1 extra game token",
-            "zh_cn": "完成普通任务会获得1个游戏代币，完成小游戏任务会额外获得1个游戏代币",
-            "zh_tw": "完成普通任務會獲得1個遊戲代幣，完成小遊戲任務會額外獲得1個遊戲代幣"
+            "zh_cn": "完成小游戏任务会额外恢复30%心情值，网警的小游戏任务刷新不受普通任务限制",
+            "en_us": "Completing a minigame task restores an extra 30% Sanity; the Net Cop's minigame task refresh is not limited by normal tasks",
+            "zh_tw": "完成小遊戲任務會額外恢復30%心情值，網警的小遊戲任務刷新不受普通任務限制"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_axe"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "trainmurdermystery:revolver",
+          "linkId": "item_1"
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "网警死后，身上的铁斧/钻石剑/重锤会掉落为左轮手枪",
+            "en_us": "When the Net Cop dies, their Dream melee weapons (Iron Axe/Diamond Sword/Heavy Hammer) drop as a Revolver.",
+            "zh_tw": "網警死後，身上的鐵斧/鑽石劍/重錘會掉落為左輪手槍"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "网警",
+        "en_us": "Net Cop",
+        "zh_tw": "網警"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "Dream的铁斧",
+                "en_us": "Dream's Iron Axe",
+                "zh_tw": "Dream的鐵斧"
+              },
+              {
+                "zh_cn": "Dream的钻石剑",
+                "en_us": "Dream's Diamond Sword",
+                "zh_tw": "Dream的鑽石劍"
+              },
+              {
+                "zh_cn": "Dream的重锤",
+                "en_us": "Dream's Mace",
+                "zh_tw": "Dream的重錘"
+              },
+              {
+                "zh_cn": "crossbow",
+                "en_us": "crossbow",
+                "zh_tw": "crossbow"
+              },
+              {
+                "zh_cn": "firework rocket",
+                "en_us": "firework rocket",
+                "zh_tw": "firework rocket"
+              },
+              {
+                "zh_cn": "wind charge",
+                "en_us": "wind charge",
+                "zh_tw": "wind charge"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:dream_mace"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "商店中使用小游戏代币交易，可选择购买铁斧/钻石剑/重锤(购买后会获得8个风弹)的其中一个，可购买爆炸弩和烟花火箭",
+            "en_us": "The shop trades in minigame tokens: you may buy one of an Iron Axe / Diamond Sword / Heavy Hammer (buying grants 8 Wind Charges), and can buy an Explosive Crossbow and Firework Rocket",
+            "zh_tw": "商店中使用小遊戲代幣交易，可選擇購買鐵斧/鑽石劍/重錘(購買後會獲得8個風彈)的其中一個，可購買爆炸弩和煙花火箭"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -773,10 +1099,11 @@
         },
         {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            4.5,
+            1.0,
+            3.5
           ],
           "motion": [
             0.0,
@@ -784,22 +1111,58 @@
             0.0
           ],
           "count": 1,
-          "item": "noellesroles:monokuma_revolver",
-          "linkId": "net_cop_line_item_1",
+          "item": "trainmurdermystery:revolver",
+          "linkId": "item_1"
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
         },
         {
           "type": "text",
           "duration": 113,
           "text": {
-            "en_us": "Cannot pick up Revolvers / Patrol Pistols",
             "zh_cn": "无法捡起左轮手枪/巡警手枪",
+            "en_us": "Cannot pick up Revolvers / Patrol Pistols",
             "zh_tw": "無法撿起左輪手槍/巡警手槍"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -810,8 +1173,67 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "网警",
+        "en_us": "Net Cop",
+        "zh_tw": "網警"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "net_cop",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

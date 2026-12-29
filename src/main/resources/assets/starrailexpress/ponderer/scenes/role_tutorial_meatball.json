@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_meatball"
   ],
   "title": {
-    "en_us": "Gravy",
     "zh_cn": "肉汁",
+    "en_us": "Gravy",
     "zh_tw": "肉汁"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Gravy",
         "zh_cn": "肉汁",
+        "en_us": "Gravy",
         "zh_tw": "肉汁"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "meatball_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -67,44 +68,17 @@
           "duration": 75
         },
         {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_death_target_1",
-            "outline": 4278190260
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "meatball_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Killers can only kill you when you are alone with them; stay aware of your surroundings!",
             "zh_cn": "杀手只能在与你独处的时候将你击杀，多留意周围！",
+            "en_us": "Killers can only kill you when you are alone with them; stay aware of your surroundings!",
             "zh_tw": "殺手只能在與你獨處的時候將你擊殺，多留意周圍！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -115,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "survival",
       "title": {
-        "en_us": "Gravy",
         "zh_cn": "肉汁",
+        "en_us": "Gravy",
         "zh_tw": "肉汁"
       },
       "steps": [
@@ -140,254 +114,39 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "meatball_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "meatball",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 124,
-          "text": {
-            "en_us": "Each task you complete earns 40 coins of bounty",
-            "zh_cn": "你每做一个任务会积累40金币的赏金",
-            "zh_tw": "你每做一個任務會積累40金幣的賞金"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 134
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Gravy",
-        "zh_cn": "肉汁",
-        "zh_tw": "肉汁"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_target",
-            "outline": 4278190260
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "When a Killer is within 4 blocks of Gravy, they see a deep-blue outline and learn your identity",
-                "zh_cn": "杀手在肉汁4格范围内时杀手看肉汁的透视框为深蓝色并会得知你的身份",
-                "zh_tw": "殺手在肉汁4格範圍內時殺手看肉汁的透視框為深藍色並會得知你的身份"
-              }
+              3.5
             ]
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When a Killer is within 4 blocks of Gravy, they see a deep-blue outline and learn your identity",
-            "zh_cn": "杀手在肉汁4格范围内时杀手看肉汁的透视框为深蓝色并会得知你的身份",
-            "zh_tw": "殺手在肉汁4格範圍內時殺手看肉汁的透視框為深藍色並會得知你的身份"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "mood",
-      "title": {
-        "en_us": "Gravy",
-        "zh_cn": "肉汁",
-        "zh_tw": "肉汁"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "meatball_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_mood",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
-            "lines": [
-              {
-                "en_us": "Your Sanity drains slowly",
-                "zh_cn": "你的心情值消耗较慢",
-                "zh_tw": "你的心情值消耗較慢"
-              },
-              {
-                "en_us": "So try to restore Sanity through non-task means",
-                "zh_cn": "所以请尽量通过非任务的方式回复心情值",
-                "zh_tw": "所以請儘量通過非任務的方式回復心情值"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 85,
-          "text": {
-            "en_us": "Your Sanity drains slowly",
-            "zh_cn": "你的心情值消耗较慢",
-            "zh_tw": "你的心情值消耗較慢"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 95
-        },
-        {
-          "type": "text",
-          "duration": 124,
-          "text": {
-            "en_us": "So try to restore Sanity through non-task means",
-            "zh_cn": "所以请尽量通过非任务的方式回复心情值",
-            "zh_tw": "所以請儘量通過非任務的方式回復心情值"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 134
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Gravy",
-        "zh_cn": "肉汁",
-        "zh_tw": "肉汁"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
@@ -395,40 +154,100 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "meatball_death_target_0",
-            "outline": 4278190260
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "meatball_death_target_0",
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You have no collision; Killers/Neutrals can only kill you when alone with you (defined as no other good-aligned player within 4 blocks)",
             "zh_cn": "你没有碰撞体积，杀手/中立只能在与你独处的时候击杀你（4格半径范围内没有其他好人阵营时会被判定为独处）",
+            "en_us": "You have no collision; Killers/Neutrals can only kill you when alone with you (defined as no other good-aligned player within 4 blocks)",
             "zh_tw": "你沒有碰撞體積，殺手/中立只能在與你獨處的時候擊殺你（4格半徑範圍內沒有其他好人陣營時會被判定為獨處）"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -438,45 +257,163 @@
           "duration": 200
         },
         {
-          "type": "text",
-          "duration": 117,
-          "text": {
-            "en_us": "You are not the Executioner's first target.",
-            "zh_cn": "你不会优先成为刽子手的目标。",
-            "zh_tw": "你不會優先成為劊子手的目標。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trap",
+      "title": {
+        "zh_cn": "肉汁",
+        "en_us": "Gravy",
+        "zh_tw": "肉汁"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 127
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
         },
         {
-          "type": "indicate_success",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
           "blockPos": [
             3,
-            0,
+            1,
             3
-          ]
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 112,
           "text": {
-            "en_us": "Near doorframes you cannot avoid damage.",
             "zh_cn": "靠近门框时，你无法免疫伤害。",
+            "en_us": "Near doorframes you cannot avoid damage.",
             "zh_tw": "靠近門框時，你無法免疫傷害。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -486,63 +423,220 @@
           "duration": 122
         },
         {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": {
+        "zh_cn": "肉汁",
+        "en_us": "Gravy",
+        "zh_tw": "肉汁"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "meatball_skill_target_3",
-            "outline": 4278190260
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:bomb",
-          "linkId": "meatball_skill_item_3"
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:bomb",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            3.0
-          ],
-          "direction": "down"
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
         },
         {
           "type": "idle",
-          "duration": 35
+          "duration": 14
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 124,
+          "text": {
+            "zh_cn": "你每做一个任务会积累40金币的赏金",
+            "en_us": "Each task you complete earns 40 coins of bounty",
+            "zh_tw": "你每做一個任務會積累40金幣的賞金"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 134
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0x00008B"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "肉汁",
+              "en_us": "Gravy",
+              "zh_tw": "肉汁"
+            }
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Gravy cannot avoid: good-meaning-kill deaths / being killed by a good player / untraceable damage / Bomber bombs / poison / virus infection / immolation / Loose End damage.",
-            "zh_cn": "肉汁无法免疫好人误杀/被好人误杀/无来源伤害/炸弹客的炸弹/中毒/病毒感染/欲火焚身/亡命徒的伤害。",
-            "zh_tw": "肉汁無法免疫好人誤殺/被好人誤殺/無來源傷害/炸彈客的炸彈/中毒/病毒感染/欲火焚身/亡命徒的傷害。"
+            "zh_cn": "杀手在肉汁4格范围内时杀手看肉汁的透视框为深蓝色并会得知你的身份",
+            "en_us": "When a Killer is within 4 blocks of Gravy, they see a deep-blue outline and learn your identity",
+            "zh_tw": "殺手在肉汁4格範圍內時殺手看肉汁的透視框為深藍色並會得知你的身份"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -552,99 +646,75 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_death_target_4",
-            "outline": 4278190260
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
           }
         },
         {
           "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "meatball_death_target_4",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Conspirators cannot kill Gravy among a crowd with the conspiracy book",
-            "zh_cn": "阴谋家无法通过阴谋书页击杀人群中的肉汁",
-            "zh_tw": "陰謀家無法通過陰謀書頁擊殺人群中的肉汁"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "meatball_death_target_5",
-            "outline": 4278190260
+              3.5
+            ]
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "meatball_death_target_5",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "action": "dismiss"
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+80 金币",
+                "en_us": "+80 coins",
+                "zh_tw": "+80 金幣"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 131,
           "text": {
-            "en_us": "Killers who kill you collect all accumulated bounty",
             "zh_cn": "杀手击杀你会获得所有累计的赏金",
+            "en_us": "Killers who kill you collect all accumulated bounty",
             "zh_tw": "殺手擊殺你會獲得所有累計的賞金"
           },
           "point": [
-            3.0,
-            3.2,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -655,8 +725,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

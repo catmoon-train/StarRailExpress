@@ -1,0 +1,156 @@
+STORIES = {
+    # AvariciousGoldHandler.playerServerTick / calculatePayout：小局一人、两人入圈的两次结算，非主动搜身。
+    'avaricious': [
+        ('trade', 'stage',
+         (2, 1, 'at:a:1,3 add:b:5,3 face:a:b timer:60'),
+         (3, 2, 'walk:a:3,3:26 line:b:a:green:30 money:41'),
+         ('4+5', '3+4', 'add:c:5,4 timer:60 walk:c:4,4:18 walk:b:4,3:15 line:b:a:green:30 line:c:a:green:30 money:90')),
+    ],
+    # AvengerRoleData.bindRandomTarget / activate、NRDeathEvents：同一名凶手才享受复仇豁免；无来源另演。
+    'avenger': [
+        ('bond', 'carriage',
+         (2, 1, 'add:b:4,3 face:a:b line:a:b:green:50 walk:b:4,4:15'),
+         (3, 2, 'add:c:5,4 hold:c:trainmurdermystery/knife face:c:b hit:c die:b mark:c hold:a:trainmurdermystery/revolver'),
+         (4, 3, 'face:a:c right:trainmurdermystery/revolver hit:a line:a:c:red:12 die:c walk:a:3,3:15')),
+        ('investigation', 'corridor',
+         (5, 4, 'add:b:5,3 line:a:b:green:25 walk:b:5,4:16 die:b hold:a:trainmurdermystery/revolver face:a:b alert:b')),
+    ],
+    # RoleInitialItems、NoteMixin.onInteractLivingEntity、ReporterTerminalItem.use、AwesomeRoleData.registerEvents：便签、镜头和目击者分开。
+    'awesome_binglus': [
+        ('tools', 'carriage',
+         (5, 1, 'add:b:5,3 inventory:trainmurdermystery/note,reporter_terminal hold:a:trainmurdermystery/note'),
+         (6, 2, 'walk:a:4,3:20 face:a:b right:trainmurdermystery/note hit:a money:-50 hold:a:- walk:b:5,4:14 mark:b'),
+         (9, 5, 'add:c:3,3 hold:a:giant_note face:a:c right:giant_note hit:a money:-50 hold:a:- walk:c:2,3:14 mark:c')),
+        ('vision', 'stage',
+         (2, 6, 'add:b:4,3 hold:a:camera_helmet face:a:b throw:a:b:camera_helmet wait:12 hold:b:camera_helmet wait:18 hold:b:-'),
+         (3, 7, 'add:c:5,2 face:b:c hold:a:reporter_terminal right:reporter_terminal line:b:c:blue:50 camera:35 walk:c:4,2:14 face:b:c')),
+        ('investigation', 'corridor',
+         (8, 4, 'add:b:5,3 add:c:4,3 die:b timer:30 walk:c:3,3:15 outline:c:ff4444 wait:30 outline:c:811111 wait:24 outline:c:off')),
+    ],
+    # NewspaperItem.use、DeliveryBoxItem.use、AyayayaRoleData.startDelivery / isBothConfirmed：包裹中交换，收纳袋不落地。
+    'ayayaya': [
+        ('tools', 'carriage',
+         (2, 1, 'add:b:5,3 hold:a:newspaper walk:a:3,3:12 face:a:b throw:a:b:newspaper wait:12 hold:b:newspaper face:b:a hit:b')),
+        ('trade', 'room',
+         (3, 2, 'add:b:4,3 hold:b:minecraft/clock face:b:a hold:a:delivery_box face:a:b right:delivery_box inventory:minecraft/bundle,minecraft/clock'),
+         (4, 3, 'hold:a:minecraft/bundle hit:a success:a wait:15 hit:b success:b line:a:b:green:24 hold:b:minecraft/bundle hold:a:minecraft/clock')),
+    ],
+    # ProblemSetItem.use、ModPacketsReciever 的答题回执、DanmukuItem.releaseUsing：主动练习、强考与转交分别判定。
+    'baka': [
+        ('task', 'room',
+         (4, 4, 'hold:a:problem_set right:problem_set hit:a wait:20 hit:a'),
+         (10, 5, 'hold:a:- success:a money:200')),
+        ('survival', 'carriage',
+         (2, 1, 'add:b:4,3 panel:exampler face:b:a hit:b alert:a'),
+         (9, 2, 'mood:100:30 walk:a:1,3:15')),
+        ('trade', 'stage',
+         (11, 6, 'add:b:4,3 add:c:4,4 hold:a:problem_set throw:a:b:problem_set wait:12 hold:b:problem_set hold:a:problem_set throw:a:c:problem_set wait:12 hold:c:problem_set'),
+         (12, 7, 'hit:b hold:b:- money:100 success:b wait:16 hit:c hold:c:- die:c')),
+        ('combat', 'corridor',
+         (5, 8, 'add:b:5,3 hold:a:danmuku face:a:b right:danmuku wait:16 hit:a line:a:b:red:12 wait:10 die:b')),
+    ],
+    # RoleInitialItems、ThrowingAxeItem.releaseUsing、BanditRoleData.handleKilledVictim、FlashGrenadeEntity / DecoyGrenadeEntity.tick。
+    'bandit': [
+        ('vision', 'corridor',
+         ('本能键：隔墙查看附近玩家；杀手队友不受十格限制。', 1, '本能鍵：隔牆查看附近玩家；殺手隊友不受十格限制。',
+          'add:b:4,3 add:c:5,4 door:3,3 hold:c:trainmurdermystery/knife instinct outline:b:ffffff outline:c:dd3333 walk:b:4,4:16 wait:24 outline:b:off outline:c:off')),
+        ('combat', 'stage',
+         (2, 2, 'at:a:1,3 add:b:3,3 add:c:5,3 inventory:throwing_axe,trainmurdermystery/crowbar hold:a:throwing_axe face:a:c'),
+         (5, 4, 'right:throwing_axe wait:16 shoot:a:c:throwing_axe wait:6 die:b wait:6 die:c hold:a:throwing_axe timer:3'),
+         (4, 3, 'line:b:a:green:25 money:50 wait:12 line:c:a:green:25 money:50')),
+        ('control', 'stage',
+         ('闪光弹落地时，附近看向它的玩家会被闪到；背对它的玩家不受影响。', 'A nearby player looking at the landing spot is flashed. One facing away is not.', '閃光彈落地時，附近看向它的玩家會被閃到；背對它的玩家不受影響。',
+          'add:b:5,3 add:c:4,4 face:b:4,3 face:c:4,5 hold:a:flash_grenade right:flash_grenade throw:a:4,3:flash_grenade wait:12 sound:entity.firework_rocket.large_blast alert:b walk:c:5,4:15')),
+        ('trap', 'carriage',
+         (9, 7, 'add:b:5,4 hold:a:decoy_grenade face:a:4,3 right:decoy_grenade throw:a:4,3:decoy_grenade wait:12 sound:starrailexpress/item.revolver.shoot face:b:4,3 wait:14 sound:starrailexpress/item.revolver.shoot walk:b:4,4:16 sound:starrailexpress/item.revolver.shoot')),
+    ],
+    # BarbarianRoleData.enterBerserk / finishBerserk / useSmokeBreath、BarbarianRole.getPsychoSkin：门槛不扣钱。
+    'barbarian': [
+        ('form', 'stage',
+         (1, 1, 'item:trainmurdermystery/revolver:3,3 walk:a:3,3:16 walk:a:3,4:16 alert:3,3 clear:item_1'),
+         (2, 2, 'add:b:4,4 hold:b:trainmurdermystery/knife face:b:a hit:b sound:entity.ravager.roar skin:a:starrailexpress/textures/entity/custom_psycho/barbarian.png hold:a:barbarian_knife timer:30'),
+         ('持野人利刃快速追击，击杀不受小脑惩罚。再次受击或形态结束就会死亡。', 'Chase with the Savage Blade without a wrongful-kill penalty. Another hit or the end of Berserk kills you.', '持野人利刃快速追擊，擊殺不受小腦懲罰。再次受擊或形態結束就會死亡。',
+          'walk:b:5,3:16 walk:a:4,3:6 face:a:b right:barbarian_knife hit:a die:b wait:28 timer:0 die:a')),
+        ('skill', 'corridor',
+         ('4+5', 4, 'add:b:4,3 walk:b:3,3:12 key money:-100 sound:block.fire.extinguish mob:noellesroles/youlu_smoke_ball:2,3 zone:a:1 fog:565656 timer:7 walk:a:1,3:16 wait:24 clear:mob_1')),
+    ],
+    # ServerPlayerEntityMixin 的满蓄力球棒攻击、NRDeathEvents 的球棒替换掉落：误杀两人倒下，第三人拾枪。
+    'baseball_player': [
+        ('combat', 'carriage',
+         (4, 2, 'add:b:4,3 add:c:5,4 hold:a:trainmurdermystery/bat walk:a:3,3:14 face:a:b'),
+         (6, 3, 'panel:civilian left:trainmurdermystery/bat hit:a die:b wait:12 hold:a:- die:a'),
+         (8, 5, 'item:trainmurdermystery/revolver:3,4 walk:c:3,4:22 clear:item_1 hold:c:trainmurdermystery/revolver')),
+    ],
+    # BeeFamilyManager.registerEvents / triggerSkill、BeeFamilyRole.onDeath：强化和复活分别收费，标记继承人不会立即复活。
+    'bee_queen': [
+        ('rescue', 'graveyard',
+         (15, 5, 'add:b:4,3 add:c:5,3 die:b walk:a:3,3:14 face:a:b right money:-75 revive:b panel:bee_worker timer:120 face:b:c hit:b alert:c die:b'),
+         (10, 9, 'wait:24 die:c money:50')),
+        ('skill', 'carriage',
+         ('先按技能键购买召唤强化，再右键尸体支付复活费用。这一次起来的是马蜂。', 'Buy Summon Empowerment with the skill key, then right-click a body and pay for revival. This time a Wasp rises.', '先按技能鍵購買召喚強化，再右鍵屍體支付復活費用。這一次起來的是馬蜂。',
+          'add:b:4,3 die:b key money:-120 walk:a:3,3:18 face:a:b right money:-75 revive:b sound:entity.bee.loop_aggressive panel:bee_wasp walk:b:5,3:14')),
+        ('bond', 'stage',
+         ('用技能切换键选「选择继承者」，瞄准尸体按技能键标记。', 'Switch to Choose Heir. Aim at a body and use the skill key to mark it.', '用技能切換鍵選「選擇繼承者」，瞄準屍體按技能鍵標記。',
+          'add:b:4,3 die:b next wait:16 face:a:b key money:-300 line:a:b:green:45 mark:b'),
+         ('你死亡时，继承者才以蜂后身份复活，继承金币，余额至少为100。', 'Only when you die does the heir revive as Queen, inheriting your coins with a minimum balance of 100.', '你死亡時，繼承者才以蜂後身份復活，繼承金幣，餘額至少為100。',
+          'add:c:2,4 hold:c:trainmurdermystery/knife face:c:a hit:c die:a wait:16 revive:b panel:bee_queen walk:b:5,3:12')),
+        ('support', 'carriage',
+         ('切换到家族频道技能，按技能键开关与蜂群的文字联络。', 'Switch to the family channel skill and use the skill key to toggle hive chat.', '切換到家族頻道技能，按技能鍵開關與蜂群的文字聯絡。',
+          'add:b:4,3 add:c:4,4 next wait:12 next wait:14 key line:a:b:blue:35 line:a:c:blue:35 face:b:a face:c:a wait:38 key')),
+    ],
+    # BeeFamilyManager.triggerSkill(ctx, false)：自身有冷却，由另一只蜂先施毒，避免演成马蜂瞬间连按。
+    'bee_wasp': [
+        ('form', 'graveyard',
+         (6, 4, 'add:b:3,3 die:a panel:bee_queen face:b:a hit:b wait:12 revive:a panel:bee_wasp'),
+         (8, 6, 'walk:a:2,4:16 walk:a:4,4:18 face:a:b')),
+        ('combat', 'stage',
+         ('瞄准蜂群外的玩家按技能键施毒。马蜂施毒后仍能行动。', 'Aim at a non-bee and use the skill key to poison them. A Wasp survives the sting.', '瞄準蜂群外的玩家按技能鍵施毒。馬蜂施毒後仍能行動。',
+          'add:b:4,3 face:a:b key hit:a alert:b timer:30 walk:a:2,4:15'),
+         (10, 7, 'add:c:4,4 add:d:5,4 face:d:c hit:d alert:c face:a:c key hit:a die:c walk:a:3,4:14')),
+        ('bond', 'carriage',
+         ('用技能切换键选家族频道，按技能键与蜂后联络。', 'Switch to family chat and press the skill key to speak to the Queen.', '用技能切換鍵選家族頻道，按技能鍵與蜂後聯絡。',
+          'add:b:5,3 panel:bee_queen next wait:14 key line:a:b:blue:40 face:b:a walk:b:4,3:14'),
+         (12, 8, 'die:b wait:14 die:a panel:civilian')),
+    ],
+    # BeeFamilyManager.triggerSkill(ctx, true)、BeeFamilyRole.serverTick：无论首次上毒还是补毒，工蜂都会耗尽自身。
+    'bee_worker': [
+        ('survival', 'graveyard',
+         (7, 4, 'add:b:3,3 die:a face:b:a hit:b revive:a panel:bee_worker timer:120 walk:a:2,4:14'),
+         ('用技能切换键选择家族频道；按技能键联络蜂后。存活时限到也会死亡。', 'Switch to hive chat and press the skill key to contact the Queen. You die when your lifetime runs out.', '用技能切換鍵選擇家族頻道；按技能鍵聯絡蜂後。存活時限到也會死亡。',
+          'next wait:15 key line:a:b:blue:35 face:b:a wait:38 timer:0 die:a')),
+        ('skill', 'corridor',
+         (13, 6, 'add:b:5,3 walk:a:3,3:14 face:a:b key hit:a alert:b die:a'),
+         ('若对方没及时解毒，毒发时也会死亡。', 'Without a timely cure, the poisoned player dies too.', '若對方沒及時解毒，毒發時也會死亡。', 'walk:b:4,3:20 wait:25 die:b')),
+        ('combat', 'stage',
+         (9, 8, 'add:b:4,3 add:c:5,3 face:c:b hit:c alert:b wait:14 face:a:b key hit:a die:b die:a')),
+    ],
+    # RoleInitialItems、GrenadeItem.releaseUsing / GrenadeEntity.onHit：蓄力掷出，投手留在爆点外。
+    'best_vigilante': [
+        ('combat', 'stage',
+         (5, 2, 'at:a:0,3 add:b:6,3 hold:b:trainmurdermystery/knife hold:a:trainmurdermystery/grenade face:a:b'),
+         ('按住右键蓄力，松手掷出。碰撞就会爆炸，别让自己也落在爆炸范围内。', 'Hold right-click to charge and release to throw. It explodes on impact, so stay clear of the blast.', '按住右鍵蓄力，鬆手擲出。碰撞就會爆炸，別讓自己也落在爆炸範圍內。',
+          'right:trainmurdermystery/grenade wait:20 throw:a:b:trainmurdermystery/grenade wait:12 sound:starrailexpress/item.grenade.explode die:b')),
+    ],
+    # BetterVigilanteRoleData.activateLastStand、DerringerItem.use：最后两人触发背水一战；命中与空枪对照。
+    'better_vigilante': [
+        ('event', 'carriage',
+         ('1+2', 1, 'add:b:4,3 add:c:5,3 add:d:4,4 hold:c:trainmurdermystery/knife face:c:b hit:c die:b'),
+         (4, 3, 'inventory:trainmurdermystery/derringer,trainmurdermystery/grenade hold:a:trainmurdermystery/derringer sound:item.trident.thunder outline:c:ff4444 outline:d:eeeeee walk:c:5,4:15')),
+        ('combat', 'stage',
+         (5, 4, 'add:b:5,3 hold:a:trainmurdermystery/derringer face:a:b right:trainmurdermystery/derringer hit:a line:a:b:red:10 die:b timer:2 wait:40'),
+         ('这一枪打空，子弹不会补回。', 'This shot misses. The round is not replaced.', '這一槍打空，子彈不會補回。',
+          'add:c:5,2 face:a:c walk:c:5,3:12 right:trainmurdermystery/derringer hit:a line:a:5,2:red:12 alert:5,2 walk:c:5,4:15')),
+    ],
+    # BloodFeudistRoleData.onAccidentalKill / applyRewards / toggleEffects：误杀双方倒下，旁观者得钱，切换前后跑同一路程。
+    'blood_feudist': [
+        ('event', 'carriage',
+         (8, 3, 'add:b:5,3 add:c:4,4 hold:b:trainmurdermystery/revolver face:b:c hit:b line:b:c:red:10 die:c wait:10 die:b money:100 count:1:5'),
+         (4, 5, 'walk:a:4,3:24'),
+         (3, 4, 'key walk:a:2,3:16 key walk:a:4,3:24')),
+        ('skill', 'stage',
+         (5, 6, 'count:2:5 key hit:a wait:8 hit:a'),
+         (9, 7, 'add:b:4,3 add:c:5,3 hold:b:trainmurdermystery/revolver face:b:c hit:b die:c die:b money:100 wait:12 count:3:5 money:150'),
+         (10, 8, 'count:4:5 walk:a:5,4:15'),
+         (11, 9, 'count:5:5 outline:a:ff4444 wait:12 outline:a:off walk:a:2,4:14')),
+    ],
+}

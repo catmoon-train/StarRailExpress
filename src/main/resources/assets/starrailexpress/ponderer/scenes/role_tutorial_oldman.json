@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.oldman",
   "items": [
-    "noellesroles:wheelchair"
+    "starrailexpress:role_ponder_oldman"
   ],
   "title": {
-    "en_us": "Old Man",
     "zh_cn": "老人",
+    "en_us": "Old Man",
     "zh_tw": "老人"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Old Man",
         "zh_cn": "老人",
+        "en_us": "Old Man",
         "zh_tw": "老人"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "oldman_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "An old steed in the stable still dreams of a thousand-mile gallop; a veteran in his twilight still harbors unyielding spirit.",
             "zh_cn": "老骥伏枥，志在千里；烈士暮年，壮心不已。",
+            "en_us": "An old steed in the stable still dreams of a thousand-mile gallop; a veteran in his twilight still harbors unyielding spirit.",
             "zh_tw": "老驥伏櫪，志在千里；烈士暮年，壯心不已。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Old Man",
         "zh_cn": "老人",
+        "en_us": "Old Man",
         "zh_tw": "老人"
       },
       "steps": [
@@ -113,159 +114,217 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "oldman_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "oldman",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
+            "linkId": "a",
+            "item": "noellesroles:wheelchair"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:wheelchair",
-          "linkId": "oldman_skill_item_0"
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "轮椅",
+                "en_us": "Wheelchair",
+                "zh_tw": "輪椅"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:wheelchair",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:wheelchair"
         },
         {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "oldman_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
+          "type": "create_entity",
+          "entity": "noellesroles:wheelchair",
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
           "attachKeyFrame": true
         },
         {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
           "type": "idle",
-          "duration": 25
+          "duration": 24
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 173,
           "text": {
-            "en_us": "Right-click the Carrot on a Stick to spawn a saddled pig at your position (only once).",
-            "zh_cn": "右键胡萝卜钓竿会在你的位置生成一只带鞍的猪（仅可生成一次）。",
-            "zh_tw": "右鍵胡蘿蔔釣竿會在你的位置生成一只帶鞍的豬（僅可生成一次）。"
+            "zh_cn": "你可以在商店中购买轮椅，轮椅耐久为90s，右键轮椅即可放出。",
+            "en_us": "The shop sells a Wheelchair with 90s durability; right-click to deploy it.",
+            "zh_tw": "你可以在商店中購買輪椅，輪椅耐久為90s，右鍵輪椅即可放出。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 183
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 9
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "text",
+          "duration": 115,
+          "text": {
+            "zh_cn": "轮椅可以把其它玩家撞飞。",
+            "en_us": "The wheelchair can ram other players away.",
+            "zh_tw": "輪椅可以把其他玩家撞飛。"
+          },
+          "point": [
+            4.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 125
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              4.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "oldman_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+            "linkId": "a",
+            "item": "noellesroles:wheelchair"
+          }
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            5,
+            4,
             0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 25
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 176,
           "text": {
-            "en_us": "Sit in the wheelchair and press the skill key to stow it into the inventory.",
             "zh_cn": "坐在轮椅上按技能键可以将轮椅回收至物品栏。",
+            "en_us": "Sit in the wheelchair and press the skill key to stow it into the inventory.",
             "zh_tw": "坐在輪椅上按技能鍵可以將輪椅回收至物品欄。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -276,17 +335,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "movement",
       "title": {
-        "en_us": "Old Man",
         "zh_cn": "老人",
+        "en_us": "Old Man",
         "zh_tw": "老人"
       },
       "steps": [
@@ -301,54 +360,342 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "oldman_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "oldman",
-            "columns": 4
+            "linkId": "a",
+            "item": "minecraft:carrot_on_a_stick"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:carrot_on_a_stick"
+        },
+        {
+          "type": "create_entity",
+          "entity": "minecraft:pig",
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "text",
-          "duration": 173,
+          "duration": 190,
           "text": {
-            "en_us": "The shop sells a Wheelchair with 90s durability; right-click to deploy it.",
-            "zh_cn": "你可以在商店中购买轮椅，轮椅耐久为90s，右键轮椅即可放出。",
-            "zh_tw": "你可以在商店中購買輪椅，輪椅耐久為90s，右鍵輪椅即可放出。"
+            "zh_cn": "右键彩蛋胡萝卜钓竿会在你的位置生成一只带鞍的猪（仅可生成一次）。",
+            "en_us": "Right-click the easter-egg Carrot on a Stick to spawn a saddled pig at your position (only once).",
+            "zh_tw": "右鍵彩蛋胡蘿蔔釣竿會在你的位置生成一隻帶鞍的豬（僅可生成一次）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 183
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 32
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 169,
+          "text": {
+            "zh_cn": "你腿脚不便，但你不需要完成跑步任务。",
+            "en_us": "You have trouble walking, but you do not need to complete running tasks.",
+            "zh_tw": "你腿腳不便，但你不需要完成跑步任務。"
+          },
+          "point": [
+            3.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 179
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            2.5,
+            1.0,
+            4.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "minecraft:carrot_on_a_stick",
+          "linkId": "item_1"
+        },
+        {
+          "type": "text",
+          "duration": 164,
+          "text": {
+            "zh_cn": "胡萝卜钓竿可以丢弃，老人死亡时会掉落。",
+            "en_us": "The Carrot on a Stick can be dropped; it drops when the Old Man dies.",
+            "zh_tw": "胡蘿蔔釣竿可以丟棄，老人死亡時會掉落。"
+          },
+          "point": [
+            3.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 174
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": {
+        "zh_cn": "老人",
+        "en_us": "Old Man",
+        "zh_tw": "老人"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:carrot_on_a_stick"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "carrot on a stick",
+                "en_us": "carrot on a stick",
+                "zh_tw": "carrot on a stick"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Buying a wheelchair has a 20% chance of triggering an easter egg, granting an unbreakable Carrot on a Stick instead (once per match).",
             "zh_cn": "购买轮椅时有20%概率触发彩蛋，改为获得不可破坏的胡萝卜钓竿（每局最多触发一次）。",
+            "en_us": "Buying a wheelchair has a 20% chance of triggering an easter egg, granting an unbreakable Carrot on a Stick instead (once per match).",
             "zh_tw": "購買輪椅時有20%概率觸發彩蛋，改為獲得不可破壞的胡蘿蔔釣竿（每局最多觸發一次）。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -359,17 +706,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "shop",
       "title": {
-        "en_us": "Old Man",
         "zh_cn": "老人",
+        "en_us": "Old Man",
         "zh_tw": "老人"
       },
       "steps": [
@@ -384,130 +731,42 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "oldman_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:wheelchair",
-          "linkId": "oldman_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 169,
-          "text": {
-            "en_us": "You have trouble walking, but you do not need to complete running tasks.",
-            "zh_cn": "你腿脚不便，但你不需要完成跑步任务。",
-            "zh_tw": "你腿腳不便，但你不需要完成跑步任務。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 179
+          "duration": 20
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "oldman_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_shop",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "oldman_main"
+            "role": "oldman",
+            "columns": 4
           }
         },
         {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "The Carrot on a Stick can be dropped; it drops when the Old Man dies.",
-            "zh_cn": "胡萝卜钓竿可以丢弃，老人死亡时会掉落。",
-            "zh_tw": "胡蘿蔔釣竿可以丟棄，老人死亡時會掉落。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 174
+          "duration": 80
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 115,
-          "text": {
-            "en_us": "The wheelchair can ram other players away.",
-            "zh_cn": "轮椅可以把其它玩家撞飞。",
-            "zh_tw": "輪椅可以把其他玩家撞飛。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 125
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

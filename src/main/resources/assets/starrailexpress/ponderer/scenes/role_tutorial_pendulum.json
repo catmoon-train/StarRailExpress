@@ -8,8 +8,8 @@
     "noellesroles:clock_hammer"
   ],
   "title": {
-    "en_us": "钟摆",
     "zh_cn": "钟摆",
+    "en_us": "Pendulum",
     "zh_tw": "鐘擺"
   },
   "structures": [
@@ -21,8 +21,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "钟摆",
         "zh_cn": "钟摆",
+        "en_us": "Pendulum",
         "zh_tw": "鐘擺"
       },
       "steps": [
@@ -37,12 +37,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pendulum_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -53,14 +54,14 @@
           "type": "text",
           "duration": 135,
           "text": {
-            "en_us": "Killer team. Only created by the Command Block event.",
             "zh_cn": "杀手阵营，仅由命令方块事件产生。",
+            "en_us": "Killer team. Only created by the Command Block event.",
             "zh_tw": "殺手陣營，僅由命令方塊事件產生。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,28 +72,28 @@
         },
         {
           "type": "text",
-          "duration": 55,
+          "duration": 63,
           "text": {
-            "en_us": "滴答~滴答~",
             "zh_cn": "滴答~滴答~",
+            "en_us": "Tick, tock...",
             "zh_tw": "滴答~滴答~"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 65
+          "duration": 73
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -100,8 +101,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "钟摆",
         "zh_cn": "钟摆",
+        "en_us": "Pendulum",
         "zh_tw": "鐘擺"
       },
       "steps": [
@@ -116,107 +117,190 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pendulum_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Clock Lock: Invulnerable for 24 seconds. Each hit roots you for 1 second. On expiry or reactivation, rewind your position by the actual elapsed duration minus 3 seconds per hit, with a minimum rewind of zero. 90-second cooldown.",
-                "zh_cn": "定钟：24秒内无敌，每次受击禁锢自身1秒。结束或再次释放时，回到本次实际持续时间减去每次受击3秒之前的位置，回溯最少为0秒。冷却90秒。",
-                "zh_tw": "定鐘：24秒內無敵，每次受擊禁錮自身1秒。結束或再次釋放時，回到本次實際持續時間減去每次受擊3秒之前的位置，回溯最少為0秒。冷卻90秒。"
-              },
-              {
-                "en_us": "Starts with a Second Needle, which only kills visible players within 3.5 blocks during the 6 seconds after their return. 5-second cooldown.",
-                "zh_cn": "初始携带秒针，只能击杀3.5格内视线中被摆回后6秒内的玩家，冷却5秒。",
-                "zh_tw": "初始攜帶秒針，只能擊殺3.5格內視線中被擺回後6秒內的玩家，冷卻5秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+            "duration": 50
+          }
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Clock Lock: Invulnerable for 24 seconds. Each hit roots you for 1 second. On expiry or reactivation, rewind your position by the actual elapsed duration minus 3 seconds per hit, with a minimum rewind of zero. 90-second cooldown.",
-                "zh_cn": "定钟：24秒内无敌，每次受击禁锢自身1秒。结束或再次释放时，回到本次实际持续时间减去每次受击3秒之前的位置，回溯最少为0秒。冷却90秒。",
-                "zh_tw": "定鐘：24秒內無敵，每次受擊禁錮自身1秒。結束或再次釋放時，回到本次實際持續時間減去每次受擊3秒之前的位置，回溯最少為0秒。冷卻90秒。"
+                "zh_cn": "24 秒",
+                "en_us": "24 s",
+                "zh_tw": "24 秒"
               }
             ]
-          },
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -180.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 16
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:second_needle",
-          "linkId": "pendulum_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Clock Lock: Invulnerable for 24 seconds. Each hit roots you for 1 second. On expiry or reactivation, rewind your position by the actual elapsed duration minus 3 seconds per hit, with a minimum rewind of zero. 90-second cooldown.",
             "zh_cn": "定钟：24秒内无敌，每次受击禁锢自身1秒。结束或再次释放时，回到本次实际持续时间减去每次受击3秒之前的位置，回溯最少为0秒。冷却90秒。",
+            "en_us": "Clock Lock: Invulnerable for 24 seconds. Each hit roots you for 1 second. On expiry or reactivation, rewind your position by the actual elapsed duration minus 3 seconds per hit, with a minimum rewind of zero. 90-second cooldown.",
             "zh_tw": "定鐘：24秒內無敵，每次受擊禁錮自身1秒。結束或再次釋放時，回到本次實際持續時間減去每次受擊3秒之前的位置，回溯最少為0秒。冷卻90秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -230,56 +314,381 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pendulum_skill_target_1",
-            "outline": -2971066
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
           }
         },
         {
           "type": "idle",
-          "duration": 15
+          "duration": 50
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "pendulum_skill_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "duration": 16
+          }
         },
         {
           "type": "idle",
-          "duration": 30
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "c",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Starts with a Second Needle, which only kills visible players within 3.5 blocks during the 6 seconds after their return. 5-second cooldown.",
+            "zh_cn": "定摆：标记视线内10格内的玩家，4秒后若目标仍在原点28格内，将其摆回原点并禁锢8秒。每20秒恢复一次，可储存3次。",
+            "en_us": "Pendulum Mark: Mark a visible player within 10 blocks. After 4 seconds, return them to the marked position if still within 28 blocks of it and root them for 8 seconds. Stores 3 charges, recovering one every 20 seconds.",
+            "zh_tw": "定擺：標記視線內10格內的玩家，4秒後若目標仍在原點28格內，將其擺回原點並禁錮8秒。每20秒恢復一次，可儲存3次。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:second_needle"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:second_needle"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 0.2083
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
             "zh_cn": "初始携带秒针，只能击杀3.5格内视线中被摆回后6秒内的玩家，冷却5秒。",
+            "en_us": "Starts with a Second Needle, which only kills visible players within 3.5 blocks during the 6 seconds after their return. 5-second cooldown.",
             "zh_tw": "初始攜帶秒針，只能擊殺3.5格內視線中被擺回後6秒內的玩家，冷卻5秒。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:minute_needle"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:minute_needle"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:minute_needle",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              4.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:clock_hammer"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 32
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:clock_hammer"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1724,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "29 秒",
+                "en_us": "29 s",
+                "zh_tw": "29 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开锁器；分针，蓄力1秒后投出，命中被摆回后6秒内的玩家将其击杀，否则禁锢2秒；钟锤，使用后本局定钟持续时间永久增加5秒，可叠加。",
+            "en_us": "Shop: Lockpick 230 coins; Minute Needle 80 coins, charge for 1 second and throw to kill a recently returned player or otherwise root them for 2 seconds; Clock Hammer 150 coins, permanently extends Clock Lock by 5 seconds this round, stacking with further uses.",
+            "zh_tw": "開鎖器；分針，蓄力1秒後投出，命中被擺回後6秒內的玩家將其擊殺，否則禁錮2秒；鐘錘，使用後本局定鐘持續時間永久增加5秒，可疊加。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -290,8 +699,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -299,8 +708,8 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "钟摆",
         "zh_cn": "钟摆",
+        "en_us": "Pendulum",
         "zh_tw": "鐘擺"
       },
       "steps": [
@@ -315,13 +724,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pendulum_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -332,156 +746,20 @@
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:lockpick",
-          "linkId": "pendulum_shop_line_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 80
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pendulum_death_target_0",
-            "outline": -2971066
+            "action": "dismiss"
           }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "pendulum_death_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Shop: Lockpick 230 coins; Minute Needle 80 coins, charge for 1 second and throw to kill a recently returned player or otherwise root them for 2 seconds; Clock Hammer 150 coins, permanently extends Clock Lock by 5 seconds this round, stacking with further uses.",
-            "zh_cn": "商店：开锁器230金币；分针80金币，蓄力1秒后投出，命中被摆回后6秒内的玩家将其击杀，否则禁锢2秒；钟锤150金币，使用后本局定钟持续时间永久增加5秒，可叠加。",
-            "zh_tw": "商店：開鎖器230金幣；分針80金幣，蓄力1秒後投出，命中被擺回後6秒內的玩家將其擊殺，否則禁錮2秒；鐘錘150金幣，使用後本局定鐘持續時間永久增加5秒，可疊加。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "钟摆",
-        "zh_cn": "钟摆",
-        "zh_tw": "鐘擺"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pendulum_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pendulum_target",
-            "outline": -2971066
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Pendulum Mark: Mark a visible player within 10 blocks. After 4 seconds, return them to the marked position if still within 28 blocks of it and root them for 8 seconds. Stores 3 charges, recovering one every 20 seconds.",
-                "zh_cn": "定摆：标记视线内10格内的玩家，4秒后若目标仍在原点28格内，将其摆回原点并禁锢8秒。每20秒恢复一次，可储存3次。",
-                "zh_tw": "定擺：標記視線內10格內的玩家，4秒後若目標仍在原點28格內，將其擺回原點並禁錮8秒。每20秒恢復一次，可儲存3次。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Pendulum Mark: Mark a visible player within 10 blocks. After 4 seconds, return them to the marked position if still within 28 blocks of it and root them for 8 seconds. Stores 3 charges, recovering one every 20 seconds.",
-            "zh_cn": "定摆：标记视线内10格内的玩家，4秒后若目标仍在原点28格内，将其摆回原点并禁锢8秒。每20秒恢复一次，可储存3次。",
-            "zh_tw": "定擺：標記視線內10格內的玩家，4秒後若目標仍在原點28格內，將其擺回原點並禁錮8秒。每20秒恢復一次，可儲存3次。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

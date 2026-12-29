@@ -1,0 +1,1186 @@
+{
+  "formatVersion": 1,
+  "id": "starrailexpress:role_tutorial.odm_scout",
+  "items": [
+    "noellesroles:odm_switch",
+    "trainmurdermystery:lockpick"
+  ],
+  "title": {
+    "zh_cn": "微型调查兵",
+    "en_us": "Mini Scout",
+    "zh_tw": "微型調查兵"
+  },
+  "structures": [
+    "starrailexpress:role_tutorial_common"
+  ],
+  "tags": [],
+  "customTags": {},
+  "scenes": [
+    {
+      "id": "faction",
+      "title": {
+        "zh_cn": "微型调查兵",
+        "en_us": "Mini Scout",
+        "zh_tw": "微型調查兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 59,
+          "text": {
+            "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
+            "zh_tw": "殺手陣營"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 69
+        },
+        {
+          "type": "text",
+          "duration": 173,
+          "text": {
+            "zh_cn": "隐入人群，启动微型立体机动，在空中化作收割一切的旋风！",
+            "en_us": "Blend in, trigger tiny ODM gear, and carve through the train from the air!",
+            "zh_tw": "隱入人群，啟動微型立體機動，在空中化作收割一切的旋風！"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 183
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "title": {
+        "zh_cn": "微型调查兵",
+        "en_us": "Mini Scout",
+        "zh_tw": "微型調查兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:odm_switch"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:iron_block",
+          "blockPos": [
+            3,
+            4,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 119,
+          "text": {
+            "zh_cn": "开局保持正常体型并自带「立体机动开关」。",
+            "en_us": "You start at normal size with an ODM Switch.",
+            "zh_tw": "開局保持正常體型並自帶「立體機動開關」。"
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 129
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_switch"
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.65
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 5
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.25
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "右键开关进入小型立体机动模式，最多持续20秒，再次右键可提前退出。",
+            "en_us": "Right-click to shrink to less than a fifth of your size for up to 20 seconds. Right-click again to exit early.",
+            "zh_tw": "右鍵開關進入小型立體機動模式，最多持續20秒，再次右鍵可提前退出。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:odm_blades"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "立体机动装置",
+                "en_us": "ODM Gear",
+                "zh_tw": "立體機動裝置"
+              },
+              {
+                "zh_cn": "调查兵团双刃",
+                "en_us": "Scout Twin Blades",
+                "zh_tw": "調查兵團雙刃"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "进入小型模式后，「立体机动装置」会自动装备在胸口槽位，你也会获得「调查兵团双刃」。",
+            "en_us": "In Tiny ODM Mode the ODM Gear is equipped on your chest slot and you receive the Survey Corps Blades.",
+            "zh_tw": "進入小型模式後，「立體機動裝置」會自動裝備在胸口槽位，你也會獲得「調查兵團雙刃」。"
+          },
+          "point": [
+            1.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_blades"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.75,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "anchor": [
+              3.5,
+              4.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.0,
+              2.2,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.75,
+              3.5
+            ],
+            "anchor": [
+              3.5,
+              4.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              3.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              4.0,
+              2.2,
+              3.5
+            ],
+            "anchor": [
+              3.5,
+              4.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 13,
+            "from": [
+              5.5,
+              3.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手持双刃右键即可发射胸口的双钢索，在32格内的方块上高速摆荡；期间可用方向键转向、按住跳跃键喷气加速、潜行脱索，未挂索时空中也能灵活转向或轻按跳跃键进行瓦斯微喷。",
+            "en_us": "Right-click with the blades to fire the two cables from your chest and swing around blocks within 32 blocks; steer with the arrow keys, hold jump to boost with gas, sneak to release the cables, and tap jump for a small gas burst while airborne.",
+            "zh_tw": "手持雙刃右鍵即可發射胸口的雙鋼索，在32格內的方塊上高速擺蕩；期間可用方向鍵轉向、按住跳躍鍵噴氣加速、潛行脫索，未掛索時空中也能靈活轉向或輕按跳躍鍵進行瓦斯微噴。"
+          },
+          "point": [
+            5.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:odm_switch"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            5.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_switch"
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "40 秒",
+                "en_us": "40 s",
+                "zh_tw": "40 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 173,
+          "text": {
+            "zh_cn": "恢复正常体型后，开关冷却40秒。",
+            "en_us": "The switch goes on cooldown for 40 seconds when you return to normal size.",
+            "zh_tw": "恢復正常體型後，開關冷卻40秒。"
+          },
+          "point": [
+            5.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 183
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "微型调查兵",
+        "en_us": "Mini Scout",
+        "zh_tw": "微型調查兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.25
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:odm_blades"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_blades",
+          "whileSneaking": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "spin",
+            "linkId": "a",
+            "yaw": 180,
+            "duration": 8
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.6,
+                "after": 0.5,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "spin",
+            "linkId": "a",
+            "yaw": 180,
+            "duration": 8
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.5,
+                "after": 0.4,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "潜行加左键可以发动「回旋刃舞」，向四周打出一段360度旋转斩击，造成两段2点与2点虚拟血量伤害并短暂减速目标，消耗31.25%瓦斯、冷却12秒。",
+            "en_us": "Sneak + left-click performs Blade Dance: two 360 degree spins dealing 2 virtual damage each and briefly slowing targets, costing 31.25% gas with a 12 second cooldown.",
+            "zh_tw": "潛行加左鍵可以發動「迴旋刃舞」，向四周打出一段360度旋轉斬擊，造成兩段2點與2點虛擬血量傷害並短暫減速目標，消耗31.25%瓦斯、冷卻12秒。"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.0,
+              1.8,
+              3.5
+            ],
+            "duration": 6,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 44
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            4.45,
+            2.7,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_blades"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.4,
+                "after": 0.2,
+                "color": -65536
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "技能「瓦斯突袭」可高速喷气突进，并使4秒内的下一刀造成4点虚拟血量伤害，消耗25%瓦斯，冷却8秒。",
+            "en_us": "Skill [Gas Surge] dashes you forward and makes your next slash deal 4 virtual damage within 4 seconds, costing 25% gas with an 8 second cooldown.",
+            "zh_tw": "技能「瓦斯突襲」可高速噴氣突進，並使4秒內的下一刀造成4點虛擬血量傷害，消耗25%瓦斯，冷卻8秒。"
+          },
+          "point": [
+            4.0,
+            2.97,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 8,
+            "from": [
+              4.0,
+              1.8,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_blades"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.2,
+                "after": 0.1,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 4
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.1,
+                "after": 0.0,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.8,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "双刃左键可以连续斩击，扣除目标的虚拟血量（地面2点、空中3点，瓦斯突袭强化后4点），清空目标的虚拟血量就会将其击杀；击杀玩家后你会进入10秒的击杀冷却，但不影响继续使用立体机动。",
+            "en_us": "Left-clicking chains slashes that drain virtual health (2 on the ground, 3 in the air, 4 after a gas surge) and kill the target once it runs out; killing a player starts a 10 second kill cooldown that does not stop you from using the gear.",
+            "zh_tw": "雙刃左鍵可以連續斬擊，扣除目標的虛擬血量（地面2點、空中3點，瓦斯突襲強化後4點），清空目標的虛擬血量就會將其擊殺；擊殺玩家後你會進入10秒的擊殺冷卻，但不影響繼續使用立體機動。"
+          },
+          "point": [
+            3.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 8,
+            "from": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:odm_blades"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开启疯魔模式后你会恢复正常体型，保留双刃与立体机动，解除玩家碰撞与击杀冷却，伤害提高50%并解锁左键三段连招。",
+            "en_us": "Psycho Mode restores your normal size, keeps the blades and the gear, removes player collisions and the kill cooldown, raises damage by 50% and unlocks a three-hit left-click combo.",
+            "zh_tw": "開啟瘋魔模式後你會恢復正常體型，保留雙刃與立體機動，解除玩家碰撞與擊殺冷卻，傷害提高50%並解鎖左鍵三段連招。"
+          },
+          "point": [
+            4.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "微型调查兵",
+        "en_us": "Mini Scout",
+        "zh_tw": "微型調查兵"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "odm_scout",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    }
+  ]
+}

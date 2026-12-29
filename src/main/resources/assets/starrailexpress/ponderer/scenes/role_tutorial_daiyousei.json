@@ -5,12 +5,14 @@
     "starrailexpress:role_ponder_daiyousei"
   ],
   "title": {
-    "en_us": "Daiyousei",
     "zh_cn": "雾之妖精",
+    "en_us": "Daiyousei",
     "zh_tw": "霧之妖精"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_room",
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Daiyousei",
         "zh_cn": "雾之妖精",
+        "en_us": "Daiyousei",
         "zh_tw": "霧之妖精"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daiyousei_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +73,14 @@
           "type": "text",
           "duration": 72,
           "text": {
-            "en_us": "Baka's best buddy!",
             "zh_cn": "BAKA的好伙伴！",
+            "en_us": "Baka's best buddy!",
             "zh_tw": "BAKA的好夥伴！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,63 +91,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Daiyousei",
-        "zh_cn": "雾之妖精",
-        "zh_tw": "霧之妖精"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daiyousei_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 117,
-          "text": {
-            "en_us": "You have the ability to swim through mists.",
-            "zh_cn": "你拥有在雾中畅游程度的能力。",
-            "zh_tw": "你擁有在霧中暢遊程度的能力。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 127
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -152,14 +100,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Daiyousei",
         "zh_cn": "雾之妖精",
+        "en_us": "Daiyousei",
         "zh_tw": "霧之妖精"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -168,108 +116,236 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daiyousei_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "You can use the skill key to make a player skip a task.",
-                "zh_cn": "你可以使用技能键让玩家跳过一个任务。",
-                "zh_tw": "你可以使用技能鍵讓玩家跳過一個任務。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daiyousei_skill_target_0",
-            "outline": -5515097
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_screen",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "daiyousei_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
+            "title": "ponder.starrailexpress.screen.select_player",
+            "hint": "ponder.starrailexpress.screen.pick_hint",
+            "columns": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
         },
         {
           "type": "highlight_section",
           "blockPos": [
-            5,
-            0,
-            2
+            4,
+            1,
+            3
           ],
           "blockPos2": [
-            5,
-            0,
-            2
+            4,
+            1,
+            3
           ],
-          "duration": 200,
-          "color": "green"
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            5,
+            4,
             0,
-            2
-          ]
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "You can use the skill key to make a player skip a task.",
             "zh_cn": "你可以使用技能键让玩家跳过一个任务。",
+            "en_us": "You can use the skill key to make a player skip a task.",
             "zh_tw": "你可以使用技能鍵讓玩家跳過一個任務。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 149
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_screen",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": "ponder.starrailexpress.screen.select_player",
+            "hint": "ponder.starrailexpress.screen.pick_hint",
+            "columns": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            5,
+            1,
+            2
+          ],
+          "blockPos2": [
+            5,
+            1,
+            2
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 139,
+          "text": {
+            "zh_cn": "你可以使用技能键让玩家跳过一个任务。",
+            "en_us": "You can use the skill key to make a player skip a task.",
+            "zh_tw": "你可以使用技能鍵讓玩家跳過一個任務。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -280,17 +356,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "mood",
+      "id": "survival",
       "title": {
-        "en_us": "Daiyousei",
         "zh_cn": "雾之妖精",
+        "en_us": "Daiyousei",
         "zh_tw": "霧之妖精"
       },
       "steps": [
@@ -305,26 +381,38 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daiyousei_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_mood",
+          "type": "starrailexpress:role_walk",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
-            "lines": [
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
               {
-                "en_us": "You are unaffected by mood.",
-                "zh_cn": "你不受心情影响。",
-                "zh_tw": "你不受心情影響。"
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 0.45,
+                "after": 0.45,
+                "color": -16711936
               }
             ]
           }
@@ -333,14 +421,78 @@
           "type": "text",
           "duration": 88,
           "text": {
-            "en_us": "You are unaffected by mood.",
             "zh_cn": "你不受心情影响。",
+            "en_us": "You are unaffected by mood.",
             "zh_tw": "你不受心情影響。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 98
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 0.8,
+                "after": 0.3,
+                "color": -16711936
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 88,
+          "text": {
+            "zh_cn": "你不受心情影响。",
+            "en_us": "You are unaffected by mood.",
+            "zh_tw": "你不受心情影響。"
+          },
+          "point": [
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -351,8 +503,99 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "title": {
+        "zh_cn": "雾之妖精",
+        "en_us": "Daiyousei",
+        "zh_tw": "霧之妖精"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_corridor",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -8415837,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 26
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 26
+          }
+        },
+        {
+          "type": "text",
+          "duration": 117,
+          "text": {
+            "zh_cn": "你拥有在雾中畅游程度的能力。",
+            "en_us": "You have the ability to swim through mists.",
+            "zh_tw": "你擁有在霧中暢遊程度的能力。"
+          },
+          "point": [
+            4.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 127
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

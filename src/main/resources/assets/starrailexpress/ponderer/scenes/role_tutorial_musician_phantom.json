@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_musician_phantom"
   ],
   "title": {
-    "en_us": "Phantom Musician",
     "zh_cn": "幻音师",
+    "en_us": "Phantom Musician",
     "zh_tw": "幻音師"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Phantom Musician",
         "zh_cn": "幻音师",
+        "en_us": "Phantom Musician",
         "zh_tw": "幻音師"
       },
       "steps": [
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "musician_phantom_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 99,
           "text": {
-            "en_us": "Victory alongside the Killer team",
             "zh_cn": "与杀手一同获胜",
+            "en_us": "Victory alongside the Killer team",
             "zh_tw": "與殺手一同獲勝"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +91,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 169,
           "text": {
-            "en_us": "Confuse enemies with sound effects and create chaos for the Killer team.",
             "zh_cn": "用音效迷惑敌人，为杀手方创造混乱。",
+            "en_us": "Confuse enemies with sound effects and create chaos for the Killer team.",
             "zh_tw": "用音效迷惑敵人，為殺手方創造混亂。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,8 +119,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -125,8 +128,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Phantom Musician",
         "zh_cn": "幻音师",
+        "en_us": "Phantom Musician",
         "zh_tw": "幻音師"
       },
       "steps": [
@@ -141,85 +144,85 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "musician_phantom_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill - Phantom Teleport: spend 100 coins to teleport to a random player beyond 30 blocks, 120s cd",
-                "zh_cn": "技能-幻音传送：花费100金币传送到30格外随机一人的身边，冷却120秒",
-                "zh_tw": "技能-幻音傳送：花費100金幣傳送到30格外隨機一人的身邊，冷卻120秒"
-              },
-              {
-                "en_us": "Knife-draw sound (30s cd)",
-                "zh_cn": "出刀的声音（冷却30秒）",
-                "zh_tw": "出刀的聲音（冷卻30秒）"
-              }
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
             "lines": [
               {
-                "en_us": "Skill - Phantom Teleport: spend 100 coins to teleport to a random player beyond 30 blocks, 120s cd",
-                "zh_cn": "技能-幻音传送：花费100金币传送到30格外随机一人的身边，冷却120秒",
-                "zh_tw": "技能-幻音傳送：花費100金幣傳送到30格外隨機一人的身邊，冷卻120秒"
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
               }
             ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
+          }
         },
         {
           "type": "spawn_particles",
           "particle": "minecraft:portal",
           "pos": [
-            3.0,
-            1.9,
-            3.0
+            2.5,
+            1.0,
+            3.5
           ],
           "distribution": "box",
           "spread": [
@@ -230,23 +233,92 @@
           "count": 8,
           "duration": 60,
           "motion": [
-            0,
+            0.0,
             0.04,
-            0
+            0.0
           ]
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:portal",
+          "pos": [
+            5.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.enderman.teleport",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "技能-幻音传送： 花费100金币传送到30格外随机一人的身边，冷却120秒",
             "en_us": "Skill - Phantom Teleport: spend 100 coins to teleport to a random player beyond 30 blocks, 120s cd",
-            "zh_cn": "技能-幻音传送：花费100金币传送到30格外随机一人的身边，冷却120秒",
-            "zh_tw": "技能-幻音傳送：花費100金幣傳送到30格外隨機一人的身邊，冷卻120秒"
+            "zh_tw": "技能-幻音傳送： 花費100金幣傳送到30格外隨機一人的身邊，冷卻120秒"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            5.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -256,53 +328,113 @@
           "duration": 200
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "幻音师",
+        "en_us": "Phantom Musician",
+        "zh_tw": "幻音師"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_carriage",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-50 金币",
+                "en_us": "-50 coins",
+                "zh_tw": "-50 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "starrailexpress:item.knife.stab",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 26
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:portal",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 85,
           "text": {
-            "en_us": "Knife-draw sound (30s cd)",
             "zh_cn": "出刀的声音（冷却30秒）",
+            "en_us": "Knife-draw sound (30s cd)",
             "zh_tw": "出刀的聲音（冷卻30秒）"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -312,70 +444,72 @@
           "duration": 95
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-75 金币",
+                "en_us": "-75 coins",
+                "zh_tw": "-75 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "starrailexpress:item.revolver.shoot",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 26
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:portal",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:monokuma_revolver",
-          "linkId": "musician_phantom_line_item_2",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 90,
           "text": {
-            "en_us": "Revolver fire sound (30s cd)",
             "zh_cn": "左轮手枪开火的声音（冷却30秒）",
+            "en_us": "Revolver fire sound (30s cd)",
             "zh_tw": "左輪手槍開火的聲音（冷卻30秒）"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -385,74 +519,104 @@
           "duration": 100
         },
         {
-          "type": "starrailexpress:role_pose",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "musician_phantom_main",
-            "pose": "crouching"
-          },
-          "attachKeyFrame": true
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            2,
-            0,
-            2
-          ],
-          "blockPos2": [
-            4,
-            0,
-            4
-          ],
-          "duration": 240,
-          "color": "green"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:portal",
-          "pos": [
-            3.0,
-            1.4,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 10,
-          "duration": 70,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.wither.spawn",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 26
         },
         {
-          "type": "starrailexpress:role_pose",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "musician_phantom_main",
-            "pose": "standing"
-          },
-          "attachKeyFrame": true
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.25,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
         },
         {
           "type": "text",
           "duration": 113,
           "text": {
-            "en_us": "Stalker awakening sound (120s cd, global)",
             "zh_cn": "潜行者觉醒的声音（冷却120秒，全场播放）",
+            "en_us": "Stalker awakening sound (120s cd, global)",
             "zh_tw": "潛行者覺醒的聲音（冷卻120秒，全場播放）"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -462,83 +626,169 @@
           "duration": 123
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:portal",
-          "pos": [
-            5.0,
-            1.9,
-            2.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 6,
-          "duration": 50,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-450 金币",
+                "en_us": "-450 coins",
+                "zh_tw": "-450 金幣"
+              }
+            ]
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "play_sound",
+          "sound": "starrailexpress:ambient.psycho_drone",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 26
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.4,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "300 秒",
+                "en_us": "300 s",
+                "zh_tw": "300 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF4444"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 83,
+          "text": {
+            "zh_cn": "疯狂模式的声音（冷却5分钟）",
+            "en_us": "Rampage sound (5 min cd)",
+            "zh_tw": "瘋狂模式的聲音（冷卻5分鐘）"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:crowbar",
-          "linkId": "musician_phantom_line_item_4",
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 93
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-75 金币",
+                "en_us": "-75 coins",
+                "zh_tw": "-75 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "starrailexpress:item.crowbar.pry",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.2
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 95,
           "text": {
-            "en_us": "Crowbar prying sound (1 min cd)",
             "zh_cn": "撬棍撬门的声音（冷却1分钟）",
+            "en_us": "Crowbar prying sound (1 min cd)",
             "zh_tw": "撬棍撬門的聲音（冷卻1分鐘）"
           },
           "point": [
-            3.0,
-            2.92,
-            3.0
+            2.5,
+            2.83,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -548,53 +798,55 @@
           "duration": 105
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.2,
+              "after": 0.1333
+            },
+            "lines": [
+              {
+                "zh_cn": "40 秒",
+                "en_us": "40 s",
+                "zh_tw": "40 秒"
+              },
+              {
+                "zh_cn": "-50 金币",
+                "en_us": "-50 coins",
+                "zh_tw": "-50 金幣"
+              },
+              {
+                "zh_cn": "music disc relic",
+                "en_us": "music disc relic",
+                "zh_tw": "music disc relic"
+              }
+            ]
+          }
         },
         {
           "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "spawn_particles",
-          "particle": "minecraft:portal",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 77,
           "text": {
-            "en_us": "Random sound (40s cd)",
             "zh_cn": "随机播放音效（冷却40秒）",
+            "en_us": "Random sound (40s cd)",
             "zh_tw": "隨機播放音效（冷卻40秒）"
           },
           "point": [
-            3.0,
-            3.2,
-            3.0
+            2.64,
+            1.95,
+            3.36
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -605,8 +857,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -614,8 +866,8 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "Phantom Musician",
         "zh_cn": "幻音师",
+        "en_us": "Phantom Musician",
         "zh_tw": "幻音師"
       },
       "steps": [
@@ -630,13 +882,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "musician_phantom_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -647,195 +904,20 @@
           }
         },
         {
-          "type": "text",
-          "duration": 86,
-          "text": {
-            "en_us": "Shop sounds (play on buy):",
-            "zh_cn": "商店音效（购买时自动播放）：",
-            "zh_tw": "商店音效（購買時自動播放）："
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 80
         },
         {
-          "type": "idle",
-          "duration": 96
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Phantom Musician",
-        "zh_cn": "幻音师",
-        "zh_tw": "幻音師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "musician_phantom_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "musician_phantom_target",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Has Phantom Musician see-through",
-                "zh_cn": "拥有幻音师透视",
-                "zh_tw": "擁有幻音師透視"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 97,
-          "text": {
-            "en_us": "Has Phantom Musician see-through",
-            "zh_cn": "拥有幻音师透视",
-            "zh_tw": "擁有幻音師透視"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 107
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Phantom Musician",
-        "zh_cn": "幻音师",
-        "zh_tw": "幻音師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "musician_phantom_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "musician_phantom_psycho",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Rampage sound (5 min cd)",
-                "zh_cn": "疯狂模式的声音（冷却5分钟）",
-                "zh_tw": "瘋狂模式的聲音（冷卻5分鐘）"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 83,
-          "text": {
-            "en_us": "Rampage sound (5 min cd)",
-            "zh_cn": "疯狂模式的声音（冷却5分钟）",
-            "zh_tw": "瘋狂模式的聲音（冷卻5分鐘）"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 93
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

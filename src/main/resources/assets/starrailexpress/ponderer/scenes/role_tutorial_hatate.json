@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_hatate"
   ],
   "title": {
-    "en_us": "Hatate",
     "zh_cn": "果果快递",
+    "en_us": "Hatate",
     "zh_tw": "果果快遞"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_carriage",
+    "starrailexpress:role_tutorial_room"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Hatate",
         "zh_cn": "果果快递",
+        "en_us": "Hatate",
         "zh_tw": "果果快遞"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hatate_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Bunbunmaru News's greatest rival",
             "zh_cn": "文文新闻的最大对手",
+            "en_us": "Bunbunmaru News's greatest rival",
             "zh_tw": "文文新聞的最大對手"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +90,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "trade",
       "title": {
-        "en_us": "Hatate",
         "zh_cn": "果果快递",
+        "en_us": "Hatate",
         "zh_tw": "果果快遞"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,12 +115,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hatate_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -126,72 +129,128 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "hatate_skill_target_0",
-            "outline": -8700002
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:delivery_box",
-          "linkId": "hatate_skill_item_0"
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:delivery_box"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": 90.0
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:delivery_box",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:delivery_box"
         },
         {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "hatate_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
+          "type": "indicate_redstone",
+          "blockPos": [
+            1,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 60
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:delivery_box"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "bundle",
+                "en_us": "bundle",
+                "zh_tw": "bundle"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 176,
           "text": {
-            "en_us": "You can buy a Delivery Parcel; right-click a player to swap items with them.",
             "zh_cn": "你可以购买快递包裹，右键玩家与其交换物品。",
+            "en_us": "You can buy a Delivery Parcel; right-click a player to swap items with them.",
             "zh_tw": "你可以購買快遞包裹，右鍵玩家與其交換物品。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -201,109 +260,31 @@
           "duration": 186
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Hatate",
-        "zh_cn": "果果快递",
-        "zh_tw": "果果快遞"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hatate_main"
+            "linkId": "a",
+            "item": "minecraft:bundle"
           }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "hatate",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You can buy and hand out newspapers; once signed, newspapers can be dropped with Q and read by players.",
-            "zh_cn": "你可以购买并分发报纸，报纸在署名后能够按Q键丢弃，玩家可以阅读。",
-            "zh_tw": "你可以購買並分發報紙，報紙在署名後能夠按Q鍵丟棄，玩家可以閱讀。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 14
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Hatate",
-        "zh_cn": "果果快递",
-        "zh_tw": "果果快遞"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "hatate_main"
+            "linkId": "a"
           }
         },
         {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            4.5,
+            1.0,
+            3.5
           ],
           "motion": [
             0.0,
@@ -311,22 +292,46 @@
             0.0
           ],
           "count": 1,
-          "item": "noellesroles:delivery_box",
-          "linkId": "hatate_line_item_0",
+          "item": "minecraft:bundle",
+          "linkId": "item_1"
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "minecraft:bundle"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 175,
           "text": {
-            "en_us": "You cannot drop the storage bag, but you can send it via a Delivery Parcel.",
             "zh_cn": "你无法丢弃收纳袋，但你可以通过快递包裹送出。",
+            "en_us": "You cannot drop the storage bag, but you can send it via a Delivery Parcel.",
             "zh_tw": "你無法丟棄收納袋，但你可以通過快遞包裹送出。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -337,8 +342,174 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "果果快递",
+        "en_us": "Hatate",
+        "zh_tw": "果果快遞"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:newspaper"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:newspaper"
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            3.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:newspaper",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.2,
+              1.0,
+              3.5
+            ],
+            "duration": 18
+          }
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:newspaper"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你可以购买并分发报纸，报纸在署名后能够按丢弃键丢弃，玩家可以阅读。",
+            "en_us": "You can buy and hand out newspapers; once signed, newspapers can be dropped with Q and read by players.",
+            "zh_tw": "你可以購買並分發報紙，報紙在署名後能夠按丟棄鍵丟棄，玩家可以閱讀。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

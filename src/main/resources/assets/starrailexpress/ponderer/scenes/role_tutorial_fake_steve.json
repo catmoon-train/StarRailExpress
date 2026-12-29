@@ -5,12 +5,14 @@
     "starrailexpress:role_ponder_fake_steve"
   ],
   "title": {
-    "en_us": "Fake Steve",
     "zh_cn": "Fake Steve",
+    "en_us": "Fake Steve",
     "zh_tw": "Fake Steve"
   },
   "structures": [
-    "starrailexpress:role_tutorial_graveyard"
+    "starrailexpress:role_tutorial_graveyard",
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_room"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Fake Steve",
         "zh_cn": "Fake Steve",
+        "en_us": "Fake Steve",
         "zh_tw": "Fake Steve"
       },
       "steps": [
@@ -34,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +53,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -68,44 +71,16 @@
         },
         {
           "type": "text",
-          "duration": 104,
-          "text": {
-            "en_us": "This role isn't assigned to players.",
-            "zh_cn": "该职业不会分配给玩家。",
-            "zh_tw": "該職業不會分配給玩家。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 114
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Replace the humans on the train.",
             "zh_cn": "取代列车上的人类。",
+            "en_us": "Replace the humans on the train.",
             "zh_tw": "取代列車上的人類。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,17 +91,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "mood",
+      "id": "event",
       "title": {
-        "en_us": "Fake Steve",
         "zh_cn": "Fake Steve",
+        "en_us": "Fake Steve",
         "zh_tw": "Fake Steve"
       },
       "steps": [
@@ -141,42 +116,89 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_mood",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
-            "lines": [
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
               {
-                "en_us": "Lower Sanity, more nearby corpses, and cerebellum partners raise the replacement chance.",
-                "zh_cn": "玩家心情值越低、附近尸体数量越多，伪人生成概率更高。",
-                "zh_tw": "玩家心情值越低、附近屍體數量越多，偽人生成概率更高。"
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 0.7,
+                "after": 0.25,
+                "color": -16711936
               }
             ]
           }
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Lower Sanity, more nearby corpses, and cerebellum partners raise the replacement chance.",
             "zh_cn": "玩家心情值越低、附近尸体数量越多，伪人生成概率更高。",
+            "en_us": "Lower Sanity, more nearby corpses, and cerebellum partners raise the replacement chance.",
             "zh_tw": "玩家心情值越低、附近屍體數量越多，偽人生成概率更高。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -186,80 +208,173 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Fake Steve",
-        "zh_cn": "Fake Steve",
-        "zh_tw": "Fake Steve"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fake_steve_main"
+            "action": "dismiss"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_timer",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fake_steve_ally",
-            "outline": -13619152
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "During the moment, every Fake Steve is controlled by the player themself, never acts on its own, and can't use the original role abilities.",
-                "zh_cn": "小脑队友也可能让你被取代。",
-                "zh_tw": "小腦隊友也可能讓你被取代。"
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
               }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
             ],
-            "color": -13619152
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -116.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 30,
+            "from": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "Fake Steve",
+              "en_us": "Fake Steve",
+              "zh_tw": "Fake Steve"
+            }
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "During the moment, every Fake Steve is controlled by the player themself, never acts on its own, and can't use the original role abilities.",
-            "zh_cn": "小脑队友也可能让你被取代。",
-            "zh_tw": "小腦隊友也可能讓你被取代。"
+            "zh_cn": "每局有一定概率开启伪人时刻，持续2分钟。靠近尸体的玩家可能看到无脸Steve，并在移开视线后被取代。",
+            "en_us": "Each match may start a 2-minute Fake Steve moment. Players near corpses may see a faceless Steve and be replaced when they look away.",
+            "zh_tw": "每局有一定概率開啟偽人時刻，持續2分鐘。靠近屍體的玩家可能看到無臉Steve，並在移開視線後被取代。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xAE554E"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 24
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "伪人时刻期间，所有伪人由本人直接操控，不会自动行动，且不能使用原职业技能。",
+            "en_us": "During the moment, every Fake Steve is controlled by the player themself, never acts on its own, and can't use the original role abilities.",
+            "zh_tw": "偽人時刻期間，所有偽人由本人直接操控，不會自動行動，且不能使用原職業技能。"
+          },
+          "point": [
+            1.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -270,8 +385,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -279,14 +394,14 @@
     {
       "id": "form",
       "title": {
-        "en_us": "Fake Steve",
         "zh_cn": "Fake Steve",
+        "en_us": "Fake Steve",
         "zh_tw": "Fake Steve"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -295,12 +410,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -308,51 +424,58 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_psycho",
-            "outline": -13619152
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_disguise",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Each match may start a 2-minute Fake Steve moment. Players near corpses may see a faceless Steve and be replaced when they look away.",
-                "zh_cn": "每局有一定概率开启伪人时刻，持续2分钟。靠近尸体的玩家可能看到无脸Steve，并在移开视线后被取代。",
-                "zh_tw": "每局有一定概率開啟偽人時刻，持續2分鐘。靠近屍體的玩家可能看到無臉Steve，並在移開視線後被取代。"
-              },
-              {
-                "en_us": "Players killed by Fake Steves revive as Fake Steves.",
-                "zh_cn": "伪人时刻期间，所有伪人由本人直接操控，不会自动行动，且不能使用原职业技能。",
-                "zh_tw": "偽人時刻期間，所有偽人由本人直接操控，不會自動行動，且不能使用原職業技能。"
-              },
-              {
-                "en_us": "When the 2 minutes end, every Fake Steve dies from \"Cannot reach that place\".",
-                "zh_cn": "伪人时刻期间，若玩家死后35秒仍处于死亡状态，则有10%概率在自己房间复活并成为伪人，每名玩家每局仅有一次机会。",
-                "zh_tw": "偽人時刻期間，若玩家死後35秒仍處於死亡狀態，則有10%概率在自己房間復活並成為偽人，每名玩家每局僅有一次機會。"
-              }
-            ]
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xAE554E"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Each match may start a 2-minute Fake Steve moment. Players near corpses may see a faceless Steve and be replaced when they look away.",
-            "zh_cn": "每局有一定概率开启伪人时刻，持续2分钟。靠近尸体的玩家可能看到无脸Steve，并在移开视线后被取代。",
-            "zh_tw": "每局有一定概率開啟偽人時刻，持續2分鐘。靠近屍體的玩家可能看到無臉Steve，並在移開視線後被取代。"
+            "zh_cn": "伪人时刻期间，所有伪人由本人直接操控，不会自动行动，且不能使用原职业技能。",
+            "en_us": "During the moment, every Fake Steve is controlled by the player themself, never acts on its own, and can't use the original role abilities.",
+            "zh_tw": "偽人時刻期間，所有偽人由本人直接操控，不會自動行動，且不能使用原職業技能。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -362,17 +485,76 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xAE554E"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              5.5
+            ],
+            "duration": 16
+          }
+        },
+        {
           "type": "text",
           "duration": 133,
           "text": {
+            "zh_cn": "伪人击杀的玩家会复活并成为伪人。",
             "en_us": "Players killed by Fake Steves revive as Fake Steves.",
-            "zh_cn": "伪人时刻期间，所有伪人由本人直接操控，不会自动行动，且不能使用原职业技能。",
-            "zh_tw": "偽人時刻期間，所有偽人由本人直接操控，不會自動行動，且不能使用原職業技能。"
+            "zh_tw": "偽人擊殺的玩家會復活並成為偽人。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -382,79 +564,24 @@
           "duration": 143
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "fake_steve_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fake_steve_main"
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 178,
-          "text": {
-            "en_us": "When the 2 minutes end, every Fake Steve dies from \"Cannot reach that place\".",
-            "zh_cn": "伪人时刻期间，若玩家死后35秒仍处于死亡状态，则有10%概率在自己房间复活并成为伪人，每名玩家每局仅有一次机会。",
-            "zh_tw": "偽人時刻期間，若玩家死後35秒仍處於死亡狀態，則有10%概率在自己房間復活並成為偽人，每名玩家每局僅有一次機會。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 188
-        },
-        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "survival",
       "title": {
-        "en_us": "Fake Steve",
         "zh_cn": "Fake Steve",
+        "en_us": "Fake Steve",
         "zh_tw": "Fake Steve"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -463,12 +590,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -476,60 +616,137 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fake_steve_death_target_0",
-            "outline": -13619152
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "fake_steve_death_target_0",
+            "linkId": "a",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When Fake Steves strictly exceed 60% of living players, the final hunt begins. Eliminate all humans to win together.",
-            "zh_cn": "伪人击杀的玩家会复活并成为伪人。",
-            "zh_tw": "偽人擊殺的玩家會復活並成為偽人。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "35 秒",
+                "en_us": "35 s",
+                "zh_tw": "35 秒"
+              }
+            ]
+          }
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 36
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "a_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "Fake Steve",
+              "en_us": "Fake Steve",
+              "zh_tw": "Fake Steve"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xAE554E"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "伪人时刻期间，若玩家死后35秒仍处于死亡状态，则有10%概率在自己房间复活并成为伪人，每名玩家每局仅有一次机会。",
             "en_us": "During the moment, players still dead after 35 seconds have a 10% chance to revive in their own room as a Fake Steve, with one chance per player per round.",
-            "zh_cn": "存活伪人严格超过当前存活人数60%时进入最终狩猎，消灭所有人类后共同获胜。",
-            "zh_tw": "存活偽人嚴格超過當前存活人數60%時進入最終狩獵，消滅所有人類後共同獲勝。"
+            "zh_tw": "偽人時刻期間，若玩家死後35秒仍處於死亡狀態，則有10%概率在自己房間復活並成為偽人，每名玩家每局僅有一次機會。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -537,66 +754,11 @@
         {
           "type": "idle",
           "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fake_steve_death_target_2",
-            "outline": -13619152
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "fake_steve_death_target_2",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 85,
-          "text": {
-            "en_us": "2分钟结束时，所有伪人会因到达不了那个地方而死亡。",
-            "zh_cn": "2分钟结束时，所有伪人会因到达不了那个地方而死亡。",
-            "zh_tw": "2分鐘結束時，所有偽人會因到達不了那個地方而死亡。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 95
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

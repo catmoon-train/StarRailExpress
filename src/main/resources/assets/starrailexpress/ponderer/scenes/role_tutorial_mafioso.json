@@ -5,8 +5,8 @@
     "trainmurdermystery:revolver"
   ],
   "title": {
-    "en_us": "Mafioso",
     "zh_cn": "家族教徒",
+    "en_us": "Mafioso",
     "zh_tw": "家族教徒"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Mafioso",
         "zh_cn": "家族教徒",
+        "en_us": "Mafioso",
         "zh_tw": "家族教徒"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mafioso_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Has an independent win condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has an independent win condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +90,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Help the Godfather take control!",
             "zh_cn": "协助教父掌控全局！",
+            "en_us": "Help the Godfather take control!",
             "zh_tw": "協助教父掌控全局！"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,17 +118,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "objective",
       "title": {
-        "en_us": "Mafioso",
         "zh_cn": "家族教徒",
+        "en_us": "Mafioso",
         "zh_tw": "家族教徒"
       },
       "steps": [
@@ -141,199 +143,163 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mafioso_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
-          "pos": [
-            1.6,
-            1.55,
-            1.6
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "mafioso_item"
-        },
-        {
-          "type": "text",
-          "duration": 74,
-          "text": {
-            "en_us": "Has double stamina.",
-            "zh_cn": "拥有双倍体力。",
-            "zh_tw": "擁有雙倍體力。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 84
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Mafioso",
-        "zh_cn": "家族教徒",
-        "zh_tw": "家族教徒"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mafioso_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "mafioso",
-            "columns": 4
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "mafioso_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "mafioso_death_target_0",
-            "outline": 4287317267
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x3B82F6"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "mafioso_death_target_0",
-            "pos": [
-              5.0,
+            "title": {
+              "zh_cn": "教父",
+              "en_us": "Godfather",
+              "zh_tw": "教父"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "duration": 12
+          }
         },
         {
           "type": "text",
-          "duration": 83,
+          "duration": 148,
           "text": {
-            "en_us": "Killing grants 75 coins.",
-            "zh_cn": "你击杀玩家会获得75金币。",
-            "zh_tw": "你擊殺玩家會獲得75金幣。"
+            "zh_cn": "保护教父并帮助家族取得独立胜利。",
+            "en_us": "Protect the Godfather and help the family win independently.",
+            "zh_tw": "保護教父並幫助家族取得獨立勝利。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 93
+          "duration": 158
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.35,
-            1.55,
-            1.8
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "家族教徒",
+              "en_us": "Mafioso",
+              "zh_tw": "家族教徒"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "mafioso_shop_line_1",
           "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 79,
+          "duration": 124,
           "text": {
-            "en_us": "Shop: knife, revolver.",
-            "zh_cn": "商店：刀、左轮手枪。",
-            "zh_tw": "商店：刀、左輪手槍。"
+            "zh_cn": "由教父招募而来，属于家族阵营。",
+            "en_us": "Recruited by the Godfather, part of the family.",
+            "zh_tw": "由教父招募而來，屬於家族陣營。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 89
+          "duration": 134
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -341,8 +307,8 @@
     {
       "id": "vision",
       "title": {
-        "en_us": "Mafioso",
         "zh_cn": "家族教徒",
+        "en_us": "Mafioso",
         "zh_tw": "家族教徒"
       },
       "steps": [
@@ -357,68 +323,93 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mafioso_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "mafioso_target_0",
-            "outline": 4287317267
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              3.2
-            ],
-            "yaw": 180.0,
-            "linkId": "mafioso_target_1",
-            "outline": 4287090411
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Has Family see-through: family brown, Godfather blue.",
-                "zh_cn": "拥有家族透视，透视家族成员为棕色，透视教父为蓝色。",
-                "zh_tw": "擁有家族透視，透視家族成員為棕色，透視教父為藍色。"
-              }
+              3.5
             ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x8B5A2B"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x3B82F6"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
           }
         },
         {
           "type": "text",
           "duration": 135,
           "text": {
-            "en_us": "Has Family see-through: family brown, Godfather blue.",
             "zh_cn": "拥有家族透视，透视家族成员为棕色，透视教父为蓝色。",
+            "en_us": "Has Family see-through: family brown, Godfather blue.",
             "zh_tw": "擁有家族透視，透視家族成員為棕色，透視教父為藍色。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -429,17 +420,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "combat",
       "title": {
-        "en_us": "Mafioso",
         "zh_cn": "家族教徒",
+        "en_us": "Mafioso",
         "zh_tw": "家族教徒"
       },
       "steps": [
@@ -454,63 +445,97 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mafioso_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "mafioso_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
-          "type": "text",
-          "duration": 124,
-          "text": {
-            "en_us": "Recruited by the Godfather, part of the family.",
-            "zh_cn": "由教父招募而来，属于家族阵营。",
-            "zh_tw": "由教父招募而來，屬於家族陣營。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
         },
         {
-          "type": "idle",
-          "duration": 134
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x8B5A2B"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 99,
           "text": {
-            "en_us": "Cannot harm other family members.",
             "zh_cn": "你无法伤害其它家族成员。",
+            "en_us": "Cannot harm other family members.",
             "zh_tw": "你無法傷害其他家族成員。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -520,37 +545,232 @@
           "duration": 109
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+75 金币",
+                "en_us": "+75 coins",
+                "zh_tw": "+75 金幣"
+              }
+            ]
+          }
         },
         {
           "type": "text",
-          "duration": 148,
+          "duration": 83,
           "text": {
-            "en_us": "Protect the Godfather and help the family win independently.",
-            "zh_cn": "保护教父并帮助家族取得独立胜利。",
-            "zh_tw": "保護教父並幫助家族取得獨立勝利。"
+            "zh_cn": "你击杀玩家会获得75金币。",
+            "en_us": "Killing grants 75 coins.",
+            "zh_tw": "你擊殺玩家會獲得75金幣。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            4.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 158
+          "duration": 93
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 74,
+          "text": {
+            "zh_cn": "拥有双倍体力。",
+            "en_us": "Has double stamina.",
+            "zh_tw": "擁有雙倍體力。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 84
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "家族教徒",
+        "en_us": "Mafioso",
+        "zh_tw": "家族教徒"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "mafioso",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

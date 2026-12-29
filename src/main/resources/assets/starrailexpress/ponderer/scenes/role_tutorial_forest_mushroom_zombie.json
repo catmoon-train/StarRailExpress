@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_forest_mushroom_zombie"
   ],
   "title": {
-    "en_us": "Forest Mushroom Zombie",
     "zh_cn": "森蕈僵尸",
+    "en_us": "Forest Mushroom Zombie",
     "zh_tw": "森蕈僵屍"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_corridor",
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Forest Mushroom Zombie",
         "zh_cn": "森蕈僵尸",
+        "en_us": "Forest Mushroom Zombie",
         "zh_tw": "森蕈僵屍"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 112,
           "text": {
-            "en_us": "The hardest second-level zombie in PEAK!",
             "zh_cn": "PEAK最难第二关的僵尸！",
+            "en_us": "The hardest second-level zombie in PEAK!",
             "zh_tw": "PEAK最難第二關的僵屍！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +90,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "movement",
       "title": {
-        "en_us": "Forest Mushroom Zombie",
         "zh_cn": "森蕈僵尸",
+        "en_us": "Forest Mushroom Zombie",
         "zh_tw": "森蕈僵屍"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,66 +115,191 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "forest_mushroom_zombie_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
           "blockPos": [
-            5,
-            0,
-            2
+            3,
+            3,
+            3
           ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "attachKeyFrame": true
         },
         {
-          "type": "indicate_success",
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
           "blockPos": [
-            5,
-            0,
-            2
-          ]
+            3,
+            4,
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              2.0,
+              3.5
+            ],
+            "duration": 16,
+            "from": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              3.0,
+              3.5
+            ],
+            "duration": 16,
+            "from": [
+              3.5,
+              2.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Climbing works exactly like the Scout: bare-hand right-click a wall, movement keys cost stamina, holding an item lets go",
             "zh_cn": "攀爬逻辑与童子军完全相同：空手右键紧贴的墙壁开始攀爬，按移动键改变方向时消耗体力，手上拿着物品会自动松手",
+            "en_us": "Climbing works exactly like the Scout: bare-hand right-click a wall, movement keys cost stamina, holding an item lets go",
             "zh_tw": "攀爬邏輯與童子軍完全相同：空手右鍵緊貼的牆壁開始攀爬，按移動鍵改變方向時消耗體力，手上拿著物品會自動鬆手"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            3.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              3.5,
+              3.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "攀爬逻辑与童子军完全相同：空手右键紧贴的墙壁开始攀爬，按移动键改变方向时消耗体力，手上拿着物品会自动松手",
+            "en_us": "Climbing works exactly like the Scout: bare-hand right-click a wall, movement keys cost stamina, holding an item lets go",
+            "zh_tw": "攀爬邏輯與童子軍完全相同：空手右鍵緊貼的牆壁開始攀爬，按移動鍵改變方向時消耗體力，手上拿著物品會自動鬆手"
+          },
+          "point": [
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -183,8 +310,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -192,14 +319,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Forest Mushroom Zombie",
         "zh_cn": "森蕈僵尸",
+        "en_us": "Forest Mushroom Zombie",
         "zh_tw": "森蕈僵屍"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -208,58 +335,131 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill: switch between standing/crawling poses",
-                "zh_cn": "技能：可切换成多种站立 / 匍匐姿态",
-                "zh_tw": "技能：可切換成多種站立 / 匍匐姿態"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 30
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
         },
         {
           "type": "text",
           "duration": 121,
           "text": {
+            "zh_cn": "可切换成多种站立 / 匍匐姿态",
             "en_us": "Skill: switch between standing/crawling poses",
-            "zh_cn": "技能：可切换成多种站立 / 匍匐姿态",
-            "zh_tw": "技能：可切換成多種站立 / 匍匐姿態"
+            "zh_tw": "可切換成多種站立 / 匍匐姿態"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 131
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 121,
+          "text": {
+            "zh_cn": "可切换成多种站立 / 匍匐姿态",
+            "en_us": "Skill: switch between standing/crawling poses",
+            "zh_tw": "可切換成多種站立 / 匍匐姿態"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -270,23 +470,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "objective",
       "title": {
-        "en_us": "Forest Mushroom Zombie",
         "zh_cn": "森蕈僵尸",
+        "en_us": "Forest Mushroom Zombie",
         "zh_tw": "森蕈僵屍"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -295,34 +495,94 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "forest_mushroom_zombie",
-            "columns": 4
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 85,
+          "text": {
+            "zh_cn": "和童子军绑定生成",
+            "en_us": "Spawns bound to the Scout",
+            "zh_tw": "和童子軍綁定生成"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 95
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "刀",
+                "en_us": "Knife",
+                "zh_tw": "刀"
+              },
+              {
+                "zh_cn": "revolver",
+                "en_us": "revolver",
+                "zh_tw": "revolver"
+              },
+              {
+                "zh_cn": "手榴弹",
+                "en_us": "Grenade",
+                "zh_tw": "手榴彈"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
           }
         },
         {
           "type": "text",
           "duration": 171,
           "text": {
+            "zh_cn": "默认杀手商店（刀 / 左轮手枪 / 手雷等），没有额外条目",
             "en_us": "Shop: default Killer shop (knife/revolver/grenade etc.), no extra entries",
-            "zh_cn": "商店：默认杀手商店（刀 / 左轮 / 手雷等），没有额外条目",
-            "zh_tw": "商店：默認殺手商店（刀 / 左輪 / 手雷等），沒有額外條目"
+            "zh_tw": "默認殺手商店（刀 / 左輪手槍 / 手雷等），沒有額外條目"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -333,166 +593,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Forest Mushroom Zombie",
-        "zh_cn": "森蕈僵尸",
-        "zh_tw": "森蕈僵屍"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_ally",
-            "outline": -10455998
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
-            "lines": [
-              {
-                "en_us": "Spawns bound to the Scout",
-                "zh_cn": "和童子军绑定生成",
-                "zh_tw": "和童子軍綁定生成"
-              }
-            ],
-            "color": -10455998
-          }
-        },
-        {
-          "type": "text",
-          "duration": 85,
-          "text": {
-            "en_us": "Spawns bound to the Scout",
-            "zh_cn": "和童子军绑定生成",
-            "zh_tw": "和童子軍綁定生成"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 95
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Forest Mushroom Zombie",
-        "zh_cn": "森蕈僵尸",
-        "zh_tw": "森蕈僵屍"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "forest_mushroom_zombie_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 67,
-          "text": {
-            "en_us": "Easter egg role",
-            "zh_cn": "彩蛋职业",
-            "zh_tw": "彩蛋職業"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 77
-        },
-        {
-          "type": "text",
-          "duration": 90,
-          "text": {
-            "en_us": "Only on climbing (PEAK) maps",
-            "zh_cn": "仅在爬山（PEAK）地图刷新",
-            "zh_tw": "僅在爬山（PEAK）地圖刷新"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 100
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -6,8 +6,8 @@
     "trainmurdermystery:lockpick"
   ],
   "title": {
-    "en_us": "实体303",
     "zh_cn": "实体303",
+    "en_us": "实体303",
     "zh_tw": "實體303"
   },
   "structures": [
@@ -19,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "实体303",
         "zh_cn": "实体303",
+        "en_us": "实体303",
         "zh_tw": "實體303"
       },
       "steps": [
@@ -35,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "entity_303_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +52,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Killer faction",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer faction",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -69,44 +70,16 @@
         },
         {
           "type": "text",
-          "duration": 113,
-          "text": {
-            "en_us": "Only produced by the command block event.",
-            "zh_cn": "仅由命令方块事件产生。",
-            "zh_tw": "僅由命令方塊事件產生。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 123
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
           "duration": 55,
           "text": {
-            "en_us": "撕开他们的脸。",
             "zh_cn": "撕开他们的脸。",
+            "en_us": "撕开他们的脸。",
             "zh_tw": "撕開他們的臉。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -117,17 +90,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "form",
+      "id": "stealth",
       "title": {
-        "en_us": "实体303",
         "zh_cn": "实体303",
+        "en_us": "实体303",
         "zh_tw": "實體303"
       },
       "steps": [
@@ -142,12 +115,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "entity_303_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -155,157 +129,154 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "entity_303_face_donor"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              0.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "f",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
           "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "entity_303_main",
+            "linkId": "f",
             "visible": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "entity_303_disguised",
-            "skin": "noellesroles:textures/entity/custom_psycho/black_psycho.png"
           }
         },
         {
-          "type": "starrailexpress:role_disguise",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Skill \"steal face\": copies the appearance and inventory of a player in your line of sight for 18 seconds, cooldown 40 seconds; your own inventory is restored when the steal ends, and the target's inventory is unaffected.",
-                "zh_cn": "技能窃形：复制视线中玩家的外观和物品栏 18 秒，冷却 40 秒；结束窃皮后恢复自己的物品栏，此技能不会影响目标玩家的物品栏。",
-                "zh_tw": "技能竊形：複製視線中玩家的外觀和物品欄 18 秒，冷卻 40 秒；結束竊皮後恢復自己的物品欄，此技能不會影響目標玩家的物品欄。"
-              },
-              {
-                "en_us": "You can deal damage while disguised. If you die during the steal, the current stolen target dies as well.",
-                "zh_cn": "伪装期间可以造成伤害。若窃皮期间自己死亡，则当前被偷脸的目标也会死亡。",
-                "zh_tw": "偽裝期間可以造成傷害。若竊皮期間自己死亡，則當前被偷臉的目標也會死亡。"
-              },
-              {
-                "en_us": "The stolen player sees through you when they look at you within 12 blocks; your disguise then shatters, you start glowing, and you cannot steal again for 12 seconds.",
-                "zh_cn": "被偷脸者本人在 12 格内看着你时会被识破，此时你的伪装碎裂、并获得发光效果，且 12 秒内不能再次窃形。",
-                "zh_tw": "被偷臉者本人在 12 格內看著你時會被識破，此時你的偽裝碎裂、並獲得發光效果，且 12 秒內不能再次竊形。"
-              },
-              {
-                "en_us": "Skinning blade: tears off a known face at close range and can be used while disguised, cooldown 20 seconds; killing a player makes you glow and prevents another steal for 15 seconds.",
-                "zh_cn": "剥皮刃可近距离撕开已知的脸，在伪装期间也可使用，冷却 20 秒；击杀玩家后会使自己发光，且 15 秒内不能再次窃形。",
-                "zh_tw": "剝皮刃可近距離撕開已知的臉，在偽裝期間也可使用，冷卻 20 秒；擊殺玩家後會使自己發光，且 15 秒內不能再次竊形。"
-              }
-            ],
-            "color": 16753920
+            "linkId": "a",
+            "item": "noellesroles:peel_blade"
           }
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver"
+          }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Skill \"steal face\": copies the appearance and inventory of a player in your line of sight for 18 seconds, cooldown 40 seconds; your own inventory is restored when the steal ends, and the target's inventory is unaffected.",
-            "zh_cn": "技能窃形：复制视线中玩家的外观和物品栏 18 秒，冷却 40 秒；结束窃皮后恢复自己的物品栏，此技能不会影响目标玩家的物品栏。",
-            "zh_tw": "技能竊形：複製視線中玩家的外觀和物品欄 18 秒，冷卻 40 秒；結束竊皮後恢復自己的物品欄，此技能不會影響目標玩家的物品欄。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:witch",
+          "pos": [
+            2.5,
+            2.0,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "entity_303_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "entity_303_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You can deal damage while disguised. If you die during the steal, the current stolen target dies as well.",
-            "zh_cn": "伪装期间可以造成伤害。若窃皮期间自己死亡，则当前被偷脸的目标也会死亡。",
-            "zh_tw": "偽裝期間可以造成傷害。若竊皮期間自己死亡，則當前被偷臉的目標也會死亡。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
           ]
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "18 秒",
+                "en_us": "18 s",
+                "zh_tw": "18 秒"
+              }
+            ]
+          }
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The stolen player sees through you when they look at you within 12 blocks; your disguise then shatters, you start glowing, and you cannot steal again for 12 seconds.",
-            "zh_cn": "被偷脸者本人在 12 格内看着你时会被识破，此时你的伪装碎裂、并获得发光效果，且 12 秒内不能再次窃形。",
-            "zh_tw": "被偷臉者本人在 12 格內看著你時會被識破，此時你的偽裝碎裂、並獲得發光效果，且 12 秒內不能再次竊形。"
+            "zh_cn": "复制视线中玩家的外观和物品栏 18 秒，冷却 40 秒；结束窃皮后恢复自己的物品栏，此技能不会影响目标玩家的物品栏。",
+            "en_us": "Skill \"steal face\": copies the appearance and inventory of a player in your line of sight for 18 seconds, cooldown 40 seconds; your own inventory is restored when the steal ends, and the target's inventory is unaffected.",
+            "zh_tw": "複製視線中玩家的外觀和物品欄 18 秒，冷卻 40 秒；結束竊皮後恢復自己的物品欄，此技能不會影響目標玩家的物品欄。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -315,44 +286,99 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "entity_303_death_target_3",
-            "outline": -8909812
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "entity_303_death_target_3",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
+            "action": "line",
+            "color": "RED",
+            "duration": 28,
+            "from": [
+              5.5,
+              2.5,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "to": [
+              2.5,
+              2.5,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:peel_blade"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.6667
+            },
+            "lines": [
+              {
+                "zh_cn": "12 秒",
+                "en_us": "12 s",
+                "zh_tw": "12 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Skinning blade: tears off a known face at close range and can be used while disguised, cooldown 20 seconds; killing a player makes you glow and prevents another steal for 15 seconds.",
-            "zh_cn": "剥皮刃可近距离撕开已知的脸，在伪装期间也可使用，冷却 20 秒；击杀玩家后会使自己发光，且 15 秒内不能再次窃形。",
-            "zh_tw": "剝皮刃可近距離撕開已知的臉，在偽裝期間也可使用，冷卻 20 秒；擊殺玩家後會使自己發光，且 15 秒內不能再次竊形。"
+            "zh_cn": "被偷脸者本人在 12 格内看着你时会被识破，此时你的伪装碎裂、并获得发光效果，且 12 秒内不能再次窃形。",
+            "en_us": "The stolen player sees through you when they look at you within 12 blocks; your disguise then shatters, you start glowing, and you cannot steal again for 12 seconds.",
+            "zh_tw": "被偷臉者本人在 12 格內看著你時會被識破，此時你的偽裝碎裂、並獲得發光效果，且 12 秒內不能再次竊形。"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -363,17 +389,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "combat",
       "title": {
-        "en_us": "实体303",
         "zh_cn": "实体303",
+        "en_us": "实体303",
         "zh_tw": "實體303"
       },
       "steps": [
@@ -388,43 +414,102 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "entity_303_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:peel_blade"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:peel_blade"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
           ],
-          "count": 1,
-          "item": "noellesroles:peel_blade",
-          "linkId": "entity_303_line_item_0",
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 12
+          }
         },
         {
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "You can only damage players whose face you have stolen.",
             "zh_cn": "你只能伤害偷过脸的人。",
+            "en_us": "You can only damage players whose face you have stolen.",
             "zh_tw": "你只能傷害偷過臉的人。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -434,9 +519,319 @@
           "duration": 149
         },
         {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              0.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "f",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "f",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -63.43
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:witch",
+          "pos": [
+            2.5,
+            2.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "18 秒",
+                "en_us": "18 s",
+                "zh_tw": "18 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 32
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:peel_blade"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "复制视线中玩家的外观和物品栏 18 秒，冷却 40 秒；结束窃皮后恢复自己的物品栏，此技能不会影响目标玩家的物品栏。",
+            "en_us": "Skill \"steal face\": copies the appearance and inventory of a player in your line of sight for 18 seconds, cooldown 40 seconds; your own inventory is restored when the steal ends, and the target's inventory is unaffected.",
+            "zh_tw": "複製視線中玩家的外觀和物品欄 18 秒，冷卻 40 秒；結束竊皮後恢復自己的物品欄，此技能不會影響目標玩家的物品欄。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              4.5
+            ],
+            "duration": 15
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            4.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:peel_blade"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.8333
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "剥皮刃可近距离撕开已知的脸，在伪装期间也可使用，冷却 20 秒；击杀玩家后会使自己发光，且 15 秒内不能再次窃形。",
+            "en_us": "Skinning blade: tears off a known face at close range and can be used while disguised, cooldown 20 seconds; killing a player makes you glow and prevents another steal for 15 seconds.",
+            "zh_tw": "剝皮刃可近距離撕開已知的臉，在偽裝期間也可使用，冷卻 20 秒；擊殺玩家後會使自己發光，且 15 秒內不能再次竊形。"
+          },
+          "point": [
+            3.5,
+            2.39,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "实体303",
+        "en_us": "实体303",
+        "zh_tw": "實體303"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "entity_303",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

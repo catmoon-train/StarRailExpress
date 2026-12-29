@@ -6,12 +6,13 @@
     "noellesroles:suika_pill"
   ],
   "title": {
-    "en_us": "Ibuki suika",
     "zh_cn": "酒吞童子",
+    "en_us": "Ibuki suika",
     "zh_tw": "酒吞童子"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
   ],
   "tags": [],
   "customTags": {},
@@ -19,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Ibuki suika",
         "zh_cn": "酒吞童子",
+        "en_us": "Ibuki suika",
         "zh_tw": "酒吞童子"
       },
       "steps": [
@@ -35,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ibuki_suika_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +53,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +73,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Watermelon!",
             "zh_cn": "西瓜！",
+            "en_us": "Watermelon!",
             "zh_tw": "西瓜！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,17 +91,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "form",
+      "id": "combat",
       "title": {
-        "en_us": "Ibuki suika",
         "zh_cn": "酒吞童子",
+        "en_us": "Ibuki suika",
         "zh_tw": "酒吞童子"
       },
       "steps": [
@@ -114,39 +116,24 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ibuki_suika_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              5.0,
+              1.5,
               1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "ibuki_suika_psycho",
-            "outline": -6992872
-          }
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "- Oni Sign \"Missing Power\": grow. In large form your speed drops; sprinting into players knocks them back; dash cooldown is 10s. This form is immune to Handcuffs. Players rammed outside kill cooldown die outright (including Killers). Kill cooldown 30s.",
-                "zh_cn": "- 鬼符「Missing Power」：变大。大体型时你的速度变慢，疾跑冲撞人会击退玩家，冲撞冷却为10s。此形态免疫手铐。玩家若在非击杀冷却时间被撞到会直接死亡（包括杀手）。击杀冷却30s。",
-                "zh_tw": "- 鬼符「Missing Power」：變大。大體型時你的速度變慢，疾跑衝撞人會擊退玩家，衝撞冷卻為10s。此形態免疫手銬。玩家若在非擊殺冷卻時間被撞到會直接死亡（包括殺手）。擊殺冷卻30s。"
-              }
+              2.5
             ]
           }
         },
@@ -155,40 +142,222 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              3.5,
               1.0,
-              2.0
+              2.5
             ],
             "yaw": 180.0,
-            "linkId": "ibuki_suika_death_target_0",
-            "outline": -6992872
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "ibuki_suika_death_target_0",
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              4.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              2.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 2.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              2.5
+            ],
+            "duration": 22
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "- Oni Sign \"Missing Power\": grow. In large form your speed drops; sprinting into players knocks them back; dash cooldown is 10s. This form is immune to Handcuffs. Players rammed outside kill cooldown die outright (including Killers). Kill cooldown 30s.",
-            "zh_cn": "- 鬼符「Missing Power」：变大。大体型时你的速度变慢，疾跑冲撞人会击退玩家，冲撞冷却为10s。此形态免疫手铐。玩家若在非击杀冷却时间被撞到会直接死亡（包括杀手）。击杀冷却30s。",
-            "zh_tw": "- 鬼符「Missing Power」：變大。大體型時你的速度變慢，疾跑衝撞人會擊退玩家，衝撞冷卻為10s。此形態免疫手銬。玩家若在非擊殺冷卻時間被撞到會直接死亡（包括殺手）。擊殺冷卻30s。"
+            "zh_cn": "温馨提醒：你的体型变大可能导致你卡在方块里。变大后体型将变为原来的2倍。",
+            "en_us": "Friendly reminder:Growing may make you clip into blocks. After growing, your size becomes 2x normal.",
+            "zh_tw": "溫馨提醒：你的體型變大可能導致你卡在方塊裏。變大後體型將變為原來的2倍。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            2.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.7,
+              1.0,
+              2.5
+            ],
+            "duration": 5
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              3.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              4.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.7,
+              1.0,
+              4.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:explosion_emitter",
+          "pos": [
+            5.5,
+            2.0,
+            4.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              6.5,
+              1.0,
+              4.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "鬼符「Missing Power」：变大。大体型时你的速度变慢，疾跑冲撞人会击退玩家，冲撞冷却为10s。此形态免疫手铐。玩家若在非击杀冷却时间被撞到会直接死亡（包括杀手）。击杀冷却30s。",
+            "en_us": "Oni Sign \"Missing Power\": grow. In large form your speed drops; sprinting into players knocks them back; dash cooldown is 10s. This form is immune to Handcuffs. Players rammed outside kill cooldown die outright (including Killers). Kill cooldown 30s.",
+            "zh_tw": "鬼符「Missing Power」：變大。大體型時你的速度變慢，疾跑衝撞人會擊退玩家，衝撞冷卻為10s。此形態免疫手銬。玩家若在非擊殺冷卻時間被撞到會直接死亡（包括殺手）。擊殺冷卻30s。"
+          },
+          "point": [
+            4.7,
+            2.17,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -199,23 +368,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "form",
       "title": {
-        "en_us": "Ibuki suika",
         "zh_cn": "酒吞童子",
+        "en_us": "Ibuki suika",
         "zh_tw": "酒吞童子"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -224,63 +393,209 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "ibuki_suika_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:suika_gourd",
-          "linkId": "ibuki_suika_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.67
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
         },
         {
           "type": "text",
-          "duration": 130,
+          "duration": 190,
           "text": {
-            "en_us": "You never get the Short, Tall, or Dwarf modifiers.",
-            "zh_cn": "你不会获得矮小、高大、侏儒修饰符。",
-            "zh_tw": "你不會獲得矮小、高大、侏儒修飾符。"
+            "zh_cn": "变小：可以在10s内变小且获得速度I效果。小体型时喝酒可获得10秒速度II效果延长变小时间。",
+            "en_us": "Shrink: for 10s you shrink and gain Speed I. While small, drinking grants 10 seconds of Speed II and extends the shrink.",
+            "zh_tw": "變小：可以在10s內變小且獲得速度I效果。小體型時喝酒可獲得10秒速度II效果延長變小時間。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 140
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:mojito"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:mojito"
+        },
+        {
+          "type": "idle",
+          "duration": 28
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.0
+          }
         },
         {
           "type": "text",
           "duration": 115,
           "text": {
-            "en_us": "Drinking beverages gives you 5s of Nausea.",
             "zh_cn": "喝饮料会获得5s反胃效果。",
+            "en_us": "Drinking beverages gives you 5s of Nausea.",
             "zh_tw": "喝飲料會獲得5s反胃效果。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            5.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -290,57 +605,68 @@
           "duration": 125
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "酒吞童子",
+        "en_us": "Ibuki suika",
+        "zh_tw": "酒吞童子"
+      },
+      "steps": [
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Friendly reminder:Growing may make you clip into blocks. After growing, your size becomes 2x normal.",
-            "zh_cn": "温馨提醒：你的体型变大可能导致你卡在方块里。变大后体型将变为原来的2倍。",
-            "zh_tw": "溫馨提醒：你的體型變大可能導致你卡在方塊裏。變大後體型將變為原來的2倍。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "- Shrink: for 10s you shrink and gain Speed I. While small, drinking grants 10 seconds of Speed II and extends the shrink.",
-            "zh_cn": "- 变小：可以在10s内变小且获得速度I效果。小体型时喝酒可获得10秒速度II效果延长变小时间。",
-            "zh_tw": "- 變小：可以在10s內變小且獲得速度I效果。小體型時喝酒可獲得10秒速度II效果延長變小時間。"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "ibuki_suika",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

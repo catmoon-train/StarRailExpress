@@ -5,11 +5,12 @@
     "starrailexpress:role_ponder_wraith_assassin"
   ],
   "title": {
-    "en_us": "Wraith",
     "zh_cn": "冤魂",
+    "en_us": "Wraith",
     "zh_tw": "冤魂"
   },
   "structures": [
+    "starrailexpress:role_tutorial_carriage",
     "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 162,
           "text": {
-            "en_us": "Hide in the dimension of suffering and drag others down into hatred.",
             "zh_cn": "隐于痛苦的维度，拖人一起沉沦仇恨之中。",
+            "en_us": "Hide in the dimension of suffering and drag others down into hatred.",
             "zh_tw": "隱於痛苦的維度，拖人一起沉淪仇恨之中。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +90,183 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "stealth",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
+        "zh_tw": "冤魂"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_carriage",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 116.57
+          }
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            3.5,
+            1.0,
+            4.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "trainmurdermystery:knife",
+          "linkId": "item_1"
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 18
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你拥有假心情，隐于痛苦的维度。未显现时，只有杀手同伴和心情值低于 40 的玩家能看见/听见你；你无法拾取物品，手持物不会显示，并且没有碰撞，无法对玩家使用物品。你的能量上限为 1000。",
+            "en_us": "You hide in a dimension of torment. While unseen, only Killer partners and players with SAN<40 can see/hear you; you can't pick up items, hold nothing visible, have no collision, and can't use items on players. The Wraith's SAN cap is 1000.",
+            "zh_tw": "你擁有假心情，隱於痛苦的維度。未顯現時，只有殺手同伴和心情值低於 40 的玩家能看見/聽見你；你無法拾取物品，手持物不會顯示，並且沒有碰撞，無法對玩家使用物品。你的能量上限為 1000。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
@@ -113,26 +281,253 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.sonic_boom",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF3333"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:dust",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 秒",
+                "en_us": "2 s",
+                "zh_tw": "2 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:dust",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.death",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You hide in a dimension of torment. While unseen, only Killer partners and players with SAN<40 can see/hear you; you can't pick up items, hold nothing visible, have no collision, and can't use items on players. The Wraith's SAN cap is 1000.",
-            "zh_cn": "你拥有假心情，隐于痛苦的维度。未显现时，只有杀手同伴和心情值低于 40 的玩家能看见/听见你；你无法拾取物品，手持物不会显示，并且没有碰撞，无法对玩家使用物品。你的能量上限为 1000。",
-            "zh_tw": "你擁有假心情，隱於痛苦的維度。未顯現時，只有殺手同伴和心情值低於 40 的玩家能看見/聽見你；你無法拾取物品，手持物不會顯示，並且沒有碰撞，無法對玩家使用物品。你的能量上限為 1000。"
+            "zh_cn": "消耗 40 能量，向前物理冲刺，仅命中心情值低于 20 的玩家。命中后目标进入 2 秒漂浮状态，期间承受技能封印、移动封印、使用封印；漂浮结束后爆发红石粒子死亡。显现状态下冲刺速度与距离强化，且可命中所有玩家。",
+            "en_us": "Skill 1 Wraith Rush: costs 40 energy, dash forward physically, only hitting SAN<20 players. On hit the target floats 2s (skill/movement/use sealed); when the float ends, they burst into redstone particles and die. When manifested, dash speed/range improve and you can hit everyone.",
+            "zh_tw": "消耗 40 能量，向前物理衝刺，僅命中心情值低於 20 的玩家。命中後目標進入 2 秒漂浮狀態，期間承受技能封印、移動封印、使用封印；漂浮結束後爆發紅石粒子死亡。顯現狀態下衝刺速度與距離強化，且可命中所有玩家。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -143,8 +538,260 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": {
+        "zh_cn": "冤魂",
+        "en_us": "Wraith",
+        "zh_tw": "冤魂"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.roar",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:dust",
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.heartbeat",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "消耗 110 能量，使 12 格内的非杀手玩家恐慌 8 秒，遭受更强视野干扰并听见心跳，掉落 25 点心情值（不转化能量）；施放时自身定身 0.5 秒并爆发粒子；冷却 50 秒。",
+            "en_us": "Skill 2 Banshee Wail: costs 110 energy, panics players within 12 blocks for 8s, worsens vision and makes them hear a heartbeat, dropping 25 SAN (not converted to energy); you root 0.5s and burst particles on cast; 50s cd.",
+            "zh_tw": "消耗 110 能量，使 12 格內的非殺手玩家恐慌 8 秒，遭受更強視野干擾並聽見心跳，掉落 25 點心情值（不轉化能量）；施放時自身定身 0.5 秒並爆發粒子；冷卻 50 秒。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -152,8 +799,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
@@ -168,210 +815,201 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill 2 Banshee Wail: costs 110 energy, panics players within 12 blocks for 8s, worsens vision and makes them hear a heartbeat, dropping 25 SAN (not converted to energy); you root 0.5s and burst particles on cast; 50s cd.",
-                "zh_cn": "技能2 厉鬼嚎叫：消耗 110 能量，使 12 格内的非杀手玩家恐慌 8 秒，遭受更强视野干扰并听见心跳，掉落 25 点心情值（不转化能量）；施放时自身定身 0.5 秒并爆发粒子；冷却 50 秒。",
-                "zh_tw": "技能2 厲鬼嚎叫：消耗 110 能量，使 12 格內的非殺手玩家恐慌 8 秒，遭受更強視野干擾並聽見心跳，掉落 25 點心情值（不轉化能量）；施放時自身定身 0.5 秒並爆發粒子；冷卻 50 秒。"
-              },
-              {
-                "en_us": "Skill 3 Manifest: costs 320 energy, appear before everyone for 15s; Wraith Rush strengthens and you can be attacked; 110s cd.",
-                "zh_cn": "技能3 冤魂显现：消耗 320 能量，显现在所有人面前 15 秒，期间冤魂突袭强化且可被任意玩家攻击；冷却 110 秒。",
-                "zh_tw": "技能3 冤魂顯現：消耗 320 能量，顯現在所有人面前 15 秒，期間冤魂突襲強化且可被任意玩家攻擊；冷卻 110 秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "linkId": "a",
+            "visible": false
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_skill_target_0",
-            "outline": 4281110015
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
         },
         {
           "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Skill 2 Banshee Wail: costs 110 energy, panics players within 12 blocks for 8s, worsens vision and makes them hear a heartbeat, dropping 25 SAN (not converted to energy); you root 0.5s and burst particles on cast; 50s cd.",
-                "zh_cn": "技能2 厉鬼嚎叫：消耗 110 能量，使 12 格内的非杀手玩家恐慌 8 秒，遭受更强视野干扰并听见心跳，掉落 25 点心情值（不转化能量）；施放时自身定身 0.5 秒并爆发粒子；冷却 50 秒。",
-                "zh_tw": "技能2 厲鬼嚎叫：消耗 110 能量，使 12 格內的非殺手玩家恐慌 8 秒，遭受更強視野干擾並聽見心跳，掉落 25 點心情值（不轉化能量）；施放時自身定身 0.5 秒並爆發粒子；冷卻 50 秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "spawn_particles",
-          "particle": "minecraft:soul_fire_flame",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Skill 2 Banshee Wail: costs 110 energy, panics players within 12 blocks for 8s, worsens vision and makes them hear a heartbeat, dropping 25 SAN (not converted to energy); you root 0.5s and burst particles on cast; 50s cd.",
-            "zh_cn": "技能2 厉鬼嚎叫：消耗 110 能量，使 12 格内的非杀手玩家恐慌 8 秒，遭受更强视野干扰并听见心跳，掉落 25 点心情值（不转化能量）；施放时自身定身 0.5 秒并爆发粒子；冷却 50 秒。",
-            "zh_tw": "技能2 厲鬼嚎叫：消耗 110 能量，使 12 格內的非殺手玩家恐慌 8 秒，遭受更強視野干擾並聽見心跳，掉落 25 點心情值（不轉化能量）；施放時自身定身 0.5 秒並爆發粒子；冷卻 50 秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "wraith_assassin_skill_target_1",
-            "outline": 4281110015
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFF6666"
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "play_sound",
+          "sound": "minecraft:entity.wither.spawn",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 20
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:soul_fire_flame",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "消耗 320 能量，显现在所有人面前 15 秒，期间冤魂突袭强化且可被任意玩家攻击；冷却 110 秒。",
             "en_us": "Skill 3 Manifest: costs 320 energy, appear before everyone for 15s; Wraith Rush strengthens and you can be attacked; 110s cd.",
-            "zh_cn": "技能3 冤魂显现：消耗 320 能量，显现在所有人面前 15 秒，期间冤魂突袭强化且可被任意玩家攻击；冷却 110 秒。",
-            "zh_tw": "技能3 冤魂顯現：消耗 320 能量，顯現在所有人面前 15 秒，期間冤魂突襲強化且可被任意玩家攻擊；冷卻 110 秒。"
+            "zh_tw": "消耗 320 能量，顯現在所有人面前 15 秒，期間冤魂突襲強化且可被任意玩家攻擊；冷卻 110 秒。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -382,17 +1020,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "support",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
@@ -407,34 +1045,150 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "wraith_assassin",
-            "columns": 4
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:dust",
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.006
+            },
+            "lines": [
+              {
+                "zh_cn": "6 / 1000",
+                "en_us": "6 / 1000",
+                "zh_tw": "6 / 1000"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Shop: buy energy with coins; buy a cheap lockpick (lockpick property, 15s cd after each unlock); buy a skill: absorb up to 20 SAN from each non-Killer within 7 blocks as energy (max 25 per tick), 30s cd after.",
-            "zh_cn": "商店：可以用金币购买能量；可以购买劣质开锁器（拥有开锁器特性，每次开锁后冷却 15 秒）；可以购买技能：吸收 7 格内每名非杀手玩家最多 20 点心情值作为能量（单次最多 25 能量），吸收后冷却 30 秒。",
-            "zh_tw": "商店：可以用金幣購買能量；可以購買劣質開鎖器（擁有開鎖器特性，每次開鎖後冷卻 15 秒）；可以購買技能：吸收 7 格內每名非殺手玩家最多 20 點心情值 作為能量（單次最多 25 能量），吸收後冷卻 30 秒。"
+            "zh_cn": "周围 5 格内非杀手玩家每 10 秒掉落 6 点心情值，并转化为你的能量（单次最多 25 能量）。",
+            "en_us": "Passive: non-Killers within 5 blocks lose 6 SAN every 10s, converted to your energy (max 25 per tick).",
+            "zh_tw": "周圍 5 格內非殺手玩家每 10 秒掉落 6 點心情值，並轉化為你的能量（單次最多 25 能量）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -445,8 +1199,395 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": {
+        "zh_cn": "冤魂",
+        "en_us": "Wraith",
+        "zh_tw": "冤魂"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.025
+            },
+            "lines": [
+              {
+                "zh_cn": "25 / 1000",
+                "en_us": "25 / 1000",
+                "zh_tw": "25 / 1000"
+              },
+              {
+                "zh_cn": "-60 金币",
+                "en_us": "-60 coins",
+                "zh_tw": "-60 金幣"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:inferior_lockpick"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            4,
+            1,
+            2
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            4,
+            2,
+            2
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -116.57
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:inferior_lockpick"
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            4,
+            1,
+            2
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            4,
+            2,
+            2
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "可以用金币购买能量；可以购买劣质开锁器（拥有开锁器特性，每次开锁后冷却 15 秒）；可以购买技能：吸收 7 格内每名非杀手玩家最多 20 点心情值作为能量（单次最多 25 能量），吸收后冷却 30 秒。",
+            "en_us": "Shop: buy energy with coins; buy a cheap lockpick (lockpick property, 15s cd after each unlock); buy a skill: absorb up to 20 SAN from each non-Killer within 7 blocks as energy (max 25 per tick), 30s cd after.",
+            "zh_tw": "可以用金幣購買能量；可以購買劣質開鎖器（擁有開鎖器特性，每次開鎖後冷卻 15 秒）；可以購買技能：吸收 7 格內每名非殺手玩家最多 20 點心情值作為能量（單次最多 25 能量），吸收後冷卻 30 秒。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "control_2",
+      "title": {
+        "zh_cn": "冤魂",
+        "en_us": "Wraith",
+        "zh_tw": "冤魂"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.025
+            },
+            "lines": [
+              {
+                "zh_cn": "25 / 1000",
+                "en_us": "25 / 1000",
+                "zh_tw": "25 / 1000"
+              },
+              {
+                "zh_cn": "-90 金币",
+                "en_us": "-90 coins",
+                "zh_tw": "-90 金幣"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.nearby_closest",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "可以用金币购买能量；可以购买劣质开锁器（拥有开锁器特性，每次开锁后冷却 15 秒）；可以购买技能：吸收 7 格内每名非杀手玩家最多 20 点心情值作为能量（单次最多 25 能量），吸收后冷却 30 秒。",
+            "en_us": "Shop: buy energy with coins; buy a cheap lockpick (lockpick property, 15s cd after each unlock); buy a skill: absorb up to 20 SAN from each non-Killer within 7 blocks as energy (max 25 per tick), 30s cd after.",
+            "zh_tw": "可以用金幣購買能量；可以購買劣質開鎖器（擁有開鎖器特性，每次開鎖後冷卻 15 秒）；可以購買技能：吸收 7 格內每名非殺手玩家最多 20 點心情值作為能量（單次最多 25 能量），吸收後冷卻 30 秒。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -454,8 +1595,8 @@
     {
       "id": "vision",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
@@ -466,12 +1607,86 @@
           "attachKeyFrame": true
         },
         {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x2C8DFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFD84A"
+          }
+        },
+        {
           "type": "spawn_particles",
-          "particle": "minecraft:soul_fire_flame",
+          "particle": "minecraft:dust",
           "pos": [
-            3.0,
-            1.9,
-            3.0
+            2.5,
+            1.0,
+            3.5
           ],
           "distribution": "box",
           "spread": [
@@ -482,78 +1697,45 @@
           "count": 8,
           "duration": 60,
           "motion": [
-            0,
+            0.0,
             0.04,
-            0
+            0.0
           ]
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "wraith_assassin_target_0",
-            "outline": 4281110015
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              3.2
-            ],
-            "yaw": 180.0,
-            "linkId": "wraith_assassin_target_1",
-            "outline": 4294957130
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Low-SAN players near you get vision impairment; you see SAN<20 players as blue, 20-30 as yellow. Players with SAN<40 who see you get red particles around you.",
-                "zh_cn": "心情值较低的玩家靠近你时会视野受限；你看心情值低于 20 的玩家为蓝框，20~30 为黄框。12 格内存在心情值低于 40 的玩家时，你周身环绕红色粒子。",
-                "zh_tw": "心情值較低的玩家靠近你時會視野受限；你看心情值低於 20 的玩家為藍框，20~30 為黃框。12 格記憶體在 心情值低於 40 的玩家時，你周身環繞紅色粒子。"
-              }
-            ]
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Low-SAN players near you get vision impairment; you see SAN<20 players as blue, 20-30 as yellow. Players with SAN<40 who see you get red particles around you.",
             "zh_cn": "心情值较低的玩家靠近你时会视野受限；你看心情值低于 20 的玩家为蓝框，20~30 为黄框。12 格内存在心情值低于 40 的玩家时，你周身环绕红色粒子。",
-            "zh_tw": "心情值較低的玩家靠近你時會視野受限；你看心情值低於 20 的玩家為藍框，20~30 為黃框。12 格記憶體在 心情值低於 40 的玩家時，你周身環繞紅色粒子。"
+            "en_us": "Low-SAN players near you get vision impairment; you see SAN<20 players as blue, 20-30 as yellow. Players with SAN<40 who see you get red particles around you.",
+            "zh_tw": "心情值較低的玩家靠近你時會視野受限；你看心情值低於 20 的玩家為藍框，20~30 為黃框。12 格記憶體在心情值低於 40 的玩家時，你周身環繞紅色粒子。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -564,17 +1746,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "mood",
+      "id": "survival",
       "title": {
-        "en_us": "Wraith",
         "zh_cn": "冤魂",
+        "en_us": "Wraith",
         "zh_tw": "冤魂"
       },
       "steps": [
@@ -589,183 +1771,128 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_mood",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
-            "lines": [
-              {
-                "en_us": "Passive: non-Killers within 5 blocks lose 6 SAN every 10s, converted to your energy (max 25 per tick).",
-                "zh_cn": "被动：周围 5 格内非杀手玩家每 10 秒掉落 6 点心情值，并转化为你的能量（单次最多 25 能量）。",
-                "zh_tw": "被動：周圍 5 格內非殺手玩家每 10 秒掉落 6 點心情值，並轉化為你的能量（單次最多 25 能量）。"
-              },
-              {
-                "en_us": "Skill 1 Wraith Rush: costs 40 energy, dash forward physically, only hitting SAN<20 players. On hit the target floats 2s (skill/movement/use sealed); when the float ends, they burst into redstone particles and die. When manifested, dash speed/range improve and you can hit everyone.",
-                "zh_cn": "技能1 冤魂突袭：消耗 40 能量，向前物理冲刺，仅命中心情值低于 20 的玩家。命中后目标进入 2 秒漂浮状态，期间承受技能封印、移动封印、使用封印；漂浮结束后爆发红石粒子死亡。显现状态下冲刺速度与距离强化，且可命中所有玩家。",
-                "zh_tw": "技能1 冤魂突襲：消耗 40 能量，向前物理衝刺，僅命中心情值低於 20 的玩家。命中後目標進入 2 秒漂浮狀態，期間承受技能封印、移動封印、使用封印；漂浮結束後爆發紅石粒子死亡。顯現狀態下衝刺速度與距離強化，且可命中所有玩家。"
-              },
-              {
-                "en_us": "Survival: while unseen, only Civilians with SAN<20 can attack you; other teams aren't restricted; once manifested, anyone can attack.",
-                "zh_cn": "生存：未显现时你仅能被心情值低于 20 的平民攻击，其他阵营不受限制；显现后全员可攻击你。",
-                "zh_tw": "生存：未顯現時你僅能被心情值低於 20 的平民攻擊，其他陣營不受限制；顯現後全員可攻擊你。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Passive: non-Killers within 5 blocks lose 6 SAN every 10s, converted to your energy (max 25 per tick).",
-            "zh_cn": "被动：周围 5 格内非杀手玩家每 10 秒掉落 6 点心情值，并转化为你的能量（单次最多 25 能量）。",
-            "zh_tw": "被動：周圍 5 格內非殺手玩家每 10 秒掉落 6 點心情值，並轉化為你的能量（單次最多 25 能量）。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "wraith_assassin_skill_target_1",
-            "outline": 4281110015
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
+            "pos": [
+              5.5,
+              1.0,
+              3.5
             ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
         },
         {
-          "type": "highlight_section",
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
           "blockPos": [
-            3,
+            5,
             0,
             3
           ],
-          "duration": 220,
-          "color": "blue"
+          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 16
         },
         {
-          "type": "spawn_particles",
-          "particle": "minecraft:soul_fire_flame",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hide",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "wraith_assassin_death_target_1",
-            "outline": 4281110015
+            "linkId": "a",
+            "visible": true
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "wraith_assassin_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Skill 1 Wraith Rush: costs 40 energy, dash forward physically, only hitting SAN<20 players. On hit the target floats 2s (skill/movement/use sealed); when the float ends, they burst into redstone particles and die. When manifested, dash speed/range improve and you can hit everyone.",
-            "zh_cn": "技能1 冤魂突袭：消耗 40 能量，向前物理冲刺，仅命中心情值低于 20 的玩家。命中后目标进入 2 秒漂浮状态，期间承受技能封印、移动封印、使用封印；漂浮结束后爆发红石粒子死亡。显现状态下冲刺速度与距离强化，且可命中所有玩家。",
-            "zh_tw": "技能1 冤魂突襲：消耗 40 能量，向前物理衝刺，僅命中心情值低於 20 的玩家。命中後目標進入 2 秒漂浮狀態，期間承受技能封印、移動封印、使用封印；漂浮結束後爆發紅石粒子死亡。顯現狀態下衝刺速度與距離強化，且可命中所有玩家。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            3
           ],
-          "placeNearTarget": true,
           "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Survival: while unseen, only Civilians with SAN<20 can attack you; other teams aren't restricted; once manifested, anyone can attack.",
             "zh_cn": "生存：未显现时你仅能被心情值低于 20 的平民攻击，其他阵营不受限制；显现后全员可攻击你。",
+            "en_us": "Survival: while unseen, only Civilians with SAN<20 can attack you; other teams aren't restricted; once manifested, anyone can attack.",
             "zh_tw": "生存：未顯現時你僅能被心情值低於 20 的平民攻擊，其他陣營不受限制；顯現後全員可攻擊你。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -776,8 +1903,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -5,8 +5,8 @@
     "trainmurdermystery:revolver"
   ],
   "title": {
-    "en_us": "Leon",
     "zh_cn": "里昂",
+    "en_us": "Leon",
     "zh_tw": "里昂"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Leon",
         "zh_cn": "里昂",
+        "en_us": "Leon",
         "zh_tw": "里昂"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "As part of the Sheriff team, wipe out every Killer and survive to the end with the good guys.",
             "zh_cn": "用坚强的身躯，肃清所有杀手",
+            "en_us": "As part of the Sheriff team, wipe out every Killer and survive to the end with the good guys.",
             "zh_tw": "用堅強的身軀，肅清所有殺手"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "task",
       "title": {
-        "en_us": "Leon",
         "zh_cn": "里昂",
+        "en_us": "Leon",
         "zh_tw": "里昂"
       },
       "steps": [
@@ -113,69 +114,153 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "leon",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "左轮手枪",
+                "en_us": "Revolver",
+                "zh_tw": "左輪手槍"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "leon_line_item_0",
           "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 81,
+          "duration": 158,
           "text": {
-            "en_us": "Starts with a Revolver.",
-            "zh_cn": "开局拥有一把左轮手枪。",
-            "zh_tw": "開局擁有一把左輪手槍。"
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 91
+          "duration": 168
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -183,8 +268,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Leon",
         "zh_cn": "里昂",
+        "en_us": "Leon",
         "zh_tw": "里昂"
       },
       "steps": [
@@ -199,99 +284,206 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Passive · Survivor: when only 6 civilians remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
-                "zh_cn": "被动·幸存之人：当场上仅剩 6 位平民时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
-                "zh_tw": "被動·倖存之人：當場上僅剩 6 位平民時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
-              }
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_skill_target_0",
-            "outline": -13733968
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:leon_blue_herb",
-          "linkId": "leon_skill_item_0"
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:leon_blue_herb",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            3.0
-          ],
-          "direction": "down"
-        },
-        {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "leon_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
             ],
-            "duration": 35
-          },
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            6,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2.5 秒",
+                "en_us": "2.5 s",
+                "zh_tw": "2.5 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Passive · Survivor: when only 6 civilians remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
-            "zh_cn": "被动·幸存之人：当场上仅剩 6 位平民时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
-            "zh_tw": "被動·倖存之人：當場上僅剩 6 位平民時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
+            "zh_cn": "格斗体术（按技能键 触发）：向面前的玩家猛踹一脚，造成较远击退并使其减速 2.5 秒。",
+            "en_us": "Combat Kick (press G): delivers a fierce kick to the player in front of you, knocking them back far and slowing them for 2.5 seconds.",
+            "zh_tw": "格鬥體術（按技能鍵 觸發）：向面前的玩家猛踹一腳，造成較遠擊退並使其減速 2.5 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2.5 秒",
+                "en_us": "2.5 s",
+                "zh_tw": "2.5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "技能键可以向前猛踹一脚，被击中的目标会被击退并减速",
+            "en_us": "The skill key delivers a fierce kick forward; the hit target is knocked back and slowed",
+            "zh_tw": "技能鍵可以向前猛踹一腳，被擊中的目標會被擊退並減速"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -302,17 +494,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vitals",
+      "id": "support",
       "title": {
-        "en_us": "Leon",
         "zh_cn": "里昂",
+        "en_us": "Leon",
         "zh_tw": "里昂"
       },
       "steps": [
@@ -327,12 +519,165 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:leon_blue_herb"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "蓝色草药",
+                "en_us": "Green Herb",
+                "zh_tw": "藍色草藥"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:leon_blue_herb"
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当场上仅剩 6 位平民时，获得蓝色草药：右键立即使用，可刷新格斗体术。",
+            "en_us": "Passive · Survivor: when only 6 civilians remain, gain a Blue Herb: right-click to use instantly and refresh the combat kick.",
+            "zh_tw": "當場上僅剩 6 位平民時，獲得藍色草藥：右鍵立即使用，可刷新格鬥體術。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:leon_red_herb"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "红色草药",
+                "en_us": "Red Herb",
+                "zh_tw": "紅色草藥"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:leon_red_herb"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
           }
         },
         {
@@ -341,82 +686,26 @@
           "parameters": {
             "bars": [
               {
-                "label": "ponder.starrailexpress.label.vitals",
-                "before": 0.4,
-                "after": 1.0,
-                "color": -65536
-              },
-              {
                 "label": "ponder.starrailexpress.label.shield",
                 "before": 0.0,
-                "after": 0.7,
+                "after": 0.05,
                 "color": -16776961
-              }
-            ],
-            "lines": [
-              {
-                "en_us": "When only 3 civilians remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
-                "zh_cn": "当场上仅剩 3 位平民时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
-                "zh_tw": "當場上僅剩 3 位平民時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
               }
             ]
           }
         },
         {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "leon_skill_target_0",
-            "outline": -13733968
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 35
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:leon_red_herb",
-          "linkId": "leon_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "When only 3 civilians remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
             "zh_cn": "当场上仅剩 3 位平民时，获得红色草药：长按右键使用，为自己套上一层护盾（不可叠加）。",
+            "en_us": "When only 3 civilians remain, gain a Red Herb: hold right-click to shield yourself (does not stack).",
             "zh_tw": "當場上僅剩 3 位平民時，獲得紅色草藥：長按右鍵使用，為自己套上一層護盾（不可疊加）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -427,17 +716,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "event",
       "title": {
-        "en_us": "Leon",
         "zh_cn": "里昂",
+        "en_us": "Leon",
         "zh_tw": "里昂"
       },
       "steps": [
@@ -452,20 +741,99 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "leon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            2.5,
+            1.0,
+            3.5
           ],
           "motion": [
             0.0,
@@ -474,68 +842,24 @@
           ],
           "count": 1,
           "item": "trainmurdermystery:revolver",
-          "linkId": "leon_line_item_0",
-          "attachKeyFrame": true
+          "linkId": "item_1"
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Combat Kick (press G): delivers a fierce kick to the player in front of you, knocking them back far and slowing them for 2.5 seconds.",
-            "zh_cn": "格斗体术（按 G 触发）：向面前的玩家猛踹一脚，造成较远击退并使其减速 2.5 秒。",
-            "zh_tw": "格鬥體術（按 G 觸發）：向面前的玩家猛踹一腳，造成較遠擊退並使其減速 2.5 秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "leon_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "leon_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You cannot be afflicted by any modifier such as Expedition. Herbs do not drop with the pistol on death.",
             "zh_cn": "你不会被远征队等任何修饰符附加。死亡后草药不会随手枪一起掉落。",
+            "en_us": "You cannot be afflicted by any modifier such as Expedition. Herbs do not drop with the pistol on death.",
             "zh_tw": "你不會被遠征隊等任何修飾符附加。死亡後草藥不會隨手槍一起掉落。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -546,8 +870,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

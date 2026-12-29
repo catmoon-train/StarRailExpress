@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_daywalker"
   ],
   "title": {
-    "en_us": "逐日者",
     "zh_cn": "逐日者",
+    "en_us": "Daywalker",
     "zh_tw": "逐日者"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "逐日者",
         "zh_cn": "逐日者",
+        "en_us": "Daywalker",
         "zh_tw": "逐日者"
       },
       "steps": [
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daywalker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 67,
           "text": {
-            "en_us": "Neutral faction",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral faction",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 104,
           "text": {
-            "en_us": "Has an independent victory condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has an independent victory condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,44 +91,45 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 55,
+          "duration": 79,
           "text": {
-            "en_us": "追逐时间的尽头。",
             "zh_cn": "追逐时间的尽头。",
+            "en_us": "Chase the end of time.",
             "zh_tw": "追逐時間的盡頭。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 65
+          "duration": 89
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "objective",
       "title": {
-        "en_us": "逐日者",
         "zh_cn": "逐日者",
+        "en_us": "Daywalker",
         "zh_tw": "逐日者"
       },
       "steps": [
@@ -141,26 +144,183 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daywalker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              },
+              {
+                "zh_cn": "1 / 6",
+                "en_us": "1 / 6",
+                "zh_tw": "1 / 6"
+              }
+            ]
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You need to complete \"starting player count / 3\" tasks (rounded down, at least 6); when time runs out, if you completed the required number of tasks, you win independently for the good side (you must survive yourself).",
-            "zh_cn": "你需要完成“开局人数/3”个任务（向下取整，至少6个），当时间耗尽时，若你完成了规定数量的任务，则代替好人获得独立胜利(需逐日者自身存活)。",
-            "zh_tw": "你需要完成“開局人數/3”個任務（向下取整，至少6個），當時間耗盡時，若你完成了規定數量的任務，則代替好人獲得獨立勝利(需逐日者自身存活)。"
+            "zh_cn": "每完成1个任务：会使局内计时器每秒快进0.075秒（至多快进0.6秒），并储存20秒“逐日时刻”（至多储存120秒）。",
+            "en_us": "Every task you complete makes the in-match timer run 0.075 seconds faster per second (up to 0.6 seconds) and stores 20 seconds of \"day-walk time\" (up to 120 seconds).",
+            "zh_tw": "每完成1個任務：會使局內計時器每秒快進0.075秒（至多快進0.6秒），並儲存20秒“逐日時刻”（至多儲存120秒）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1667,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 6",
+                "en_us": "2 / 6",
+                "zh_tw": "2 / 6"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.elder_guardian.curse",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你每完成两个任务，会在2.5秒后于完成任务的位置向周围播放音效。",
+            "en_us": "Every two tasks you complete, a sound is played around the spot where you completed a task, 2.5 seconds later.",
+            "zh_tw": "你每完成兩個任務，會在2.5秒後於完成任務的位置向周圍播放音效。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_broadcast",
+          "attachKeyFrame": true,
+          "parameters": {
+            "duration": 70,
+            "lines": [
+              {
+                "zh_cn": "当你距离胜利目标任务数还剩1个任务时，将全场进行广播，并且使你全程发光，直至游戏结束。",
+                "en_us": "When only one task is left to reach your victory goal, the whole match is notified and you keep glowing until the match ends.",
+                "zh_tw": "當你距離勝利目標任務數還剩1個任務時，將全場進行廣播，並且使你全程發光，直至遊戲結束。"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "6 / 6",
+                "en_us": "6 / 6",
+                "zh_tw": "6 / 6"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当你距离胜利目标任务数还剩1个任务时，将全场进行广播，并且使你全程发光，直至游戏结束。",
+            "en_us": "When only one task is left to reach your victory goal, the whole match is notified and you keep glowing until the match ends.",
+            "zh_tw": "當你距離勝利目標任務數還剩1個任務時，將全場進行廣播，並且使你全程發光，直至遊戲結束。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -171,8 +331,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -180,14 +340,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "逐日者",
         "zh_cn": "逐日者",
+        "en_us": "Daywalker",
         "zh_tw": "逐日者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -196,138 +356,131 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daywalker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Press the skill key to release the skill: it immediately consumes all stored \"day-walk time\" and fast-forwards the match time accordingly; the skill then enters a 150 second cooldown.",
-                "zh_cn": "按技能键释放技能：立即消耗当前所有“逐日时刻”，使局内时间快进对应的数值，释放完技能会进入150秒技能冷却。",
-                "zh_tw": "按技能鍵釋放技能：立即消耗當前所有“逐日時刻”，使局內時間快進對應的數值，釋放完技能會進入150秒技能冷卻。"
-              },
-              {
-                "en_us": "The skill can fast-forward the match time until only 5 seconds remain at most.",
-                "zh_cn": "技能至多将局内游戏时间加速至还剩5秒。",
-                "zh_tw": "技能至多將局內遊戲時間加速至還剩5秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Press the skill key to release the skill: it immediately consumes all stored \"day-walk time\" and fast-forwards the match time accordingly; the skill then enters a 150 second cooldown.",
-                "zh_cn": "按技能键释放技能：立即消耗当前所有“逐日时刻”，使局内时间快进对应的数值，释放完技能会进入150秒技能冷却。",
-                "zh_tw": "按技能鍵釋放技能：立即消耗當前所有“逐日時刻”，使局內時間快進對應的數值，釋放完技能會進入150秒技能冷卻。"
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Press the skill key to release the skill: it immediately consumes all stored \"day-walk time\" and fast-forwards the match time accordingly; the skill then enters a 150 second cooldown.",
-            "zh_cn": "按技能键释放技能：立即消耗当前所有“逐日时刻”，使局内时间快进对应的数值，释放完技能会进入150秒技能冷却。",
-            "zh_tw": "按技能鍵釋放技能：立即消耗當前所有“逐日時刻”，使局內時間快進對應的數值，釋放完技能會進入150秒技能冷卻。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "立即消耗当前所有“逐日时刻”，使局内时间快进对应的数值，释放完技能会进入150秒技能冷却。",
+            "en_us": "Press the skill key to release the skill: it immediately consumes all stored \"day-walk time\" and fast-forwards the match time accordingly; the skill then enters a 150 second cooldown.",
+            "zh_tw": "立即消耗當前所有“逐日時刻”，使局內時間快進對應的數值，釋放完技能會進入150秒技能冷卻。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 0.0417
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 180,
           "text": {
-            "en_us": "The skill can fast-forward the match time until only 5 seconds remain at most.",
             "zh_cn": "技能至多将局内游戏时间加速至还剩5秒。",
+            "en_us": "The skill can fast-forward the match time until only 5 seconds remain at most.",
             "zh_tw": "技能至多將局內遊戲時間加速至還剩5秒。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -337,60 +490,57 @@
           "duration": 190
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "逐日者",
-        "zh_cn": "逐日者",
-        "zh_tw": "逐日者"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_main"
+            "action": "dismiss"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_timer",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "daywalker",
-            "columns": 4
+            "progress": {
+              "before": 0.0417,
+              "after": 0.0417
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "The shop sells \"skip task\" for 200 coins; buying it refreshes the current task immediately, and it cannot be bought while no task is pending.",
-            "zh_cn": "商店可花费200金币购买“跳过任务”，购买后立即刷新当前任务；未刷新任务时无法购买。",
-            "zh_tw": "商店可花費200金幣購買“跳過任務”，購買後立即刷新當前任務；未刷新任務時無法購買。"
+            "zh_cn": "若游戏时间小于等于5秒时，若逐日者未完成目标数量的任务，则逐日者死亡。",
+            "en_us": "If the match time is 5 seconds or less and the Daywalker has not completed the required number of tasks, the Daywalker dies.",
+            "zh_tw": "若遊戲時間小於等於5秒時，若逐日者未完成目標數量的任務，則逐日者死亡。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -401,17 +551,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vision",
+      "id": "survival",
       "title": {
-        "en_us": "逐日者",
         "zh_cn": "逐日者",
+        "en_us": "Daywalker",
         "zh_tw": "逐日者"
       },
       "steps": [
@@ -426,12 +576,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daywalker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -439,46 +590,184 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "daywalker_target",
-            "outline": -25600
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Other players can only see through you while they are within 20 blocks of you.",
-                "zh_cn": "其他玩家只有处于你20格范围内时才能透视到你。",
-                "zh_tw": "其他玩家只有處於你20格範圍內時才能透視到你。"
-              },
-              {
-                "en_us": "When only one task is left to reach your victory goal, the whole match is notified and you keep glowing until the match ends.",
-                "zh_cn": "当你距离胜利目标任务数还剩1个任务时，将全场进行广播，并且使你全程发光，直至游戏结束。",
-                "zh_tw": "當你距離勝利目標任務數還剩1個任務時，將全場進行廣播，並且使你全程發光，直至遊戲結束。"
+                "zh_cn": "90 秒",
+                "en_us": "90 s",
+                "zh_tw": "90 秒"
               }
             ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.75,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "逐日者死亡后，会返还所有加速的时间，并使时间流速恢复正常。",
+            "en_us": "After the Daywalker dies, all accelerated time is returned and the time flow returns to normal.",
+            "zh_tw": "逐日者死亡後，會返還所有加速的時間，並使時間流速恢復正常。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 30,
+            "from": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20
           }
         },
         {
           "type": "text",
           "duration": 180,
           "text": {
-            "en_us": "Other players can only see through you while they are within 20 blocks of you.",
             "zh_cn": "其他玩家只有处于你20格范围内时才能透视到你。",
+            "en_us": "Other players can only see through you while they are within 20 blocks of you.",
             "zh_tw": "其他玩家只有處於你20格範圍內時才能透視到你。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -488,317 +777,9 @@
           "duration": 190
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When only one task is left to reach your victory goal, the whole match is notified and you keep glowing until the match ends.",
-            "zh_cn": "当你距离胜利目标任务数还剩1个任务时，将全场进行广播，并且使你全程发光，直至游戏结束。",
-            "zh_tw": "當你距離勝利目標任務數還剩1個任務時，將全場進行廣播，並且使你全程發光，直至遊戲結束。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "逐日者",
-        "zh_cn": "逐日者",
-        "zh_tw": "逐日者"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_psycho",
-            "outline": -25600
-          }
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Every task you complete makes the in-match timer run 0.075 seconds faster per second (up to 0.6 seconds) and stores 20 seconds of \"day-walk time\" (up to 120 seconds).",
-                "zh_cn": "每完成1个任务：会使局内计时器每秒快进0.075秒（至多快进0.6秒），并储存20秒“逐日时刻”（至多储存120秒）。",
-                "zh_tw": "每完成1個任務：會使局內計時器每秒快進0.075秒（至多快進0.6秒），並儲存20秒“逐日時刻”（至多儲存120秒）。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Every task you complete makes the in-match timer run 0.075 seconds faster per second (up to 0.6 seconds) and stores 20 seconds of \"day-walk time\" (up to 120 seconds).",
-            "zh_cn": "每完成1个任务：会使局内计时器每秒快进0.075秒（至多快进0.6秒），并储存20秒“逐日时刻”（至多储存120秒）。",
-            "zh_tw": "每完成1個任務：會使局內計時器每秒快進0.075秒（至多快進0.6秒），並儲存20秒“逐日時刻”（至多儲存120秒）。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "逐日者",
-        "zh_cn": "逐日者",
-        "zh_tw": "逐日者"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 126,
-          "text": {
-            "en_us": "Only appears in matches with 12 or more players.",
-            "zh_cn": "仅在12人及以上的对局中出现。",
-            "zh_tw": "僅在12人及以上的對局中出現。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 136
-        },
-        {
-          "type": "text",
-          "duration": 131,
-          "text": {
-            "en_us": "While the Daywalker lives, world time flows faster.",
-            "zh_cn": "逐日者存活时，世界时间会加速流逝。",
-            "zh_tw": "逐日者存活時，世界時間會加速流逝。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 141
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_death_target_2",
-            "outline": -25600
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "daywalker_death_target_2",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "If the match time is 5 seconds or less and the Daywalker has not completed the required number of tasks, the Daywalker dies.",
-            "zh_cn": "若游戏时间小于等于5秒时，若逐日者未完成目标数量的任务，则逐日者死亡。",
-            "zh_tw": "若遊戲時間小於等於5秒時，若逐日者未完成目標數量的任務，則逐日者死亡。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Every two tasks you complete, a sound is played around the spot where you completed a task, 2.5 seconds later.",
-            "zh_cn": "你每完成两个任务，会在2.5秒后于完成任务的位置向周围播放音效。",
-            "zh_tw": "你每完成兩個任務，會在2.5秒後於完成任務的位置向周圍播放音效。"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "daywalker_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "daywalker_main"
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "After the Daywalker dies, all accelerated time is returned and the time flow returns to normal.",
-            "zh_cn": "逐日者死亡后，会返还所有加速的时间，并使时间流速恢复正常。",
-            "zh_tw": "逐日者死亡後，會返還所有加速的時間，並使時間流速恢復正常。"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_mustard_puppet"
   ],
   "title": {
-    "en_us": "Puppet",
     "zh_cn": "傀儡",
+    "en_us": "Puppet",
     "zh_tw": "傀儡"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Puppet",
         "zh_cn": "傀儡",
+        "en_us": "Puppet",
         "zh_tw": "傀儡"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mustard_puppet_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 124,
           "text": {
-            "en_us": "Help Mustard win. If Mustard dies, you die too.",
             "zh_cn": "协助芥末获胜。",
+            "en_us": "Help Mustard win. If Mustard dies, you die too.",
             "zh_tw": "協助芥末獲勝。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,8 +89,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -97,8 +98,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Puppet",
         "zh_cn": "傀儡",
+        "en_us": "Puppet",
         "zh_tw": "傀儡"
       },
       "steps": [
@@ -113,153 +114,65 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mustard_puppet_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Mustard can recall you to its side. For 30 seconds after that skill, the nearest living puppet takes the first hit Mustard receives, unchanged. You die when Mustard dies.",
-                "zh_cn": "芥末的技能会把你传送至其身边；技能使用后30秒内，距离芥末最近的存活傀儡会原样承担其受到的第一次伤害。芥末死亡时，你也会一同死亡。",
-                "zh_tw": "芥末的技能會把你傳送至其身邊；技能使用後30秒內，距離芥末最近的存活傀儡會原樣承擔其受到的第一次傷害。芥末死亡時，你也會一同死亡。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Mustard can recall you to its side. For 30 seconds after that skill, the nearest living puppet takes the first hit Mustard receives, unchanged. You die when Mustard dies.",
-                "zh_cn": "芥末的技能会把你传送至其身边；技能使用后30秒内，距离芥末最近的存活傀儡会原样承担其受到的第一次伤害。芥末死亡时，你也会一同死亡。",
-                "zh_tw": "芥末的技能會把你傳送至其身邊；技能使用後30秒內，距離芥末最近的存活傀儡會原樣承擔其受到的第一次傷害。芥末死亡時，你也會一同死亡。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "mustard_puppet_main",
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mustard_puppet_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Mustard can recall you to its side. For 30 seconds after that skill, the nearest living puppet takes the first hit Mustard receives, unchanged. You die when Mustard dies.",
-            "zh_cn": "芥末的技能会把你传送至其身边；技能使用后30秒内，距离芥末最近的存活傀儡会原样承担其受到的第一次伤害。芥末死亡时，你也会一同死亡。",
-            "zh_tw": "芥末的技能會把你傳送至其身邊；技能使用後30秒內，距離芥末最近的存活傀儡會原樣承擔其受到的第一次傷害。芥末死亡時，你也會一同死亡。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vitals",
-      "title": {
-        "en_us": "Puppet",
-        "zh_cn": "傀儡",
-        "zh_tw": "傀儡"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "mustard_puppet_main"
+            "linkId": "a",
+            "item": "noellesroles:puppet_hand"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
           }
         },
         {
@@ -269,38 +182,71 @@
             "bars": [
               {
                 "label": "ponder.starrailexpress.label.vitals",
-                "before": 0.4,
-                "after": 1.0,
+                "before": 1.0,
+                "after": 0.75,
                 "color": -65536
-              },
-              {
-                "label": "ponder.starrailexpress.label.shield",
-                "before": 0.0,
-                "after": 0.7,
-                "color": -16776961
-              }
-            ],
-            "lines": [
-              {
-                "en_us": "Attacks deal 5 virtual-health damage, plus 5 per core upgrade with no upgrade limit. Upgraded attacks also stun for 1 second.",
-                "zh_cn": "攻击造成5点虚拟血量伤害，每次被核心升级增加5点，升级没有上限；升级后的攻击还会令目标僵直1秒。",
-                "zh_tw": "攻擊造成5點虛擬血量傷害，每次被核心升級增加5點，升級沒有上限；升級後的攻擊還會令目標僵直1秒。"
               }
             ]
           }
         },
         {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.75,
+                "after": 0.5,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Attacks deal 5 virtual-health damage, plus 5 per core upgrade with no upgrade limit. Upgraded attacks also stun for 1 second.",
             "zh_cn": "攻击造成5点虚拟血量伤害，每次被核心升级增加5点，升级没有上限；升级后的攻击还会令目标僵直1秒。",
+            "en_us": "Attacks deal 5 virtual-health damage, plus 5 per core upgrade with no upgrade limit. Upgraded attacks also stun for 1 second.",
             "zh_tw": "攻擊造成5點虛擬血量傷害，每次被核心升級增加5點，升級沒有上限；升級後的攻擊還會令目標僵直1秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -311,17 +257,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "bond",
       "title": {
-        "en_us": "Puppet",
         "zh_cn": "傀儡",
+        "en_us": "Puppet",
         "zh_tw": "傀儡"
       },
       "steps": [
@@ -336,43 +282,332 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "mustard_puppet_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.75,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "d",
+            "yaw": 108.43
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "d",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "芥末的技能会把你传送至其身边；技能使用后30秒内，距离芥末最近的存活傀儡会原样承担其受到的第一次伤害。芥末死亡时，你也会一同死亡。",
+            "en_us": "Mustard can recall you to its side. For 30 seconds after that skill, the nearest living puppet takes the first hit Mustard receives, unchanged. You die when Mustard dies.",
+            "zh_tw": "芥末的技能會把你傳送至其身邊；技能使用後30秒內，距離芥末最近的存活傀儡會原樣承擔其受到的第一次傷害。芥末死亡時，你也會一同死亡。"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
           ],
-          "count": 1,
-          "item": "noellesroles:puppet_core",
-          "linkId": "mustard_puppet_line_item_0",
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "title": {
+        "zh_cn": "傀儡",
+        "en_us": "Puppet",
+        "zh_tw": "傀儡"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "傀儡",
+              "en_us": "Puppet",
+              "zh_tw": "傀儡"
+            },
+            "lines": [
+              {
+                "zh_cn": "傀儡之手",
+                "en_us": "Puppet Hand",
+                "zh_tw": "傀儡之手"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 164,
           "text": {
-            "en_us": "Mustard revived you as an Iron Golem puppet, still controlled by you.",
             "zh_cn": "由芥末使用傀儡核心复活而来。",
+            "en_us": "Mustard revived you as an Iron Golem puppet, still controlled by you.",
             "zh_tw": "由芥末使用傀儡核心復活而來。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -383,8 +618,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

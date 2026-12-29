@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_scout_captain"
   ],
   "title": {
-    "en_us": "Scout Captain",
     "zh_cn": "童子军队长",
+    "en_us": "Scout Captain",
     "zh_tw": "童子軍隊長"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Scout Captain",
         "zh_cn": "童子军队长",
+        "en_us": "Scout Captain",
         "zh_tw": "童子軍隊長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "scout_captain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 158,
           "text": {
-            "en_us": "Lead passengers up to high ground and guard them with your pistol.",
             "zh_cn": "带领乘客爬上高处，用你的手枪守住大家。",
+            "en_us": "Lead passengers up to high ground and guard them with your pistol.",
             "zh_tw": "帶領乘客爬上高處，用你的手槍守住大家。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +89,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "movement",
       "title": {
-        "en_us": "Scout Captain",
         "zh_cn": "童子军队长",
+        "en_us": "Scout Captain",
         "zh_tw": "童子軍隊長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,66 +114,194 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "scout_captain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "scout_captain_main",
-            "to": [
-              4.1,
+            "linkId": "a",
+            "pos": [
+              2.5,
               1.0,
-              2.0
-            ],
-            "duration": 40
-          },
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
           "blockPos": [
-            5,
-            0,
-            2
+            3,
+            2,
+            3
           ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "attachKeyFrame": true
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:item.armor.equip_generic",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              2.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 88,
+          "text": {
+            "zh_cn": "体力上限为平民的 3 倍",
+            "en_us": "Stamina cap 3x a Civilian's",
+            "zh_tw": "體力上限為平民的 3 倍"
+          },
+          "point": [
+            3.5,
+            2.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 98
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              3.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              3.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:bread"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              3.5,
+              3.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.player.small_fall",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Climbs like the Scout: bare-hand right-click a wall, movement keys cost stamina, holding an item lets go",
             "zh_cn": "和童子军一样可以攀爬：空手右键紧贴的墙壁开始攀爬，按移动键改变方向时消耗体力，手上拿着物品会自动松手",
+            "en_us": "Climbs like the Scout: bare-hand right-click a wall, movement keys cost stamina, holding an item lets go",
             "zh_tw": "和童子軍一樣可以攀爬：空手右鍵緊貼的牆壁開始攀爬，按移動鍵改變方向時消耗體力，手上拿著物品會自動鬆手"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -182,84 +311,89 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Scout Captain",
-        "zh_cn": "童子军队长",
-        "zh_tw": "童子軍隊長"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "scout_captain_main"
+            "linkId": "a",
+            "item": "minecraft:bread"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill: switch between standing/crawling poses",
-                "zh_cn": "技能：可切换成切换站立 / 匍匐姿态",
-                "zh_tw": "技能：可切換成切換站立 / 匍匐姿態"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:bread"
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 115,
+          "text": {
+            "zh_cn": "吃东西额外恢复体力：每吃完一份食物恢复 50 点体力",
+            "en_us": "Eating restores extra stamina: 50 per food",
+            "zh_tw": "吃東西額外恢復體力：每吃完一份食物恢復 50 點體力"
           },
+          "point": [
+            3.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 30
+          "duration": 125
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "swimming"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
         },
         {
           "type": "text",
           "duration": 121,
           "text": {
+            "zh_cn": "可切换成切换站立 / 匍匐姿态",
             "en_us": "Skill: switch between standing/crawling poses",
-            "zh_cn": "技能：可切换成切换站立 / 匍匐姿态",
-            "zh_tw": "技能：可切換成切換站立 / 匍匐姿態"
+            "zh_tw": "可切換成切換站立 / 匍匐姿態"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -270,23 +404,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "task",
       "title": {
-        "en_us": "Scout Captain",
         "zh_cn": "童子军队长",
+        "en_us": "Scout Captain",
         "zh_tw": "童子軍隊長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -295,143 +429,233 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "scout_captain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "左轮手枪",
+                "en_us": "Revolver",
+                "zh_tw": "左輪手槍"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
           }
         },
         {
           "type": "text",
-          "duration": 67,
+          "duration": 158,
           "text": {
-            "en_us": "Easter egg role",
-            "zh_cn": "彩蛋职业",
-            "zh_tw": "彩蛋職業"
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 77
+          "duration": 168
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver",
+            "from": [
+              3.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
-          "duration": 90,
+          "duration": 158,
           "text": {
-            "en_us": "Only on climbing (PEAK) maps",
-            "zh_cn": "仅在爬山（PEAK）地图刷新",
-            "zh_tw": "僅在爬山（PEAK）地圖刷新"
+            "zh_cn": "完成两个任务后必定获得一把左轮手枪(单局仅触发一次)",
+            "en_us": "Guaranteed a Revolver after completing two tasks (once per match).",
+            "zh_tw": "完成兩個任務後必定獲得一把左輪手槍(單局僅觸發一次)"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 100
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 88,
-          "text": {
-            "en_us": "Stamina cap 3x a Civilian's",
-            "zh_cn": "体力上限为平民的 3 倍",
-            "zh_tw": "體力上限為平民的 3 倍"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 98
-        },
-        {
-          "type": "text",
-          "duration": 115,
-          "text": {
-            "en_us": "Eating restores extra stamina: 50 per food",
-            "zh_cn": "吃东西额外恢复体力：每吃完一份食物恢复 50 点体力",
-            "zh_tw": "吃東西額外恢復體力：每吃完一份食物恢復 50 點體力"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 125
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:standard_revolver",
-          "linkId": "scout_captain_line_item_4",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 112,
-          "text": {
-            "en_us": "Complete 2 tasks for a standard revolver",
-            "zh_cn": "完成 2 个任务后会获得制式左轮",
-            "zh_tw": "完成 2 個任務後會獲得制式左輪"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 122
+          "duration": 168
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

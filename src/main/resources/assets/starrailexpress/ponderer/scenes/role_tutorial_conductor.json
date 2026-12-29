@@ -6,12 +6,13 @@
     "minecraft:spyglass"
   ],
   "title": {
-    "en_us": "Conductor",
     "zh_cn": "船长",
+    "en_us": "Conductor",
     "zh_tw": "船長"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_carriage",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -19,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Conductor",
         "zh_cn": "船长",
+        "en_us": "Conductor",
         "zh_tw": "船長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -35,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "conductor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +73,14 @@
           "type": "text",
           "duration": 131,
           "text": {
-            "en_us": "Use the master key to open every door on the train!",
             "zh_cn": "使用万能钥匙打开列车上的所有门！",
+            "en_us": "Use the master key to open every door on the train!",
             "zh_tw": "使用萬能鑰匙打開列車上的所有門！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +91,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Conductor",
         "zh_cn": "船长",
+        "en_us": "Conductor",
         "zh_tw": "船長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -114,129 +116,306 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "conductor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "conductor",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
+            "pos": [
+              5.5,
+              1.0,
+              3.5
             ],
-            "spacing": 0.7,
-            "max": 4
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:spyglass"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:spyglass"
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            5,
+            1,
+            3
           ],
-          "count": 1,
-          "item": "noellesroles:master_key",
-          "linkId": "conductor_line_item_0",
+          "blockPos2": [
+            5,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 115,
+          "duration": 131,
           "text": {
-            "en_us": "Starts with a Skeleton Key and a Spyglass.",
-            "zh_cn": "初始获得一把万能钥匙和一个望远镜。",
-            "zh_tw": "初始獲得一把萬能鑰匙和一個望遠鏡。"
+            "zh_cn": "望远镜可以从远处观察到玩家的名字。",
+            "en_us": "The Spyglass lets you see players' names from afar.",
+            "zh_tw": "望遠鏡可以從遠處觀察到玩家的名字。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 125
+          "duration": 141
         },
         {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "conductor_main",
-            "pose": "crouching"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
           "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
             2,
-            0,
-            2
+            3
           ],
-          "blockPos2": [
-            4,
-            0,
-            4
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:master_key"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "duration": 240,
-          "color": "green"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:master_key"
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "万能钥匙可以无限制的打开所有门，会被工程师的锁阻挡，撬锁失败不会消耗万能钥匙。",
+            "en_us": "The Skeleton Key opens all doors unlimited times; it is blocked by the Engineer's Lock, and failed lockpicking does not consume it.",
+            "zh_tw": "萬能鑰匙可以無限制的打開所有門，會被工程師的鎖阻擋，撬鎖失敗不會消耗萬能鑰匙。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 200
         },
         {
-          "type": "starrailexpress:role_pose",
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            5,
+            1,
+            4
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            5,
+            2,
+            4
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "conductor_main",
-            "pose": "standing"
-          },
-          "attachKeyFrame": true
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 20
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:screwdriver"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            4.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
           "item": "noellesroles:screwdriver",
-          "linkId": "conductor_line_item_1",
+          "whileSneaking": true
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            4
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "船长的螺丝刀只能用来取下加固在门上的道具（拿着螺丝刀潜行键右键门取下道具）",
             "en_us": "The Conductor's Screwdriver only removes items reinforced onto doors (hold the screwdriver, crouch + right-click a door to remove items)",
-            "zh_cn": "船长的螺丝刀只能用来取下加固在门上的道具（拿着螺丝刀蹲下右键门取下道具）",
-            "zh_tw": "船長的螺絲刀只能用來取下加固在門上的道具（拿著螺絲刀蹲下右鍵門取下道具）"
+            "zh_tw": "船長的螺絲刀只能用來取下加固在門上的道具（拿著螺絲刀潛行鍵右鍵門取下道具）"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.39,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -247,23 +426,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "movement",
       "title": {
-        "en_us": "Conductor",
         "zh_cn": "船长",
+        "en_us": "Conductor",
         "zh_tw": "船長"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -272,116 +451,187 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "conductor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill 【Door Dispatch】: aim at a door, spend 125 coin, and after 5 seconds choose another room door on the map to teleport to a safe spot beside it. 90-second cooldown.",
-                "zh_cn": "技能【舱门调度】：对准一扇门使用，花费 125 金币，5 秒后选择当前地图的其他房间门，传送到目标门旁的安全位置。冷却 90 秒。",
-                "zh_tw": "技能【艙門調度】：對準一扇門使用，花費 125 金幣，5 秒後選擇當前地圖的其他房間門，傳送到目標門旁的安全位置。冷卻 90 秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            5,
+            1,
+            4
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            5,
+            2,
+            4
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "conductor_skill_target_0",
-            "outline": -4684277
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              },
+              {
+                "zh_cn": "-125 金币",
+                "en_us": "-125 coins",
+                "zh_tw": "-125 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 28
         },
         {
           "type": "highlight_section",
           "blockPos": [
-            3,
-            0,
-            3
+            5,
+            1,
+            4
           ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Skill 【Door Dispatch】: aim at a door, spend 125 coin, and after 5 seconds choose another room door on the map to teleport to a safe spot beside it. 90-second cooldown.",
-                "zh_cn": "技能【舱门调度】：对准一扇门使用，花费 125 金币，5 秒后选择当前地图的其他房间门，传送到目标门旁的安全位置。冷却 90 秒。",
-                "zh_tw": "技能【艙門調度】：對準一扇門使用，花費 125 金幣，5 秒後選擇當前地圖的其他房間門，傳送到目標門旁的安全位置。冷卻 90 秒。"
-              }
-            ]
-          },
+          "blockPos2": [
+            5,
+            1,
+            4
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 40
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            4
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:master_key",
-          "linkId": "conductor_line_item_0",
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "技能【舱门调度】： 对准一扇门使用，花费 125 金币，5 秒后选择当前地图的其他房间门，传送到目标门旁的安全位置。冷却 90 秒。",
             "en_us": "Skill 【Door Dispatch】: aim at a door, spend 125 coin, and after 5 seconds choose another room door on the map to teleport to a safe spot beside it. 90-second cooldown.",
-            "zh_cn": "技能【舱门调度】：对准一扇门使用，花费 125 金币，5 秒后选择当前地图的其他房间门，传送到目标门旁的安全位置。冷却 90 秒。",
-            "zh_tw": "技能【艙門調度】：對準一扇門使用，花費 125 金幣，5 秒後選擇當前地圖的其他房間門，傳送到目標門旁的安全位置。冷卻 90 秒。"
+            "zh_tw": "技能【艙門調度】： 對準一扇門使用，花費 125 金幣，5 秒後選擇當前地圖的其他房間門，傳送到目標門旁的安全位置。冷卻 90 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -391,80 +641,103 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Conductor",
-        "zh_cn": "船长",
-        "zh_tw": "船長"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              4.15,
+              2.55,
+              4.5
             ],
-            "yaw": 180.0,
-            "linkId": "conductor_main"
+            "direction": "down",
+            "duration": 50
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "conductor",
-            "columns": 4
+            "action": "dismiss"
           }
         },
         {
-          "type": "text",
-          "duration": 122,
-          "text": {
-            "en_us": "The shop sells Skeleton Keys and Screwdrivers.",
-            "zh_cn": "商店中可购买万能钥匙和螺丝刀。",
-            "zh_tw": "商店中可購買萬能鑰匙和螺絲刀。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              },
+              {
+                "zh_cn": "-125 金币",
+                "en_us": "-125 coins",
+                "zh_tw": "-125 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            4
           ],
-          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 132
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+125 金币",
+                "en_us": "+125 coins",
+                "zh_tw": "+125 金幣"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 173,
           "text": {
-            "en_us": "If interrupted during the wind-up or door selection, the coin is refunded.",
             "zh_cn": "前摇或选门时被打断会返还金币。",
+            "en_us": "If interrupted during the wind-up or door selection, the coin is refunded.",
             "zh_tw": "前搖或選門時被打斷會返還金幣。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.17,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -475,155 +748,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Conductor",
-        "zh_cn": "船长",
-        "zh_tw": "船長"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "conductor_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:master_key",
-          "linkId": "conductor_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 131,
-          "text": {
-            "en_us": "The Spyglass lets you see players' names from afar.",
-            "zh_cn": "望远镜可以从远处观察到玩家的名字。",
-            "zh_tw": "望遠鏡可以從遠處觀察到玩家的名字。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 141
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "The Skeleton Key opens all doors unlimited times; it is blocked by the Engineer's Lock, and failed lockpicking does not consume it.",
-            "zh_cn": "万能钥匙可以无限制的打开所有门，会被工程师的锁阻挡，撬锁失败不会消耗万能钥匙。",
-            "zh_tw": "萬能鑰匙可以無限制的打開所有門，會被工程師的鎖阻擋，撬鎖失敗不會消耗萬能鑰匙。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "conductor_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "conductor_main"
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 121,
-          "text": {
-            "en_us": "Drops the Skeleton Key and Spyglass on death.",
-            "zh_cn": "死亡时身上的万能钥匙和望远镜会掉落。",
-            "zh_tw": "死亡時身上的萬能鑰匙和望遠鏡會掉落。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 131
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

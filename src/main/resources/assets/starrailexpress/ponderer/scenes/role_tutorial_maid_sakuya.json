@@ -5,12 +5,13 @@
     "trainmurdermystery:revolver"
   ],
   "title": {
-    "en_us": "Sakuya",
     "zh_cn": "女仆长咲夜",
+    "en_us": "Sakuya",
     "zh_tw": "女僕長咲夜"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Sakuya",
         "zh_cn": "女仆长咲夜",
+        "en_us": "Sakuya",
         "zh_tw": "女僕長咲夜"
       },
       "steps": [
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "maid_sakuya_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 113,
           "text": {
-            "en_us": "The maid's heart is the doll in her palm!",
             "zh_cn": "女仆之心乃掌中人偶！",
+            "en_us": "The maid's heart is the doll in her palm!",
             "zh_tw": "女僕之心乃掌中人偶！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,8 +90,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -97,8 +99,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Sakuya",
         "zh_cn": "女仆长咲夜",
+        "en_us": "Sakuya",
         "zh_tw": "女僕長咲夜"
       },
       "steps": [
@@ -113,127 +115,190 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "maid_sakuya_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Press the skill key to activate: time stops for 5s. If you kill someone during time stop, you also enter time stop.",
-                "zh_cn": "按下技能键触发，使用后时停5s。当你在时停时击杀他人后，你也会进入时停状态。",
-                "zh_tw": "按下技能鍵觸發，使用後時停5s。當你在時停時擊殺他人後，你也會進入時停狀態。"
-              }
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "maid_sakuya_skill_target_0",
-            "outline": -5984831
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -3158049,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "maid_sakuya_main",
+            "linkId": "a",
             "to": [
-              4.1,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
-            "duration": 45
-          },
-          "attachKeyFrame": true
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
         },
         {
           "type": "idle",
-          "duration": 15
+          "duration": 18
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:revolver"
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "maid_sakuya_skill_target_0",
+            "linkId": "b",
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
-          "type": "idle",
-          "duration": 30
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "maid_sakuya_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Press the skill key to activate: time stops for 5s. If you kill someone during time stop, you also enter time stop.",
-            "zh_cn": "按下技能键触发，使用后时停5s。当你在时停时击杀他人后，你也会进入时停状态。",
-            "zh_tw": "按下技能鍵觸發，使用後時停5s。當你在時停時擊殺他人後，你也會進入時停狀態。"
+            "zh_cn": "按下技能键触发，使用后时停5s；时停期间你仍然可以移动。",
+            "en_us": "Press the skill key to activate: time stops for 5s. You can still move during any time stop.",
+            "zh_tw": "按下技能鍵觸發，使用後時停5s；時停期間你仍然可以移動。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -244,17 +309,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "tools",
       "title": {
-        "en_us": "Sakuya",
         "zh_cn": "女仆长咲夜",
+        "en_us": "Sakuya",
         "zh_tw": "女僕長咲夜"
       },
       "steps": [
@@ -269,34 +334,156 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "maid_sakuya_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "maid_sakuya",
-            "columns": 4
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:shisiye"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "十四夜",
+                "en_us": "Shijuye",
+                "zh_tw": "十四夜"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:shisiye"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0x99CCFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
           }
         },
         {
           "type": "text",
           "duration": 189,
           "text": {
-            "en_us": "You can buy a pricey Flask of the Four Nights; drinking it grants Speed 10 for 20s.",
             "zh_cn": "可以花高价购买十四夜，饮用后获得速度10，持续20s。",
+            "en_us": "You can buy a pricey Flask of the Four Nights; drinking it grants Speed 10 for 20s.",
             "zh_tw": "可以花高價購買十四夜，飲用後獲得速度10，持續20s。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            5.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -307,23 +494,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "task",
       "title": {
-        "en_us": "Sakuya",
         "zh_cn": "女仆长咲夜",
+        "en_us": "Sakuya",
         "zh_tw": "女僕長咲夜"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -332,55 +519,144 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "maid_sakuya_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:revolver",
-          "linkId": "maid_sakuya_line_item_0",
           "attachKeyFrame": true
         },
         {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "左轮手枪",
+                "en_us": "Revolver",
+                "zh_tw": "左輪手槍"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
           "type": "text",
-          "duration": 101,
+          "duration": 190,
           "text": {
-            "en_us": "Spell Card: Mystic Art \"The World\"",
-            "zh_cn": "符卡：幻世「The World」",
-            "zh_tw": "符卡：幻世「The World」"
+            "zh_cn": "首次完成任务时会有一半概率获得一把左轮手枪；没拿到则完成第二个任务时必定获得；开局满两分钟也会保底发放（单局仅一次）。",
+            "en_us": "A 50% chance to get a Revolver on your first completed task; if you miss it, the second task guarantees it, and 2 minutes after the match starts it is granted anyway (once per match).",
+            "zh_tw": "首次完成任務時會有一半機率獲得一把左輪手槍；沒拿到則完成第二個任務時必定獲得；開局滿兩分鐘也會保底發放（單局僅一次）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 111
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

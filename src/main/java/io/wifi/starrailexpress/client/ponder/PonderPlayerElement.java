@@ -101,9 +101,21 @@ public class PonderPlayerElement extends AnimatedSceneElementBase {
 
     /** 指定渲染用皮肤贴图；{@code null} 表示使用身份皮肤。 */
     public PonderPlayerElement skin(@Nullable ResourceLocation skin) {
+        // 回放或解除伪装时丢弃旧替身，防止继续命中按对象身份登记的覆盖贴图。
+        if (skin == null && this.skin != null) {
+            puppet = null;
+        }
         this.skin = skin;
         registerSkinOverride();
         return this;
+    }
+
+    /** 思索世界不会执行玩家的原版挥手计时，由指令逐帧设置。 */
+    void swingProgress(float progress) {
+        if (puppet != null) {
+            puppet.oAttackAnim = puppet.attackAnim;
+            puppet.attackAnim = progress;
+        }
     }
 
     /** 设置模型主手物品；{@code null} 表示空手。 */

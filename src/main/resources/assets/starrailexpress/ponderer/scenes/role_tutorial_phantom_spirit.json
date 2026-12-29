@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_phantom_spirit"
   ],
   "title": {
-    "en_us": "Phantom Spirit",
     "zh_cn": "幻灵",
+    "en_us": "Phantom Spirit",
     "zh_tw": "幻靈"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Phantom Spirit",
         "zh_cn": "幻灵",
+        "en_us": "Phantom Spirit",
         "zh_tw": "幻靈"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 104,
           "text": {
-            "en_us": "Victory alongside the Passenger team",
             "zh_cn": "与平民一同获胜",
+            "en_us": "Victory alongside the Passenger team",
             "zh_tw": "與平民一同獲勝"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +90,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 119,
           "text": {
-            "en_us": "Survive to the end alongside the passengers.",
             "zh_cn": "与乘客一同活到最后。",
+            "en_us": "Survive to the end alongside the passengers.",
             "zh_tw": "與乘客一同活到最後。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,17 +118,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "movement",
       "title": {
-        "en_us": "Phantom Spirit",
         "zh_cn": "幻灵",
+        "en_us": "Phantom Spirit",
         "zh_tw": "幻靈"
       },
       "steps": [
@@ -141,99 +143,108 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
-                "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
-                "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              2.2,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "phantom_spirit_skill_target_0",
-            "outline": -10828592
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
+          "type": "text",
+          "duration": 149,
+          "text": {
+            "zh_cn": "在可跳跃的地图中，你悬浮在地面上方约 1.2 格。",
+            "en_us": "In jumpable maps you float about 1.2 blocks above the ground.",
+            "zh_tw": "在可跳躍的地圖中，你懸浮在地面上方約 1.2 格。"
           },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
+          "point": [
+            2.5,
+            3.15,
+            3.5
           ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
-                "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
-                "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
-              }
-            ]
-          },
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 159
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              4.2,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              2.5,
+              2.2,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              2.2,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              2.5,
+              4.2,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s. While riding a player you can still use items from your inventory, and the host gets Speed I. You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
-            "zh_cn": "技能（冷却 60 秒）：对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
-            "zh_tw": "技能（冷卻 60 秒）：對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
+            "zh_cn": "按住跳跃键可以升空，离地最高 4 格，停止上升后会缓缓沉回悬浮高度。",
+            "en_us": "Hold Space to rise, up to 4 blocks above the ground, and you sink slowly back to your hover height once you stop rising.",
+            "zh_tw": "按住跳躍鍵可以升空，離地最高 4 格，停止上升後會緩緩沉回懸浮高度。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            3.37,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -243,38 +254,103 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Phantom Spirit",
-        "zh_cn": "幻灵",
-        "zh_tw": "幻靈"
-      },
-      "steps": [
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
         {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "text",
+          "duration": 171,
+          "text": {
+            "zh_cn": "你外形是悦灵，不会与其他玩家相互挤撞。",
+            "en_us": "You look like an Allay, and no other player can push or collide with you.",
+            "zh_tw": "你外形是悅靈，不會與其他玩家相互擠撞。"
+          },
+          "point": [
+            5.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 181
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              1.5,
               1.0,
-              3.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
@@ -282,41 +358,77 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              6.5,
               1.0,
-              2.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_target",
-            "outline": -10828592
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Killers cannot see you through instinct while you are not riding on someone's head.",
-                "zh_cn": "杀手无法通过本能看见没停在别人头顶的你。",
-                "zh_tw": "殺手無法透過本能看見沒停在別人頭頂的你。"
-              }
+            "action": "face",
+            "linkId": "a",
+            "yaw": -45.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 30,
+            "from": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              4.5
             ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            6,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              4.5
+            ],
+            "duration": 16
           }
         },
         {
           "type": "text",
           "duration": 182,
           "text": {
-            "en_us": "Killers cannot see you through instinct while you are not riding on someone's head.",
-            "zh_cn": "杀手无法通过本能看见没停在别人头顶的你。",
-            "zh_tw": "殺手無法透過本能看見沒停在別人頭頂的你。"
+            "zh_cn": "只有靠近其他玩家时，你才能与其交流，文字和语音都一样。",
+            "en_us": "You can only talk to other players when close to them, for both text and voice.",
+            "zh_tw": "只有靠近其他玩家時，你才能與其交流，文字和語音都一樣。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.61,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -327,17 +439,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "bond",
+      "id": "skill",
       "title": {
-        "en_us": "Phantom Spirit",
         "zh_cn": "幻灵",
+        "en_us": "Phantom Spirit",
         "zh_tw": "幻靈"
       },
       "steps": [
@@ -352,12 +464,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -365,46 +478,115 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_ally",
-            "outline": -10828592
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_bond",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              2.2,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "While riding a player, press the skill key again to let both of you see through all players within 10 blocks for 2s, once per ride.",
-                "zh_cn": "停在玩家头顶期间再按一次技能键，可让你和对方看穿周围 10 格内所有玩家 2 秒，每次只能使用一次。",
-                "zh_tw": "停在玩家頭頂期間再按一次技能鍵，可讓你和對方看穿周圍 10 格內所有玩家 2 秒，每次只能使用一次。"
-              },
-              {
-                "en_us": "When the player you ride is killed, you die in their place.",
-                "zh_cn": "你所在的玩家被击杀时，你代替其死亡。",
-                "zh_tw": "你所在的玩家被擊殺時，你代替其死亡。"
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
               }
-            ],
-            "color": -10828592
+            ]
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "While riding a player, press the skill key again to let both of you see through all players within 10 blocks for 2s, once per ride.",
-            "zh_cn": "停在玩家头顶期间再按一次技能键，可让你和对方看穿周围 10 格内所有玩家 2 秒，每次只能使用一次。",
-            "zh_tw": "停在玩家頭頂期間再按一次技能鍵，可讓你和對方看穿周圍 10 格內所有玩家 2 秒，每次只能使用一次。"
+            "zh_cn": "对准 8 格内的一名玩家按下技能键，停到其头顶 20 秒。",
+            "en_us": "Skill (60s cd): aim at a player within 8 blocks and press the skill key to ride on their head for 20s.",
+            "zh_tw": "對準 8 格內的一名玩家按下技能鍵，停到其頭頂 20 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            3.15,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -414,158 +596,331 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "phantom_spirit_main",
-            "pos": [
-              3.0,
+            "action": "glide",
+            "linkId": "b",
+            "to": [
+              5.5,
               1.0,
-              3.0
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
+            "duration": 16,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "rider": "a",
+            "offset": [
+              0.0,
+              1.2,
+              0.0
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:crossbow"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "停在玩家头顶期间，你仍可使用物品栏中的道具，对方则获得速度 I。",
+            "en_us": "While riding a player you can still use items from your inventory, and the host gets Speed I.",
+            "zh_tw": "停在玩家頭頂期間，你仍可使用物品欄中的道具，對方則獲得速度 I。"
           },
+          "point": [
+            5.5,
+            3.37,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              5.15,
+              3.75,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            2
+          ],
+          "blockPos2": [
+            6,
+            2,
+            4
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 26,
+            "from": [
+              5.5,
+              2.2,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 22
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "停在玩家头顶期间再按一次技能键，可让你和对方看穿周围 10 格内所有玩家 2 秒。",
+            "en_us": "While riding a player, press the skill key again to let both of you see through all players within 10 blocks for 2s, once per ride.",
+            "zh_tw": "停在玩家頭頂期間再按一次技能鍵，可讓你和對方看穿周圍 10 格內所有玩家 2 秒。"
+          },
+          "point": [
+            5.5,
+            3.59,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你无法停到隐身玩家的头顶，对方隐身时也会立刻解除。",
+            "en_us": "You cannot land on invisible players, and the ride ends at once if the host turns invisible.",
+            "zh_tw": "你無法停到隱身玩家的頭頂，對方隱身時也會立刻解除。"
+          },
+          "point": [
+            5.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              5.5,
               1.0,
-              3.0
+              4.5
             ],
             "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
+            "linkId": "e",
+            "skin": "minecraft:textures/entity/player/wide/zuri.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "e",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "e",
+            "yaw": -180.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "e",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "e",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
           }
         },
         {
           "type": "text",
-          "duration": 148,
+          "duration": 146,
           "text": {
-            "en_us": "When the player you ride is killed, you die in their place.",
             "zh_cn": "你所在的玩家被击杀时，你代替其死亡。",
+            "en_us": "When the player you ride is killed, you die in their place.",
             "zh_tw": "你所在的玩家被擊殺時，你代替其死亡。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            5.5,
+            2.83,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 158
+          "duration": 156
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Phantom Spirit",
-        "zh_cn": "幻灵",
-        "zh_tw": "幻靈"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "phantom_spirit_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You look like an Allay, and no other player can push or collide with you. In jumpable maps you float about 1.2 blocks above the ground and can rise with Space, up to 4 blocks above the ground. In maps where jumping is disabled you cannot fly and can only walk on the ground. Your camera is locked to third person. You can only talk to other players when close to them, for both text and voice.",
-            "zh_cn": "你外形是悦灵，不会与其他玩家相互挤撞。在可跳跃的地图中，你悬浮在地面上方约 1.2 格，按空格可以升空，离地最高 4 格。在不可跳跃的地图中你无法飞行，只能贴地行走。你的视角固定为第三人称。只有靠近其他玩家时，你才能与其交流，文字和语音都一样。",
-            "zh_tw": "你外形是悅靈，不會與其他玩家相互擠撞。在可跳躍的地圖中，你懸浮在地面上方約 1.2 格，按空白鍵可以升空，離地最高 4 格。在不可跳躍的地圖中你無法飛行，只能貼地行走。你的視角固定為第三人稱。只有靠近其他玩家時，你才能與其交流，文字和語音都一樣。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "phantom_spirit_death_target_1",
-            "outline": -10828592
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "phantom_spirit_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 169,
-          "text": {
-            "en_us": "Killing a good player / being killed by one triggers cerebellum penalty.",
-            "zh_cn": "击杀好人或被好人击杀会触发小脑惩罚。",
-            "zh_tw": "擊殺好人或被好人擊殺會觸發小腦懲罰。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 179
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

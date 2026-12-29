@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_remilia"
   ],
   "title": {
-    "en_us": "Remilia",
     "zh_cn": "吸血鬼大小姐",
+    "en_us": "Remilia",
     "zh_tw": "吸血鬼大小姐"
   },
   "structures": [
-    "starrailexpress:role_tutorial_graveyard"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Remilia",
         "zh_cn": "吸血鬼大小姐",
+        "en_us": "Remilia",
         "zh_tw": "吸血鬼大小姐"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "remilia_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "The eternally crimson young moon",
             "zh_cn": "永远鲜红的幼月",
+            "en_us": "The eternally crimson young moon",
             "zh_tw": "永遠鮮紅的幼月"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +89,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "investigation",
       "title": {
-        "en_us": "Remilia",
         "zh_cn": "吸血鬼大小姐",
+        "en_us": "Remilia",
         "zh_tw": "吸血鬼大小姐"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,220 +114,115 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "remilia_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Servants are Neutral-leaning-Killer and last 180s. They cannot tell Killer players apart except you, and fear water: in water they move slowly and cannot use weapons or items.",
-            "zh_cn": "仆从属于中立偏狼阵营，可以存活180s。它们不能区分除了你以外的杀手阵营，且惧怕水。处于水中时行动缓慢且无法使用武器、使用道具。",
-            "zh_tw": "僕從屬於中立偏狼陣營，可以存活180s。它們不能區分除了你以外的殺手陣營，且懼怕水。處於水中時行動緩慢且無法使用武器、使用道具。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Remilia",
-        "zh_cn": "吸血鬼大小姐",
-        "zh_tw": "吸血鬼大小姐"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              1.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "remilia_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Passive: after you kill a player, they become your servant (120s cooldown).",
-                "zh_cn": "被动：杀死玩家后，玩家将成为你的仆从（冷却120s）",
-                "zh_tw": "被動：殺死玩家後，玩家將成為你的僕從（冷卻120s）"
-              }
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "remilia_skill_target_0",
-            "outline": -9346439
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "idle",
-          "duration": 15
-        },
-        {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "remilia_skill_target_0",
+            "linkId": "b",
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "text",
-          "duration": 175,
-          "text": {
-            "en_us": "Passive: after you kill a player, they become your servant (120s cooldown).",
-            "zh_cn": "被动：杀死玩家后，玩家将成为你的仆从（冷却120s）",
-            "zh_tw": "被動：殺死玩家後，玩家將成為你的僕從（冷卻120s）"
-          },
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 185
+          "duration": 16
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "body",
-      "title": {
-        "en_us": "Remilia",
-        "zh_cn": "吸血鬼大小姐",
-        "zh_tw": "吸血鬼大小姐"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
           "attachKeyFrame": true
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "remilia_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "remilia_victim"
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "attachKeyFrame": true,
-          "parameters": {
-            "linkId": "remilia_victim",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xEDC461"
           }
         },
         {
           "type": "text",
           "duration": 144,
           "text": {
+            "zh_cn": "右键尸体可更改其死因。",
             "en_us": "Active: right-click a corpse to change its cause of death.",
-            "zh_cn": "主动：右键尸体可更改其死因。",
-            "zh_tw": "主動：右鍵屍體可更改其死因。"
+            "zh_tw": "右鍵屍體可更改其死因。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -337,23 +233,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vision",
+      "id": "combat",
       "title": {
-        "en_us": "Remilia",
         "zh_cn": "吸血鬼大小姐",
+        "en_us": "Remilia",
         "zh_tw": "吸血鬼大小姐"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -362,12 +258,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "remilia_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -375,25 +284,189 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "remilia_target",
-            "outline": -9346439
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:knife"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "RED",
+            "duration": 20,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Passive: when Pachuri or Furandoru is within 5 blocks of you, you see their highlight color respectively.",
-                "zh_cn": "被动：当帕秋莉、恶魔之妹在你身旁5格内时，你将分别看到她们的高亮的颜色。",
-                "zh_tw": "被動：當帕秋莉、惡魔之妹在你身旁5格內時，你將分別看到她們的高亮的顏色。"
+                "zh_cn": "120 秒",
+                "en_us": "120 s",
+                "zh_tw": "120 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 175,
+          "text": {
+            "zh_cn": "杀死玩家后，玩家将成为你的仆从（冷却120s）",
+            "en_us": "Passive: after you kill a player, they become your servant (120s cooldown).",
+            "zh_tw": "殺死玩家後，玩家將成為你的僕從（冷卻120s）"
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 185
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "大小姐的仆从",
+              "en_us": "Remilia's Servant",
+              "zh_tw": "大小姐的僕從"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xEDC461"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.6667,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "180 秒",
+                "en_us": "180 s",
+                "zh_tw": "180 秒"
               }
             ]
           }
@@ -402,14 +475,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Passive: when Pachuri or Furandoru is within 5 blocks of you, you see their highlight color respectively.",
-            "zh_cn": "被动：当帕秋莉、恶魔之妹在你身旁5格内时，你将分别看到她们的高亮的颜色。",
-            "zh_tw": "被動：當帕秋莉、惡魔之妹在你身旁5格內時，你將分別看到她們的高亮的顏色。"
+            "zh_cn": "仆从属于中立偏狼阵营，可以存活180s。它们不能区分除了你以外的杀手阵营，且惧怕水。处于水中时行动缓慢且无法使用武器、使用道具。",
+            "en_us": "Servants are Neutral-leaning-Killer and last 180s. They cannot tell Killer players apart except you, and fear water: in water they move slowly and cannot use weapons or items.",
+            "zh_tw": "僕從屬於中立偏狼陣營，可以存活180s。它們不能區分除了你以外的殺手陣營，且懼怕水。處於水中時行動緩慢且無法使用武器、使用道具。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -420,63 +493,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Remilia",
-        "zh_cn": "吸血鬼大小姐",
-        "zh_tw": "吸血鬼大小姐"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "remilia_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Servants fear sunlight and light, moving very slowly in bright areas.",
-            "zh_cn": "仆从惧怕阳光和灯光，在光比较亮时行动异常缓慢。",
-            "zh_tw": "僕從懼怕陽光和燈光，在光比較亮時行動異常緩慢。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

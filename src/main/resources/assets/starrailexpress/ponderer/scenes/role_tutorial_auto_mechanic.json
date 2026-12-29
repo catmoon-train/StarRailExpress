@@ -1,0 +1,1495 @@
+{
+  "formatVersion": 1,
+  "id": "starrailexpress:role_tutorial.auto_mechanic",
+  "items": [
+    "noellesroles:wheelchair_lock",
+    "noellesroles:wheelchair"
+  ],
+  "title": {
+    "zh_cn": "汽车修理工",
+    "en_us": "Auto Mechanic",
+    "zh_tw": "汽車修理工"
+  },
+  "structures": [
+    "starrailexpress:role_tutorial_common"
+  ],
+  "tags": [],
+  "customTags": {},
+  "scenes": [
+    {
+      "id": "faction",
+      "title": {
+        "zh_cn": "汽车修理工",
+        "en_us": "Auto Mechanic",
+        "zh_tw": "汽車修理工"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 63,
+          "text": {
+            "zh_cn": "平民阵营",
+            "en_us": "Civilian Team",
+            "zh_tw": "平民陣營"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 73
+        },
+        {
+          "type": "text",
+          "duration": 94,
+          "text": {
+            "zh_cn": "让轮椅载着乘客安全前行。",
+            "en_us": "Keep passengers moving safely.",
+            "zh_tw": "讓輪椅載著乘客安全前行。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 104
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "汽车修理工",
+        "en_us": "Auto Mechanic",
+        "zh_tw": "汽車修理工"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:wheelchair"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "轮椅",
+                "en_us": "Wheelchair",
+                "zh_tw": "輪椅"
+              },
+              {
+                "zh_cn": "车锁",
+                "en_us": "Wheelchair Lock",
+                "zh_tw": "車鎖"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 146,
+          "text": {
+            "zh_cn": "开局自带一辆普通轮椅和一把车锁。",
+            "en_us": "You start with a standard wheelchair and a wheelchair lock.",
+            "zh_tw": "開局自帶一輛普通輪椅和一把車鎖。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 156
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:wheelchair"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:wheelchair",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 22
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:modular_wheelchair",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_2",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "基础座位",
+                "en_us": "Seat",
+                "zh_tw": "基礎座位"
+              },
+              {
+                "zh_cn": "差速轴承",
+                "en_us": "Differential Axle",
+                "zh_tw": "差速軸承"
+              },
+              {
+                "zh_cn": "普通车轮",
+                "en_us": "Standard wheel",
+                "zh_tw": "普通車輪"
+              },
+              {
+                "zh_cn": "普通车轮",
+                "en_us": "Standard wheel",
+                "zh_tw": "普通車輪"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手持轮椅或空底盘右键地面即可放下，右键无人乘坐的普通轮椅可把它原地改成带基础座椅、差速轴承和两个普通车轮的模块化轮椅。",
+            "en_us": "Right-click the ground with a wheelchair or a bare chassis to put one down, or right-click an unoccupied standard wheelchair to convert it in place into a modular wheelchair with a Seat, a Differential Axle and two Standard wheels.",
+            "zh_tw": "手持輪椅或空底盤右鍵地面即可放下，右鍵無人乘坐的普通輪椅可把它原地改成帶基礎座椅、差速軸承和兩個普通車輪的模組化輪椅。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:wheelchair_lock"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:wheelchair_lock"
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:wheelchair_lock",
+          "whileSneaking": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手持车锁右键轮椅即完成配对，此后驾驶、改装与收起都要带着这把车锁，手持配对车锁潜行右键可解锁。",
+            "en_us": "Right-click a chair with a lock to pair it; driving, modifying and packing the chair then all need that lock in your inventory, and sneak-right-clicking with the paired lock unlocks it.",
+            "zh_tw": "手持車鎖右鍵輪椅即完成配對，此後駕駛、改裝與收起都要帶著這把車鎖，手持配對車鎖潛行右鍵可解鎖。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "whileSneaking": true
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_2"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:modular_wheelchair"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 189,
+          "text": {
+            "zh_cn": "无人乘坐时潜行右键车体，可连同配件收成整车物品。",
+            "en_us": "Sneak-right-click the unoccupied body to pack the chair up together with its parts.",
+            "zh_tw": "無人乘坐時潛行右鍵車體，可連同配件收成整車物品。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 199
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools_2",
+      "title": {
+        "zh_cn": "汽车修理工",
+        "en_us": "Auto Mechanic",
+        "zh_tw": "汽車修理工"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:modular_wheelchair",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_seat"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_seat"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_differential_bearing"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 36
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_differential_bearing"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_wheel"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 36
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_wheel"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "基础座位",
+                "en_us": "Seat",
+                "zh_tw": "基礎座位"
+              },
+              {
+                "zh_cn": "差速轴承",
+                "en_us": "Differential Axle",
+                "zh_tw": "差速軸承"
+              },
+              {
+                "zh_cn": "普通车轮",
+                "en_us": "Standard wheel",
+                "zh_tw": "普通車輪"
+              },
+              {
+                "zh_cn": "普通车轮",
+                "en_us": "Standard wheel",
+                "zh_tw": "普通車輪"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "组装空底盘时先在座位插槽装座椅、底部轴承槽装轴承，再给轴承左右各装一件车轮或履带，配件须符合挂点的类型、承重和尺寸。",
+            "en_us": "To build a bare chassis, fit a seat in the seat mount and an axle in the axle mount below, then fit one wheel or track to each side of the axle; parts must match the mount's type, load limit and size.",
+            "zh_tw": "組裝空底盤時先在座位插槽裝座椅、底部軸承槽裝軸承，再給軸承左右各裝一件車輪或履帶，配件須符合掛點的類型、承重和尺寸。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "whileSneaking": true
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_wheel"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "手持配件右键空挂点安装，空手潜行右键拆卸，拆轴承前要先拆下它连接的配件，在车上拆装途中要留在车旁，挂点被遮挡或换掉手持物品都会中断。",
+            "en_us": "Hold a part and right-click an empty mount to install it, or sneak-right-click empty-handed to remove it; remove the parts attached to an axle before removing the axle, and stay beside the chair while working or the work breaks off if the mount is blocked or you switch items.",
+            "zh_tw": "手持配件右鍵空掛點安裝，空手潛行右鍵拆卸，拆軸承前要先拆下它連接的配件，在車上拆裝途中要留在車旁，掛點被遮擋或換掉手持物品都會中斷。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_battery"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_battery"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "300 / 300",
+                "en_us": "300 / 300",
+                "zh_tw": "300 / 300"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "电池：提供 300 点电量，为工作灯、电机和电击枪供电，右键已装电池可查看余量。",
+            "en_us": "Battery: provides 300 charge for the lamp, motors and stun gun; right-click a fitted battery to check the remaining charge.",
+            "zh_tw": "電池：提供 300 點電量，為工作燈、電機和電擊槍供電，右鍵已裝電池可查看餘量。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_motor"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_motor"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.9967
+            },
+            "lines": [
+              {
+                "zh_cn": "299 / 300",
+                "en_us": "299 / 300",
+                "zh_tw": "299 / 300"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "电机：右键开关，开启且有电时为整车提供动力并带动抓钩收绳，每秒消耗 1 点电量。",
+            "en_us": "Motor: right-click to switch it on or off; while on and powered it drives the chair and reels the grapple in, using 1 charge per second.",
+            "zh_tw": "電機：右鍵開關，開啟且有電時為整車提供動力並帶動抓鉤收繩，每秒消耗 1 點電量。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:chair_lamp"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_lamp"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 65,
+            "from": [
+              4.5,
+              1.7,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 65,
+            "from": [
+              4.5,
+              1.7,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.9967,
+              "after": 0.99
+            },
+            "lines": [
+              {
+                "zh_cn": "297 / 300",
+                "en_us": "297 / 300",
+                "zh_tw": "297 / 300"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "工作灯：右键开关，照亮挂点朝向，需要电池供电，每秒消耗 1 点电量。",
+            "en_us": "Work lamp: right-click to switch it on or off; it lights the direction of its mount, needs battery power and uses 1 charge per second.",
+            "zh_tw": "工作燈：右鍵開關，照亮掛點朝向，需要電池供電，每秒消耗 1 點電量。"
+          },
+          "point": [
+            2.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": {
+        "zh_cn": "汽车修理工",
+        "en_us": "Auto Mechanic",
+        "zh_tw": "汽車修理工"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:modular_wheelchair",
+          "pos": [
+            1.5,
+            1.0,
+            3.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "轮椅电池",
+                "en_us": "Wheelchair battery",
+                "zh_tw": "輪椅電池"
+              },
+              {
+                "zh_cn": "电机",
+                "en_us": "Motor",
+                "zh_tw": "電機"
+              },
+              {
+                "zh_cn": "抓钩模块",
+                "en_us": "Grapple Module",
+                "zh_tw": "抓鉤模組"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_grapple"
+        },
+        {
+          "type": "idle",
+          "duration": 15
+        },
+        {
+          "type": "idle",
+          "duration": 45
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_grapple"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 70,
+            "from": [
+              1.5,
+              2.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "抓钩：右键瞄准，左键发射或解除，射程 40 格、间隔 10 秒。",
+            "en_us": "Grapple: right-click to aim and left-click to fire or release, with a 40-block range and a 10-second interval.",
+            "zh_tw": "抓鉤：右鍵瞄準，左鍵發射或解除，射程 40 格、間隔 10 秒。"
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 18,
+            "from": [
+              1.5,
+              2.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "b",
+            "to": [
+              3.0,
+              1.0,
+              3.5
+            ],
+            "duration": 18,
+            "from": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "抓取玩家需要电机持续供电，能把目标拉到车前。",
+            "en_us": "Hooking a player needs the motor running and drags the target in front of the chair.",
+            "zh_tw": "抓取玩家需要電機持續供電，能把目標拉到車前。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_shock_gun"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 44
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:chair_shock_gun"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 30,
+            "from": [
+              1.5,
+              2.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              2.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 30,
+            "from": [
+              1.5,
+              2.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              2.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.6667
+            },
+            "lines": [
+              {
+                "zh_cn": "200 / 300",
+                "en_us": "200 / 300",
+                "zh_tw": "200 / 300"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "电击枪：右键瞄准，左键电击前方 5 格扇形内的玩家，每次消耗 100 点电量，电池供电充足时 30 秒充满。",
+            "en_us": "Stun Gun: right-click to aim and left-click to shock players within 5 blocks in front; each shot uses 100 charge and takes 30 seconds to recharge while the battery can supply it.",
+            "zh_tw": "電擊槍：右鍵瞄準，左鍵電擊前方 5 格扇形內的玩家，每次消耗 100 點電量，電池供電充足時 30 秒充滿。"
+          },
+          "point": [
+            1.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x75CCFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 18
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "中电者会被迫下车，并在 8 秒内无法移动、使用物品和释放技能，被击中的轮椅也会停摆 8 秒，开火同样须开着电机并接有电的电池。",
+            "en_us": "Shocked players are thrown off their chairs and cannot move, use items or cast skills for 8 seconds, and a chair that is hit is stunned for 8 seconds too; firing likewise needs a motor switched on and a charged battery.",
+            "zh_tw": "中電者會被迫下車，並在 8 秒內無法移動、使用物品和釋放技能，被擊中的輪椅也會停擺 8 秒，開火同樣須開著電機並接有電的電池。"
+          },
+          "point": [
+            1.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "汽车修理工",
+        "en_us": "Auto Mechanic",
+        "zh_tw": "汽車修理工"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "auto_mechanic",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    }
+  ]
+}

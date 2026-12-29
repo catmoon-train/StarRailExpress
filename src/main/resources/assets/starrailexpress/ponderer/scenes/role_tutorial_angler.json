@@ -5,8 +5,8 @@
     "noellesroles:angler_rod"
   ],
   "title": {
-    "en_us": "Angler",
     "zh_cn": "垂钓者",
+    "en_us": "Angler",
     "zh_tw": "垂釣者"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Angler",
         "zh_cn": "垂钓者",
+        "en_us": "Angler",
         "zh_tw": "垂釣者"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "angler_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Survive to the end with the passengers. The abyss lends you this one form; once your rod runs out, you're gone.",
             "zh_cn": "拿好深渊赠予你的鱼竿。",
+            "en_us": "Survive to the end with the passengers. The abyss lends you this one form; once your rod runs out, you're gone.",
             "zh_tw": "拿好深淵贈予你的魚竿。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Angler",
         "zh_cn": "垂钓者",
+        "en_us": "Angler",
         "zh_tw": "垂釣者"
       },
       "steps": [
@@ -113,68 +114,35 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "angler_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.8,
-            1.55,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:angler_rod",
-          "linkId": "angler_rod",
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "angler_main",
+            "linkId": "a",
             "item": "noellesroles:angler_rod"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              1.0,
-              0.0
-            ],
-            "lines": [
-              {
-                "en_us": "Starts with a Fishing Rod whose durability = player count × 1.5",
-                "zh_cn": "开局获得耐久=人数×1.5的钓竿",
-                "zh_tw": "開局獲得耐久=人數×1.5的釣竿"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "text",
           "duration": 153,
           "text": {
-            "en_us": "Starts with a Fishing Rod whose durability = player count × 1.5",
             "zh_cn": "开局获得耐久=人数×1.5的钓竿",
+            "en_us": "Starts with a Fishing Rod whose durability = player count × 1.5",
             "zh_tw": "開局獲得耐久=人數×1.5的釣竿"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -186,28 +154,88 @@
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:angler_rod",
-          "duration": 70,
           "point": [
-            2.2,
-            2.9,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
           "direction": "down",
-          "attachKeyFrame": true
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:angler_rod"
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:fishing",
+          "pos": [
+            3.5,
+            1.0,
+            4.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 44
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:angler_rod"
+        },
+        {
+          "type": "create_item_entity",
+          "attachKeyFrame": true,
+          "pos": [
+            3.5,
+            1.0,
+            3.5
+          ],
+          "motion": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "count": 1,
+          "item": "noellesroles:angler_carp",
+          "linkId": "item_1"
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Each successful reel-in or rod ride costs 1 durability; an empty cast costs nothing. You reel up all kinds of items.",
             "zh_cn": "每次成功收竿或乘坐钓竿会消耗钓鱼竿1点耐久；空竿不消耗耐久。钓鱼竿会钓上来各式各样的物品。",
-            "zh_tw": "每次成功收竿或乘坐釣竿消耗1點耐久；空竿不耗。會釣上來各式各樣的物品。"
+            "en_us": "Each successful reel-in or rod ride costs 1 durability; an empty cast costs nothing. You reel up all kinds of items.",
+            "zh_tw": "每次成功收竿或乘坐釣竿會消耗釣魚竿1點耐久；空竿不消耗耐久。釣魚竿會釣上來各式各樣的物品。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -219,29 +247,65 @@
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:angler_rod",
-          "duration": 70,
           "point": [
-            2.2,
-            2.9,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
           "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true,
+          "item": "noellesroles:angler_rod",
           "whileSneaking": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Sneak + right-click to ride the rod and glide horizontally for up to 6 seconds, then a 30-second cooldown after dismounting. If you clip into a block, the rod disappears and you are teleported to the last safe position on the path.",
             "zh_cn": "潜行右键可乘坐钓竿水平平移，最多6秒，下来后钓竿会进入30秒冷却。",
-            "zh_tw": "潛行右鍵可乘坐釣竿水準平移，最多6秒，下來後30秒冷卻。卡進方塊後釣竿消失，傳送到路徑上最後的安全位置。"
+            "en_us": "Sneak + right-click to ride the rod and glide horizontally for up to 6 seconds, then a 30-second cooldown after dismounting. If you clip into a block, the rod disappears and you are teleported to the last safe position on the path.",
+            "zh_tw": "潛行右鍵可乘坐釣竿水準平移，最多6秒，下來後釣竿會進入30秒冷卻。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            4.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -252,17 +316,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "event",
       "title": {
-        "en_us": "Angler",
         "zh_cn": "垂钓者",
+        "en_us": "Angler",
         "zh_tw": "垂釣者"
       },
       "steps": [
@@ -277,108 +341,76 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "angler_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:angler_rod",
-          "linkId": "angler_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 95,
-          "text": {
-            "en_us": "Only spawns on underwater maps.",
-            "zh_cn": "仅在水下地图刷新。",
-            "zh_tw": "僅在水下地圖刷新。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 105
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              4.0
-            ],
-            "yaw": 180.0,
-            "linkId": "angler_skill_target_1",
-            "outline": -14661546
+            "linkId": "a",
+            "item": "noellesroles:angler_rod"
           }
         },
         {
-          "type": "play_sound",
-          "sound": "minecraft:entity.enderman.teleport",
-          "soundVolume": 1.0,
-          "pitch": 1.0,
-          "source": "players"
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
-          "type": "starrailexpress:role_teleport",
-          "parameters": {
-            "linkId": "angler_main",
-            "pos": [
-              3.0,
-              1.0,
-              4.0
-            ]
-          },
+          "type": "create_entity",
+          "entity": "noellesroles:error_angler",
+          "pos": [
+            3.5,
+            1.0,
+            4.5
+          ],
+          "yaw": 180.0,
+          "linkId": "mob_1",
           "attachKeyFrame": true
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            4
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "钓竿耗尽或垂钓者死亡后，无脸的你会坐在死亡点。",
             "en_us": "When the rod runs out or the Angler dies, a faceless version of you sits at the old fishing spot. Approach within 5 seconds to pick up a rod that shouldn't exist.",
-            "zh_cn": "卡进方块后钓竿消失，并将玩家传送到路径上最后的安全位置。",
-            "zh_tw": "釣竿耗盡或垂釣者死亡後，無臉的你會坐在舊釣點。5秒內靠近可撿到不該存在的釣竿。"
+            "zh_tw": "釣竿耗盡或垂釣者死亡後，無臉的你會坐在死亡點。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -388,84 +420,64 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "angler_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "angler_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:error_angler_rod"
           }
         },
         {
           "type": "text",
-          "duration": 81,
+          "duration": 190,
           "text": {
-            "en_us": "钓竿耗尽或垂钓者死亡后，无脸的你会坐在旧钓点。",
-            "zh_cn": "钓竿耗尽或垂钓者死亡后，无脸的你会坐在旧钓点。",
-            "zh_tw": "钓竿耗尽或垂钓者死亡后，无脸的你会坐在旧钓点。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 91
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 70,
-          "text": {
-            "en_us": "其它玩家靠近可捡到不该存在的钓竿。",
             "zh_cn": "其它玩家靠近可捡到不该存在的钓竿。",
-            "zh_tw": "其它玩家靠近可捡到不该存在的钓竿。"
+            "en_us": "When the rod runs out or the Angler dies, a faceless version of you sits at the old fishing spot. Approach within 5 seconds to pick up a rod that shouldn't exist.",
+            "zh_tw": "其他玩家靠近可撿到不該存在的釣竿。"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 80
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

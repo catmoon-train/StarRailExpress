@@ -5,11 +5,12 @@
     "noellesroles:insurance"
   ],
   "title": {
-    "en_us": "Insurance Agent",
     "zh_cn": "保险职员",
+    "en_us": "Insurance Agent",
     "zh_tw": "保險職員"
   },
   "structures": [
+    "starrailexpress:role_tutorial_room",
     "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
@@ -18,14 +19,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Insurance Agent",
         "zh_cn": "保险职员",
+        "en_us": "Insurance Agent",
         "zh_tw": "保險職員"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "insurance_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +72,14 @@
           "type": "text",
           "duration": 144,
           "text": {
-            "en_us": "Sign final-life insurance with people in desperate straits",
             "zh_cn": "为绝境中的人们签订生命最后的保险",
+            "en_us": "Sign final-life insurance with people in desperate straits",
             "zh_tw": "為絕境中的人們簽訂生命最後的保險"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +90,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Insurance Agent",
         "zh_cn": "保险职员",
+        "en_us": "Insurance Agent",
         "zh_tw": "保險職員"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,232 +115,111 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "insurance_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
-          "pos": [
-            1.6,
-            1.55,
-            1.6
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_item"
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_skill_item_0"
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:insurance"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "保险",
+                "en_us": "Insurance",
+                "zh_tw": "保險"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:insurance",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "insurance_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:insurance"
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 22
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "idle",
+          "duration": 4
+        },
+        {
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "insurance_death_target_0",
-            "outline": -14456396
+            "action": "dismiss"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "insurance_death_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+            "lines": [
+              {
+                "zh_cn": "-25 金币",
+                "en_us": "-25 coins",
+                "zh_tw": "-25 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Right-click the policy to open the page and pick a cause of death to insure: knife, revolver, bat, grenade, sawed-off shotgun, cardiac arrest, throwing knife, other.",
-            "zh_cn": "右键保险打开保险页面，选择一个死亡原因签订保险：刀、左轮手枪、球棒、手榴弹、短管霰弹枪、心脏骤停、飞刀、其它。",
-            "zh_tw": "右鍵保險打開保險頁面，選擇一個死亡原因簽訂保險：刀、左輪手槍、球棒、手榴彈、短管霰彈槍、心臟驟停、飛刀、其他。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Insurance Agent",
-        "zh_cn": "保险职员",
-        "zh_tw": "保險職員"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "insurance_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "insurance",
-            "columns": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "en_us": "The Insurance Agent can buy an insurance policy in the shop.",
-            "zh_cn": "保险职员可以在商店中购买一份保险。",
-            "zh_tw": "保險職員可以在商店中購買一份保險。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 158
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.35,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_shop_line_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Right-click a signed policy and pay 25 coins to activate it; active policies show an enchanted glow.",
             "zh_cn": "右键已签订的保险并支付25金币使其生效；生效的保险会显示附魔光束。",
+            "en_us": "Right-click a signed policy and pay 25 coins to activate it; active policies show an enchanted glow.",
             "zh_tw": "右鍵已簽訂的保險並支付25金幣使其生效；生效的保險會顯示附魔光束。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -348,133 +229,103 @@
           "duration": 200
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            3.1,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_shop_line_2",
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "insurance_death_target_2",
-            "outline": -14456396
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "insurance_death_target_2",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "If a player with an active policy takes damage of the insured cause, they ignore that hit and gain 25 coins.",
-            "zh_cn": "若玩家拥有生效的保险时，受到了保险对应死亡原因的伤害，则会免疫本次伤害，并获得25金币。",
-            "zh_tw": "若玩家擁有生效的保險時，受到了保險對應死亡原因的傷害，則會免疫本次傷害，並獲得25金幣。"
-          },
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:insurance"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:insurance"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 16
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Insurance Agent",
-        "zh_cn": "保险职员",
-        "zh_tw": "保險職員"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:insurance",
+            "from": [
+              2.5,
+              2.1,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "insurance_main"
+            "to": [
+              5.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:insurance",
-          "linkId": "insurance_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:insurance"
+          }
         },
         {
           "type": "text",
           "duration": 160,
           "text": {
-            "en_us": "A signed policy can't be re-signed and can be dropped by the agent.",
             "zh_cn": "已签订的保险无法再次签订，保险可以被保险职员丢出。",
+            "en_us": "A signed policy can't be re-signed and can be dropped by the agent.",
             "zh_tw": "已簽訂的保險無法再次簽訂，保險可以被保險職員丟出。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -484,44 +335,273 @@
           "duration": 170
         },
         {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "objective",
+      "title": {
+        "zh_cn": "保险职员",
+        "en_us": "Insurance Agent",
+        "zh_tw": "保險職員"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "insurance_death_target_1",
-            "outline": -14456396
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "insurance_death_target_1",
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:insurance"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:insurance"
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFC04D"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:insurance"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "右键保险打开保险页面，选择一个死亡原因签订保险：刀、左轮手枪、球棒、手榴弹、短管霰弹枪、心脏骤停、飞刀、其它。",
+            "en_us": "Right-click the policy to open the page and pick a cause of death to insure: knife, revolver, bat, grenade, sawed-off shotgun, cardiac arrest, throwing knife, other.",
+            "zh_tw": "右鍵保險打開保險頁面，選擇一個死亡原因簽訂保險：刀、左輪手槍、球棒、手榴彈、短管霰彈槍、心臟驟停、飛刀、其他。"
           },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+25 金币",
+                "en_us": "+25 coins",
+                "zh_tw": "+25 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.ravager.roar",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "若玩家拥有生效的保险时，受到了保险对应死亡原因的伤害，则会免疫本次伤害，并获得25金币。",
+            "en_us": "If a player with an active policy takes damage of the insured cause, they ignore that hit and gain 25 coins.",
+            "zh_tw": "若玩家擁有生效的保險時，受到了保險對應死亡原因的傷害，則會免疫本次傷害，並獲得25金幣。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 151,
           "text": {
-            "en_us": "Insurance can't block forced death or good-meaning-kill death.",
             "zh_cn": "保险无法抵挡强制死亡，也无法抵挡误杀平民而亡。",
+            "en_us": "Insurance can't block forced death or good-meaning-kill death.",
             "zh_tw": "保險無法抵擋強制死亡，也無法抵擋誤殺平民而亡。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -532,8 +612,67 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "保险职员",
+        "en_us": "Insurance Agent",
+        "zh_tw": "保險職員"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_room",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "insurance",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

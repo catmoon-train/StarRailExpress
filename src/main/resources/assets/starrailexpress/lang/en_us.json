@@ -35,6 +35,8 @@
   "ponder.starrailexpress.step.role_knockback": "Player knockback",
   "ponder.starrailexpress.step.role_broadcast": "Broadcast screen",
   "ponder.starrailexpress.step.role_telegraph": "Telegraph screen",
+  "ponder.starrailexpress.step.role_action": "Actor motion and transitions",
+  "ponder.starrailexpress.ponder.press_instinct": "Show task locations",
   "ponder.starrailexpress.ponder.press_skill": "Press the skill key",
   "ponder.starrailexpress.ponder.press_next_ability": "Press the skill switch key",
   "ponder.starrailexpress.step.role_domain": "Domain scene",

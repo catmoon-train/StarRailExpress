@@ -5,12 +5,13 @@
     "starrailexpress:role_ponder_zhang_angel"
   ],
   "title": {
-    "en_us": "Zhang Angel",
     "zh_cn": "张天使",
+    "en_us": "Zhang Angel",
     "zh_tw": "張天使"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -18,8 +19,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Zhang Angel",
         "zh_cn": "张天使",
+        "en_us": "Zhang Angel",
         "zh_tw": "張天使"
       },
       "steps": [
@@ -34,12 +35,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "zhang_angel_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +52,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -68,44 +70,45 @@
         },
         {
           "type": "text",
-          "duration": 104,
+          "duration": 97,
           "text": {
-            "en_us": "Victory alongside the Passenger team",
             "zh_cn": "与平民一同获胜",
+            "en_us": "Win together with the passengers",
             "zh_tw": "與平民一同獲勝"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 114
+          "duration": 107
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 119,
           "text": {
-            "en_us": "Survive to the end alongside the passengers.",
             "zh_cn": "用闪电的力量保护他们。",
+            "en_us": "Survive to the end alongside the passengers.",
             "zh_tw": "用閃電的力量保護他們。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,17 +119,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "support",
       "title": {
-        "en_us": "Zhang Angel",
         "zh_cn": "张天使",
+        "en_us": "Zhang Angel",
         "zh_tw": "張天使"
       },
       "steps": [
@@ -141,243 +144,195 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "zhang_angel_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Passive: every 10s drain electricity, making nearby lights flicker. After 10 drains you can call lightning.",
-                "zh_cn": "被动：每10秒吞电一次，使周围灯光闪烁。积攒10次后可释放召雷。",
-                "zh_tw": "被動：每10秒吞電一次，使周圍燈光閃爍。積攢10次後可釋放召雷。"
-              },
-              {
-                "en_us": "Skill · Call Lightning: aim at a player and press the skill key, spending 10 drains and 100 coins to strike them. They randomly get one of: Slowness II (2 min), Blindness + Blind Sight (30s), Deafness (30s), Limp (30s).",
-                "zh_cn": "技能·召雷：对准玩家按下技能键，消耗10次吞电与100金币，召唤闪电击中目标。目标随机获得以下一种残疾：缓慢II（2分钟）、失明+盲视（30秒）、耳聋（30秒）、腿瘸（30秒）。",
-                "zh_tw": "技能·召雷：對準玩家按下技能鍵，消耗10次吞電與100金幣，召喚閃電擊中目標。目標隨機獲得以下一種殘疾：緩慢II（2分鐘）、失明+盲視（30秒）、耳聾（30秒）、腿瘸（30秒）。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
+            "pos": [
+              4.5,
+              1.0,
+              3.5
             ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 0.0,
+              "after": 0.1
+            },
             "lines": [
               {
-                "en_us": "Passive: every 10s drain electricity, making nearby lights flicker. After 10 drains you can call lightning.",
-                "zh_cn": "被动：每10秒吞电一次，使周围灯光闪烁。积攒10次后可释放召雷。",
-                "zh_tw": "被動：每10秒吞電一次，使周圍燈光閃爍。積攢10次後可釋放召雷。"
+                "zh_cn": "1 / 10",
+                "en_us": "1 / 10",
+                "zh_tw": "1 / 10"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 / 10",
+                "en_us": "10 / 10",
+                "zh_tw": "10 / 10"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:electric_spark",
+          "pos": [
+            2.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.amethyst_block.chime",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "spawn_particles",
-          "particle": "minecraft:electric_spark",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Passive: every 10s drain electricity, making nearby lights flicker. After 10 drains you can call lightning.",
-            "zh_cn": "被动：每10秒吞电一次，使周围灯光闪烁。积攒10次后可释放召雷。",
-            "zh_tw": "被動：每10秒吞電一次，使周圍燈光閃爍。積攢10次後可釋放召雷。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "zhang_angel_death_target_1",
-            "outline": -5584641
           }
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "zhang_angel_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Passive: in darkness (light level <=5 or lights out) you turn invisible, gain Speed I, and are immune to darkness death.",
-            "zh_cn": "被动：处于黑暗（亮度≤5或关灯）时隐身并获得速度I，且免疫黑暗死亡。",
-            "zh_tw": "被動：處於黑暗（亮度≤5或關燈）時隱身並獲得速度I，且免疫黑暗死亡。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 16
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 10
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "zhang_angel_skill_target_2",
-            "outline": -5584641
+            "action": "dismiss"
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "spawn_particles",
-          "particle": "minecraft:electric_spark",
-          "pos": [
-            3.0,
-            1.9,
-            3.0
-          ],
-          "distribution": "box",
-          "spread": [
-            0.35,
-            0.6,
-            0.35
-          ],
-          "count": 8,
-          "duration": 60,
-          "motion": [
-            0,
-            0.04,
-            0
-          ]
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Skill · Call Lightning: aim at a player and press the skill key, spending 10 drains and 100 coins to strike them. They randomly get one of: Slowness II (2 min), Blindness + Blind Sight (30s), Deafness (30s), Limp (30s).",
-            "zh_cn": "技能·召雷：对准玩家按下技能键，消耗10次吞电与100金币，召唤闪电击中目标。目标随机获得以下一种残疾：缓慢II（2分钟）、失明+盲视（30秒）、耳聋（30秒）、腿瘸（30秒）。",
-            "zh_tw": "技能·召雷：對準玩家按下技能鍵，消耗10次吞電與100金幣，召喚閃電擊中目標。目標隨機獲得以下一種殘疾：緩慢II（2分鐘）、失明+盲視（30秒）、耳聾（30秒）、腿瘸（30秒）。"
+            "zh_cn": "每10秒吞电一次，使周围灯光闪烁。积攒10次后可释放召雷。",
+            "en_us": "Passive: every 10 seconds you swallow some electricity and the nearby lights flicker; after 10 charges you can call lightning.",
+            "zh_tw": "每10秒吞電一次，使周圍燈光閃爍。積攢10次後可釋放召雷。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -388,8 +343,601 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "stealth",
+      "title": {
+        "zh_cn": "张天使",
+        "en_us": "Zhang Angel",
+        "zh_tw": "張天使"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_corridor",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -16777216,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 8
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "处于黑暗（亮度≤5或关灯）时隐身并获得速度I，且免疫黑暗死亡。",
+            "en_us": "Passive: in darkness (light level 5 or below, or lights off) you become invisible, gain Speed I and cannot die of the darkness.",
+            "zh_tw": "處於黑暗（亮度≤5或關燈）時隱身並獲得速度I，且免疫黑暗死亡。"
+          },
+          "point": [
+            4.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "title": {
+        "zh_cn": "张天使",
+        "en_us": "Zhang Angel",
+        "zh_tw": "張天使"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 / 10",
+                "en_us": "10 / 10",
+                "zh_tw": "10 / 10"
+              },
+              {
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.lightning_bolt.thunder",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:electric_spark",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFCC44"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "对准玩家按下技能键，消耗10次吞电与100金币，召唤闪电击中目标。目标随机获得以下一种残疾：缓慢II（2分钟）、失明+盲视（30秒）、耳聋（30秒）、腿瘸（30秒）。",
+            "en_us": "Skill [Call Lightning]: aim at a player and press the skill key to spend 10 charges and 100 coins, striking the target with lightning. The target randomly gets one disability: Slowness II (2 minutes), blindness + blind vision (30 seconds), deafness (30 seconds) or limpness (30 seconds).",
+            "zh_tw": "對準玩家按下技能鍵，消耗10次吞電與100金幣，召喚閃電擊中目標。目標隨機獲得以下一種殘疾：緩慢II（2分鐘）、失明+盲視（30秒）、耳聾（30秒）、腿瘸（30秒）。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "title": {
+        "zh_cn": "张天使",
+        "en_us": "Zhang Angel",
+        "zh_tw": "張天使"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:redstone_lamp",
+          "blockPos": [
+            4,
+            2,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 34
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "idle",
+          "duration": 52
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:electric_spark",
+          "pos": [
+            4.5,
+            2.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "play_sound",
+          "sound": "starrailexpress:block.light.toggle",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.1
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 10",
+                "en_us": "1 / 10",
+                "zh_tw": "1 / 10"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "对准灯按下技能键附身进灯15秒，可通过灯向外观察且灯外贴图变为你的皮肤；附身期间可点击左/右键手动开关灯（0.2秒间隔），每开关10次积攒1格吞电能量。",
+            "en_us": "Skill [Merge Into the Light] (30 second cooldown): aim at a lamp and press the skill key to merge into it for 15 seconds, watching the world through the lamp while your skin covers it; while merged you can click left or right to toggle the lamp yourself (every 0.2 seconds) and every 10 toggles give you one charge.",
+            "zh_tw": "對準燈按下技能鍵附身進燈15秒，可通過燈向外觀察且燈外貼圖變為你的皮膚；附身期間可點擊左/右鍵手動開關燈（0.2秒間隔），每開關10次積攢1格吞電能量。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

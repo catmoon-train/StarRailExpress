@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_pumpkin_spirit"
   ],
   "title": {
-    "en_us": "Pumpkin Spirit",
     "zh_cn": "南瓜精",
+    "en_us": "Pumpkin Spirit",
     "zh_tw": "南瓜精"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Pumpkin Spirit",
         "zh_cn": "南瓜精",
+        "en_us": "Pumpkin Spirit",
         "zh_tw": "南瓜精"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Independent neutral. Naturally available only in normal Murder on Halloween-enabled maps, at most one per round.",
             "zh_cn": "中立阵营",
+            "en_us": "Independent neutral. Naturally available only in normal Murder on Halloween-enabled maps, at most one per round.",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -68,44 +69,45 @@
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 55,
           "text": {
-            "en_us": "Your size is reduced by 80% and you cannot kill other players. Every full stack of 64 event pumpkins in your inventory is automatically converted into one Pumpkin Coin. Win alone after earning (starting player count divided by 6, rounded up) + 1 Pumpkin Coins, at least 2. Dropping and picking up previously claimed pumpkins does not count again, and earned coins keep counting even if dropped. Receive one candy bag for every ten pumpkins collected.",
-            "zh_cn": "拥有独立胜利条件。",
-            "zh_tw": "擁有獨立勝利條件。"
+            "zh_cn": "拥有独立胜利条件",
+            "en_us": "拥有独立胜利条件",
+            "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 65
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Exchange every full stack of 64 event pumpkins for one Pumpkin Coin. Earn (starting player count divided by 6, rounded up) + 1 coins, at least 2, to win alone.",
             "zh_cn": "每满一组活动南瓜兑换1枚南瓜硬币，攒够（开局人数除以6向上取整）+1枚、至少2枚即可独立获胜。",
+            "en_us": "Exchange every full stack of 64 event pumpkins for one Pumpkin Coin. Earn (starting player count divided by 6, rounded up) + 1 coins, at least 2, to win alone.",
             "zh_tw": "每滿一組活動南瓜兌換1枚南瓜硬幣，攢夠（開局人數除以6向上取整）+1枚、至少2枚即可獨立獲勝。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,63 +118,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Pumpkin Spirit",
-        "zh_cn": "南瓜精",
-        "zh_tw": "南瓜精"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you one pumpkin; eating it yourself grants none.",
-            "zh_cn": "物品栏里每满一组64个活动南瓜会自动兑换成1枚南瓜硬币。",
-            "zh_tw": "物品欄裡每滿一組64個活動南瓜會自動兌換成1枚南瓜硬幣。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -180,14 +127,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Pumpkin Spirit",
         "zh_cn": "南瓜精",
+        "en_us": "Pumpkin Spirit",
         "zh_tw": "南瓜精"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -196,31 +143,259 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.2
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "swimming"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              2.4,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              2.8,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              4.5,
+              2.4,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 1.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-                "zh_cn": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-                "zh_tw": "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻60秒，安全期無效。"
-              },
-              {
-                "en_us": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-                "zh_cn": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-                "zh_tw": "按技能鍵變成蝙蝠並飛行15秒，冷卻30秒。"
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
               }
             ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
+            "en_us": "Use the role skill key to become a real flying bat for 15 seconds, with a 30-second cooldown. Timers freeze while paused. Your exclusive shop sells only candy for 50 coins each. Another player eating candy you actually dropped grants you one pumpkin; eating it yourself grants none.",
+            "zh_tw": "按技能鍵變成蝙蝠並飛行15秒，冷卻30秒。"
           },
+          "point": [
+            3.5,
+            3.75,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF8800"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 22
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
+            "en_us": "Attack a visible living player within 3 blocks to give them a pumpkin head for 15 seconds and gain one pumpkin. Each target has a 60-second cooldown; safe time prevents this. Their original helmet is returned.",
+            "zh_tw": "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻60秒，安全期無效。"
+          },
+          "point": [
+            3.5,
+            3.97,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "title": {
+        "zh_cn": "南瓜精",
+        "en_us": "Pumpkin Spirit",
+        "zh_tw": "南瓜精"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
           "attachKeyFrame": true
         },
         {
@@ -228,58 +403,566 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pumpkin_spirit_skill_target_0",
-            "outline": -65536
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "highlight_section",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.2
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
           "blockPos": [
-            3,
+            4,
             0,
             3
           ],
-          "duration": 220,
-          "color": "blue"
+          "attachKeyFrame": true
         },
         {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-                "zh_cn": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-                "zh_tw": "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻60秒，安全期無效。"
-              }
-            ]
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你的体型缩小80%，且无法击杀其他玩家。",
+            "en_us": "Your size is reduced by 80% and you cannot kill other players. Every full stack of 64 event pumpkins in your inventory is automatically converted into one Pumpkin Coin.",
+            "zh_tw": "你的體型縮小80%，且無法擊殺其他玩家。"
           },
+          "point": [
+            4.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.0156
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 64",
+                "en_us": "1 / 64",
+                "zh_tw": "1 / 64"
+              },
+              {
+                "zh_cn": "+60 金币",
+                "en_us": "+60 coins",
+                "zh_tw": "+60 金幣"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你完成任务会获得60金币",
+            "en_us": "Completing a real task grants 60 coins. Other players completing tasks within 8 blocks grant 1 pumpkin; their final deaths within 8 blocks grant 1.",
+            "zh_tw": "你完成任務會獲得60金幣"
+          },
+          "point": [
+            4.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 135.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0156,
+              "after": 0.0312
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 64",
+                "en_us": "2 / 64",
+                "zh_tw": "2 / 64"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "8格内其他玩家完成任务会使你获得1个南瓜，其他玩家最终死亡会使你获得1个南瓜。",
+            "en_us": "Completing a real task grants 60 coins. Other players completing tasks within 8 blocks grant 1 pumpkin; their final deaths within 8 blocks grant 1.",
+            "zh_tw": "8格內其他玩家完成任務會使你獲得1個南瓜，其他玩家最終死亡會使你獲得1個南瓜。"
+          },
+          "point": [
+            4.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "title": {
+        "zh_cn": "南瓜精",
+        "en_us": "Pumpkin Spirit",
+        "zh_tw": "南瓜精"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "a_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF8800"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "死亡后，玩家每次敲门有50%概率在会使你在敲门者身边复活，并为其佩戴上15秒的南瓜头。",
+            "en_us": "After death, every valid door knock independently has a 50% chance to revive you safely beside the knocker and give them a pumpkin head for 15 seconds. Killers receive no kill coins for killing you. A civilian who kills you wears a pumpkin head and receives Slowness I for 20 seconds.",
+            "zh_tw": "死亡後，玩家每次敲門有50%概率在會使你在敲門者身邊復活，並為其佩戴上15秒的南瓜頭。"
+          },
+          "point": [
+            1.5,
+            1.95,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFF0000"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "场上有存活亡命徒时，你将立即死亡、期间无法敲门复活或获胜。",
+            "en_us": "A living Desperado immediately suppresses and kills you, preventing door revival and victory. When they die, change roles, or disconnect, you automatically revive at a safe location.",
+            "zh_tw": "場上有存活亡命徒時，你將立即死亡、期間無法敲門復活或獲勝。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 / 10",
+                "en_us": "10 / 10",
+                "zh_tw": "10 / 10"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            1,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-            "zh_cn": "你可以攻击3格内可见的存活玩家，为他戴上持续15秒的南瓜头并使你获得1个南瓜；每个目标冷却60秒，安全期无效。",
-            "zh_tw": "你可以攻擊3格內可見的存活玩家，為他戴上持續15秒的南瓜頭並使你獲得1個南瓜；每個目標冷卻60秒，安全期無效。"
+            "zh_cn": "每累计10个南瓜获得1个糖果袋。",
+            "en_us": "Receive one candy bag for every ten pumpkins collected.",
+            "zh_tw": "每累計10個南瓜獲得1個糖果袋。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            2.39,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -289,41 +972,64 @@
           "duration": 149
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1562,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "64 / 64",
+                "en_us": "64 / 64",
+                "zh_tw": "64 / 64"
+              },
+              {
+                "zh_cn": "活动南瓜",
+                "en_us": "活动南瓜",
+                "zh_tw": "活動南瓜"
+              },
+              {
+                "zh_cn": "南瓜硬币",
+                "en_us": "南瓜硬币",
+                "zh_tw": "南瓜硬幣"
+              }
             ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "物品栏里每满一组64个活动南瓜会自动兑换成1枚南瓜硬币。",
+            "en_us": "Your size is reduced by 80% and you cannot kill other players. Every full stack of 64 event pumpkins in your inventory is automatically converted into one Pumpkin Coin.",
+            "zh_tw": "物品欄裏每滿一組64個活動南瓜會自動兌換成1枚南瓜硬幣。"
           },
+          "point": [
+            1.5,
+            2.61,
+            4.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
           "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "idle",
-          "duration": 87
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -331,14 +1037,14 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "Pumpkin Spirit",
         "zh_cn": "南瓜精",
+        "en_us": "Pumpkin Spirit",
         "zh_tw": "南瓜精"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -347,13 +1053,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -364,432 +1075,20 @@
           }
         },
         {
-          "type": "text",
-          "duration": 61,
-          "text": {
-            "en_us": "你完成任务会获得60金币",
-            "zh_cn": "你完成任务会获得60金币",
-            "zh_tw": "你完成任務會獲得60金幣"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 71
+          "duration": 80
         },
         {
-          "type": "text",
-          "duration": 108,
-          "text": {
-            "en_us": "商店可购买糖果，丢出去的糖果被别人吃掉时会使你获得1个南瓜，自己吃不给南瓜。",
-            "zh_cn": "商店可购买糖果，丢出去的糖果被别人吃掉时会使你获得1个南瓜，自己吃不给南瓜。",
-            "zh_tw": "商店可購買糖果，丟出去的糖果被別人吃掉時會使你獲得1個南瓜，自己吃不給南瓜。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 118
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Pumpkin Spirit",
-        "zh_cn": "南瓜精",
-        "zh_tw": "南瓜精"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_hide",
-          "parameters": {
-            "linkId": "pumpkin_spirit_main",
-            "visible": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "create_entity",
-          "entity": "minecraft:bat",
-          "pos": [
-            3.0,
-            1.0,
-            3.0
-          ],
-          "yaw": 180.0,
-          "linkId": "pumpkin_spirit_disguised",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-                "zh_cn": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-                "zh_tw": "按技能鍵變成蝙蝠並飛行15秒，冷卻30秒。"
-              }
-            ],
-            "color": 16753920
-          }
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 77,
-          "text": {
-            "en_us": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-            "zh_cn": "按技能键变成蝙蝠并飞行15秒，冷却30秒。",
-            "zh_tw": "按技能鍵變成蝙蝠並飛行15秒，冷卻30秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 87
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Pumpkin Spirit",
-        "zh_cn": "南瓜精",
-        "zh_tw": "南瓜精"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Completing a real task grants 60 coins. Other players completing tasks within 8 blocks grant 1 pumpkin; their final deaths within 8 blocks grant 1.",
-            "zh_cn": "仅在万圣节地图中刷新。",
-            "zh_tw": "僅在萬聖節地圖中刷新。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Attack a visible living player within 3 blocks to give them a pumpkin head for 15 seconds and gain one pumpkin. Each target has a 60-second cooldown; safe time prevents this. Their original helmet is returned.",
-            "zh_cn": "你的体型缩小80%，且无法击杀其他玩家。",
-            "zh_tw": "你的體型縮小80%，且無法擊殺其他玩家。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "After death, every valid door knock independently has a 50% chance to revive you safely beside the knocker and give them a pumpkin head for 15 seconds. Killers receive no kill coins for killing you. A civilian who kills you wears a pumpkin head and receives Slowness I for 20 seconds.",
-            "zh_cn": "已领取的南瓜再次丢弃并重捡不会重复计数，硬币一旦获得就不会因丢弃而失去进度。",
-            "zh_tw": "已領取的南瓜再次丟棄並重撿不會重複計數，硬幣一旦獲得就不會因丟棄而失去進度。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:halloween_candy_bag",
-          "linkId": "pumpkin_spirit_line_item_3",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "A living Desperado immediately suppresses and kills you, preventing door revival and victory. When they die, change roles, or disconnect, you automatically revive at a safe location.",
-            "zh_cn": "每累计10个南瓜获得1个糖果袋。",
-            "zh_tw": "每累計10個南瓜獲得1個糖果袋。"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_death_target_4",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "pumpkin_spirit_death_target_4",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 110,
-          "text": {
-            "en_us": "8格内其他玩家完成任务会使你获得1个南瓜，其他玩家最终死亡会使你获得1个南瓜。",
-            "zh_cn": "8格内其他玩家完成任务会使你获得1个南瓜，其他玩家最终死亡会使你获得1个南瓜。",
-            "zh_tw": "8格內其他玩家完成任務會使你獲得1個南瓜，其他玩家最終死亡會使你獲得1個南瓜。"
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 120
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "pumpkin_spirit_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_main"
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 117,
-          "text": {
-            "en_us": "死亡后，玩家每次敲门有50%概率在会使你在敲门者身边复活，并为其佩戴上15秒的南瓜头。",
-            "zh_cn": "死亡后，玩家每次敲门有50%概率在会使你在敲门者身边复活，并为其佩戴上15秒的南瓜头。",
-            "zh_tw": "死亡後，玩家每次敲門有50%概率在會使你在敲門者身邊復活，並為其佩戴上15秒的南瓜頭。"
-          },
-          "point": [
-            3.0,
-            3.2,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 127
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "pumpkin_spirit_death_target_6",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "pumpkin_spirit_death_target_6",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 63,
-          "text": {
-            "en_us": "杀手击杀你不会获得击杀收入",
-            "zh_cn": "杀手击杀你不会获得击杀收入",
-            "zh_tw": "殺手擊殺你不會獲得擊殺收入"
-          },
-          "point": [
-            3.0,
-            3.48,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 73
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

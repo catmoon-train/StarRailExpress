@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_youlu"
   ],
   "title": {
-    "en_us": "Youlu",
     "zh_cn": "幽露",
+    "en_us": "Youlu",
     "zh_tw": "幽露"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Youlu",
         "zh_cn": "幽露",
+        "en_us": "Youlu",
         "zh_tw": "幽露"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "youlu_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 115,
           "text": {
-            "en_us": "Hidden in the mist, uninvited but welcome.",
             "zh_cn": "隐于薄雾，不请自来。",
+            "en_us": "Hidden in the mist, uninvited but welcome.",
             "zh_tw": "隱於薄霧，不請自來。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "tools",
       "title": {
-        "en_us": "Youlu",
         "zh_cn": "幽露",
+        "en_us": "Youlu",
         "zh_tw": "幽露"
       },
       "steps": [
@@ -113,99 +114,165 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "youlu_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "【Soul Wander】(skill key): the camera enters free mode (your body stays put, movement keys control the camera, ESC cancels); press the skill key again to condense a 12-second ball of smoke at the camera position — players inside have black fog vision; 45-second cooldown.",
-                "zh_cn": "【魂游】（技能键）：摄像机进入自由模式（本体原地不动，移动键控制镜头，ESC取消），再按技能键在镜头位置凝聚一颗持续12秒的球烟——球内玩家视野迷雾且雾为黑色，冷却45秒。",
-                "zh_tw": "【魂遊】（技能鍵）：攝像機進入自由模式（本體原地不動，移動鍵控制鏡頭，ESC取消），再按技能鍵在鏡頭位置凝聚一顆持續12秒的球煙——球內玩家視野迷霧且霧為黑色，冷卻45秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "youlu_skill_target_0",
-            "outline": -8481624
+            "linkId": "a",
+            "item": "noellesroles:youlu_anchor"
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
             "lines": [
               {
-                "en_us": "【Soul Wander】(skill key): the camera enters free mode (your body stays put, movement keys control the camera, ESC cancels); press the skill key again to condense a 12-second ball of smoke at the camera position — players inside have black fog vision; 45-second cooldown.",
-                "zh_cn": "【魂游】（技能键）：摄像机进入自由模式（本体原地不动，移动键控制镜头，ESC取消），再按技能键在镜头位置凝聚一颗持续12秒的球烟——球内玩家视野迷雾且雾为黑色，冷却45秒。",
-                "zh_tw": "【魂遊】（技能鍵）：攝像機進入自由模式（本體原地不動，移動鍵控制鏡頭，ESC取消），再按技能鍵在鏡頭位置凝聚一顆持續12秒的球煙——球內玩家視野迷霧且霧為黑色，冷卻45秒。"
+                "zh_cn": "不请自来",
+                "en_us": "Uninvited Guest",
+                "zh_tw": "不請自來"
               }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:youlu_anchor"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 40,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 48
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:youlu_anchor"
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.enderman.teleport",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "【Soul Wander】(skill key): the camera enters free mode (your body stays put, movement keys control the camera, ESC cancels); press the skill key again to condense a 12-second ball of smoke at the camera position — players inside have black fog vision; 45-second cooldown.",
-            "zh_cn": "【魂游】（技能键）：摄像机进入自由模式（本体原地不动，移动键控制镜头，ESC取消），再按技能键在镜头位置凝聚一颗持续12秒的球烟——球内玩家视野迷雾且雾为黑色，冷却45秒。",
-            "zh_tw": "【魂遊】（技能鍵）：攝像機進入自由模式（本體原地不動，移動鍵控制鏡頭，ESC取消），再按技能鍵在鏡頭位置凝聚一顆持續12秒的球煙——球內玩家視野迷霧且霧為黑色，冷卻45秒。"
+            "zh_cn": "（商店可购买；持有期间无法重复购买）：使用后放出一颗沿地面向前滑行的球形锚点（仅自己可见），再次使用传送到锚点位置，随后进入30秒冷却。",
+            "en_us": "【Uninvited Guest】(bought in the shop): on use, releases a spherical anchor that slides forward along the ground (visible only to you); use again to teleport to the anchor, then a 30-second cooldown.",
+            "zh_tw": "（商店可購買；持有期間無法重複購買）：使用後放出一顆沿地面向前滑行的球形錨點（僅自己可見），再次使用傳送到錨點位置，隨後進入30秒冷卻。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -216,17 +283,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "control",
       "title": {
-        "en_us": "Youlu",
         "zh_cn": "幽露",
+        "en_us": "Youlu",
         "zh_tw": "幽露"
       },
       "steps": [
@@ -241,13 +308,675 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "youlu_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:youlu_smoke"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:youlu_smoke"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 40,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "d",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -16777216,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "d",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "（商店可购买；持有期间无法重复购买）：放出一团向前推进的烟雾波（可穿墙），推进途中半径4格内的玩家陷入8秒失明与黑暗，命中后烟雾不会消失、继续前进（总距离30格），冷却60秒。",
+            "en_us": "【Blot Out the Sky】(bought in the shop): releases a forward-moving smoke wave (can pass through walls); players within a 4-block radius along its path get Blindness and Darkness for 8 seconds; after hitting, the smoke keeps moving (total distance 30 blocks); 60-second cooldown.",
+            "zh_tw": "（商店可購買；持有期間無法重複購買）：放出一團向前推進的煙霧波（可穿牆），推進途中半徑4格內的玩家陷入8秒失明與黑暗，命中後煙霧不會消失、繼續前進（總距離30格），冷卻60秒。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "title": {
+        "zh_cn": "幽露",
+        "en_us": "Youlu",
+        "zh_tw": "幽露"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 20,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "blockPos2": [
+            4,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 38
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -16777216,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            0,
+            1
+          ],
+          "blockPos2": [
+            6,
+            1,
+            5
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x000000"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "商店：",
+            "en_us": "【Soul Wander】(skill key): the camera enters free mode (your body stays put, movement keys control the camera, ESC cancels); press the skill key again to condense a 20-second ball of smoke at the camera position — players inside have black fog vision; 60-second cooldown.",
+            "zh_tw": "商店："
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": {
+        "zh_cn": "幽露",
+        "en_us": "Youlu",
+        "zh_tw": "幽露"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "零一五",
+                "en_us": "Zero-One-Five",
+                "zh_tw": "零一五"
+              },
+              {
+                "zh_cn": "刀",
+                "en_us": "Knife",
+                "zh_tw": "刀"
+              },
+              {
+                "zh_cn": "范围关灯",
+                "en_us": "Area Blackout",
+                "zh_tw": "範圍關燈"
+              },
+              {
+                "zh_cn": "滞时雷",
+                "en_us": "Time-Delayed Grenade",
+                "zh_tw": "滯時雷"
+              },
+              {
+                "zh_cn": "疯狂模式",
+                "en_us": "Rampage Mode",
+                "zh_tw": "瘋狂模式"
+              },
+              {
+                "zh_cn": "开锁器",
+                "en_us": "Lockpick",
+                "zh_tw": "開鎖器"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "零一五/刀/范围关灯/滞时雷/狂暴模式/开锁器",
+            "en_us": "Shop: Zero-One-Five / Knife / AoE Lights Out / Time-Delay Grenade / Rampage Mode / Lockpick",
+            "zh_tw": "零一五/刀/範圍關燈/滯時雷/狂暴模式/開鎖器"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "幽露",
+        "en_us": "Youlu",
+        "zh_tw": "幽露"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -258,132 +987,20 @@
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "【Uninvited Guest】(bought in the shop for 80 coin): on use, releases a spherical anchor that slides forward along the ground (visible only to you); use again to teleport to the anchor, then a 30-second cooldown.",
-            "zh_cn": "【不请自来】（商店80金币购买一次）：使用后放出一颗沿地面向前滑行的球形锚点（仅自己可见），再次使用传送到锚点位置，随后进入30秒冷却。",
-            "zh_tw": "【不請自來】（商店80金幣購買一次）：使用後放出一顆沿地面向前滑行的球形錨點（僅自己可見），再次使用傳送到錨點位置，隨後進入30秒冷卻。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 200
+          "duration": 80
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "【Blot Out the Sky】(bought for 100 coin): releases a forward-moving smoke wave (can pass through walls); players within a 4-block radius along its path get Blindness and Darkness for 8 seconds; after hitting, the smoke keeps moving (total distance 12 blocks); 60-second cooldown.",
-            "zh_cn": "【遮天闭目】（商店100金币购买一次）：放出一团向前推进的烟雾波（可穿墙），推进途中半径4格内的玩家陷入8秒失明与黑暗，命中后烟雾不会消失、继续前进（总距离12格），冷却60秒。",
-            "zh_tw": "【遮天閉目】（商店100金幣購買一次）：放出一團向前推進的煙霧波（可穿牆），推進途中半徑4格內的玩家陷入8秒失明與黑暗，命中後煙霧不會消失、繼續前進（總距離12格），冷卻60秒。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Youlu",
-        "zh_cn": "幽露",
-        "zh_tw": "幽露"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "youlu_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "youlu_psycho",
-            "outline": -8481624
-          }
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Shop: Zero-One-Five / Knife / AoE Lights Out / Time-Delay Grenade / Rampage Mode / Lockpick",
-                "zh_cn": "商店：零一五/刀/范围关灯/滞时雷/狂暴模式/撬锁器",
-                "zh_tw": "商店：零一五/刀/範圍關燈/滯時雷/狂暴模式/撬鎖器"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Shop: Zero-One-Five / Knife / AoE Lights Out / Time-Delay Grenade / Rampage Mode / Lockpick",
-            "zh_cn": "商店：零一五/刀/范围关灯/滞时雷/狂暴模式/撬锁器",
-            "zh_tw": "商店：零一五/刀/範圍關燈/滯時雷/狂暴模式/撬鎖器"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

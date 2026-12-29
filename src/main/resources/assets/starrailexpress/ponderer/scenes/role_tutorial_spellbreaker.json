@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_spellbreaker"
   ],
   "title": {
-    "en_us": "Spellbreaker",
     "zh_cn": "破法者",
+    "en_us": "Spellbreaker",
     "zh_tw": "破法者"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Spellbreaker",
         "zh_cn": "破法者",
+        "en_us": "Spellbreaker",
         "zh_tw": "破法者"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "spellbreaker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Seal the passengers' skills and action windows, hold key areas, and hunt down your targets",
             "zh_cn": "封禁乘客的技能与行动窗口，掌控关键区域并猎杀目标",
+            "en_us": "Seal the passengers' skills and action windows, hold key areas, and hunt down your targets",
             "zh_tw": "封禁乘客的技能與行動窗口，掌控關鍵區域並獵殺目標"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,8 +89,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -97,8 +98,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Spellbreaker",
         "zh_cn": "破法者",
+        "en_us": "Spellbreaker",
         "zh_tw": "破法者"
       },
       "steps": [
@@ -113,183 +114,137 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "spellbreaker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Anti-Magic Field: For 30 seconds, players outside the Killer faction within 50 blocks cannot use skills or role items or open their inventory, and gain a Wonderland filter. Cooldown: 130 seconds.",
-                "zh_cn": "破法领域：50 格内的非杀手阵营玩家在 30 秒内无法使用技能和职业物品，也无法打开背包，并获得仙境滤镜。冷却 130 秒。",
-                "zh_tw": "破法領域：50 格內的非殺手陣營玩家在 30 秒內無法使用技能和職業物品，也無法打開背包，並獲得仙境濾鏡。冷卻 130 秒。"
-              },
-              {
-                "en_us": "Anti-Magic Potion: The target's next skill attempt within 80 seconds fails, disabling their skills and slowing them for 20 seconds.",
-                "zh_cn": "破法药剂：目标在 80 秒内的下一次技能会失败，随后被封禁技能并减速 20 秒。",
-                "zh_tw": "破法藥劑：目標在 80 秒內的下一次技能會失敗，隨後被封禁技能並減速 20 秒。"
-              }
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "spellbreaker_skill_target_0",
-            "outline": -65536
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              1.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "play_sound",
+          "sound": "minecraft:block.enchantment_table.use",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xAA44FF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xAA44FF"
+          }
         },
         {
           "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Activate Anti-Magic Field to stop players outside the Killer faction from using skills or role items or opening their inventory.",
-                "zh_cn": "释放破法领域，使范围内的非杀手阵营玩家无法使用技能和职业物品，也无法打开背包。",
-                "zh_tw": "釋放破法領域，使範圍內的非殺手陣營玩家無法使用技能和職業物品，也無法打開背包。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "The field affects players within 50 blocks for 30 seconds and has a 130-second cooldown.",
-            "zh_cn": "破法领域影响 50 格内的玩家，效果持续 30 秒，技能冷却 130 秒。",
-            "zh_tw": "破法領域影響 50 格內的玩家，效果持續 30 秒，技能冷卻 130 秒。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "spellbreaker_skill_target_1",
-            "outline": -65536
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
           }
         },
         {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
           "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:spellbreaker_potion",
-          "linkId": "spellbreaker_line_item_1",
-          "attachKeyFrame": true
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Anti-Magic Potion: The target's next skill attempt within 80 seconds fails, disabling their skills and slowing them for 20 seconds.",
-            "zh_cn": "破法药剂：目标在 80 秒内的下一次技能会失败，随后被封禁技能并减速 20 秒。",
-            "zh_tw": "破法藥劑：目標在 80 秒內的下一次技能會失敗，隨後被封禁技能並減速 20 秒。"
+            "zh_cn": "施放时，50 格内的非杀手阵营玩家在 30 秒内无法使用技能和职业物品，也无法打开背包。",
+            "en_us": "Anti-Magic Field: On cast, players outside the Killer faction within 50 blocks cannot use skills or role items or open their inventory for 30 seconds.",
+            "zh_tw": "施放時，50 格內的非殺手陣營玩家在 30 秒內無法使用技能和職業物品，也無法打開背包。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            1.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -299,18 +254,90 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            1,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.2308,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "130 秒",
+                "en_us": "130 s",
+                "zh_tw": "130 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 104,
+          "text": {
+            "zh_cn": "破法领域冷却 130 秒。",
+            "en_us": "The field has a 130-second cooldown.",
+            "zh_tw": "破法領域冷卻 130 秒。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 114
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "tools",
       "title": {
-        "en_us": "Spellbreaker",
         "zh_cn": "破法者",
+        "en_us": "Spellbreaker",
         "zh_tw": "破法者"
       },
       "steps": [
@@ -325,63 +352,428 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "spellbreaker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 34
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:silence_totem"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "90 秒",
+                "en_us": "90 s",
+                "zh_tw": "90 秒"
+              },
+              {
+                "zh_cn": "沉默图腾",
+                "en_us": "Silence Totem",
+                "zh_tw": "沉默圖騰"
+              }
+            ]
           }
         },
         {
           "type": "text",
-          "duration": 144,
+          "duration": 190,
           "text": {
-            "en_us": "Under this filter, players in water are fully blacked out.",
-            "zh_cn": "玩家处于此滤镜下在水中将全部黑屏。",
-            "zh_tw": "玩家處於此濾鏡下在水中將全部黑屏。"
+            "zh_cn": "用技能切换键选中后施放，获得一个可蓄力掷出的隐形图腾，冷却 90 秒。",
+            "en_us": "Silence Totem: Select this skill with the skill switch key and cast it to receive an invisible totem you can charge and throw, on a 90-second cooldown.",
+            "zh_tw": "用技能切換鍵選中後施放，獲得一個可蓄力擲出的隱形圖騰，冷卻 90 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 154
+          "duration": 200
         },
         {
-          "type": "create_item_entity",
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "用技能切换键选中后施放，获得一个可蓄力掷出的隐形图腾，冷却 90 秒。",
+            "en_us": "Silence Totem: Select this skill with the skill switch key and cast it to receive an invisible totem you can charge and throw, on a 90-second cooldown.",
+            "zh_tw": "用技能切換鍵選中後施放，獲得一個可蓄力擲出的隱形圖騰，冷卻 90 秒。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:silence_totem"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:silence_totem"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:silence_totem",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "create_entity",
+          "entity": "noellesroles:silence_totem",
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            4.5,
+            1.0,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "yaw": 180.0,
+          "linkId": "mob_1",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            0,
+            1
           ],
-          "count": 1,
-          "item": "noellesroles:silence_totem",
-          "linkId": "spellbreaker_line_item_1",
+          "blockPos2": [
+            6,
+            1,
+            5
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x555555"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Switch to your second skill to obtain one Silence Totem on a 90-second cooldown. It lasts up to 30 seconds and applies Slowness II and Blindness I within 8 blocks to players who cannot use Killer abilities. Only one usable or active totem at a time.",
-            "zh_cn": "切换到第二技能可领取一个沉默图腾，冷却 90 秒。图腾最多存在 30 秒，落地后使 8 格内不能使用杀手能力的玩家受到缓慢 II 和失明 I。同一时间只能持有或投放一个可用图腾。",
-            "zh_tw": "切換到第二技能可領取一個沉默圖騰，冷卻 90 秒。圖騰最多存在 30 秒，落地後使 8 格內不能使用殺手能力的玩家受到緩慢 II 和失明 I。同一時間只能持有或投放一個可用圖騰。"
+            "zh_cn": "图腾最多存在 30 秒，落地后会对 8 格内非杀手阵营玩家持续施加缓慢 II 和失明 I。",
+            "en_us": "A thrown totem lasts up to 30 seconds and, once it lands, repeatedly applies Slowness II and Blindness I within 8 blocks to players who cannot use Killer abilities.",
+            "zh_tw": "圖騰最多存在 30 秒，落地後會對 8 格內非殺手陣營玩家持續施加緩慢 II 和失明 I。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "图腾最多存在 30 秒，落地后会对 8 格内非杀手阵营玩家持续施加缓慢 II 和失明 I。",
+            "en_us": "A thrown totem lasts up to 30 seconds and, once it lands, repeatedly applies Slowness II and Blindness I within 8 blocks to players who cannot use Killer abilities.",
+            "zh_tw": "圖騰最多存在 30 秒，落地後會對 8 格內非殺手陣營玩家持續施加緩慢 II 和失明 I。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -392,8 +784,359 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "破法者",
+        "en_us": "Spellbreaker",
+        "zh_tw": "破法者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:spellbreaker_potion"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:spellbreaker_potion"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "80 秒",
+                "en_us": "80 s",
+                "zh_tw": "80 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 117,
+          "text": {
+            "zh_cn": "可在商店购买。",
+            "en_us": "Anti-Magic Potion: Available from the shop.",
+            "zh_tw": "可在商店購買。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 127
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:spellbreaker_potion"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:spellbreaker_potion"
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 117,
+          "text": {
+            "zh_cn": "可在商店购买。",
+            "en_us": "Anti-Magic Potion: Available from the shop.",
+            "zh_tw": "可在商店購買。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 127
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.glass.break",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xAA44FF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.25
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "被药剂命中的玩家在 80 秒内首次尝试使用技能时会失败，并被封禁技能、减速 20 秒。",
+            "en_us": "The target's next skill attempt within 80 seconds fails, disabling their skills and slowing them for 20 seconds.",
+            "zh_tw": "被藥劑命中的玩家在 80 秒內首次嘗試使用技能時會失敗，並被封禁技能、減速 20 秒。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "破法者",
+        "en_us": "Spellbreaker",
+        "zh_tw": "破法者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "spellbreaker",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

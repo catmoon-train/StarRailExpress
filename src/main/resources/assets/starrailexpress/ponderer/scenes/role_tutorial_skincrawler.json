@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_skincrawler"
   ],
   "title": {
-    "en_us": "Skin Crawler",
     "zh_cn": "窃皮者",
+    "en_us": "Skin Crawler",
     "zh_tw": "竊皮者"
   },
   "structures": [
-    "starrailexpress:role_tutorial_graveyard"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Skin Crawler",
         "zh_cn": "窃皮者",
+        "en_us": "Skin Crawler",
         "zh_tw": "竊皮者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skincrawler_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 149,
           "text": {
-            "en_us": "Steal skin from corpses and disguise yourself as a Passenger!",
             "zh_cn": "从尸体上偷取皮肤，伪装成乘客！",
+            "en_us": "Steal skin from corpses and disguise yourself as a Passenger!",
             "zh_tw": "從屍體上偷取皮膚，偽裝成乘客！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +89,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "form",
+      "id": "skill",
       "title": {
-        "en_us": "Skin Crawler",
         "zh_cn": "窃皮者",
+        "en_us": "Skin Crawler",
         "zh_tw": "竊皮者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_graveyard",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,89 +114,135 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skincrawler_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            5.0,
-            1.55,
-            2.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:player_body",
-          "linkId": "skincrawler_stolen_body",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_hide",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "skincrawler_main",
-            "visible": false
-          },
-          "attachKeyFrame": true
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skincrawler_disguised",
-            "skin": "starrailexpress:textures/entity/custom_psycho/remilia.png"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_disguise",
+          "type": "starrailexpress:role_death",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "Press the skill key to aim at a corpse within 3 blocks, steal its skin and replace your appearance (60s cd).",
-                "zh_cn": "按技能键瞄准3格内的尸体，窃取其皮肤并替换自己的外观（冷却60秒）。",
-                "zh_tw": "按技能鍵瞄準3格內的屍體，竊取其皮膚並替換自己的外觀（冷卻60秒）。"
-              },
-              {
-                "en_us": "When hit by a revolver while wearing a stolen skin, consume one block charge to ignore that death and gain 5s of immobility. (Once per match.)",
-                "zh_cn": "被左轮手枪击中时若身上有偷来的皮肤，则消耗一次抵挡次数免疫本次死亡并获得5秒禁止移动效果。（每局仅可抵挡一次）",
-                "zh_tw": "被左輪手槍擊中時若身上有偷來的皮膚，則消耗一次抵擋次數免疫本次死亡並獲得5秒禁止移動效果。（每局僅可抵擋一次）"
-              }
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "color": 16753920
+            "direction": "down",
+            "duration": 50
           }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:item.armor.equip_leather",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Press the skill key to aim at a corpse within 3 blocks, steal its skin and replace your appearance (60s cd).",
             "zh_cn": "按技能键瞄准3格内的尸体，窃取其皮肤并替换自己的外观（冷却60秒）。",
+            "en_us": "Press the skill key to aim at a corpse within 3 blocks, steal its skin and replace your appearance (60s cd).",
             "zh_tw": "按技能鍵瞄準3格內的屍體，竊取其皮膚並替換自己的外觀（冷卻60秒）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -209,40 +256,64 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skincrawler_death_target_1",
-            "outline": -65536
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "skincrawler_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "When hit by a revolver while wearing a stolen skin, consume one block charge to ignore that death and gain 5s of immobility. (Once per match.)",
-            "zh_cn": "被左轮手枪击中时若身上有偷来的皮肤，则消耗一次抵挡次数免疫本次死亡并获得5秒禁止移动效果。（每局仅可抵挡一次）",
-            "zh_tw": "被左輪手槍擊中時若身上有偷來的皮膚，則消耗一次抵擋次數免疫本次死亡並獲得5秒禁止移動效果。（每局僅可抵擋一次）"
+            "zh_cn": "按技能键瞄准3格内的尸体，窃取其皮肤并替换自己的外观（冷却60秒）。",
+            "en_us": "Press the skill key to aim at a corpse within 3 blocks, steal its skin and replace your appearance (60s cd).",
+            "zh_tw": "按技能鍵瞄準3格內的屍體，竊取其皮膚並替換自己的外觀（冷卻60秒）。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -253,8 +324,284 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "窃皮者",
+        "en_us": "Skin Crawler",
+        "zh_tw": "竊皮者"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              3.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "skin",
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "被左轮手枪击中时若身上有偷来的皮肤，则消耗一次抵挡次数免疫本次死亡并获得5秒禁止移动效果。（每局仅可抵挡一次）",
+            "en_us": "When hit by a revolver while wearing a stolen skin, consume one block charge to ignore that death and gain 5s of immobility. (Once per match.)",
+            "zh_tw": "被左輪手槍擊中時若身上有偷來的皮膚，則消耗一次抵擋次數免疫本次死亡並獲得5秒禁止移動效果。（每局僅可抵擋一次）"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver",
+            "from": [
+              5.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              2.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "被左轮手枪击中时若身上有偷来的皮肤，则消耗一次抵挡次数免疫本次死亡并获得5秒禁止移动效果。（每局仅可抵挡一次）",
+            "en_us": "When hit by a revolver while wearing a stolen skin, consume one block charge to ignore that death and gain 5s of immobility. (Once per match.)",
+            "zh_tw": "被左輪手槍擊中時若身上有偷來的皮膚，則消耗一次抵擋次數免疫本次死亡並獲得5秒禁止移動效果。（每局僅可抵擋一次）"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "b",
+            "item": "trainmurdermystery:revolver",
+            "from": [
+              5.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              2.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.0,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "被左轮手枪击中时若身上有偷来的皮肤，则消耗一次抵挡次数免疫本次死亡并获得5秒禁止移动效果。（每局仅可抵挡一次）",
+            "en_us": "When hit by a revolver while wearing a stolen skin, consume one block charge to ignore that death and gain 5s of immobility. (Once per match.)",
+            "zh_tw": "被左輪手槍擊中時若身上有偷來的皮膚，則消耗一次抵擋次數免疫本次死亡並獲得5秒禁止移動效果。（每局僅可抵擋一次）"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

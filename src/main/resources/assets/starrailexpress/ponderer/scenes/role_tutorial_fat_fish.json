@@ -6,11 +6,12 @@
     "noellesroles:calming_tea"
   ],
   "title": {
-    "en_us": "Fat Fish",
     "zh_cn": "大肥鱼",
+    "en_us": "Fat Fish",
     "zh_tw": "大肥魚"
   },
   "structures": [
+    "starrailexpress:role_tutorial_common",
     "starrailexpress:role_tutorial_water"
   ],
   "tags": [],
@@ -19,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Fat Fish",
         "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
         "zh_tw": "大肥魚"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -35,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fat_fish_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +53,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +73,14 @@
           "type": "text",
           "duration": 95,
           "text": {
-            "en_us": "Victory alongside the good team",
             "zh_cn": "与好人一同获胜",
+            "en_us": "Victory alongside the good team",
             "zh_tw": "與好人一同獲勝"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -90,23 +92,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Use whale song and tail sweeps to shield everyone behind you and survive to the end.",
             "zh_cn": "用鲸歌和摆尾把大家护在身后。",
+            "en_us": "Use whale song and tail sweeps to shield everyone behind you and survive to the end.",
             "zh_tw": "用鯨歌和擺尾把大家護在身後。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -117,8 +120,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -126,14 +129,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Fat Fish",
         "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
         "zh_tw": "大肥魚"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -142,121 +145,128 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fat_fish_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill · Whalesong: a whale call roots and disarms players within 8 blocks and slows them (60s cd)",
-                "zh_cn": "技能·鲸歌：发出一声鲸叫，8 格内的其他玩家被定身、禁用手持并减速（冷却 60 秒）",
-                "zh_tw": "技能·鯨歌：發出一聲鯨叫，8 格內的其他玩家被定身、禁用手持並減速（冷卻 60 秒）"
-              },
-              {
-                "en_us": "Skill · Tail Lunge: dash forward and smash away players ahead (25s cd)",
-                "zh_cn": "技能·摆尾冲刺：向前冲刺并撞飞正前方的人（冷却 25 秒）",
-                "zh_tw": "技能·擺尾衝刺：向前衝刺並撞飛正前方的人（冷卻 25 秒）"
-              }
-            ]
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              5.5,
               1.0,
-              4.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fat_fish_skill_target_0",
-            "outline": -12156216
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.warden.sonic_boom",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "highlight_section",
           "blockPos": [
+            1,
+            0,
+            2
+          ],
+          "blockPos2": [
             3,
+            1,
+            4
+          ],
+          "duration": 90,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
             0,
             3
           ],
-          "duration": 220,
-          "color": "blue"
+          "attachKeyFrame": true
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            5,
+            0,
+            5
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Skill · Whalesong: a whale call roots and disarms players within 8 blocks and slows them (60s cd)",
-                "zh_cn": "技能·鲸歌：发出一声鲸叫，8 格内的其他玩家被定身、禁用手持并减速（冷却 60 秒）",
-                "zh_tw": "技能·鯨歌：發出一聲鯨叫，8 格內的其他玩家被定身、禁用手持並減速（冷卻 60 秒）"
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
               }
             ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:small_dried_fish",
-          "linkId": "fat_fish_line_item_0",
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "发出一声鲸叫，8 格内的其他玩家被定身、禁用手持并减速（冷却 60 秒）",
             "en_us": "Skill · Whalesong: a whale call roots and disarms players within 8 blocks and slows them (60s cd)",
-            "zh_cn": "技能·鲸歌：发出一声鲸叫，8 格内的其他玩家被定身、禁用手持并减速（冷却 60 秒）",
-            "zh_tw": "技能·鯨歌：發出一聲鯨叫，8 格內的其他玩家被定身、禁用手持並減速（冷卻 60 秒）"
+            "zh_tw": "發出一聲鯨叫，8 格內的其他玩家被定身、禁用手持並減速（冷卻 60 秒）"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -267,44 +277,106 @@
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.4167
+            },
+            "lines": [
+              {
+                "zh_cn": "25 秒",
+                "en_us": "25 s",
+                "zh_tw": "25 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 166,
           "text": {
+            "zh_cn": "向前冲刺并撞飞正前方的人（冷却 25 秒）",
             "en_us": "Skill · Tail Lunge: dash forward and smash away players ahead (25s cd)",
-            "zh_cn": "技能·摆尾冲刺：向前冲刺并撞飞正前方的人（冷却 25 秒）",
-            "zh_tw": "技能·擺尾衝刺：向前衝刺並撞飛正前方的人（冷卻 25 秒）"
+            "zh_tw": "向前衝刺並撞飛正前方的人（冷卻 25 秒）"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -314,91 +386,130 @@
           "duration": 176
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Passive · Mud Fish: no suffocation in water, Dolphin's Grace, faster stamina recovery",
-            "zh_cn": "被动·浑水鱼：在水里不会缺氧、获得海豚的恩惠，而且回体力更快",
-            "zh_tw": "被動·渾水魚：在水裏不會缺氧、獲得海豚的恩惠，而且回體力更快"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
-        },
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": {
+        "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
+        "zh_tw": "大肥魚"
+      },
+      "steps": [
         {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 178,
-          "text": {
-            "en_us": "Passive · Round: anti-knockback, shoving aside players you touch while moving",
-            "zh_cn": "被动·圆滚滚：抗击退，移动时会把贴到自己的人顶开",
-            "zh_tw": "被動·圓滾滾：抗擊退，移動時會把貼到自己的人頂開"
-          },
-          "point": [
-            3.0,
-            2.64,
-            3.0
-          ],
-          "placeNearTarget": true,
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
           "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 188
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              4.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "fat_fish_skill_target_4",
-            "outline": -12156216
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "minecraft:bread"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:bread"
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.eat",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
-            4
-          ]
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 35
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "其他玩家拿着食物右键你，可以给你恢复体力，并给周围玩家 5 秒速度效果",
             "en_us": "Passive · Feeding Tofu: others right-click you with food to restore your stamina and give nearby players 5s Speed",
-            "zh_cn": "被动·投喂团子：其他玩家拿着食物右键你，可以给你恢复体力，并给周围玩家 5 秒速度效果",
-            "zh_tw": "被動·投喂團子：其他玩家拿著食物右鍵你，可以給你恢復體力，並給周圍玩家 5 秒速度效果"
+            "zh_tw": "其他玩家拿著食物右鍵你，可以給你恢復體力，並給周圍玩家 5 秒速度效果"
           },
           "point": [
-            3.0,
-            2.92,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -408,197 +519,63 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Fat Fish",
-        "zh_cn": "大肥鱼",
-        "zh_tw": "大肥魚"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fat_fish_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "fat_fish",
-            "columns": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:small_dried_fish",
-          "linkId": "fat_fish_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 88,
-          "text": {
-            "en_us": "Shop: Energy Bar / Calm Tea",
-            "zh_cn": "商店：食力架 / 冷静茶",
-            "zh_tw": "商店：食力架 / 冷靜茶"
-          },
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 98
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Fat Fish",
-        "zh_cn": "大肥鱼",
-        "zh_tw": "大肥魚"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_water",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "fat_fish_main"
-          }
+          "item": "minecraft:bread"
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:small_dried_fish",
-          "linkId": "fat_fish_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 67,
-          "text": {
-            "en_us": "Easter egg role",
-            "zh_cn": "彩蛋职业",
-            "zh_tw": "彩蛋職業"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 77
-        },
-        {
-          "type": "text",
-          "duration": 70,
-          "text": {
-            "en_us": "Only on jump maps",
-            "zh_cn": "仅在可跳跃地图刷新",
-            "zh_tw": "僅在可跳躍地圖刷新"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 80
-        },
-        {
-          "type": "indicate_success",
+          "type": "indicate_redstone",
           "blockPos": [
-            3,
+            4,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 164,
           "text": {
-            "en_us": "After each feeding, the Fat Fish digests for 15s before feeding again",
             "zh_cn": "每次投喂后大肥鱼要消化 15 秒才能再被喂",
+            "en_us": "After each feeding, the Fat Fish digests for 15s before feeding again",
             "zh_tw": "每次投喂後大肥魚要消化 15 秒才能再被喂"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -608,17 +585,280 @@
           "duration": 174
         },
         {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "title": {
+        "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
+        "zh_tw": "大肥魚"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_water",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "swimming"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              2.0,
+              3.5
+            ],
+            "duration": 20,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20,
+            "from": [
+              3.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "在水里不会缺氧、获得海豚的恩惠，而且回体力更快",
+            "en_us": "Passive · Mud Fish: no suffocation in water, Dolphin's Grace, faster stamina recovery",
+            "zh_tw": "在水裏不會缺氧、獲得海豚的恩惠，而且回體力更快"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "text",
+          "duration": 178,
+          "text": {
+            "zh_cn": "抗击退，移动时会把贴到自己的人顶开",
+            "en_us": "Passive · Round: anti-knockback, shoving aside players you touch while moving",
+            "zh_tw": "抗擊退，移動時會把貼到自己的人頂開"
+          },
+          "point": [
+            4.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 188
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
+        "zh_tw": "大肥魚"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_screen",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": "ponder.starrailexpress.screen.select_player",
+            "hint": "ponder.starrailexpress.screen.pick_hint",
+            "columns": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 40
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
           "duration": 121,
           "text": {
-            "en_us": "The Fat Fish is immune to Conspirator guesses",
             "zh_cn": "大肥鱼免疫阴谋家的猜测",
+            "en_us": "The Fat Fish is immune to Conspirator guesses",
             "zh_tw": "大肥魚免疫陰謀家的猜測"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -629,8 +869,67 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "大肥鱼",
+        "en_us": "Fat Fish",
+        "zh_tw": "大肥魚"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "fat_fish",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

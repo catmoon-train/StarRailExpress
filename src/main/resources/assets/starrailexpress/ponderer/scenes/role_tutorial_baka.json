@@ -2,16 +2,18 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.baka",
   "items": [
-    "noellesroles:danmuku",
-    "noellesroles:problem_set"
+    "starrailexpress:role_ponder_baka"
   ],
   "title": {
-    "en_us": "Baka",
     "zh_cn": "BAKA",
+    "en_us": "Baka",
     "zh_tw": "BAKA"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_room",
+    "starrailexpress:role_tutorial_carriage",
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -19,14 +21,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Baka",
         "zh_cn": "BAKA",
+        "en_us": "Baka",
         "zh_tw": "BAKA"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -35,12 +37,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "baka_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +54,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +74,14 @@
           "type": "text",
           "duration": 55,
           "text": {
-            "en_us": "1, 2, ⑨",
             "zh_cn": "1，2，⑨",
+            "en_us": "1, 2, ⑨",
             "zh_tw": "1，2，⑨"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +92,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "task",
       "title": {
-        "en_us": "Baka",
         "zh_cn": "BAKA",
+        "en_us": "Baka",
         "zh_tw": "BAKA"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -114,340 +117,70 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "baka_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "baka_target"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
           "type": "starrailexpress:role_hold",
-          "parameters": {
-            "linkId": "baka_main",
-            "item": "noellesroles:danmuku"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.0,
-            1.55,
-            2.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:danmuku",
-          "linkId": "baka_danmuku",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:danmuku",
-          "duration": 90,
-          "point": [
-            3.0,
-            3.0,
-            3.0
-          ],
-          "direction": "down",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "baka_target",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Danmaku: hold right-click and release to fire, killing the player hit",
-            "zh_cn": "弹幕：长按右键松手后发射，使被命中的玩家死亡",
-            "zh_tw": "彈幕：長按右鍵鬆手後發射，使被命中的玩家死亡"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Baka",
-        "zh_cn": "BAKA",
-        "zh_tw": "BAKA"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "baka_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "baka",
-            "columns": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.0,
-            1.55,
-            2.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:problem_set",
-          "linkId": "baka_shop_book",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 117,
-          "text": {
-            "en_us": "The shop sells Exercise Books for 100 coin.",
-            "zh_cn": "你可以在商店花费100金币购买习题集。",
-            "zh_tw": "你可以在商店花費100金幣購買習題集。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 127
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.0,
-            1.55,
-            2.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:problem_set",
-          "linkId": "baka_shop_book",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "baka_death_target_1",
-            "outline": -4591373
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "baka_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 169,
-          "text": {
-            "en_us": "Other players who complete it get 100 coin; failure means instant death!",
-            "zh_cn": "其他玩家成功完成可获得100金币，失败则立即死亡！",
-            "zh_tw": "其他玩家成功完成可獲得100金幣，失敗則立即死亡！"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 179
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "panel",
-      "title": {
-        "en_us": "Baka",
-        "zh_cn": "BAKA",
-        "zh_tw": "BAKA"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "baka_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_panel",
-          "attachKeyFrame": true,
-          "parameters": {
-            "title": "ponder.starrailexpress.label.notes",
-            "lines": [
-              {
-                "en_us": "Right-click the exercise book to enter the quiz interface; complete all questions within the time limit.",
-                "zh_cn": "右键习题集进入做题界面，在规定时间内完成所有题目。",
-                "zh_tw": "右鍵習題集進入做題介面，在規定時間內完成所有題目。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.0,
-            1.55,
-            2.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:problem_set",
-          "linkId": "baka_problem_set",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_hold",
-          "parameters": {
-            "linkId": "baka_main",
+            "linkId": "a",
             "item": "noellesroles:problem_set"
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:problem_set",
-          "duration": 70,
           "point": [
-            3.0,
-            3.0,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
           "direction": "down",
-          "attachKeyFrame": true
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:problem_set"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Right-click the exercise book to enter the quiz interface; complete all questions within the time limit.",
             "zh_cn": "右键习题集进入做题界面，在规定时间内完成所有题目。",
+            "en_us": "Right-click the exercise book to enter the quiz interface; complete all questions within the time limit.",
             "zh_tw": "右鍵習題集進入做題介面，在規定時間內完成所有題目。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -457,93 +190,46 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "mood",
-      "title": {
-        "en_us": "Baka",
-        "zh_cn": "BAKA",
-        "zh_tw": "BAKA"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "baka_main"
+            "linkId": "a"
           }
         },
         {
-          "type": "starrailexpress:role_mood",
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_currency",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
             "lines": [
               {
-                "en_us": "You can close the Exam Grinder's exam page directly, but still suffer the Sanity-drain penalty.",
-                "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到心情值降低惩罚。",
-                "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到心情值降低懲罰。"
-              },
-              {
-                "en_us": "Success grants 200 coin; otherwise Sanity drops 30%.",
-                "zh_cn": "你成功完成可获得200金币，否则心情值降低30%。",
-                "zh_tw": "你成功完成可獲得200金幣，否則心情值降低30%。"
+                "zh_cn": "+200 金币",
+                "en_us": "+200 coins",
+                "zh_tw": "+200 金幣"
               }
             ]
           }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You can close the Exam Grinder's exam page directly, but still suffer the Sanity-drain penalty.",
-            "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到心情值降低惩罚。",
-            "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到心情值降低懲罰。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
         },
         {
           "type": "text",
           "duration": 133,
           "text": {
-            "en_us": "Success grants 200 coin; otherwise Sanity drops 30%.",
             "zh_cn": "你成功完成可获得200金币，否则心情值降低30%。",
+            "en_us": "Success grants 200 coin; otherwise Sanity drops 30%.",
             "zh_tw": "你成功完成可獲得200金幣，否則心情值降低30%。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -554,17 +240,179 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "survival",
       "title": {
-        "en_us": "Baka",
         "zh_cn": "BAKA",
+        "en_us": "Baka",
+        "zh_tw": "BAKA"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_carriage",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "小镇做题家",
+              "en_us": "Exam Grinder",
+              "zh_tw": "小鎮做題家"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 131,
+          "text": {
+            "zh_cn": "你不会因小镇做题家的强制考试而死。",
+            "en_us": "You do not die from the Exam Grinder's forced exam.",
+            "zh_tw": "你不會因小鎮做題家的強制考試而死。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 141
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 1.0,
+                "after": 0.3,
+                "color": -16711936
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "duration": 15
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你可以直接关闭小镇做题家的考试页面，但你仍会受到心情值降低惩罚。",
+            "en_us": "You can close the Exam Grinder's exam page directly, but still suffer the Sanity-drain penalty.",
+            "zh_tw": "你可以直接關閉小鎮做題家的考試頁面，但你仍會受到心情值降低懲罰。"
+          },
+          "point": [
+            1.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "title": {
+        "zh_cn": "BAKA",
+        "en_us": "Baka",
         "zh_tw": "BAKA"
       },
       "steps": [
@@ -579,46 +427,137 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "baka_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "text",
-          "duration": 131,
-          "text": {
-            "en_us": "You do not die from the Exam Grinder's forced exam.",
-            "zh_cn": "你不会因小镇做题家的强制考试而死。",
-            "zh_tw": "你不會因小鎮做題家的強制考試而死。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:problem_set"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:problem_set",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
         },
         {
           "type": "idle",
-          "duration": 141
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:problem_set"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:problem_set"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:problem_set",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              4.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "noellesroles:problem_set"
+          }
         },
         {
           "type": "text",
           "duration": 137,
           "text": {
-            "en_us": "You can also throw the exercise book to other players.",
             "zh_cn": "你也可以将习题集丢给其他玩家。",
+            "en_us": "You can also throw the exercise book to other players.",
             "zh_tw": "你也可以將習題集丟給其他玩家。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -628,9 +567,247 @@
           "duration": 147
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+100 金币",
+                "en_us": "+100 coins",
+                "zh_tw": "+100 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 169,
+          "text": {
+            "zh_cn": "其他玩家成功完成可获得100金币，失败则立即死亡！",
+            "en_us": "Other players who complete it get 100 coin; failure means instant death!",
+            "zh_tw": "其他玩家成功完成可獲得100金幣，失敗則立即死亡！"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 179
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "BAKA",
+        "en_us": "Baka",
+        "zh_tw": "BAKA"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_corridor",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:danmuku"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:danmuku"
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "RED",
+            "duration": 12,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 164,
+          "text": {
+            "zh_cn": "弹幕：长按右键松手后发射，使被命中的玩家死亡",
+            "en_us": "Danmaku: hold right-click and release to fire, killing the player hit",
+            "zh_tw": "彈幕：長按右鍵鬆手後發射，使被命中的玩家死亡"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 174
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

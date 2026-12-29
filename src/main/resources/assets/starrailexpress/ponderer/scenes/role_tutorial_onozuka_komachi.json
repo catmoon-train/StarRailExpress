@@ -5,11 +5,12 @@
     "trainmurdermystery:psycho_mode",
     "trainmurdermystery:lockpick",
     "trainmurdermystery:crowbar",
-    "trainmurdermystery:body_bag"
+    "trainmurdermystery:body_bag",
+    "trainmurdermystery:blackout"
   ],
   "title": {
-    "en_us": "Onozuka komachi",
     "zh_cn": "灵魂摆渡人",
+    "en_us": "Onozuka komachi",
     "zh_tw": "靈魂擺渡人"
   },
   "structures": [
@@ -21,8 +22,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Onozuka komachi",
         "zh_cn": "灵魂摆渡人",
+        "en_us": "Onozuka komachi",
         "zh_tw": "靈魂擺渡人"
       },
       "steps": [
@@ -37,12 +38,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "onozuka_komachi_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -53,14 +55,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -73,14 +75,14 @@
           "type": "text",
           "duration": 103,
           "text": {
-            "en_us": "A ferryman who \"abuses her power\"……",
             "zh_cn": "“滥用职权”摆渡人……",
+            "en_us": "A ferryman who \"abuses her power\"……",
             "zh_tw": "“濫用職權”擺渡人……"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -91,8 +93,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -100,8 +102,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Onozuka komachi",
         "zh_cn": "灵魂摆渡人",
+        "en_us": "Onozuka komachi",
         "zh_tw": "靈魂擺渡人"
       },
       "steps": [
@@ -116,130 +118,195 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "onozuka_komachi_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "- Skill 1: pull the nearest player within 12 blocks in your line of sight to in front of you (90s cooldown).",
-                "zh_cn": "- 技能1：将视线中12格内最近的玩家拉至身前（90s冷却）。",
-                "zh_tw": "- 技能1：將視線中12格內最近的玩家拉至身前（90s冷卻）。"
-              },
-              {
-                "en_us": "- Skill 2: dash forward four blocks (60s cooldown).",
-                "zh_cn": "- 技能2：往前突进四格（60s冷却）。",
-                "zh_tw": "- 技能2：往前突進四格（60s冷卻）。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "onozuka_komachi_skill_target_0",
-            "outline": -3698527
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "onozuka_komachi_main",
+            "action": "glide",
+            "linkId": "a",
             "to": [
-              4.1,
+              6.5,
               1.0,
-              2.0
+              3.5
             ],
-            "duration": 40
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_knockback",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 9
+          }
+        },
+        {
+          "type": "text",
+          "duration": 162,
+          "text": {
+            "zh_cn": "技能2：向正前方突进一段距离，并推开身旁的其他玩家（60s冷却）。",
+            "en_us": "Skill 2: dash forward and knock nearby players aside (60s cooldown).",
+            "zh_tw": "技能2：向正前方突進一段距離，並推開身旁的其他玩家（60s冷卻）。"
           },
+          "point": [
+            6.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 172
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:psycho_mode",
-          "linkId": "onozuka_komachi_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              6.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 50
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 30,
+            "from": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14,
+            "from": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "- Skill 1: pull the nearest player within 12 blocks in your line of sight to in front of you (90s cooldown).",
-            "zh_cn": "- 技能1：将视线中12格内最近的玩家拉至身前（90s冷却）。",
-            "zh_tw": "- 技能1：將視線中12格內最近的玩家拉至身前（90s冷卻）。"
+            "zh_cn": "技能1：将视线中12格内最近的玩家拉至身前（90s冷却）。",
+            "en_us": "Skill 1: pull the nearest player within 12 blocks in your line of sight to in front of you (90s cooldown).",
+            "zh_tw": "技能1：將視線中12格內最近的玩家拉至身前（90s冷卻）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            6.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -249,92 +316,18 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "onozuka_komachi_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 131,
-          "text": {
-            "en_us": "- Skill 2: dash forward four blocks (60s cooldown).",
-            "zh_cn": "- 技能2：往前突进四格（60s冷却）。",
-            "zh_tw": "- 技能2：往前突進四格（60s冷卻）。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 141
-        },
-        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "payoff",
       "title": {
-        "en_us": "Onozuka komachi",
         "zh_cn": "灵魂摆渡人",
+        "en_us": "Onozuka komachi",
         "zh_tw": "靈魂擺渡人"
       },
       "steps": [
@@ -349,13 +342,367 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "onozuka_komachi_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 113,
+          "text": {
+            "zh_cn": "杀人无法获得基础的100块。",
+            "en_us": "Killing does not grant the base 100 coin.",
+            "zh_tw": "殺人無法獲得基礎的100塊。"
+          },
+          "point": [
+            3.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 123
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-150 金币",
+                "en_us": "-150 coins",
+                "zh_tw": "-150 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "d",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "d",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+15 金币",
+                "en_us": "+15 coins",
+                "zh_tw": "+15 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 189,
+          "text": {
+            "zh_cn": "但每个玩家死后将给予其所花费金额的10%给你。一次获取上限为300。",
+            "en_us": "But after each player dies, you get 10% of the amount they spent. Max 300 per take.",
+            "zh_tw": "但每個玩家死後將給予其所花費金額的10%給你。一次獲取上限為300。"
+          },
+          "point": [
+            3.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 199
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "e",
+            "skin": "minecraft:textures/entity/player/wide/zuri.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -116.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "e",
+            "pos": [
+              5.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+500 金币",
+                "en_us": "+500 coins",
+                "zh_tw": "+500 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你杀死的玩家将给予其所花费金额的100%与其当前金币的50%给你。一次获取上限为500。",
+            "en_us": "A player you kill grants you 100% of the amount they spent plus 50% of their current coin. Max 500 per take.",
+            "zh_tw": "你殺死的玩家將給予其所花費金額的100%與其當前金幣的50%給你。一次獲取上限為500。"
+          },
+          "point": [
+            4.5,
+            2.39,
+            2.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "灵魂摆渡人",
+        "en_us": "Onozuka komachi",
+        "zh_tw": "靈魂擺渡人"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -366,227 +713,20 @@
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:psycho_mode",
-          "linkId": "onozuka_komachi_shop_line_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 80
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "onozuka_komachi_death_target_0",
-            "outline": -3698527
+            "action": "dismiss"
           }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "onozuka_komachi_death_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "A player you kill grants you 100% of the amount they spent plus 50% of their current coin. Max 500 per take.",
-            "zh_cn": "你杀死的玩家将给予其所花费金额的100%与其当前金币的50%给你。一次获取上限为500。",
-            "zh_tw": "你殺死的玩家將給予其所花費金額的100%與其當前金幣的50%給你。一次獲取上限為500。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "body",
-      "title": {
-        "en_us": "Onozuka komachi",
-        "zh_cn": "灵魂摆渡人",
-        "zh_tw": "靈魂擺渡人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "onozuka_komachi_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "onozuka_komachi_victim"
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "attachKeyFrame": true,
-          "parameters": {
-            "linkId": "onozuka_komachi_victim",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
-          }
-        },
-        {
-          "type": "text",
-          "duration": 189,
-          "text": {
-            "en_us": "But after each player dies, you get 10% of the amount they spent. Max 300 per take.",
-            "zh_cn": "但每个玩家死后将给予其所花费金额的10%给你。一次获取上限为300。",
-            "zh_tw": "但每個玩家死後將給予其所花費金額的10%給你。一次獲取上限為300。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 199
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Onozuka komachi",
-        "zh_cn": "灵魂摆渡人",
-        "zh_tw": "靈魂擺渡人"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "onozuka_komachi_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:psycho_mode",
-          "linkId": "onozuka_komachi_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 113,
-          "text": {
-            "en_us": "Killing does not grant the base 100 coin.",
-            "zh_cn": "杀人无法获得基础的100块。",
-            "zh_tw": "殺人無法獲得基礎的100塊。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 123
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -2,16 +2,16 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.cake_maker",
   "items": [
-    "minecraft:wheat",
-    "minecraft:egg",
-    "minecraft:sugar"
+    "noellesroles:cake_ingredients",
+    "minecraft:bundle"
   ],
   "title": {
-    "en_us": "Cake Maker",
     "zh_cn": "蛋糕师",
+    "en_us": "Cake Maker",
     "zh_tw": "蛋糕師"
   },
   "structures": [
+    "starrailexpress:role_tutorial_room",
     "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
@@ -20,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Cake Maker",
         "zh_cn": "蛋糕师",
+        "en_us": "Cake Maker",
         "zh_tw": "蛋糕師"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -36,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "cake_maker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -52,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -72,14 +73,14 @@
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "Complete tasks, bake cakes, and supply your companions.",
             "zh_cn": "热腾腾的蛋糕，会为乘客们带去慰藉。",
+            "en_us": "Complete tasks, bake cakes, and supply your companions.",
             "zh_tw": "熱騰騰的蛋糕，會為乘客們帶去慰藉。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -90,23 +91,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Cake Maker",
         "zh_cn": "蛋糕师",
+        "en_us": "Cake Maker",
         "zh_tw": "蛋糕師"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -115,272 +116,224 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "cake_maker_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "cake_maker",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
+            "linkId": "a",
+            "item": "noellesroles:cake_ingredients"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:wheat",
-          "linkId": "cake_maker_skill_item_0"
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "蛋糕材料",
+                "en_us": "Cake Ingredients",
+                "zh_tw": "蛋糕材料"
+              },
+              {
+                "zh_cn": "bundle",
+                "en_us": "bundle",
+                "zh_tw": "bundle"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "minecraft:wheat",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:cake_ingredients"
         },
         {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "cake_maker_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Starts with cake materials and a storage bag; right-click cake materials (with at least 4 free hotbar slots) to split into 3 wheat, 2 sugar, 1 egg and 3 milk buckets.",
-            "zh_cn": "开局拥有蛋糕材料与收纳袋；蛋糕材料右键会在快捷栏至少有 4 个空位时拆成 3 个小麦、2 个糖、1 个鸡蛋和 3 桶牛奶。",
-            "zh_tw": "開局擁有蛋糕材料與收納袋；蛋糕材料右鍵會在快捷欄至少有 4 個空位時拆成 3 個小麥、2 個糖、1 個雞蛋和 3 桶牛奶。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Right-click in order: 3 wheat, wait 3s, add 1 egg and 2 sugar, wait 3s, add 3 milk buckets, wait 5s and the cake is baked.",
-                "zh_cn": "炉边依次右键放入 3 个小麦，等待 3 秒后放入 1 个鸡蛋和 2 个糖，再等待 3 秒后放入 3 桶牛奶，最后等待 5 秒即可烹饪出蛋糕。",
-                "zh_tw": "爐邊依次右鍵放入 3 個小麥，等待 3 秒後放入 1 個雞蛋和 2 個糖，再等待 3 秒後放入 3 桶牛奶，最後等待 5 秒即可烹飪出蛋糕。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Right-click in order: 3 wheat, wait 3s, add 1 egg and 2 sugar, wait 3s, add 3 milk buckets, wait 5s and the cake is baked.",
-            "zh_cn": "炉边依次右键放入 3 个小麦，等待 3 秒后放入 1 个鸡蛋和 2 个糖，再等待 3 秒后放入 3 桶牛奶，最后等待 5 秒即可烹饪出蛋糕。",
-            "zh_tw": "爐邊依次右鍵放入 3 個小麥，等待 3 秒後放入 1 個雞蛋和 2 個糖，再等待 3 秒後放入 3 桶牛奶，最後等待 5 秒即可烹飪出蛋糕。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Cake Maker",
-        "zh_cn": "蛋糕师",
-        "zh_tw": "蛋糕師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cake_maker_main"
+            "linkId": "a"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
             "lines": [
               {
-                "en_us": "Hold the smoker and press the skill key to deploy one at your feet for 40s, 60s cd.",
-                "zh_cn": "手持烟熏炉按技能键，会在原地部署一个持续 40 秒的烟熏炉，并进入 60 秒冷却。",
-                "zh_tw": "手持煙熏爐按技能鍵，會在原地部署一個持續 40 秒的煙熏爐，並進入 60 秒冷卻。"
+                "zh_cn": "wheat",
+                "en_us": "wheat",
+                "zh_tw": "wheat"
               },
               {
-                "en_us": "Hold a cake and press the skill key to place it (vanishes after 40s).",
-                "zh_cn": "手持蛋糕按技能键可在原地摆放蛋糕（蛋糕放置后40秒自动消失）。",
-                "zh_tw": "手持蛋糕按技能鍵可在原地擺放蛋糕（蛋糕放置後40秒自動消失）。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
+                "zh_cn": "sugar",
+                "en_us": "sugar",
+                "zh_tw": "sugar"
+              },
               {
-                "en_us": "Hold the smoker and press the skill key to deploy one at your feet for 40s, 60s cd.",
-                "zh_cn": "手持烟熏炉按技能键，会在原地部署一个持续 40 秒的烟熏炉，并进入 60 秒冷却。",
-                "zh_tw": "手持煙熏爐按技能鍵，會在原地部署一個持續 40 秒的煙熏爐，並進入 60 秒冷卻。"
+                "zh_cn": "鸡蛋",
+                "en_us": "Egg",
+                "zh_tw": "雞蛋"
+              },
+              {
+                "zh_cn": "牛奶桶",
+                "en_us": "Milk Bucket",
+                "zh_tw": "牛奶桶"
               }
-            ]
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开局拥有蛋糕材料与收纳袋；蛋糕材料右键会在快捷栏至少有 4 个空位时拆成 3 个小麦、2 个糖、1 个鸡蛋和 3 桶牛奶。",
+            "en_us": "Starts with cake materials and a storage bag; right-click cake materials (with at least 4 free hotbar slots) to split into 3 wheat, 2 sugar, 1 egg and 3 milk buckets.",
+            "zh_tw": "開局擁有蛋糕材料與收納袋；蛋糕材料右鍵會在快捷欄至少有 4 個空位時拆成 3 個小麥、2 個糖、1 個雞蛋和 3 桶牛奶。"
           },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 200
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:smoker"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:smoker",
+          "blockPos": [
+            2,
+            1,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:wheat",
-          "linkId": "cake_maker_line_item_0",
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "40 秒",
+                "en_us": "40 s",
+                "zh_tw": "40 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 189,
           "text": {
-            "en_us": "Hold the smoker and press the skill key to deploy one at your feet for 40s, 60s cd.",
             "zh_cn": "手持烟熏炉按技能键，会在原地部署一个持续 40 秒的烟熏炉，并进入 60 秒冷却。",
+            "en_us": "Hold the smoker and press the skill key to deploy one at your feet for 40s, 60s cd.",
             "zh_tw": "手持煙熏爐按技能鍵，會在原地部署一個持續 40 秒的煙熏爐，並進入 60 秒冷卻。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -390,314 +343,47 @@
           "duration": 199
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "linkId": "a",
+            "item": "noellesroles:cake_egg"
+          }
         },
         {
-          "type": "highlight_section",
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:cake_egg"
+        },
+        {
+          "type": "indicate_redstone",
           "blockPos": [
-            3,
+            2,
             0,
             3
           ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Hold a cake and press the skill key to place it (vanishes after 40s).",
-            "zh_cn": "手持蛋糕按技能键可在原地摆放蛋糕（蛋糕放置后40秒自动消失）。",
-            "zh_tw": "手持蛋糕按技能鍵可在原地擺放蛋糕（蛋糕放置後40秒自動消失）。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Cake Maker",
-        "zh_cn": "蛋糕师",
-        "zh_tw": "蛋糕師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cake_maker_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "cake_maker",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 144,
-          "text": {
-            "en_us": "Completing eating/drinking tasks grants an extra 25 coins.",
-            "zh_cn": "完成进食或饮料任务时，额外获得 25 金币。",
-            "zh_tw": "完成進食或飲料任務時，額外獲得 25 金幣。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 154
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Shop sells smoker and cake materials (100 coins each); can't buy a smoker if you already hold one.",
-            "zh_cn": "商店出售烟熏炉与蛋糕材料（各 100 金币），快捷栏已有烟熏炉时不能再次购买。",
-            "zh_tw": "商店出售煙熏爐與蛋糕材料（各 100 金幣），快捷欄已有煙熏爐時不能再次購買。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "mood",
-      "title": {
-        "en_us": "Cake Maker",
-        "zh_cn": "蛋糕师",
-        "zh_tw": "蛋糕師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cake_maker_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_mood",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.sanity",
-            "before": 0.35,
-            "after": 0.85,
-            "lines": [
-              {
-                "en_us": "Others right-click to eat: restores stamina and status bars (warmth/thirst/hunger), restores 30% Sanity, and grants 12s Speed I and infinite stamina.",
-                "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% 心情值，并获得 12 秒速度 I 和无限体力。",
-                "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% 心情值，並獲得 12 秒速度 I 和無限體力。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cake_maker_skill_target_0",
-            "outline": -741951
-          }
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 35
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:wheat",
-          "linkId": "cake_maker_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Others right-click to eat: restores stamina and status bars (warmth/thirst/hunger), restores 30% Sanity, and grants 12s Speed I and infinite stamina.",
-            "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% 心情值，并获得 12 秒速度 I 和无限体力。",
-            "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% 心情值，並獲得 12 秒速度 I 和無限體力。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Cake Maker",
-        "zh_cn": "蛋糕师",
-        "zh_tw": "蛋糕師"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cake_maker_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "minecraft:wheat",
-          "linkId": "cake_maker_line_item_0",
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 140,
           "text": {
-            "en_us": "Wrong order or waiting periods block adding ingredients.",
             "zh_cn": "投料顺序错误或等待期间均不能放入材料。",
+            "en_us": "Wrong order or waiting periods block adding ingredients.",
             "zh_tw": "投料順序錯誤或等待期間均不能放入材料。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -707,17 +393,730 @@
           "duration": 150
         },
         {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:wheat"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "minecraft:wheat"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.075
+            },
+            "lines": [
+              {
+                "zh_cn": "3 秒",
+                "en_us": "3 s",
+                "zh_tw": "3 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 60
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "text",
+          "duration": 148,
+          "text": {
+            "zh_cn": "先右键放入三份小麦，等炉子响了再继续。",
+            "en_us": "Right-click to add three wheat. Wait for the smoker to hiss.",
+            "zh_tw": "先右鍵放入三份小麥，等爐子響了再繼續。"
+          },
+          "point": [
+            3.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 158
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:cake_egg"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:cake_egg"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 15
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:sugar"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.075,
+              "after": 0.075
+            },
+            "lines": [
+              {
+                "zh_cn": "3 秒",
+                "en_us": "3 s",
+                "zh_tw": "3 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 60
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "text",
+          "duration": 133,
+          "text": {
+            "zh_cn": "接着放鸡蛋和两份糖，再等 3 秒。",
+            "en_us": "Add the egg, then two sugar. Wait another 3 seconds.",
+            "zh_tw": "接著放雞蛋和兩份糖，再等 3 秒。"
+          },
+          "point": [
+            3.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 143
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:cake_milk_bucket"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:cake_milk_bucket"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.075,
+              "after": 0.125
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 45
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:air",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:cake"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "炉边依次右键放入 3 个小麦，等待 3 秒后放入 1 个鸡蛋和 2 个糖，再等待 3 秒后放入 3 桶牛奶，最后等待 5 秒即可烹饪出蛋糕。",
+            "en_us": "Right-click in order: 3 wheat, wait 3s, add 1 egg and 2 sugar, wait 3s, add 3 milk buckets, wait 5s and the cake is baked.",
+            "zh_tw": "爐邊依次右鍵放入 3 個小麥，等待 3 秒後放入 1 個雞蛋和 2 個糖，再等待 3 秒後放入 3 桶牛奶，最後等待 5 秒即可烹飪出蛋糕。"
+          },
+          "point": [
+            3.64,
+            1.95,
+            3.36
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": {
+        "zh_cn": "蛋糕师",
+        "en_us": "Cake Maker",
+        "zh_tw": "蛋糕師"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:cake"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              4.5
+            ],
+            "duration": 10
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:cake",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -180.0
+          }
+        },
+        {
+          "type": "text",
+          "duration": 164,
+          "text": {
+            "zh_cn": "手持蛋糕按技能键可在原地摆放蛋糕（蛋糕放置后40秒自动消失）。",
+            "en_us": "Hold a cake and press the skill key to place it (vanishes after 40s).",
+            "zh_tw": "手持蛋糕按技能鍵可在原地擺放蛋糕（蛋糕放置後40秒自動消失）。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 174
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 22
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.sanity",
+                "before": 0.45,
+                "after": 0.75,
+                "color": -16711936
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "12 秒",
+                "en_us": "12 s",
+                "zh_tw": "12 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "其他玩家右键食用时会将体力和状态栏(保暖值/口渴值/饥饿值)补满、恢复30% 心情值，并获得 12 秒速度 I 和无限体力。",
+            "en_us": "Others right-click to eat: restores stamina and status bars (warmth/thirst/hunger), restores 30% Sanity, and grants 12s Speed I and infinite stamina.",
+            "zh_tw": "其他玩家右鍵食用時會將體力和狀態欄(保暖值/口渴值/饑餓值)補滿、恢復30% 心情值，並獲得 12 秒速度 I 和無限體力。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            4.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.4,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              2.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 45.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            2
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 8
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.2857
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 7",
+                "en_us": "2 / 7",
+                "zh_tw": "2 / 7"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
           "type": "text",
           "duration": 151,
           "text": {
-            "en_us": "Each player can eat once per 30s; a cake serves up to 7 times.",
             "zh_cn": "每人 30 秒内仅能食用蛋糕一次，蛋糕最多可食用 7 次。",
+            "en_us": "Each player can eat once per 30s; a cake serves up to 7 times.",
             "zh_tw": "每人 30 秒內僅能食用蛋糕一次，蛋糕最多可食用 7 次。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            4.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -728,8 +1127,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

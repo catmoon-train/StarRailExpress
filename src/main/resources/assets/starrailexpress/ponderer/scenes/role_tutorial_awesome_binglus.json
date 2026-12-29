@@ -6,12 +6,14 @@
     "noellesroles:reporter_terminal"
   ],
   "title": {
-    "en_us": "Reporter",
     "zh_cn": "记者",
+    "en_us": "Reporter",
     "zh_tw": "記者"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_carriage",
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -19,14 +21,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Reporter",
         "zh_cn": "记者",
+        "en_us": "Reporter",
         "zh_tw": "記者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -35,12 +37,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +54,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +74,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You have tons of sticky notes and can stick them on others — mark as many people as you can.",
             "zh_cn": "发现并标记可疑目标。",
+            "en_us": "You have tons of sticky notes and can stick them on others — mark as many people as you can.",
             "zh_tw": "發現並標記可疑目標。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +92,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "tools",
       "title": {
-        "en_us": "Reporter",
         "zh_cn": "记者",
+        "en_us": "Reporter",
         "zh_tw": "記者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -114,57 +117,68 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "awesome_binglus",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
+            "pos": [
+              5.5,
+              1.0,
+              3.5
             ],
-            "spacing": 0.7,
-            "max": 4
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:note",
-          "linkId": "awesome_binglus_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "便签",
+                "en_us": "Note",
+                "zh_tw": "便簽"
+              },
+              {
+                "zh_cn": "记者终端",
+                "en_us": "Reporter Terminal",
+                "zh_tw": "記者終端"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:note"
+          }
         },
         {
           "type": "text",
           "duration": 74,
           "text": {
-            "en_us": "Starts with a Note.",
             "zh_cn": "开局自带便签。",
+            "en_us": "Starts with a Note.",
             "zh_tw": "開局自帶便簽。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -174,60 +188,117 @@
           "duration": 84
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Reporter",
-        "zh_cn": "记者",
-        "zh_tw": "記者"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_walk",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
+            "linkId": "a",
+            "to": [
+              4.5,
               1.0,
-              3.0
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
+            "duration": 20
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "awesome_binglus",
-            "columns": 4
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:note"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-50 金币",
+                "en_us": "-50 coins",
+                "zh_tw": "-50 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            5,
+            1,
+            4
+          ],
+          "blockPos2": [
+            5,
+            1,
+            4
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You can see-through the position of notes and spend 50 coin to stick a note on someone (hold the note / giant note and right-click another player).",
             "zh_cn": "你可以透视便签的位置并可以花费50金币将便签贴在别人身上(手持便签/巨大便签右键其它玩家)。",
+            "en_us": "You can see-through the position of notes and spend 50 coin to stick a note on someone (hold the note / giant note and right-click another player).",
             "zh_tw": "你可以透視便簽的位置並可以花費50金幣將便簽貼在別人身上(手持便簽/巨大便簽右鍵其他玩家)。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            4.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -237,38 +308,147 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:giant_note"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:giant_note"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-50 金币",
+                "en_us": "-50 coins",
+                "zh_tw": "-50 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "blockPos2": [
+            2,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
-          "duration": 126,
+          "duration": 158,
           "text": {
-            "en_us": "The shop sells various notes and camera helmets.",
-            "zh_cn": "商店可购买各种便签与摄像头盔。",
-            "zh_tw": "商店可購買各種便簽與攝像頭盔。"
+            "zh_cn": "巨大便签：尺寸是便签的五倍，可以贴在别人身上。",
+            "en_us": "Giant Note: five times the size of a note; can be stuck on others.",
+            "zh_tw": "巨大便簽：尺寸是便簽的五倍，可以貼在別人身上。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            4.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 136
+          "duration": 168
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "panel",
+      "id": "vision",
       "title": {
-        "en_us": "Reporter",
         "zh_cn": "记者",
+        "en_us": "Reporter",
         "zh_tw": "記者"
       },
       "steps": [
@@ -283,62 +463,102 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_panel",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "title": "ponder.starrailexpress.label.notes",
-            "lines": [
-              {
-                "en_us": "Camera Helmet: press Q to drop; pairs with the Reporter Terminal",
-                "zh_cn": "摄像头盔：可按Q键丢出，搭配记者终端使用",
-                "zh_tw": "攝像頭盔：可按Q鍵丟出，搭配記者終端使用"
-              },
-              {
-                "en_us": "Reporter Terminal: right-click to view the perspective of a player wearing a camera helmet",
-                "zh_cn": "记者终端：右键可以查看穿戴着摄像头盔玩家的视角",
-                "zh_tw": "記者終端：右鍵可以查看穿戴著攝像頭盔玩家的視角"
-              }
-            ]
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:reporter_terminal",
-          "linkId": "awesome_binglus_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:camera_helmet"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:camera_helmet",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:camera_helmet"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b"
+          }
         },
         {
           "type": "text",
           "duration": 155,
           "text": {
+            "zh_cn": "摄像头盔：可按丢弃键丢出，搭配记者终端使用",
             "en_us": "Camera Helmet: press Q to drop; pairs with the Reporter Terminal",
-            "zh_cn": "摄像头盔：可按Q键丢出，搭配记者终端使用",
-            "zh_tw": "攝像頭盔：可按Q鍵丟出，搭配記者終端使用"
+            "zh_tw": "攝像頭盔：可按丟棄鍵丟出，搭配記者終端使用"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -352,72 +572,104 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              2.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_skill_target_1",
-            "outline": -6553688
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:reporter_terminal",
-          "linkId": "awesome_binglus_skill_item_1"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -135.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:reporter_terminal"
+          }
         },
         {
           "type": "show_controls",
           "action": "right",
-          "item": "noellesroles:reporter_terminal",
-          "duration": 70,
           "point": [
-            2.2,
-            2.2,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "direction": "down"
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:reporter_terminal"
         },
         {
-          "type": "starrailexpress:role_walk",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "awesome_binglus_main",
-            "to": [
-              4.1,
+            "action": "line",
+            "color": "BLUE",
+            "duration": 50,
+            "from": [
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
-            "duration": 35
-          },
+            "to": [
+              5.5,
+              1.0,
+              2.5
+            ]
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 35.0,
+          "duration": 40,
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 25
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              4.5,
+              1.0,
+              2.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -180.0
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Reporter Terminal: right-click to view the perspective of a player wearing a camera helmet",
             "zh_cn": "记者终端：右键可以查看穿戴着摄像头盔玩家的视角",
+            "en_us": "Reporter Terminal: right-click to view the perspective of a player wearing a camera helmet",
             "zh_tw": "記者終端：右鍵可以查看穿戴著攝像頭盔玩家的視角"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -428,23 +680,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vision",
+      "id": "investigation",
       "title": {
-        "en_us": "Reporter",
         "zh_cn": "记者",
+        "en_us": "Reporter",
         "zh_tw": "記者"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_corridor",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -453,12 +705,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -466,68 +719,118 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "awesome_binglus_target",
-            "outline": -6553688
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "You can see whether a player within 5 blocks has had someone die near them in the last 30s (the deeper the glow, the longer ago the death)",
-                "zh_cn": "你能看到附近5格内的玩家在最近30s内是否周围有人死亡（发光颜色越深，距离时间越久）",
-                "zh_tw": "你能看到附近5格內的玩家在最近30s內是否周圍有人死亡（發光顏色越深，距離時間越久）"
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
               }
             ]
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_walk",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
+            "linkId": "c",
+            "to": [
+              3.5,
               1.0,
-              2.0
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "awesome_binglus_death_target_0",
-            "outline": -6553688
+            "duration": 15
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "awesome_binglus_death_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFF4444"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x811111"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You can see whether a player within 5 blocks has had someone die near them in the last 30s (the deeper the glow, the longer ago the death)",
             "zh_cn": "你能看到附近5格内的玩家在最近30s内是否周围有人死亡（发光颜色越深，距离时间越久）",
+            "en_us": "You can see whether a player within 5 blocks has had someone die near them in the last 30s (the deeper the glow, the longer ago the death)",
             "zh_tw": "你能看到附近5格內的玩家在最近30s內是否周圍有人死亡（發光顏色越深，距離時間越久）"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -538,80 +841,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Reporter",
-        "zh_cn": "记者",
-        "zh_tw": "記者"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "awesome_binglus_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:note",
-          "linkId": "awesome_binglus_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 158,
-          "text": {
-            "en_us": "Giant Note: five times the size of a note; can be stuck on others.",
-            "zh_cn": "巨大便签：尺寸是便签的五倍，可以贴在别人身上。",
-            "zh_tw": "巨大便簽：尺寸是便簽的五倍，可以貼在別人身上。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 168
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -6,12 +6,13 @@
     "trainmurdermystery:lockpick"
   ],
   "title": {
-    "en_us": "白瞳",
     "zh_cn": "白瞳",
+    "en_us": "白瞳",
     "zh_tw": "白瞳"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_carriage"
   ],
   "tags": [],
   "customTags": {},
@@ -19,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "白瞳",
         "zh_cn": "白瞳",
+        "en_us": "白瞳",
         "zh_tw": "白瞳"
       },
       "steps": [
@@ -35,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "white_eyes_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Killer faction",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer faction",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -69,44 +71,16 @@
         },
         {
           "type": "text",
-          "duration": 113,
-          "text": {
-            "en_us": "Only produced by the command block event.",
-            "zh_cn": "仅由命令方块事件产生。",
-            "zh_tw": "僅由命令方塊事件產生。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 123
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
           "duration": 56,
           "text": {
-            "en_us": "你看到我了，对吧。",
             "zh_cn": "你看到我了，对吧。",
+            "en_us": "你看到我了，对吧。",
             "zh_tw": "你看到我了，對吧。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -117,8 +91,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -126,8 +100,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "白瞳",
         "zh_cn": "白瞳",
+        "en_us": "白瞳",
         "zh_tw": "白瞳"
       },
       "steps": [
@@ -142,102 +116,175 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "white_eyes_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill \"white flash\": blinds for 3.5 seconds everyone within 14 blocks who is looking at you and makes them glow. You are blinded for 1 second as well, cooldown 30 seconds.",
-                "zh_cn": "技能白闪：灼瞎 14 格内正在看你的人 3.5 秒，并让他们发光。你自己也会失明 1 秒，冷却 30 秒。",
-                "zh_tw": "技能白閃：灼瞎 14 格內正在看你的人 3.5 秒，並讓他們發光。你自己也會失明 1 秒，冷卻 30 秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": -90.0
+          }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "play_sound",
+          "sound": "minecraft:block.beacon.activate",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
-          "type": "starrailexpress:role_timer",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Skill \"white flash\": blinds for 3.5 seconds everyone within 14 blocks who is looking at you and makes them glow. You are blinded for 1 second as well, cooldown 30 seconds.",
-                "zh_cn": "技能白闪：灼瞎 14 格内正在看你的人 3.5 秒，并让他们发光。你自己也会失明 1 秒，冷却 30 秒。",
-                "zh_tw": "技能白閃：灼瞎 14 格內正在看你的人 3.5 秒，並讓他們發光。你自己也會失明 1 秒，冷卻 30 秒。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -15658735,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 20
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:eye_needle",
-          "linkId": "white_eyes_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "灼瞎 14 格内正在看你的人 3.5 秒，并让他们发光。你自己也会失明 1 秒，冷却 30 秒。",
             "en_us": "Skill \"white flash\": blinds for 3.5 seconds everyone within 14 blocks who is looking at you and makes them glow. You are blinded for 1 second as well, cooldown 30 seconds.",
-            "zh_cn": "技能白闪：灼瞎 14 格内正在看你的人 3.5 秒，并让他们发光。你自己也会失明 1 秒，冷却 30 秒。",
-            "zh_tw": "技能白閃：灼瞎 14 格內正在看你的人 3.5 秒，並讓他們發光。你自己也會失明 1 秒，冷卻 30 秒。"
+            "zh_tw": "灼瞎 14 格內正在看你的人 3.5 秒，並讓他們發光。你自己也會失明 1 秒，冷卻 30 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -248,23 +295,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "vision",
+      "id": "stealth",
       "title": {
-        "en_us": "白瞳",
         "zh_cn": "白瞳",
+        "en_us": "白瞳",
         "zh_tw": "白瞳"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -273,12 +320,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "white_eyes_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -286,25 +334,119 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "white_eyes_target",
-            "outline": -1644811
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Every 12 seconds your eyes glow on their own for 2 seconds.",
-                "zh_cn": "每过 12 秒眼睛会自己发光 2 秒。",
-                "zh_tw": "每過 12 秒眼睛會自己發光 2 秒。"
+                "zh_cn": "12 秒",
+                "en_us": "12 s",
+                "zh_tw": "12 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 2
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.1667
+            },
+            "lines": [
+              {
+                "zh_cn": "2 秒",
+                "en_us": "2 s",
+                "zh_tw": "2 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 6
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1667,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
               }
             ]
           }
@@ -313,14 +455,14 @@
           "type": "text",
           "duration": 146,
           "text": {
-            "en_us": "Every 12 seconds your eyes glow on their own for 2 seconds.",
             "zh_cn": "每过 12 秒眼睛会自己发光 2 秒。",
+            "en_us": "Every 12 seconds your eyes glow on their own for 2 seconds.",
             "zh_tw": "每過 12 秒眼睛會自己發光 2 秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -331,17 +473,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "combat",
       "title": {
-        "en_us": "白瞳",
         "zh_cn": "白瞳",
+        "en_us": "白瞳",
         "zh_tw": "白瞳"
       },
       "steps": [
@@ -356,43 +498,148 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "white_eyes_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:eye_needle"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:eye_needle"
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.player.attack.crit",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -45.0
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 60
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "count": 1,
-          "item": "noellesroles:eye_needle",
-          "linkId": "white_eyes_line_item_0",
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:eye_needle"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            5
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "The pupil needle can only kill players who are blinded.",
             "zh_cn": "瞳针只能刺杀处于失明状态的玩家。",
+            "en_us": "The pupil needle can only kill players who are blinded.",
             "zh_tw": "瞳針只能刺殺處於失明狀態的玩家。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -403,8 +650,153 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "白瞳",
+        "en_us": "白瞳",
+        "zh_tw": "白瞳"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:command_block",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "白瞳",
+              "en_us": "白瞳",
+              "zh_tw": "白瞳"
+            }
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 113,
+          "text": {
+            "zh_cn": "仅由命令方块事件产生。",
+            "en_us": "Only produced by the command block event.",
+            "zh_tw": "僅由命令方塊事件產生。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 123
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "白瞳",
+        "en_us": "白瞳",
+        "zh_tw": "白瞳"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "white_eyes",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

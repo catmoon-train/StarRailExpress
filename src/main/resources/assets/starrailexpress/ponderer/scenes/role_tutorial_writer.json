@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_writer"
   ],
   "title": {
-    "en_us": "Writer",
     "zh_cn": "作家",
+    "en_us": "Writer",
     "zh_tw": "作家"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Writer",
         "zh_cn": "作家",
+        "en_us": "Writer",
         "zh_tw": "作家"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "writer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 171,
           "text": {
-            "en_us": "Even when danger comes, you keep your focus on the words at your pen tip!",
             "zh_cn": "即使危险来临，你也始终将注意力集中在笔尖的文字上！",
+            "en_us": "Even when danger comes, you keep your focus on the words at your pen tip!",
             "zh_tw": "即使危險來臨，你也始終將注意力集中在筆尖的文字上！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "tools",
       "title": {
-        "en_us": "Writer",
         "zh_cn": "作家",
+        "en_us": "Writer",
         "zh_tw": "作家"
       },
       "steps": [
@@ -113,34 +114,77 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "writer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_currency",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "writer",
-            "columns": 4
+            "lines": [
+              {
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              }
+            ]
           }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:writable_book"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "writable book",
+                "en_us": "writable book",
+                "zh_tw": "writable book"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 151,
           "text": {
-            "en_us": "You have an exclusive shop where you can buy a Book and Quill.",
             "zh_cn": "你拥有专属商店，可以购买书与笔。",
+            "en_us": "You have an exclusive shop where you can buy a Book and Quill.",
             "zh_tw": "你擁有專屬商店，可以購買書與筆。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -151,17 +195,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "body",
+      "id": "support",
       "title": {
-        "en_us": "Writer",
         "zh_cn": "作家",
+        "en_us": "Writer",
         "zh_tw": "作家"
       },
       "steps": [
@@ -176,12 +220,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "writer_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -189,115 +234,86 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "writer_victim"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_death",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "linkId": "writer_victim",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
-          "type": "text",
-          "duration": 133,
-          "text": {
-            "en_us": "Drops your Book and Quill and signed Books on death.",
-            "zh_cn": "死后掉落身上的书与笔和成书。",
-            "zh_tw": "死後掉落身上的書與筆和成書。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:written_book"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "minecraft:written_book",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "minecraft:written_book"
+          }
         },
         {
           "type": "idle",
-          "duration": 143
+          "duration": 16
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Writer",
-        "zh_cn": "作家",
-        "zh_tw": "作家"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "writer_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 133,
-          "text": {
-            "en_us": "An easter-egg role that only spawns with a 2% chance",
-            "zh_cn": "彩蛋职业，只有2%的概率刷新",
-            "zh_tw": "彩蛋職業，只有2%的概率刷新"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
           ],
-          "placeNearTarget": true,
           "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 143
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "A signed Book can be thrown to others to read; reading the Writer's signed Book completes reading tasks.",
-            "zh_cn": "署名后的成书可以丢给别人阅读，别人可以通过阅读作家的成书来完成读书任务。",
-            "zh_tw": "署名後的成書可以丟給別人閱讀，別人可以通過閱讀作家的成書來完成讀書任務。"
+            "zh_cn": "署名后的成书可以丢给别人阅读，别人阅读署名的成书就能完成读书任务。",
+            "en_us": "A signed Book can be thrown to others to read; reading a signed Book completes a reading task.",
+            "zh_tw": "署名後的成書可以丟給別人閱讀，別人閱讀署名的成書就能完成讀書任務。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -307,11 +323,87 @@
           "duration": 200
         },
         {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "title": {
+        "zh_cn": "作家",
+        "en_us": "Writer",
+        "zh_tw": "作家"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "writable book",
+                "en_us": "writable book",
+                "zh_tw": "writable book"
+              },
+              {
+                "zh_cn": "written book",
+                "en_us": "written book",
+                "zh_tw": "written book"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "minecraft:written_book"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
           "type": "create_item_entity",
+          "attachKeyFrame": true,
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            2.5,
+            1.0,
+            3.5
           ],
           "motion": [
             0.0,
@@ -319,22 +411,161 @@
             0.0
           ],
           "count": 1,
-          "item": "starrailexpress:drawing_board",
-          "linkId": "writer_line_item_2",
+          "item": "minecraft:written_book",
+          "linkId": "item_1"
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "clear_item_entities",
+          "linkId": "item_1"
+        },
+        {
+          "type": "text",
+          "duration": 99,
+          "text": {
+            "zh_cn": "死后掉落身上的成书。",
+            "en_us": "Drops your signed Books on death.",
+            "zh_tw": "死後掉落身上的成書。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 109
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "bond",
+      "title": {
+        "zh_cn": "作家",
+        "en_us": "Writer",
+        "zh_tw": "作家"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "画家",
+              "en_us": "Painter",
+              "zh_tw": "畫家"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "starrailexpress:drawing_board"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "画板",
+                "en_us": "Drawing Board",
+                "zh_tw": "畫板"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 117,
           "text": {
-            "en_us": "If a Painter is present, you gain an Easel.",
             "zh_cn": "若画家在场，你会获得一个画板。",
+            "en_us": "If a Painter is present, you gain an Easel.",
             "zh_tw": "若畫家在場，你會獲得一個畫板。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -345,8 +576,67 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "作家",
+        "en_us": "Writer",
+        "zh_tw": "作家"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "writer",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

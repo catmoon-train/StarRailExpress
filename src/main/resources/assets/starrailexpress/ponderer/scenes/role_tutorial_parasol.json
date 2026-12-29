@@ -7,8 +7,8 @@
     "noellesroles:flash_grenade"
   ],
   "title": {
-    "en_us": "Family Shield",
     "zh_cn": "家族保护伞",
+    "en_us": "Family Shield",
     "zh_tw": "家族保護傘"
   },
   "structures": [
@@ -20,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Family Shield",
         "zh_cn": "家族保护伞",
+        "en_us": "Family Shield",
         "zh_tw": "家族保護傘"
       },
       "steps": [
@@ -36,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "parasol_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -52,14 +53,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -72,14 +73,14 @@
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Has an independent win condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has an independent win condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -91,23 +92,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Help the Godfather take control!",
             "zh_cn": "协助教父掌控全局！",
+            "en_us": "Help the Godfather take control!",
             "zh_tw": "協助教父掌控全局！"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -118,17 +120,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "bond",
       "title": {
-        "en_us": "Family Shield",
         "zh_cn": "家族保护伞",
+        "en_us": "Family Shield",
         "zh_tw": "家族保護傘"
       },
       "steps": [
@@ -143,55 +145,375 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "parasol_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
-          "pos": [
-            1.6,
-            1.55,
-            1.6
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "parasol_item"
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0x8B5A2B"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0x1E5AFF"
+          }
         },
         {
           "type": "text",
-          "duration": 74,
+          "duration": 124,
           "text": {
-            "en_us": "Has double stamina.",
-            "zh_cn": "拥有双倍体力。",
-            "zh_tw": "擁有雙倍體力。"
+            "zh_cn": "由教父招募而来，属于家族阵营。",
+            "en_us": "Recruited by the Godfather, part of the family.",
+            "zh_tw": "由教父招募而來，屬於家族陣營。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 84
+          "duration": 134
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 24,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 24,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "text",
+          "duration": 135,
+          "text": {
+            "zh_cn": "拥有家族透视，透视家族成员为棕色，透视教父为蓝色。",
+            "en_us": "Has Family see-through: family brown, Godfather blue.",
+            "zh_tw": "擁有家族透視，透視家族成員為棕色，透視教父為藍色。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 145
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:grenade"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:grenade",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.explode",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:explosion",
+          "pos": [
+            4.5,
+            1.0,
+            3.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 99,
+          "text": {
+            "zh_cn": "你无法伤害其它家族成员。",
+            "en_us": "Cannot harm other family members.",
+            "zh_tw": "你無法傷害其他家族成員。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 109
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:grenade",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.9,
+              4.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.generic.explode",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "spawn_particles",
+          "particle": "minecraft:explosion",
+          "pos": [
+            5.5,
+            1.0,
+            4.5
+          ],
+          "distribution": "box",
+          "spread": [
+            0.35,
+            0.6,
+            0.35
+          ],
+          "count": 8,
+          "duration": 60,
+          "motion": [
+            0.0,
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "d",
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "+50 金币",
+                "en_us": "+50 coins",
+                "zh_tw": "+50 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 83,
+          "text": {
+            "zh_cn": "你击杀玩家会获得50金币。",
+            "en_us": "Killing grants 50 coins.",
+            "zh_tw": "你擊殺玩家會獲得50金幣。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 93
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -199,8 +521,8 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "Family Shield",
         "zh_cn": "家族保护伞",
+        "en_us": "Family Shield",
         "zh_tw": "家族保護傘"
       },
       "steps": [
@@ -215,13 +537,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "parasol_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -232,327 +559,20 @@
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "parasol_shop_line_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 80
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "parasol_death_target_0",
-            "outline": 4287317267
+            "action": "dismiss"
           }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "parasol_death_target_0",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 83,
-          "text": {
-            "en_us": "Killing grants 50 coins.",
-            "zh_cn": "你击杀玩家会获得50金币。",
-            "zh_tw": "你擊殺玩家會獲得50金幣。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 93
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.35,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "parasol_shop_line_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 112,
-          "text": {
-            "en_us": "Shop: grenade, smoke grenade, flashbang.",
-            "zh_cn": "商店：手榴弹、烟雾弹、闪光弹。",
-            "zh_tw": "商店：手榴彈、煙霧彈、閃光彈。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 122
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Family Shield",
-        "zh_cn": "家族保护伞",
-        "zh_tw": "家族保護傘"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "parasol_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "parasol_target_0",
-            "outline": 4287317267
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              3.2
-            ],
-            "yaw": 180.0,
-            "linkId": "parasol_target_1",
-            "outline": 4287090411
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Has Family see-through: family brown, Godfather blue.",
-                "zh_cn": "拥有家族透视，透视家族成员为棕色，透视教父为蓝色。",
-                "zh_tw": "擁有家族透視，透視家族成員為棕色，透視教父為藍色。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 135,
-          "text": {
-            "en_us": "Has Family see-through: family brown, Godfather blue.",
-            "zh_cn": "拥有家族透视，透视家族成员为棕色，透视教父为蓝色。",
-            "zh_tw": "擁有家族透視，透視家族成員為棕色，透視教父為藍色。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 145
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Family Shield",
-        "zh_cn": "家族保护伞",
-        "zh_tw": "家族保護傘"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "parasol_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "parasol_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 124,
-          "text": {
-            "en_us": "Recruited by the Godfather, part of the family.",
-            "zh_cn": "由教父招募而来，属于家族阵营。",
-            "zh_tw": "由教父招募而來，屬於家族陣營。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 134
-        },
-        {
-          "type": "text",
-          "duration": 99,
-          "text": {
-            "en_us": "Cannot harm other family members.",
-            "zh_cn": "你无法伤害其它家族成员。",
-            "zh_tw": "你無法傷害其他家族成員。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 109
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "en_us": "Protect the Godfather and help the family win independently.",
-            "zh_cn": "保护教父并帮助家族取得独立胜利。",
-            "zh_tw": "保護教父並幫助家族取得獨立勝利。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 158
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

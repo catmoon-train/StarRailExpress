@@ -8,11 +8,12 @@
     "noellesroles:slime_grenade"
   ],
   "title": {
-    "en_us": "Clone Doctor",
     "zh_cn": "克隆博士",
+    "en_us": "Clone Doctor",
     "zh_tw": "克隆博士"
   },
   "structures": [
+    "starrailexpress:role_tutorial_carriage",
     "starrailexpress:role_tutorial_room"
   ],
   "tags": [],
@@ -21,14 +22,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Clone Doctor",
         "zh_cn": "克隆博士",
+        "en_us": "Clone Doctor",
         "zh_tw": "克隆博士"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -37,12 +38,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -53,14 +55,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -73,14 +75,14 @@
           "type": "text",
           "duration": 144,
           "text": {
-            "en_us": "Copy roles, prepare substitutes, and win with the killers.",
             "zh_cn": "博士要开始他那伟大的实验了！",
+            "en_us": "Copy roles, prepare substitutes, and win with the killers.",
             "zh_tw": "博士要開始他那偉大的實驗了！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -91,23 +93,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "form",
       "title": {
-        "en_us": "Clone Doctor",
         "zh_cn": "克隆博士",
+        "en_us": "Clone Doctor",
         "zh_tw": "克隆博士"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -116,43 +118,69 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
-          "pos": [
-            1.6,
-            1.55,
-            1.6
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:poison_vial",
-          "linkId": "clone_doctor_item"
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Innate modifier: Cloned Person (never enters the random modifier pool; your team stays killer even while copying a civilian role).",
-            "zh_cn": "自带固有修饰符：克隆之人。",
-            "zh_tw": "自帶固有修飾符：克隆之人。"
+            "zh_cn": "（技能键）：瞄准26格内的存活玩家，目标必须是非中立、且非特殊职业(即赌徒无法随机到的职业)。按下后进入1秒无声前摇，前摇结束时重新确认目标、职业、距离与视线；被打断时不进入冷却。",
+            "en_us": "[Role Clone] (skill key): aim at a living player within 26 blocks. The target must be non-neutral and must have a role that other roles are allowed to randomly receive. Pressing the key starts a silent 1-second cast; the target, role, distance, and line of sight are re-checked when the cast ends. An interrupted cast does not start the cooldown.",
+            "zh_tw": "（技能鍵）：瞄準26格內的存活玩家，目標必須是非中立、且非特殊職業(即賭徒無法隨機到的職業)。按下後進入1秒無聲前搖，前搖結束時重新確認目標、職業、距離與視線；被打斷時不進入冷卻。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -162,17 +190,203 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "船长",
+              "en_us": "Conductor",
+              "zh_tw": "船長"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You receive the copied role's starting items, and they are reclaimed when you return. Your own items, normal consumption, and coin income and spending are preserved. These temporary items cannot be dropped for others, put into containers, or placed in extended equipment slots.",
+            "zh_cn": "成功后复制该职业60秒：只获得能力，不改变阵营、不复制外观。复制后的前10秒你隐身且无法造成伤害，这段时间也不能制作替身。复制职业的技能键保持原样。",
+            "en_us": "On success you copy that role for 60 seconds: you only gain its abilities, your team does not change and you do not copy its appearance. For the first 10 seconds after copying you are invisible and cannot deal damage, and you cannot create substitutes during that time. The copied role keeps its normal skill key.",
+            "zh_tw": "成功後複製該職業60秒：只獲得能力，不改變陣營、不復制外觀。複製後的前10秒你隱身且無法造成傷害，這段時間也不能製作替身。複製職業的技能鍵保持原樣。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:master_key"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "万能钥匙",
+                "en_us": "Master Key",
+                "zh_tw": "萬能鑰匙"
+              },
+              {
+                "zh_cn": "spyglass",
+                "en_us": "spyglass",
+                "zh_tw": "spyglass"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
             "zh_cn": "复制时会获得该职业的初始道具，返回时统一回收；你自己的原有物品、正常消耗与金币收支都会保留。这些临时道具不能丢弃转交、放进容器或装备至扩展槽。",
+            "en_us": "You receive the copied role's starting items, and they are reclaimed when you return. Your own items, normal consumption, and coin income and spending are preserved. These temporary items cannot be dropped for others, put into containers, or placed in extended equipment slots.",
             "zh_tw": "複製時會獲得該職業的初始道具，返回時統一回收；你自己的原有物品、正常消耗與金幣收支都會保留。這些臨時道具不能丟棄轉交、放進容器或裝備至擴展槽。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "克隆博士",
+              "en_us": "Clone Doctor",
+              "zh_tw": "克隆博士"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "：复制期间背包底部中央会出现返回按钮，点击即可提前结束复制。",
+            "en_us": "[Return to Clone Doctor]: while copying, a return button appears at the bottom center of your inventory; click it to end the copy early.",
+            "zh_tw": "：複製期間背包底部中央會出現返回按鈕，點擊即可提前結束複製。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -183,17 +397,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "skill",
+      "id": "defense",
       "title": {
-        "en_us": "Clone Doctor",
         "zh_cn": "克隆博士",
+        "en_us": "Clone Doctor",
         "zh_tw": "克隆博士"
       },
       "steps": [
@@ -208,121 +422,94 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "[Role Clone] (skill key): aim at a living player within 26 blocks. The target must be non-neutral and must have a role that other roles are allowed to randomly receive. Pressing the key starts a silent 1-second cast; the target, role, distance, and line of sight are re-checked when the cast ends. An interrupted cast does not start the cooldown.",
-                "zh_cn": "【职业克隆】（技能键）：瞄准26格内的存活玩家，目标必须是非中立、且非特殊职业(即赌徒无法随机到的职业)。按下后进入1秒无声前摇，前摇结束时重新确认目标、职业、距离与视线；被打断时不进入冷却。",
-                "zh_tw": "【職業克隆】（技能鍵）：瞄準26格內的存活玩家，目標必須是非中立、且非特殊職業(即賭徒無法隨機到的職業)。按下後進入1秒無聲前搖，前搖結束時重新確認目標、職業、距離與視線；被打斷時不進入冷卻。"
-              },
-              {
-                "en_us": "Cooldown is 30 seconds, starting when you return to Clone Doctor; both automatic expiry and an early return from the inventory give the full 30 seconds.",
-                "zh_cn": "冷却30秒，从恢复克隆博士时开始计算；自动到期和背包提前返回都按满30秒算。",
-                "zh_tw": "冷卻30秒，從恢復克隆博士時開始計算；自動到期和背包提前返回都按滿30秒算。"
-              }
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_skill_target_0",
-            "outline": -65536
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
+          "type": "set_block",
+          "block": "minecraft:red_bed",
+          "blockPos": [
+            2,
+            1,
+            4
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
             "lines": [
               {
-                "en_us": "[Role Clone] (skill key): aim at a living player within 26 blocks. The target must be non-neutral and must have a role that other roles are allowed to randomly receive. Pressing the key starts a silent 1-second cast; the target, role, distance, and line of sight are re-checked when the cast ends. An interrupted cast does not start the cooldown.",
-                "zh_cn": "【职业克隆】（技能键）：瞄准26格内的存活玩家，目标必须是非中立、且非特殊职业(即赌徒无法随机到的职业)。按下后进入1秒无声前摇，前摇结束时重新确认目标、职业、距离与视线；被打断时不进入冷却。",
-                "zh_tw": "【職業克隆】（技能鍵）：瞄準26格內的存活玩家，目標必須是非中立、且非特殊職業(即賭徒無法隨機到的職業)。按下後進入1秒無聲前搖，前搖結束時重新確認目標、職業、距離與視線；被打斷時不進入冷卻。"
+                "zh_cn": "-100 金币",
+                "en_us": "-100 coins",
+                "zh_tw": "-100 金幣"
+              },
+              {
+                "zh_cn": "player head",
+                "en_us": "player head",
+                "zh_tw": "player head"
               }
-            ]
-          },
-          "attachKeyFrame": true
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "create_item_entity",
+          "type": "create_entity",
+          "entity": "noellesroles:puppeteer_body",
           "pos": [
-            2.2,
-            1.5,
-            3.0
+            2.5,
+            1.0,
+            4.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:poison_vial",
-          "linkId": "clone_doctor_line_item_0",
+          "yaw": 180.0,
+          "linkId": "mob_1",
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "[Role Clone] (skill key): aim at a living player within 26 blocks. The target must be non-neutral and must have a role that other roles are allowed to randomly receive. Pressing the key starts a silent 1-second cast; the target, role, distance, and line of sight are re-checked when the cast ends. An interrupted cast does not start the cooldown.",
-            "zh_cn": "【职业克隆】（技能键）：瞄准26格内的存活玩家，目标必须是非中立、且非特殊职业(即赌徒无法随机到的职业)。按下后进入1秒无声前摇，前摇结束时重新确认目标、职业、距离与视线；被打断时不进入冷却。",
-            "zh_tw": "【職業克隆】（技能鍵）：瞄準26格內的存活玩家，目標必須是非中立、且非特殊職業(即賭徒無法隨機到的職業)。按下後進入1秒無聲前搖，前搖結束時重新確認目標、職業、距離與視線；被打斷時不進入冷卻。"
+            "zh_cn": "：打开背包点击存活杀手队友（包括自己）的头像，花费100金币，在其房间最近的床上制作一具躺卧的替身傀儡；该房间没有床时则直接在房间坐标生成。",
+            "en_us": "[Create Substitute]: open your inventory and click a living killer teammate's head (yourself included) to spend 100 coins. A sleeping substitute puppet is created on the nearest bed belonging to their starting room, or at the room coordinate when that room has no bed.",
+            "zh_tw": "：打開背包點擊存活殺手隊友（包括自己）的頭像，花費100金幣，在其房間最近的床上製作一具躺臥的替身傀儡；該房間沒有床時則直接在房間座標生成。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -336,87 +523,120 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_skill_target_1",
-            "outline": -65536
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.25,
+                "after": 0.0,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "clear_entities",
+          "linkId": "mob_1"
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              2.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "sleeping"
           }
         },
         {
           "type": "indicate_success",
           "blockPos": [
-            5,
+            2,
             0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 35
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Cooldown is 30 seconds, starting when you return to Clone Doctor; both automatic expiry and an early return from the inventory give the full 30 seconds.",
-            "zh_cn": "冷却30秒，从恢复克隆博士时开始计算；自动到期和背包提前返回都按满30秒算。",
-            "zh_tw": "冷卻30秒，從恢復克隆博士時開始計算；自動到期和背包提前返回都按滿30秒算。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
+            4
           ],
-          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_skill_target_2",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "A successful creation sets a 500-second cooldown, and each target can have at most one substitute at a time; a failed attempt costs no coins and does not start the cooldown.",
-            "zh_cn": "成功制作后冷却500秒，每个目标最多同时存在1具替身；制作失败不扣金币、也不进入冷却。",
-            "zh_tw": "成功製作後冷卻500秒，每個目標最多同時存在1具替身；製作失敗不扣金幣、也不進入冷卻。"
+            "zh_cn": "目标受到致命攻击时，先结算普通、限时、弱效、疯狂模式等所有护盾；没有可阻挡的护盾后才消耗替身，取消这次死亡并把目标传送回替身处躺下。替身无法抵挡强制死亡。",
+            "en_us": "When the target takes a lethal hit, all shields (normal, timed, weak, rampage, and so on) resolve first; only after no shield can block it is the substitute consumed, cancelling that death and teleporting the target back to the substitute to lie down. Forced death never consumes the substitute.",
+            "zh_tw": "目標受到致命攻擊時，先結算普通、限時、弱效、瘋狂模式等所有護盾；沒有可阻擋的護盾後才消耗替身，取消這次死亡並把目標傳送回替身處躺下。替身無法抵擋強制死亡。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -427,8 +647,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -436,14 +656,14 @@
     {
       "id": "shop",
       "title": {
-        "en_us": "Clone Doctor",
         "zh_cn": "克隆博士",
+        "en_us": "Clone Doctor",
         "zh_tw": "克隆博士"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -452,13 +672,18 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "clone_doctor_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
+        },
+        {
+          "type": "idle",
+          "duration": 20
         },
         {
           "type": "starrailexpress:role_shop",
@@ -469,392 +694,20 @@
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:poison_vial",
-          "linkId": "clone_doctor_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "While copying a civilian role (Sheriff team excluded), you gain a fixed 35 coins per completed task with no streak, parallel, or role task bonuses.",
-            "zh_cn": "复制平民（不含警长阵营）职业时，每次完成任务固定获得35金币，不叠加任务加成。",
-            "zh_tw": "複製平民（不含警長陣營）職業時，每次完成任務固定獲得35金幣，不疊加任務加成。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 200
+          "duration": 80
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.35,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:poison_vial",
-          "linkId": "clone_doctor_shop_line_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "[Create Substitute]: open your inventory and click a living killer teammate's head (yourself included) to spend 100 coins. A sleeping substitute puppet is created on the nearest bed belonging to their starting room, or at the room coordinate when that room has no bed.",
-            "zh_cn": "【制作替身】：打开背包点击存活杀手队友（包括自己）的头像，花费100金币，在其房间最近的床上制作一具躺卧的替身傀儡；该房间没有床时则直接在房间坐标生成。",
-            "zh_tw": "【製作替身】：打開背包點擊存活殺手隊友（包括自己）的頭像，花費100金幣，在其房間最近的床上製作一具躺臥的替身傀儡；該房間沒有床時則直接在房間座標生成。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Clone Doctor",
-        "zh_cn": "克隆博士",
-        "zh_tw": "克隆博士"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_psycho",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_disguise",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
-            "lines": [
-              {
-                "en_us": "On success you copy that role for 60 seconds: you only gain its abilities, your team does not change and you do not copy its appearance. For the first 10 seconds after copying you are invisible and cannot deal damage, and you cannot create substitutes during that time. The copied role keeps its normal skill key.",
-                "zh_cn": "成功后复制该职业60秒：只获得能力，不改变阵营、不复制外观。复制后的前10秒你隐身且无法造成伤害，这段时间也不能制作替身。复制职业的技能键保持原样。",
-                "zh_tw": "成功後複製該職業60秒：只獲得能力，不改變陣營、不復制外觀。複製後的前10秒你隱身且無法造成傷害，這段時間也不能製作替身。複製職業的技能鍵保持原樣。"
-              },
-              {
-                "en_us": "When the target takes a lethal hit, all shields (normal, timed, weak, rampage, and so on) resolve first; only after no shield can block it is the substitute consumed, cancelling that death and teleporting the target back to the substitute to lie down. Forced death never consumes the substitute.",
-                "zh_cn": "目标受到致命攻击时，先结算普通、限时、弱效、疯狂模式等所有护盾；没有可阻挡的护盾后才消耗替身，取消这次死亡并把目标传送回替身处躺下。替身无法抵挡强制死亡。",
-                "zh_tw": "目標受到致命攻擊時，先結算普通、限時、弱效、瘋狂模式等所有護盾；沒有可阻擋的護盾後才消耗替身，取消這次死亡並把目標傳送回替身處躺下。替身無法抵擋強制死亡。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "On success you copy that role for 60 seconds: you only gain its abilities, your team does not change and you do not copy its appearance. For the first 10 seconds after copying you are invisible and cannot deal damage, and you cannot create substitutes during that time. The copied role keeps its normal skill key.",
-            "zh_cn": "成功后复制该职业60秒：只获得能力，不改变阵营、不复制外观。复制后的前10秒你隐身且无法造成伤害，这段时间也不能制作替身。复制职业的技能键保持原样。",
-            "zh_tw": "成功後複製該職業60秒：只獲得能力，不改變陣營、不復制外觀。複製後的前10秒你隱身且無法造成傷害，這段時間也不能製作替身。複製職業的技能鍵保持原樣。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_death_target_1",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "clone_doctor_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When the target takes a lethal hit, all shields (normal, timed, weak, rampage, and so on) resolve first; only after no shield can block it is the substitute consumed, cancelling that death and teleporting the target back to the substitute to lie down. Forced death never consumes the substitute.",
-            "zh_cn": "目标受到致命攻击时，先结算普通、限时、弱效、疯狂模式等所有护盾；没有可阻挡的护盾后才消耗替身，取消这次死亡并把目标传送回替身处躺下。替身无法抵挡强制死亡。",
-            "zh_tw": "目標受到致命攻擊時，先結算普通、限時、弱效、瘋狂模式等所有護盾；沒有可阻擋的護盾後才消耗替身，取消這次死亡並把目標傳送回替身處躺下。替身無法抵擋強制死亡。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Clone Doctor",
-        "zh_cn": "克隆博士",
-        "zh_tw": "克隆博士"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_main"
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:poison_vial",
-          "linkId": "clone_doctor_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "[Return to Clone Doctor]: while copying, a return button appears at the bottom center of your inventory; click it to end the copy early.",
-            "zh_cn": "【返回克隆博士】：复制期间背包底部中央会出现返回按钮，点击即可提前结束复制。",
-            "zh_tw": "【返回克隆博士】：複製期間背包底部中央會出現返回按鈕，點擊即可提前結束複製。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_death_target_1",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "clone_doctor_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "You always count as a killer, so killing civilians never triggers friendly-kill punishment, and others are never punished for killing you.",
-            "zh_cn": "即使克隆了平民职业，你仍然属于杀手阵营，所以击杀平民不会触发小脑惩罚，别人击杀你也不会被判为误杀好人。",
-            "zh_tw": "即使克隆了平民職業，你仍然屬於殺手陣營，所以擊殺平民不會觸發小腦懲罰，別人擊殺你也不會被判為誤殺好人。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "clone_doctor_death_target_2",
-            "outline": -65536
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "clone_doctor_death_target_2",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Substitutes can be destroyed by attacks and never pass the damage on to the target. A substitute is cleaned up when the target dies or disconnects, the room becomes invalid, the bed is broken, or the round ends.",
-            "zh_cn": "替身可以被攻击摧毁，且不会把伤害转移给目标。目标死亡或离线、房间失效、床被破坏、对局结束时替身会被清理。",
-            "zh_tw": "替身可以被攻擊摧毀，且不會把傷害轉移給目標。目標死亡或離線、房間失效、床被破壞、對局結束時替身會被清理。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

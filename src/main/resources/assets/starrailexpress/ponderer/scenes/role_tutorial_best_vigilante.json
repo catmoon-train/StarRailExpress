@@ -5,8 +5,8 @@
     "trainmurdermystery:grenade"
   ],
   "title": {
-    "en_us": "Better Vigilante",
     "zh_cn": "更好的义警",
+    "en_us": "Better Vigilante",
     "zh_tw": "更好的義警"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Better Vigilante",
         "zh_cn": "更好的义警",
+        "en_us": "Better Vigilante",
         "zh_tw": "更好的義警"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "best_vigilante_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Sheriff team",
             "zh_cn": "警长阵营",
+            "en_us": "Sheriff team",
             "zh_tw": "警長陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 139,
           "text": {
-            "en_us": "A grenade will surely cool down those overheated heads!",
             "zh_cn": "手榴弹一定能让那群脑子过热的家伙冷静下来！",
+            "en_us": "A grenade will surely cool down those overheated heads!",
             "zh_tw": "手榴彈一定能讓那群腦子過熱的傢伙冷靜下來！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "combat",
       "title": {
-        "en_us": "Better Vigilante",
         "zh_cn": "更好的义警",
+        "en_us": "Better Vigilante",
         "zh_tw": "更好的義警"
       },
       "steps": [
@@ -113,57 +114,78 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "best_vigilante_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "best_vigilante",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
+            "linkId": "a",
+            "pos": [
+              0.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "best_vigilante_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:grenade"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
         },
         {
           "type": "text",
           "duration": 79,
           "text": {
-            "en_us": "Starts with a grenade.",
             "zh_cn": "开局自带一颗手榴弹。",
+            "en_us": "Starts with a grenade.",
             "zh_tw": "開局自帶一顆手榴彈。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            0.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -173,129 +195,90 @@
           "duration": 89
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Better Vigilante",
-        "zh_cn": "更好的义警",
-        "zh_tw": "更好的義警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            0.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:grenade"
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
+            "action": "throw",
+            "linkId": "a",
+            "item": "trainmurdermystery:grenade",
+            "from": [
+              0.5,
+              2.1,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "best_vigilante_main"
+            "to": [
+              6.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:grenade",
-          "linkId": "best_vigilante_line_item_0",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "play_sound",
+          "sound": "starrailexpress:item.grenade.explode",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
-          "duration": 137,
+          "duration": 190,
           "text": {
-            "en_us": "An easter-egg role that only spawns with a 0.1% chance",
-            "zh_cn": "彩蛋职业，只有0.1%的概率刷新",
-            "zh_tw": "彩蛋職業，只有0.1%的概率刷新"
+            "zh_cn": "按住右键蓄力，松手掷出。碰撞就会爆炸，别让自己也落在爆炸范围内。",
+            "en_us": "Hold right-click to charge and release to throw. It explodes on impact, so stay clear of the blast.",
+            "zh_tw": "按住右鍵蓄力，鬆手擲出。碰撞就會爆炸，別讓自己也落在爆炸範圍內。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            0.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 147
-        },
-        {
-          "type": "text",
-          "duration": 108,
-          "text": {
-            "en_us": "Only spawns in lobbies of 12+ players.",
-            "zh_cn": "仅在12人及以上的对局中生成。",
-            "zh_tw": "僅在12人及以上的對局中生成。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 118
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
-          "duration": 178,
-          "text": {
-            "en_us": "You cannot become a Better Vigilante by any means other than a natural spawn.",
-            "zh_cn": "你无法通过除自然刷新以外的任何途径变成更好的义警。",
-            "zh_tw": "你無法通過除自然刷新以外的任何途徑變成更好的義警。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 188
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

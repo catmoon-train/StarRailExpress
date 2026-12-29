@@ -5,12 +5,14 @@
     "starrailexpress:role_ponder_cuckoo"
   ],
   "title": {
-    "en_us": "Cuckoo",
     "zh_cn": "布谷鸟",
+    "en_us": "Cuckoo",
     "zh_tw": "布穀鳥"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_room",
+    "starrailexpress:role_tutorial_common",
+    "starrailexpress:role_tutorial_corridor"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Cuckoo",
         "zh_cn": "布谷鸟",
+        "en_us": "Cuckoo",
         "zh_tw": "布穀鳥"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "cuckoo_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +53,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +73,14 @@
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "Has an independent win condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has an independent win condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +92,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 110,
           "text": {
-            "en_us": "Lay your eggs in a hidden, safe corner!",
             "zh_cn": "在隐秘且安全的角落留下自己的蛋!",
+            "en_us": "Lay your eggs in a hidden, safe corner!",
             "zh_tw": "在隱秘且安全的角落留下自己的蛋!"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,8 +120,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -125,14 +129,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Cuckoo",
         "zh_cn": "布谷鸟",
+        "en_us": "Cuckoo",
         "zh_tw": "布穀鳥"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -141,99 +145,78 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "cuckoo_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
-                "zh_cn": "按下技能键下蛋（20秒冷却，最多可下超过胜利目标2个的蛋）。",
-                "zh_tw": "按下技能鍵下蛋（20秒冷卻，最多可下超過勝利目標2個的蛋）。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cuckoo_skill_target_0",
-            "outline": -3626436
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              {
-                "en_us": "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
-                "zh_cn": "按下技能键下蛋（20秒冷却，最多可下超过胜利目标2个的蛋）。",
-                "zh_tw": "按下技能鍵下蛋（20秒冷卻，最多可下超過勝利目標2個的蛋）。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 10
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:sniffer_egg",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              },
+              {
+                "zh_cn": "1 / 4",
+                "en_us": "1 / 4",
+                "zh_tw": "1 / 4"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
             "zh_cn": "按下技能键下蛋（20秒冷却，最多可下超过胜利目标2个的蛋）。",
+            "en_us": "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
             "zh_tw": "按下技能鍵下蛋（20秒冷卻，最多可下超過勝利目標2個的蛋）。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -243,198 +226,58 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Cuckoo",
-        "zh_cn": "布谷鸟",
-        "zh_tw": "布穀鳥"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_walk",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
+            "linkId": "a",
+            "to": [
+              3.5,
               1.0,
-              3.0
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "cuckoo_main"
+            "duration": 16
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_key",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "cuckoo",
-            "columns": 4
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              3.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
           }
-        },
-        {
-          "type": "text",
-          "duration": 122,
-          "text": {
-            "en_us": "Can buy lockpicks at a high price in the shop.",
-            "zh_cn": "商店中可以以较高的价格购买撬锁器。",
-            "zh_tw": "商店中可以以較高的價格購買撬鎖器。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 132
+          "duration": 10
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "Cuckoo",
-        "zh_cn": "布谷鸟",
-        "zh_tw": "布穀鳥"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cuckoo_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cuckoo_target",
-            "outline": -3626436
-          }
-        },
-        {
-          "type": "starrailexpress:role_render",
-          "attachKeyFrame": true,
-          "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "You can turn on instinct, but cannot see through players, only the eggs you lay.",
-                "zh_cn": "可以开启直觉，但是无法透视玩家，仅能够透视自己下的蛋。",
-                "zh_tw": "可以開啟直覺，但是無法透視玩家，僅能夠透視自己下的蛋。"
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "duration": 184,
-          "text": {
-            "en_us": "You can turn on instinct, but cannot see through players, only the eggs you lay.",
-            "zh_cn": "可以开启直觉，但是无法透视玩家，仅能够透视自己下的蛋。",
-            "zh_tw": "可以開啟直覺，但是無法透視玩家，僅能夠透視自己下的蛋。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
           ],
-          "placeNearTarget": true,
           "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 194
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Cuckoo",
-        "zh_cn": "布谷鸟",
-        "zh_tw": "布穀鳥"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "cuckoo_main"
-          }
         },
         {
           "type": "text",
           "duration": 157,
           "text": {
-            "en_us": "No egg may be laid within 10 blocks of another (3 on the Y axis).",
             "zh_cn": "蛋的10格半径范围内（y轴方向为3格）无法再次下蛋。",
+            "en_us": "No egg may be laid within 10 blocks of another (3 on the Y axis).",
             "zh_tw": "蛋的10格半徑範圍內（y軸方向為3格）無法再次下蛋。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -448,62 +291,80 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "cuckoo_skill_target_1",
-            "outline": -3626436
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              4.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 135.0
           }
         },
         {
           "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "cuckoo_main",
+            "linkId": "b",
             "pose": "crouching"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            2,
-            0,
-            2
-          ],
-          "blockPos2": [
-            4,
-            0,
-            4
-          ],
-          "duration": 240,
-          "color": "green"
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 24
         },
         {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "cuckoo_main",
-            "pose": "standing"
-          },
+          "type": "set_block",
+          "block": "minecraft:air",
+          "blockPos": [
+            2,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            4
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 182,
           "text": {
+            "zh_cn": "其它玩家可以通过在布谷鸟蛋的三格范围内潜行键看向布谷鸟蛋来破坏它的蛋。",
             "en_us": "Other players can destroy an egg by sneaking and looking at it within 3 blocks.",
-            "zh_cn": "其它玩家可以通过在布谷鸟蛋的三格范围内蹲下看向布谷鸟蛋来破坏它的蛋。",
-            "zh_tw": "其他玩家可以通過在布穀鳥蛋的三格範圍內蹲下看向布穀鳥蛋來破壞它的蛋。"
+            "zh_tw": "其他玩家可以通過在布穀鳥蛋的三格範圍內潛行鍵看向布穀鳥蛋來破壞它的蛋。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -513,17 +374,225 @@
           "duration": 192
         },
         {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "vision",
+      "title": {
+        "zh_cn": "布谷鸟",
+        "en_us": "Cuckoo",
+        "zh_tw": "布穀鳥"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "task_instinct",
+            "text": "ponder.starrailexpress.ponder.press_instinct",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              5.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "visible": false
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:sniffer_egg",
+          "blockPos": [
+            2,
+            1,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            2,
+            1,
+            4
+          ],
+          "blockPos2": [
+            2,
+            1,
+            4
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "text",
+          "duration": 184,
+          "text": {
+            "zh_cn": "可以开启直觉，但是无法透视玩家，仅能够透视自己下的蛋。",
+            "en_us": "You can turn on instinct, but cannot see through players, only the eggs you lay.",
+            "zh_tw": "可以開啟直覺，但是無法透視玩家，僅能夠透視自己下的蛋。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 194
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "visible": true
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 10
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:sniffer_egg",
+          "blockPos": [
+            4,
+            1,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 4",
+                "en_us": "2 / 4",
+                "zh_tw": "2 / 4"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above the Anatman/Asatya joint win and the Nian Beast, below other independent Neutrals.)",
-            "zh_cn": "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于无我无妄和年兽胜利，小于其它独立胜利中立）",
-            "zh_tw": "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於無我無妄和年獸勝利，小於其他獨立勝利中立）"
+            "zh_cn": "按下技能键下蛋（20秒冷却，最多可下超过胜利目标2个的蛋）。",
+            "en_us": "Press the skill key to lay an egg (20s cooldown; may lay up to 2 more than the win target).",
+            "zh_tw": "按下技能鍵下蛋（20秒冷卻，最多可下超過勝利目標2個的蛋）。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -534,8 +603,173 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "objective",
+      "title": {
+        "zh_cn": "布谷鸟",
+        "en_us": "Cuckoo",
+        "zh_tw": "布穀鳥"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_corridor",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:sniffer_egg",
+          "blockPos": [
+            1,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 20
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:sniffer_egg",
+          "blockPos": [
+            5,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              },
+              {
+                "zh_cn": "3 / 4",
+                "en_us": "3 / 4",
+                "zh_tw": "3 / 4"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于无我无妄和年兽胜利，小于其它独立胜利中立）",
+            "en_us": "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above the Anatman/Asatya joint win and the Nian Beast, below other independent Neutrals.)",
+            "zh_tw": "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於無我無妄和年獸勝利，小於其他獨立勝利中立）"
+          },
+          "point": [
+            4.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.75,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "4 / 4",
+                "en_us": "4 / 4",
+                "zh_tw": "4 / 4"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "如果游戏结束时，场上蛋的数量大于等于总人数的3/8-1（最低为4），则布谷鸟胜利。（无论布谷鸟是否存活，优先级大于无我无妄和年兽胜利，小于其它独立胜利中立）",
+            "en_us": "If, when the game ends, the number of eggs on the field is at least total players*3/8-1 (min 4), the Cuckoo wins. (Regardless of whether the Cuckoo lives; priority above the Anatman/Asatya joint win and the Nian Beast, below other independent Neutrals.)",
+            "zh_tw": "如果遊戲結束時，場上蛋的數量大於等於總人數的3/8-1（最低為4），則布穀鳥勝利。（無論布穀鳥是否存活，優先順序大於無我無妄和年獸勝利，小於其他獨立勝利中立）"
+          },
+          "point": [
+            4.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

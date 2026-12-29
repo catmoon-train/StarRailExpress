@@ -7,8 +7,8 @@
     "trainmurdermystery:lockpick"
   ],
   "title": {
-    "en_us": "烛影",
     "zh_cn": "烛影",
+    "en_us": "烛影",
     "zh_tw": "燭影"
   },
   "structures": [
@@ -20,8 +20,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "烛影",
         "zh_cn": "烛影",
+        "en_us": "烛影",
         "zh_tw": "燭影"
       },
       "steps": [
@@ -36,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "candle_shade_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -52,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Killer faction",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer faction",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,44 +71,16 @@
         },
         {
           "type": "text",
-          "duration": 113,
-          "text": {
-            "en_us": "Only produced by the command block event.",
-            "zh_cn": "仅由命令方块事件产生。",
-            "zh_tw": "僅由命令方塊事件產生。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 123
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
-        },
-        {
-          "type": "text",
           "duration": 55,
           "text": {
-            "en_us": "烛火摇曳的灯笼。",
             "zh_cn": "烛火摇曳的灯笼。",
+            "en_us": "烛火摇曳的灯笼。",
             "zh_tw": "燭火搖曳的燈籠。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -118,8 +91,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -127,8 +100,8 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "烛影",
         "zh_cn": "烛影",
+        "en_us": "烛影",
         "zh_tw": "燭影"
       },
       "steps": [
@@ -143,116 +116,245 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "candle_shade_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "Skill \"light up\": lights up every unobstructed living player within 14 blocks in front of you for 8 seconds. When the target looks at you within 10 blocks they blow out their own candle and you are blinded for 1 second. Cooldown 18 seconds.",
-                "zh_cn": "技能点灯：点亮前方14格内所有无遮挡的存活玩家8秒。对方在10格内看着你时会吹灭自己的烛火，你会获得1秒失明。冷却18秒。",
-                "zh_tw": "技能點燈：點亮前方14格內所有無遮擋的存活玩家8秒。對方在10格內看著你時會吹滅自己的燭火，你會獲得1秒失明。冷卻18秒。"
-              }
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
             ]
-          },
-          "attachKeyFrame": true
+          }
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              2.5
             ],
             "yaw": 180.0,
-            "linkId": "candle_shade_skill_target_0",
-            "outline": -27096
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "d",
+            "skin": "minecraft:textures/entity/player/wide/sunny.png"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:bricks",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:bricks",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
         },
         {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              1.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "duration": 50
+          }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            0,
-            3
-          ],
-          "duration": 220,
-          "color": "blue"
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFFFFF"
+          }
         },
         {
           "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Skill \"light up\": lights up every unobstructed living player within 14 blocks in front of you for 8 seconds. When the target looks at you within 10 blocks they blow out their own candle and you are blinded for 1 second. Cooldown 18 seconds.",
-                "zh_cn": "技能点灯：点亮前方14格内所有无遮挡的存活玩家8秒。对方在10格内看着你时会吹灭自己的烛火，你会获得1秒失明。冷却18秒。",
-                "zh_tw": "技能點燈：點亮前方14格內所有無遮擋的存活玩家8秒。對方在10格內看著你時會吹滅自己的燭火，你會獲得1秒失明。冷卻18秒。"
+                "zh_cn": "8 秒",
+                "en_us": "8 s",
+                "zh_tw": "8 秒"
               }
             ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 162,
+          "text": {
+            "zh_cn": "用点灯技能照向前方。墙后的目标不会被点亮。",
+            "en_us": "Aim the lighting skill forward. A wall shields the player behind it.",
+            "zh_tw": "用點燈技能照向前方。牆後的目標不會被點亮。"
           },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 172
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:lamp_oil",
-          "linkId": "candle_shade_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 71.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:block.fire.extinguish",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -15658735,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_ambience",
+          "attachKeyFrame": true,
+          "parameters": {
+            "color": -2236963,
+            "alpha": 0.45,
+            "mode": "fog"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
+            "zh_cn": "点亮前方14格内所有无遮挡的存活玩家8秒。对方在10格内看着你时会吹灭自己的烛火，你会获得1秒失明。冷却18秒。",
             "en_us": "Skill \"light up\": lights up every unobstructed living player within 14 blocks in front of you for 8 seconds. When the target looks at you within 10 blocks they blow out their own candle and you are blinded for 1 second. Cooldown 18 seconds.",
-            "zh_cn": "技能点灯：点亮前方14格内所有无遮挡的存活玩家8秒。对方在10格内看着你时会吹灭自己的烛火，你会获得1秒失明。冷却18秒。",
-            "zh_tw": "技能點燈：點亮前方14格內所有無遮擋的存活玩家8秒。對方在10格內看著你時會吹滅自己的燭火，你會獲得1秒失明。冷卻18秒。"
+            "zh_tw": "點亮前方14格內所有無遮擋的存活玩家8秒。對方在10格內看著你時會吹滅自己的燭火，你會獲得1秒失明。冷卻18秒。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -262,65 +364,49 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "vision",
-      "title": {
-        "en_us": "烛影",
-        "zh_cn": "烛影",
-        "zh_tw": "燭影"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "candle_shade_main"
+            "linkId": "a",
+            "item": "noellesroles:lamp_oil"
           }
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "candle_shade_target",
-            "outline": -27096
-          }
+          "item": "noellesroles:lamp_oil"
         },
         {
-          "type": "starrailexpress:role_render",
+          "type": "play_sound",
+          "sound": "minecraft:item.bucket.empty",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.vision",
-            "lines": [
-              {
-                "en_us": "Candle oil: extends the remaining candle glow by 4 seconds.",
-                "zh_cn": "灯油：使所有剩余烛火延长4秒发光效果。",
-                "zh_tw": "燈油：使所有剩餘燭火延長4秒發光效果。"
-              }
+            "action": "line",
+            "color": "WHITE",
+            "duration": 32,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              4.5
             ]
           }
         },
@@ -328,14 +414,14 @@
           "type": "text",
           "duration": 146,
           "text": {
-            "en_us": "Candle oil: extends the remaining candle glow by 4 seconds.",
             "zh_cn": "灯油：使所有剩余烛火延长4秒发光效果。",
+            "en_us": "Candle oil: extends the remaining candle glow by 4 seconds.",
             "zh_tw": "燈油：使所有剩餘燭火延長4秒發光效果。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            1.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -345,18 +431,214 @@
           "duration": 156
         },
         {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:candle_snip"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -108.43
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:candle_snip"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            2
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 64
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            1.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:candle_snip"
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.sheep.shear",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "off"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              4.5,
+              1.0,
+              4.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 182,
+          "text": {
+            "zh_cn": "烛剪：只能击杀被点亮且没看着你的玩家。",
+            "en_us": "Candle shears: can only kill players who are lit up and are not looking at you.",
+            "zh_tw": "燭剪：只能擊殺被點亮且沒看著你的玩家。"
+          },
+          "point": [
+            1.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 192
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": false
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              1.5,
+              1.0,
+              5.5
+            ],
+            "duration": 6,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.8,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_hide",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "visible": true
+          }
+        },
+        {
+          "type": "text",
+          "duration": 189,
+          "text": {
+            "zh_cn": "命中玩家后：自身隐身10秒，并获得短暂的速度Ⅴ。",
+            "en_us": "After hitting a player: you become cloaked for 10 seconds and gain a brief Speed V.",
+            "zh_tw": "命中玩家後：自身隱身10秒，並獲得短暫的速度Ⅴ。"
+          },
+          "point": [
+            1.5,
+            2.83,
+            5.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 199
+        },
+        {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "shop",
       "title": {
-        "en_us": "烛影",
         "zh_cn": "烛影",
+        "en_us": "烛影",
         "zh_tw": "燭影"
       },
       "steps": [
@@ -371,119 +653,42 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "candle_shade_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:lamp_oil",
-          "linkId": "candle_shade_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 189,
-          "text": {
-            "en_us": "After hitting a player: you become cloaked for 10 seconds and gain a brief Speed V.",
-            "zh_cn": "命中玩家后：自身隐身10秒，并获得短暂的速度Ⅴ。",
-            "zh_tw": "命中玩家後：自身隱身10秒，並獲得短暫的速度Ⅴ。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 199
+          "duration": 20
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:candle_snip",
-          "linkId": "candle_shade_line_item_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_shop",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "candle_shade_death_target_1",
-            "outline": -27096
+            "role": "candle_shade",
+            "columns": 4
           }
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "candle_shade_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 182,
-          "text": {
-            "en_us": "Candle shears: can only kill players who are lit up and are not looking at you.",
-            "zh_cn": "烛剪：只能击杀被点亮且没看着你的玩家。",
-            "zh_tw": "燭剪：只能擊殺被點亮且沒看著你的玩家。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
           "type": "idle",
-          "duration": 192
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

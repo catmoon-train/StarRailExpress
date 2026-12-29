@@ -5,11 +5,13 @@
     "noellesroles:radio"
   ],
   "title": {
-    "en_us": "Broadcaster",
     "zh_cn": "广播员",
+    "en_us": "Broadcaster",
     "zh_tw": "廣播員"
   },
   "structures": [
+    "starrailexpress:role_tutorial_room",
+    "starrailexpress:role_tutorial_carriage",
     "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
@@ -18,14 +20,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Broadcaster",
         "zh_cn": "广播员",
+        "en_us": "Broadcaster",
         "zh_tw": "廣播員"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +36,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "broadcaster_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +53,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +73,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Broadcast a message to all players, costing 50 coins. Your death will be known by everyone.",
             "zh_cn": "为他人留下重要讯息。",
+            "en_us": "Broadcast a message to all players, costing 50 coins. Your death will be known by everyone.",
             "zh_tw": "為他人留下重要訊息。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,157 +91,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Broadcaster",
-        "zh_cn": "广播员",
-        "zh_tw": "廣播員"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "broadcaster_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_items",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "broadcaster",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:radio",
-          "linkId": "broadcaster_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "broadcaster_skill_target_1",
-            "outline": -16711936
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:radio",
-          "linkId": "broadcaster_skill_item_1"
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:radio",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            3.0
-          ],
-          "direction": "down"
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "broadcaster_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Walkie-Talkie: right-click to join the voice channel; press Q to throw it to others; after joining the channel you can talk remotely with others.",
-            "zh_cn": "对讲机：右键可进入对讲机语音频道，可以按Q键丢给其他人，连入对讲机语音频道后可与其他人进行远程对话。",
-            "zh_tw": "對講機：右鍵可進入對講機語音頻道，可以按Q鍵丟給其他人，連入對講機語音頻道後可與其他人進行遠程對話。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -246,14 +100,14 @@
     {
       "id": "skill",
       "title": {
-        "en_us": "Broadcaster",
         "zh_cn": "广播员",
+        "en_us": "Broadcaster",
         "zh_tw": "廣播員"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -262,70 +116,54 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "broadcaster_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_key",
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
           "parameters": {
-            "point": [
-              3.0,
-              3.0,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
+            "linkId": "a",
+            "item": "noellesroles:radio"
+          }
         },
         {
           "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
           "parameters": {
-            "progress": [
-              1.0,
-              0.5
-            ],
             "lines": [
               {
-                "zh_cn": "你开局拥有200金币，可以花费50金币进行一次全服广播，开局自带一个对讲机。",
-                "en_us": "You start with 200 coins and can spend 50 on a server-wide broadcast; you also start with a walkie-talkie.",
-                "zh_tw": "你開局擁有200金幣，可以花費50金幣進行一次全廣播，開局自帶一個對講機。"
+                "zh_cn": "+200 金币",
+                "en_us": "+200 coins",
+                "zh_tw": "+200 金幣"
+              },
+              {
+                "zh_cn": "对讲机",
+                "en_us": "Walkie-Talkie",
+                "zh_tw": "對講機"
               }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_broadcast",
-          "parameters": {
-            "title": "screen.noellesroles.broadcaster.title",
-            "lines": [
-              "screen.noellesroles.broadcaster.placeholder",
-              "tip.broadcaster.with_cost"
             ],
-            "cost": 50,
-            "duration": 120
-          },
-          "attachKeyFrame": true
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
             "zh_cn": "你开局拥有200金币，可以花费50金币进行一次全服广播，开局自带一个对讲机。",
-            "en_us": "You start with 200 coins and can spend 50 on a server-wide broadcast; you also start with a walkie-talkie.",
-            "zh_tw": "你開局擁有200金幣，可以花費50金幣進行一次全廣播，開局自帶一個對講機。"
+            "en_us": "Starts with 200 coin; can spend 50 coin for a server-wide broadcast; starts with a walkie-talkie.",
+            "zh_tw": "你開局擁有200金幣，可以花費50金幣進行一次全服廣播，開局自帶一個對講機。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -335,137 +173,172 @@
           "duration": 200
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "panel",
-      "title": {
-        "en_us": "Broadcaster",
-        "zh_cn": "广播员",
-        "zh_tw": "廣播員"
-      },
-      "steps": [
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
         {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_broadcast",
+          "attachKeyFrame": true,
+          "parameters": {
+            "duration": 70,
+            "lines": [
+              {
+                "zh_cn": "你可以随时编辑广播消息，广播消息将会被留存，直到被成功发送。",
+                "en_us": "You can edit the broadcast message at any time; the message is saved until it is successfully sent.",
+                "zh_tw": "你可以隨時編輯廣播消息，廣播消息將會被留存，直到被成功發送。"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "你可以随时编辑广播消息，广播消息将会被留存，直到被成功发送。",
+            "en_us": "You can edit the broadcast message at any time; the message is saved until it is successfully sent.",
+            "zh_tw": "你可以隨時編輯廣播消息，廣播消息將會被留存，直到被成功發送。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              5.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "broadcaster_main"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_panel",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "title": "ponder.starrailexpress.label.notes",
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
             "lines": [
               {
-                "en_us": "You can see the remaining game time.",
-                "zh_cn": "你可以查看剩余游戏时间。",
-                "zh_tw": "你可以查看剩餘遊戲時間。"
+                "zh_cn": "-50 金币",
+                "en_us": "-50 coins",
+                "zh_tw": "-50 金幣"
               }
             ]
           }
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "GREEN",
+            "duration": 35,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "indicate_success",
           "blockPos": [
             5,
             0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:radio",
-          "linkId": "broadcaster_line_item_0",
           "attachKeyFrame": true
         },
         {
           "type": "text",
-          "duration": 104,
+          "duration": 119,
           "text": {
-            "en_us": "You can see the remaining game time.",
-            "zh_cn": "你可以查看剩余游戏时间。",
-            "zh_tw": "你可以查看剩餘遊戲時間。"
+            "zh_cn": "确认发送后扣除 50 金币，草稿随即清空。",
+            "en_us": "Sending costs 50 coins and clears the draft.",
+            "zh_tw": "確認傳送後扣除 50 金幣，草稿隨即清空。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 114
+          "duration": 129
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "event",
       "title": {
-        "en_us": "Broadcaster",
         "zh_cn": "广播员",
+        "en_us": "Broadcaster",
         "zh_tw": "廣播員"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_carriage",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -474,43 +347,88 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "broadcaster_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:radio",
-          "linkId": "broadcaster_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_broadcast",
+          "attachKeyFrame": true,
+          "parameters": {
+            "duration": 70,
+            "lines": [
+              {
+                "zh_cn": "你可以随时编辑广播消息，广播消息将会被留存，直到被成功发送。",
+                "en_us": "You can edit the broadcast message at any time; the message is saved until it is successfully sent.",
+                "zh_tw": "你可以隨時編輯廣播消息，廣播消息將會被留存，直到被成功發送。"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You can edit the broadcast message at any time; the message is saved until it is successfully sent.",
             "zh_cn": "你可以随时编辑广播消息，广播消息将会被留存，直到被成功发送。",
+            "en_us": "You can edit the broadcast message at any time; the message is saved until it is successfully sent.",
             "zh_tw": "你可以隨時編輯廣播消息，廣播消息將會被留存，直到被成功發送。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -520,44 +438,76 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "broadcaster_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "broadcaster_main"
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:entity.ender_dragon.growl",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_broadcast",
+          "attachKeyFrame": true,
+          "parameters": {
+            "duration": 70,
+            "lines": [
+              {
+                "zh_cn": "当你死亡的时候，如果有留存的消息，它将被自动发出。",
+                "en_us": "When you die, any saved message is sent automatically.",
+                "zh_tw": "當你死亡的時候，如果有留存的消息，它將被自動發出。"
+              }
+            ]
           }
         },
         {
           "type": "text",
           "duration": 137,
           "text": {
-            "en_us": "When you die, any saved message is sent automatically.",
             "zh_cn": "当你死亡的时候，如果有留存的消息，它将被自动发出。",
+            "en_us": "When you die, any saved message is sent automatically.",
             "zh_tw": "當你死亡的時候，如果有留存的消息，它將被自動發出。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -567,25 +517,64 @@
           "duration": 147
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 35,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "WHITE",
+            "duration": 35,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 97,
           "text": {
-            "en_us": "All players learn of your death.",
             "zh_cn": "所有玩家会得知你的死讯。",
+            "en_us": "All players learn of your death.",
             "zh_tw": "所有玩家會得知你的死訊。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -596,8 +585,191 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "广播员",
+        "en_us": "Broadcaster",
+        "zh_tw": "廣播員"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:radio"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:radio"
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:radio",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.9,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:radio"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 24
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "GREEN",
+            "duration": 50,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "对讲机：右键可进入对讲机语音频道，可以按丢弃键丢给其他人，连入对讲机语音频道后可与其他人进行远程对话。",
+            "en_us": "Walkie-Talkie: right-click to join the voice channel; press Q to throw it to others; after joining the channel you can talk remotely with others.",
+            "zh_tw": "對講機：右鍵可進入對講機語音頻道，可以按丟棄鍵丟給其他人，連入對講機語音頻道後可與其他人進行遠程對話。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_priest"
   ],
   "title": {
-    "en_us": "Priest",
     "zh_cn": "神父",
+    "en_us": "Priest",
     "zh_tw": "神父"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Priest",
         "zh_cn": "神父",
+        "en_us": "Priest",
         "zh_tw": "神父"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "priest_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 158,
           "text": {
-            "en_us": "Recite the fourteen lines, accelerate time, until Heaven descends.",
             "zh_cn": "咏诵十四句，让时间加速，直至天堂降临。",
+            "en_us": "Recite the fourteen lines, accelerate time, until Heaven descends.",
             "zh_tw": "詠誦十四句，讓時間加速，直至天堂降臨。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "form",
       "title": {
-        "en_us": "Priest",
         "zh_cn": "神父",
+        "en_us": "Priest",
         "zh_tw": "神父"
       },
       "steps": [
@@ -113,26 +114,252 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "priest_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFFFF"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "钟表匠",
+              "en_us": "Clockmaker",
+              "zh_tw": "鐘錶匠"
+            }
           }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Does not spawn randomly; only becomes this from a Clockmaker holding the 【Divine Mission】 modifier.",
             "zh_cn": "无法随机刷新，仅由持有「神的使命」的钟表匠转变而来。",
+            "en_us": "Does not spawn randomly; only becomes this from a Clockmaker holding the 【Divine Mission】 modifier.",
             "zh_tw": "無法隨機刷新，僅由持有「神的使命」的鐘錶匠轉變而來。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "神父",
+              "en_us": "Priest",
+              "zh_tw": "神父"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "off"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当该钟表匠仍在场且场上只剩一名平民时（其它杀手与中立不影响触发），钟表匠会化为神父。",
+            "en_us": "When that Clockmaker is still in play and only one Civilian remains (other Killers or Neutrals do not matter), the Clockmaker becomes a Priest.",
+            "zh_tw": "當該鐘錶匠仍在場且場上只剩一名平民時（其它殺手與中立不影響觸發），鐘錶匠會化為神父。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 14
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 8,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "duration": 6,
+            "from": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "转变后可穿过门、不会被其他玩家碰撞阻挡；持续奔跑或移动会不断加速，最高提升至1100%的移速。",
+            "en_us": "After transforming, you can pass through doors and cannot be blocked by other players' collision; moving continuously accelerates up to 1100% movement speed.",
+            "zh_tw": "轉變後可穿過門、不會被其他玩家碰撞阻擋；持續奔跑或移動會不斷加速，最高提升至1100%的移速。"
+          },
+          "point": [
+            6.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -143,17 +370,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "panel",
+      "id": "chant",
       "title": {
-        "en_us": "Priest",
         "zh_cn": "神父",
+        "en_us": "Priest",
         "zh_tw": "神父"
       },
       "steps": [
@@ -168,40 +395,62 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "priest_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_panel",
+          "type": "starrailexpress:role_broadcast",
           "attachKeyFrame": true,
           "parameters": {
-            "title": "ponder.starrailexpress.label.notes",
+            "duration": 70,
             "lines": [
               {
-                "en_us": "Type out the chant line by line in the interface to begin a 25-second chant.",
                 "zh_cn": "在界面中逐句打出咏诵台词后开始25秒咏诵。",
+                "en_us": "Type out the chant line by line in the interface to begin a 25-second chant.",
                 "zh_tw": "在介面中逐句打出詠誦臺詞後開始25秒詠誦。"
               }
             ]
           }
         },
         {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "25 秒",
+                "en_us": "25 s",
+                "zh_tw": "25 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
           "type": "text",
           "duration": 176,
           "text": {
-            "en_us": "Type out the chant line by line in the interface to begin a 25-second chant.",
             "zh_cn": "在界面中逐句打出咏诵台词后开始25秒咏诵。",
+            "en_us": "Type out the chant line by line in the interface to begin a 25-second chant.",
             "zh_tw": "在介面中逐句打出詠誦臺詞後開始25秒詠誦。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -211,127 +460,166 @@
           "duration": 186
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Priest",
-        "zh_cn": "神父",
-        "zh_tw": "神父"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "priest_main"
+            "action": "dismiss"
           }
         },
         {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When the lobby is down to only that Clockmaker and one Civilian, the Clockmaker becomes a Priest.",
-            "zh_cn": "当对局只剩该钟表匠与一名平民时，钟表匠会化为神父。",
-            "zh_tw": "當對局只剩該鐘錶匠與一名平民時，鐘錶匠會化為神父。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.8333,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
         },
         {
           "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "After transforming, you can pass through doors and blocks, have no collision box, and running continuously accelerates up to 500% movement speed.",
-            "zh_cn": "转变后可穿透门与方块，无碰撞体积；奔跑会持续加速，最高提升至500%的移速。",
-            "zh_tw": "轉變後可穿透門與方塊，無碰撞體積；奔跑會持續加速，最高提升至500%的移速。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "duration": 10
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "15 秒",
+                "en_us": "15 s",
+                "zh_tw": "15 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 10
         },
         {
           "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "priest_death_target_2",
-            "outline": -726848
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "priest_death_target_2",
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
+              3.5
+            ]
+          }
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "If no one kills the Priest during the chant, world time and match time accelerate until game time reaches zero.",
-            "zh_cn": "咏诵期间若无人击杀神父，则世界时间与对局时间将开始加速，直至游戏时间归零。",
-            "zh_tw": "詠誦期間若無人擊殺神父，則世界時間與對局時間將開始加速，直至遊戲時間歸零。"
+            "zh_cn": "咏诵结束且神父仍未被击杀时，世界昼夜与对局时间会进入加速演出（期间所有玩家被定身），直至游戏时间归零并按好人阵营结算。",
+            "en_us": "Once the chant ends and the Priest is still alive, world time and match time enter an accelerated sequence (all players are held still) until game time reaches zero and the match settles for the good team.",
+            "zh_tw": "詠誦結束且神父仍未被擊殺時，世界晝夜與對局時間會進入加速演出（期間所有玩家被定身），直至遊戲時間歸零並按好人陣營結算。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -342,8 +630,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_skeleton"
   ],
   "title": {
-    "en_us": "Skeleton",
     "zh_cn": "骷髅",
+    "en_us": "Skeleton",
     "zh_tw": "骷髏"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Skeleton",
         "zh_cn": "骷髅",
+        "en_us": "Skeleton",
         "zh_tw": "骷髏"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skeleton_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Walk on as a skeleton: climb walls and run nimbly, traverse the mountains, aid the Killer team, or survive alone.",
             "zh_cn": "以一具骸骨的姿态继续行走。",
+            "en_us": "Walk on as a skeleton: climb walls and run nimbly, traverse the mountains, aid the Killer team, or survive alone.",
             "zh_tw": "以一具骸骨的姿態繼續行走。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,17 +89,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "event",
       "title": {
-        "en_us": "Skeleton",
         "zh_cn": "骷髅",
+        "en_us": "Skeleton",
         "zh_tw": "骷髏"
       },
       "steps": [
@@ -113,297 +114,137 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "skeleton_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "text",
-          "duration": 106,
-          "text": {
-            "en_us": "Default: can't speak but has Speed 1.",
-            "zh_cn": "常态效果：你无法说话但拥有速度1效果。",
-            "zh_tw": "常態效果：你無法說話但擁有速度1效果。"
-          },
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:bone_book"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.95,
+            1.9,
+            3.5
           ],
-          "placeNearTarget": true,
+          "direction": "down",
+          "duration": 60,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 116
+          "duration": 20
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "panel",
-      "title": {
-        "en_us": "Skeleton",
-        "zh_cn": "骷髅",
-        "zh_tw": "骷髏"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
+          "type": "play_sound",
+          "sound": "minecraft:item.totem.use",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "clear_entities",
+          "linkId": "b_body"
+        },
+        {
+          "type": "starrailexpress:role_hide",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_main"
+            "linkId": "b",
+            "visible": true
           }
         },
         {
           "type": "starrailexpress:role_panel",
           "attachKeyFrame": true,
           "parameters": {
-            "title": "ponder.starrailexpress.label.notes",
-            "lines": [
-              {
-                "en_us": "The Recorder can't record you.",
-                "zh_cn": "骷髅无法被记录员记录。",
-                "zh_tw": "骷髏無法被記錄員記錄。"
-              }
-            ]
+            "title": {
+              "zh_cn": "骷髅",
+              "en_us": "Skeleton",
+              "zh_tw": "骷髏"
+            }
           }
         },
         {
-          "type": "text",
-          "duration": 94,
-          "text": {
-            "en_us": "The Recorder can't record you.",
-            "zh_cn": "骷髅无法被记录员记录。",
-            "zh_tw": "骷髏無法被記錄員記錄。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 104
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Skeleton",
-        "zh_cn": "骷髅",
-        "zh_tw": "骷髏"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_main"
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFFFF"
           }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_ally",
-            "outline": -3685441
-          }
-        },
-        {
-          "type": "starrailexpress:role_bond",
-          "attachKeyFrame": true,
-          "parameters": {
-            "lines": [
-              {
-                "en_us": "Wins with its summoner",
-                "zh_cn": "跟随召唤者获胜",
-                "zh_tw": "跟隨召喚者獲勝"
-              }
-            ],
-            "color": -3685441
-          }
-        },
-        {
-          "type": "text",
-          "duration": 79,
-          "text": {
-            "en_us": "Wins with its summoner",
-            "zh_cn": "跟随召唤者获胜",
-            "zh_tw": "跟隨召喚者獲勝"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 89
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Skeleton",
-        "zh_cn": "骷髅",
-        "zh_tw": "骷髏"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 74,
-          "text": {
-            "en_us": "PEAK-exclusive role",
-            "zh_cn": "PEAK 专属职业",
-            "zh_tw": "PEAK 專屬職業"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 84
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:bone_book",
-          "linkId": "skeleton_line_item_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_death_target_1",
-            "outline": -3685441
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "skeleton_death_target_1",
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
-          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 140,
           "text": {
-            "en_us": "Can only result from a Bone Book reviving a dead player.",
             "zh_cn": "只能由「骸骨之书」把死亡的玩家复活而来。",
+            "en_us": "Can only result from a Bone Book reviving a dead player.",
             "zh_tw": "只能由「骸骨之書」把死亡的玩家復活而來。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -413,45 +254,290 @@
           "duration": 150
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "line",
+            "color": "BLUE",
+            "duration": 30,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
-          "duration": 139,
+          "duration": 79,
           "text": {
-            "en_us": "Can climb walls (must be empty-handed, like the Scout).",
-            "zh_cn": "你可以爬墙（抓墙时必须空手，与童子军一致）。",
-            "zh_tw": "你可以爬牆（抓牆時必須空手，與童子軍一致）。"
+            "zh_cn": "跟随召唤者获胜",
+            "en_us": "Wins with its summoner",
+            "zh_tw": "跟隨召喚者獲勝"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 149
+          "duration": 89
         },
         {
-          "type": "indicate_success",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:bone_book"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "indicate_redstone",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 140,
+          "text": {
+            "zh_cn": "只能由「骸骨之书」把死亡的玩家复活而来。",
+            "en_us": "Can only result from a Bone Book reviving a dead player.",
+            "zh_tw": "只能由「骸骨之書」把死亡的玩家復活而來。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 150
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": {
+        "zh_cn": "骷髅",
+        "en_us": "Skeleton",
+        "zh_tw": "骷髏"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 1.0,
+                "after": 0.95,
+                "color": -65536
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "idle",
+          "duration": 42
+        },
+        {
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.vitals",
+                "before": 0.95,
+                "after": 0.9,
+                "color": -65536
+              }
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 119,
           "text": {
-            "en_us": "Fragile bones: falls over 6 blocks kill you.",
-            "zh_cn": "骨头很脆：下落高度超过 6 格会直接摔死。",
-            "zh_tw": "骨頭很脆：下落高度超過 6 格會直接摔死。"
+            "zh_cn": "空手左键可以攻击玩家，每次造成 1 点虚拟伤害。",
+            "en_us": "Bare-hand left-click deals 1 virtual damage.",
+            "zh_tw": "空手左鍵可以攻擊玩家，每次造成 1 點虛擬傷害。"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -461,71 +547,51 @@
           "duration": 129
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_hold",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "skeleton_skill_target_4",
-            "outline": -3685441
+            "linkId": "a",
+            "item": "trainmurdermystery:knife"
           }
         },
         {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "skeleton_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
+          "type": "show_controls",
+          "action": "left",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:knife"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
           "type": "idle",
-          "duration": 25
+          "duration": 16
         },
         {
           "type": "text",
           "duration": 119,
           "text": {
-            "en_us": "Bare-hand left-click deals 1 virtual damage.",
             "zh_cn": "空手左键可以攻击玩家，每次造成 1 点虚拟伤害。",
+            "en_us": "Bare-hand left-click deals 1 virtual damage.",
             "zh_tw": "空手左鍵可以攻擊玩家，每次造成 1 點虛擬傷害。"
           },
           "point": [
-            3.0,
-            2.92,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -536,8 +602,274 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "title": {
+        "zh_cn": "骷髅",
+        "en_us": "Skeleton",
+        "zh_tw": "骷髏"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "text",
+          "duration": 106,
+          "text": {
+            "zh_cn": "你无法说话但拥有速度1效果。",
+            "en_us": "Default: can't speak but has Speed 1.",
+            "zh_tw": "你無法說話但擁有速度1效果。"
+          },
+          "point": [
+            4.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 116
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            5,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            5,
+            2,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            5,
+            3,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:stone_bricks",
+          "blockPos": [
+            5,
+            4,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            4.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "play_sound",
+          "sound": "minecraft:item.armor.equip_generic",
+          "soundVolume": 1.0,
+          "pitch": 1.0,
+          "source": "master"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              2.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              4.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              4.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              5.5,
+              2.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 139,
+          "text": {
+            "zh_cn": "你可以爬墙（抓墙时必须空手，与童子军一致）。",
+            "en_us": "Can climb walls (must be empty-handed, like the Scout).",
+            "zh_tw": "你可以爬牆（抓牆時必須空手，與童子軍一致）。"
+          },
+          "point": [
+            5.5,
+            5.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 149
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "fall_flying"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "duration": 2,
+            "from": [
+              5.5,
+              4.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 119,
+          "text": {
+            "zh_cn": "骨头很脆：下落高度超过 6 格会直接摔死。",
+            "en_us": "Fragile bones: falls over 6 blocks kill you.",
+            "zh_tw": "骨頭很脆：下落高度超過 6 格會直接摔死。"
+          },
+          "point": [
+            5.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 129
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

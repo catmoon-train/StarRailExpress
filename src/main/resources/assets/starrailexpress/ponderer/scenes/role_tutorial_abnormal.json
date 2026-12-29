@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_abnormal"
   ],
   "title": {
-    "en_us": "异常",
     "zh_cn": "异常",
+    "en_us": "异常",
     "zh_tw": "異常"
   },
   "structures": [
-    "starrailexpress:role_tutorial_common"
+    "starrailexpress:role_tutorial_room"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "异常",
         "zh_cn": "异常",
+        "en_us": "异常",
         "zh_tw": "異常"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "abnormal_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 67,
           "text": {
-            "en_us": "Neutral faction",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral faction",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 58,
           "text": {
-            "en_us": "你察觉到身体的异样。",
             "zh_cn": "你察觉到身体的异样。",
+            "en_us": "你察觉到身体的异样。",
             "zh_tw": "你察覺到身體的異樣。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -88,23 +89,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "event",
       "title": {
-        "en_us": "异常",
         "zh_cn": "异常",
+        "en_us": "异常",
         "zh_tw": "異常"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
+          "structure": "starrailexpress:role_tutorial_room",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -113,46 +114,96 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "abnormal_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "minecraft:command_block",
+          "blockPos": [
+            4,
+            1,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "异常",
+              "en_us": "异常",
+              "zh_tw": "異常"
+            },
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
           }
         },
         {
           "type": "text",
-          "duration": 85,
+          "duration": 190,
           "text": {
-            "en_us": "Does not spawn naturally.",
-            "zh_cn": "不会自然刷新。",
-            "zh_tw": "不會自然刷新。"
+            "zh_cn": "只会在命令方块事件里，成为杀手前的一分钟内暂时替换你的职业。",
+            "en_us": "You only appear inside the command block event, temporarily replacing your role during the minute before you become a killer.",
+            "zh_tw": "只會在命令方塊事件裏，成為殺手前的一分鐘內暫時替換你的職業。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 95
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 16
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
         },
         {
           "type": "text",
           "duration": 79,
           "text": {
-            "en_us": "You have no abilities.",
             "zh_cn": "没有任何能力。",
+            "en_us": "You have no abilities.",
             "zh_tw": "沒有任何能力。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -162,25 +213,54 @@
           "duration": 89
         },
         {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            0,
-            3
-          ]
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "强盗",
+              "en_us": "Bandit",
+              "zh_tw": "強盜"
+            },
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:throwing_axe"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "You only appear inside the command block event, temporarily replacing your role during the minute before you become a killer.",
-            "zh_cn": "只会在命令方块事件里，成为杀手前的一分钟内暂时替换你的职业。",
-            "zh_tw": "只會在命令方塊事件裏，成為殺手前的一分鐘內暫時替換你的職業。"
+            "zh_cn": "一分钟后你会被改写为随机杀手职业，按新职业与杀手阵营一同结算。",
+            "en_us": "One minute later you are rewritten into a random killer role and settle with that role.",
+            "zh_tw": "一分鐘後你會被改寫為隨機殺手職業，按新職業與殺手陣營一同結算。"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -191,8 +271,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

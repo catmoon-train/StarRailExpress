@@ -167,6 +167,7 @@ public final class PonderSreExtension {
 
     /** 把扩展安装到引擎；由 {@code ResourceSceneContents} 按清单声明调用。 */
     public static void install(RuntimeEngine engine) {
+        engine.steps().register("starrailexpress:role_action", new PonderRoleAction());
         engine.steps().register(STEP_ROLE_PLAYER, new RolePlayerStep());
         engine.steps().register(STEP_ROLE_DOMAIN, new RoleDomainStep());
         engine.steps().register(STEP_ROLE_SHOP, new RoleShopStep());
@@ -1752,7 +1753,7 @@ public final class PonderSreExtension {
             return new StepCodec<>() {
                 @Override
                 public RoleStateParams decode(JsonObject data) {
-                    String title = readString(data, "title");
+                    PonderLocalizedText title = readLocalized(data, "title");
                     Integer color = readInt(data, "color");
                     JsonElement progress = data == null ? null : data.get("progress");
                     Float before = null;
@@ -1767,9 +1768,7 @@ public final class PonderSreExtension {
                         }
                     }
                     return new RoleStateParams(
-                            title == null || title.isBlank()
-                                    ? PonderLocalizedText.of(defaultTitle)
-                                    : PonderLocalizedText.of(title),
+                            title.isEmpty() ? PonderLocalizedText.of(defaultTitle) : title,
                             readBars(data), before, after, readLines(data),
                             color == null ? 0xFFD700 : color);
                 }
@@ -1777,7 +1776,7 @@ public final class PonderSreExtension {
                 @Override
                 public JsonObject encode(RoleStateParams value) {
                     JsonObject data = new JsonObject();
-                    data.addProperty("title", value.title().plain());
+                    data.add("title", value.title().toJson());
                     JsonArray bars = new JsonArray();
                     for (PonderStateOverlayElement.Bar bar : value.bars()) {
                         JsonObject item = new JsonObject();
@@ -1795,7 +1794,7 @@ public final class PonderSreExtension {
                         data.add("progress", progress);
                     }
                     JsonArray lines = new JsonArray();
-                    value.lines().forEach(line -> lines.add(new JsonPrimitive(line.plain())));
+                    value.lines().forEach(line -> lines.add(line.toJson()));
                     data.add("lines", lines);
                     data.addProperty("color", value.color());
                     return data;

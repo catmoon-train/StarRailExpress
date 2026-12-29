@@ -2,16 +2,15 @@
   "formatVersion": 1,
   "id": "starrailexpress:role_tutorial.locksmith",
   "items": [
-    "noellesroles:noell_paperclip",
-    "trainmurdermystery:lockpick"
+    "starrailexpress:role_ponder_locksmith"
   ],
   "title": {
-    "en_us": "Locksmith",
     "zh_cn": "锁匠",
+    "en_us": "Locksmith",
     "zh_tw": "鎖匠"
   },
   "structures": [
-    "starrailexpress:role_tutorial_corridor"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -19,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Locksmith",
         "zh_cn": "锁匠",
+        "en_us": "Locksmith",
         "zh_tw": "鎖匠"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -35,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              6.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "locksmith_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -51,14 +51,14 @@
           "type": "text",
           "duration": 65,
           "text": {
-            "en_us": "Passenger team",
             "zh_cn": "平民阵营",
+            "en_us": "Passenger team",
             "zh_tw": "平民陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            6.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -71,14 +71,14 @@
           "type": "text",
           "duration": 112,
           "text": {
-            "en_us": "Learn a solid trade to feed your family!",
             "zh_cn": "学一门过硬的技术，养家糊口！",
+            "en_us": "Learn a solid trade to feed your family!",
             "zh_tw": "學一門過硬的技術，養家糊口！"
           },
           "point": [
-            3.0,
-            2.08,
-            6.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,636 +89,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "items",
-      "title": {
-        "en_us": "Locksmith",
-        "zh_cn": "锁匠",
-        "zh_tw": "鎖匠"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_items",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "locksmith",
-            "origin": [
-              1.6,
-              1.55,
-              4.6
-            ],
-            "spacing": 0.7,
-            "max": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:screwdriver",
-          "linkId": "locksmith_line_item_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 164,
-          "text": {
-            "en_us": "Screwdriver: repairs doors damaged by crowbars; invisible while held.",
-            "zh_cn": "螺丝刀：可以修复被撬棍破坏的门。手持时不可见。",
-            "zh_tw": "螺絲刀：可以修復被撬棍破壞的門。手持時不可見。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 174
-        },
-        {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "locksmith_main",
-            "pose": "crouching"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            2,
-            0,
-            5
-          ],
-          "blockPos2": [
-            4,
-            0,
-            7
-          ],
-          "duration": 240,
-          "color": "green"
-        },
-        {
-          "type": "idle",
-          "duration": 40
-        },
-        {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "locksmith_main",
-            "pose": "standing"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Crouch + right-click a door with the screwdriver to reset it and drop items reinforced onto it (works even when the door is locked by a lockpick).",
-            "zh_cn": "使用螺丝刀蹲下右键门可以将门重置并掉落加固在门上的道具（可以在门被撬锁器锁上的时候使用）。",
-            "zh_tw": "使用螺絲刀蹲下右鍵門可以將門重置並掉落加固在門上的道具（可以在門被撬鎖器鎖上的時候使用）。"
-          },
-          "point": [
-            3.0,
-            2.08,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:noell_key_blank",
-          "linkId": "locksmith_skill_item_2"
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "noellesroles:noell_key_blank",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            6.0
-          ],
-          "direction": "down"
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "locksmith_main",
-            "to": [
-              4.1,
-              1.0,
-              7.0
-            ],
-            "duration": 35
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Key Blank: right-click to enter the key-matching minigame. Fault tolerance fixed at 5; matching costs Inspiration, with the progress cost matching the chosen difficulty (2/3/4/7/8/9).",
-            "zh_cn": "钥胚：右键进入配钥小游戏。容错次数固定为5次；配钥匙需要消耗灵感，进度需求与所选难度灵感消耗一致（2/3/4/7/8/9）。",
-            "zh_tw": "鑰胚：右鍵進入配鑰小遊戲。容錯次數固定為5次；配鑰匙需要消耗靈感，進度需求與所選難度靈感消耗一致（2/3/4/7/8/9）。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "trainmurdermystery:lockpick",
-          "linkId": "locksmith_line_item_3",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "A key blank can make the following items (easiest to hardest): Attendant Key, Iron Door Key, Crowbar, Skeleton Key, Lockpick, Artisan Key",
-            "zh_cn": "钥胚可以配出以下道具(难度由易到难)：乘务员钥匙、铁门钥匙、撬棍、万能钥匙、开锁器、巧匠钥匙",
-            "zh_tw": "鑰胚可以配出以下道具(難度由易到難)：乘務員鑰匙、鐵門鑰匙、撬棍、萬能鑰匙、開鎖器、巧匠鑰匙"
-          },
-          "point": [
-            3.0,
-            2.64,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:noell_paperclip",
-          "linkId": "locksmith_line_item_4",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Paperclip: one-use door opener; directly opens doors not counter-locked by a lockpick; can be thrown.",
-            "zh_cn": "回形针：一次性开门道具，可直接打开未被撬锁器反锁的门，可以丢出。",
-            "zh_tw": "迴紋針：一次性開門道具，可直接打開未被撬鎖器反鎖的門，可以丟出。"
-          },
-          "point": [
-            3.0,
-            2.92,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:noell_artisan_key",
-          "linkId": "locksmith_line_item_5",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "locksmith_main",
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_main"
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Artisan Key: opens doors ignoring items on them and lockpick counter-locks, without breaking the Engineer's reinforced items; does not drop on death.",
-            "zh_cn": "巧匠钥匙：可无视门上的道具与撬锁器反锁直接开门，不会破坏门上工程师的加固道具，死亡时不会掉落。",
-            "zh_tw": "巧匠鑰匙：可無視門上的道具與撬鎖器反鎖直接開門，不會破壞門上工程師的加固道具，死亡時不會掉落。"
-          },
-          "point": [
-            3.0,
-            3.2,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Locksmith",
-        "zh_cn": "锁匠",
-        "zh_tw": "鎖匠"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_main"
-          }
-        },
-        {
-          "type": "set_block",
-          "block": "starrailexpress:light_blue_oak_door",
-          "blockProperties": {
-            "half": "lower",
-            "facing": "north"
-          },
-          "blockPos": [
-            3,
-            1,
-            6
-          ],
-          "blockPos2": [
-            3,
-            2,
-            6
-          ],
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
-            1,
-            6
-          ],
-          "duration": 180,
-          "color": "green"
-        },
-        {
-          "type": "starrailexpress:role_timer",
-          "parameters": {
-            "progress": [
-              0.0,
-              1.0
-            ],
-            "lines": [
-              "观察门 · 灵感 +1"
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.0,
-            1.55,
-            6.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:noell_key_blank",
-          "linkId": "locksmith_blank_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "show_controls",
-          "action": "right",
-          "item": "trainmurdermystery:lockpick",
-          "duration": 70,
-          "point": [
-            2.2,
-            2.2,
-            6.0
-          ],
-          "direction": "down",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            3,
-            1,
-            6
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 30
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Passive - Inspiration: observing any door within 4 blocks for 10 seconds straight grants 1 Inspiration point; store up to 18.",
-            "zh_cn": "被动-灵感：持续在4格内观察任意一扇门10秒可获得1点灵感，最多储存18点。",
-            "zh_tw": "被動-靈感：持續在4格內觀察任意一扇門10秒可獲得1點靈感，最多儲存18點。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "shop",
-      "title": {
-        "en_us": "Locksmith",
-        "zh_cn": "锁匠",
-        "zh_tw": "鎖匠"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_shop",
-          "attachKeyFrame": true,
-          "parameters": {
-            "role": "locksmith",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 128,
-          "text": {
-            "en_us": "Can buy Screwdrivers, Key Blanks, and Paperclips.",
-            "zh_cn": "可购买螺丝刀、钥胚、回形针。",
-            "zh_tw": "可購買螺絲刀、鑰胚、迴紋針。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 138
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "body",
-      "title": {
-        "en_us": "Locksmith",
-        "zh_cn": "锁匠",
-        "zh_tw": "鎖匠"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              6.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_main"
-          }
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              7.0
-            ],
-            "yaw": 180.0,
-            "linkId": "locksmith_victim"
-          }
-        },
-        {
-          "type": "starrailexpress:role_death",
-          "attachKeyFrame": true,
-          "parameters": {
-            "linkId": "locksmith_victim",
-            "pos": [
-              5.0,
-              1.0,
-              7.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "delay": 14
-          }
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "When the Locksmith dies, their Lockpick and Artisan Key pass to a nearby good player.",
-            "zh_cn": "锁匠死后，身上的开锁器和巧匠钥匙会传递给附近的好人。",
-            "zh_tw": "鎖匠死後，身上的開鎖器和巧匠鑰匙會傳遞給附近的好人。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            6.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
@@ -726,14 +98,14 @@
     {
       "id": "bond",
       "title": {
-        "en_us": "Locksmith",
         "zh_cn": "锁匠",
+        "en_us": "Locksmith",
         "zh_tw": "鎖匠"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -742,12 +114,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              6.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "locksmith_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -755,41 +140,56 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              7.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "locksmith_ally",
-            "outline": -10172216
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_bond",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "lines": [
-              {
-                "en_us": "Spawns bound with the Engineer (Civilian).",
-                "zh_cn": "与工程师(平民)绑定生成。",
-                "zh_tw": "與工程師(平民)綁定生成。"
-              }
-            ],
-            "color": -10172216
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
           }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "工程师",
+              "en_us": "Engineer",
+              "zh_tw": "工程師"
+            }
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 115,
           "text": {
-            "en_us": "Spawns bound with the Engineer (Civilian).",
             "zh_cn": "与工程师(平民)绑定生成。",
+            "en_us": "Spawns bound with the Engineer (Civilian).",
             "zh_tw": "與工程師(平民)綁定生成。"
           },
           "point": [
-            3.0,
-            1.8,
-            6.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -800,23 +200,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "vision",
       "title": {
-        "en_us": "Locksmith",
         "zh_cn": "锁匠",
+        "en_us": "Locksmith",
         "zh_tw": "鎖匠"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_corridor",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -825,43 +225,655 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              6.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "locksmith_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            6.0
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
           ],
-          "count": 1,
-          "item": "noellesroles:noell_key_blank",
-          "linkId": "locksmith_line_item_0",
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "10 秒",
+                "en_us": "10 s",
+                "zh_tw": "10 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 70
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.0556
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 18",
+                "en_us": "1 / 18",
+                "zh_tw": "1 / 18"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "持续在4格内观察任意一扇门10秒可获得1点灵感，最多储存18点。",
+            "en_us": "Passive - Inspiration: observing any door within 4 blocks for 10 seconds straight grants 1 Inspiration point; store up to 18.",
+            "zh_tw": "持續在4格內觀察任意一扇門10秒可獲得1點靈感，最多儲存18點。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "锁匠",
+        "en_us": "Locksmith",
+        "zh_tw": "鎖匠"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:screwdriver"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "螺丝刀",
+                "en_us": "Screwdriver",
+                "zh_tw": "螺絲刀"
+              },
+              {
+                "zh_cn": "钥胚",
+                "en_us": "Key Blank",
+                "zh_tw": "鑰胚"
+              },
+              {
+                "zh_cn": "回形针",
+                "en_us": "Paperclip",
+                "zh_tw": "迴紋針"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 128,
+          "text": {
+            "zh_cn": "可购买螺丝刀、钥胚、回形针。",
+            "en_us": "Can buy Screwdrivers, Key Blanks, and Paperclips.",
+            "zh_tw": "可購買螺絲刀、鑰胚、迴紋針。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 138
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:screwdriver"
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 164,
+          "text": {
+            "zh_cn": "螺丝刀：可以修复被撬棍破坏的门。手持时不可见。",
+            "en_us": "Screwdriver: repairs doors damaged by crowbars; invisible while held.",
+            "zh_tw": "螺絲刀：可以修復被撬棍破壞的門。手持時不可見。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 174
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:screwdriver",
+          "whileSneaking": true
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "使用螺丝刀潜行键右键门可以将门重置并掉落加固在门上的道具（可以在门被开锁器锁上的时候使用）。",
+            "en_us": "Crouch + right-click a door with the screwdriver to reset it and drop items reinforced onto it (works even when the door is locked by a lockpick).",
+            "zh_tw": "使用螺絲刀潛行鍵右鍵門可以將門重置並掉落加固在門上的道具（可以在門被開鎖器鎖上的時候使用）。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_key_blank"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:noell_key_blank"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.2222
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 9",
+                "en_us": "2 / 9",
+                "zh_tw": "2 / 9"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 30
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.2222,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "9 / 9",
+                "en_us": "9 / 9",
+                "zh_tw": "9 / 9"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_artisan_key"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 / 9",
+                "en_us": "0 / 9",
+                "zh_tw": "0 / 9"
+              },
+              {
+                "zh_cn": "巧匠钥匙",
+                "en_us": "Artisan Key",
+                "zh_tw": "巧匠鑰匙"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "钥胚：右键进入配钥小游戏。容错次数固定为5次；配钥匙需要消耗灵感，进度需求与所选难度灵感消耗一致（2/3/4/7/8/9）。",
+            "en_us": "Key Blank: right-click to enter the key-matching minigame. Fault tolerance fixed at 5; matching costs Inspiration, with the progress cost matching the chosen difficulty (2/3/4/7/8/9).",
+            "zh_tw": "鑰胚：右鍵進入配鑰小遊戲。容錯次數固定為5次；配鑰匙需要消耗靈感，進度需求與所選難度靈感消耗一致（2/3/4/7/8/9）。"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "乘务员钥匙",
+                "en_us": "Attendant Key",
+                "zh_tw": "乘務員鑰匙"
+              },
+              {
+                "zh_cn": "铁门钥匙",
+                "en_us": "Iron Door Key",
+                "zh_tw": "鐵門鑰匙"
+              },
+              {
+                "zh_cn": "撬棍",
+                "en_us": "Crowbar",
+                "zh_tw": "撬棍"
+              },
+              {
+                "zh_cn": "万能钥匙",
+                "en_us": "Master Key",
+                "zh_tw": "萬能鑰匙"
+              },
+              {
+                "zh_cn": "开锁器",
+                "en_us": "Lockpick",
+                "zh_tw": "開鎖器"
+              },
+              {
+                "zh_cn": "巧匠钥匙",
+                "en_us": "Artisan Key",
+                "zh_tw": "巧匠鑰匙"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "highlight_section",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "blockPos2": [
+            3,
+            1,
+            3
+          ],
+          "duration": 60,
+          "color": "green",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "钥胚可以配出以下道具(难度由易到难)：乘务员钥匙、铁门钥匙、撬棍、万能钥匙、开锁器、巧匠钥匙",
+            "en_us": "A key blank can make the following items (easiest to hardest): Attendant Key, Iron Door Key, Crowbar, Skeleton Key, Lockpick, Artisan Key",
+            "zh_tw": "鑰胚可以配出以下道具(難度由易到難)：乘務員鑰匙、鐵門鑰匙、撬棍、萬能鑰匙、開鎖器、巧匠鑰匙"
+          },
+          "point": [
+            2.5,
+            2.83,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_key_blank"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:noell_key_blank"
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 146,
           "text": {
-            "en_us": "Matching consumes 1 key blank whether it succeeds or fails.",
             "zh_cn": "配钥无论成功或失败都会消耗1个钥胚。",
+            "en_us": "Matching consumes 1 key blank whether it succeeds or fails.",
             "zh_tw": "配鑰無論成功或失敗都會消耗1個鑰胚。"
           },
           "point": [
-            3.0,
-            1.8,
-            6.0
+            2.64,
+            1.95,
+            3.36
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -872,8 +884,382 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": {
+        "zh_cn": "锁匠",
+        "en_us": "Locksmith",
+        "zh_tw": "鎖匠"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "false",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_paperclip"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:noell_paperclip"
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 18
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "throw",
+            "linkId": "a",
+            "item": "noellesroles:noell_paperclip",
+            "from": [
+              2.5,
+              2.1,
+              3.5
+            ],
+            "to": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "arc": 0.45,
+            "duration": 12
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "回形针：一次性开门道具，可直接打开未被开锁器反锁的门，可以丢出。",
+            "en_us": "Paperclip: one-use door opener; directly opens doors not counter-locked by a lockpick; can be thrown.",
+            "zh_tw": "迴紋針：一次性開門道具，可直接打開未被開鎖器反鎖的門，可以丟出。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_artisan_key"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
+          ],
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "noellesroles:noell_artisan_key"
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            1,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "lower",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "set_block",
+          "block": "starrailexpress:light_blue_oak_door",
+          "blockPos": [
+            3,
+            2,
+            3
+          ],
+          "attachKeyFrame": true,
+          "blockProperties": {
+            "half": "upper",
+            "facing": "north",
+            "open": "true",
+            "hinge": "left"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "巧匠钥匙：可无视门上的道具与开锁器反锁直接开门，不会破坏门上工程师的加固道具，死亡时不会掉落。",
+            "en_us": "Artisan Key: opens doors ignoring items on them and lockpick counter-locks, without breaking the Engineer's reinforced items; does not drop on death.",
+            "zh_tw": "巧匠鑰匙：可無視門上的道具與開鎖器反鎖直接開門，不會破壞門上工程師的加固道具，死亡時不會掉落。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:noell_artisan_key"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "noellesroles:lockpick"
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:lockpick"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "noellesroles:noell_artisan_key"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "锁匠死后，身上的开锁器和巧匠钥匙会传递给附近的好人。",
+            "en_us": "When the Locksmith dies, their Lockpick and Artisan Key pass to a nearby good player.",
+            "zh_tw": "鎖匠死後，身上的開鎖器和巧匠鑰匙會傳遞給附近的好人。"
+          },
+          "point": [
+            2.5,
+            2.39,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

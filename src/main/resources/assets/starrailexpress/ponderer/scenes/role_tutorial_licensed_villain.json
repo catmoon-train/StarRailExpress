@@ -5,8 +5,8 @@
     "starrailexpress:role_ponder_licensed_villain"
   ],
   "title": {
-    "en_us": "Dirty Cop",
     "zh_cn": "黑警",
+    "en_us": "Dirty Cop",
     "zh_tw": "黑警"
   },
   "structures": [
@@ -18,8 +18,8 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Dirty Cop",
         "zh_cn": "黑警",
+        "en_us": "Dirty Cop",
         "zh_tw": "黑警"
       },
       "steps": [
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "licensed_villain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 106,
           "text": {
-            "en_us": "Has its own independent win condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has its own independent win condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +90,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            3,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 106,
           "text": {
-            "en_us": "Bring justice to what you deem unjust",
             "zh_cn": "为你认为不公的事情带去正义",
+            "en_us": "Bring justice to what you deem unjust",
             "zh_tw": "為你認為不公的事情帶去正義"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,17 +118,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "objective",
       "title": {
-        "en_us": "Dirty Cop",
         "zh_cn": "黑警",
+        "en_us": "Dirty Cop",
         "zh_tw": "黑警"
       },
       "steps": [
@@ -141,75 +143,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "licensed_villain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "licensed_villain",
-            "columns": 4
-          }
-        },
-        {
-          "type": "text",
-          "duration": 119,
-          "text": {
-            "en_us": "Shop: Service Revolver, Handcuffs, Lockpick.",
-            "zh_cn": "商店：制式左轮、手铐、开锁器。",
-            "zh_tw": "商店：制式左輪、手銬、開鎖器。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 129
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "form",
-      "title": {
-        "en_us": "Dirty Cop",
-        "zh_cn": "黑警",
-        "zh_tw": "黑警"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_common",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "licensed_villain_main"
+              3.5
+            ]
           }
         },
         {
@@ -217,30 +169,73 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "licensed_villain_psycho",
-            "outline": 4281019179
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_disguise",
+          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF3B3B"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:derringer"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
             "lines": [
               {
-                "en_us": "Has Dirty Cop see-through (everyone shows as your color; when Dirty Cop Time triggers, see-through targets show red).",
-                "zh_cn": "拥有黑警透视（看所有人为自己的颜色，触发黑警时刻时，透视目标玩家为红色）。",
-                "zh_tw": "擁有黑警透視（看所有人為自己的顏色，觸發黑警時刻時，透視目標玩家為紅色）。"
+                "zh_cn": "180 秒",
+                "en_us": "180 s",
+                "zh_tw": "180 秒"
               },
               {
-                "en_us": "When survivors drop below 40% of the starting count, Dirty Cop Time triggers: gain a Derringer; you must kill the largest team on the map (Killer / Civilian / Neutral) to win independently (target players show red in see-through). If you kill anyone outside the target team, you die of remorse.",
-                "zh_cn": "当存活人数不足开局人数的40%时触发黑警时刻：获得一把德林加手枪，须击杀当前场上人数最多的阵营（杀手/平民/中立）以独立获胜(目标玩家会在透视中显示为红色)。此时若击杀目标阵营以外的玩家则会因悔恨自尽而死。",
-                "zh_tw": "當存活人數不足開局人數的40%時觸發黑警時刻：獲得一把德林加手槍，須擊殺當前場上人數最多的陣營（殺手/平民/中立）以獨立獲勝(目標玩家會在透視中顯示為紅色)。此時若擊殺目標陣營以外的玩家則會因悔恨自盡而死。"
+                "zh_cn": "德林加手枪",
+                "en_us": "Derringer",
+                "zh_tw": "德林加手槍"
               }
             ]
           }
@@ -249,14 +244,14 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Has Dirty Cop see-through (everyone shows as your color; when Dirty Cop Time triggers, see-through targets show red).",
-            "zh_cn": "拥有黑警透视（看所有人为自己的颜色，触发黑警时刻时，透视目标玩家为红色）。",
-            "zh_tw": "擁有黑警透視（看所有人為自己的顏色，觸發黑警時刻時，透視目標玩家為紅色）。"
+            "zh_cn": "当存活人数不足开局人数的40%时触发黑警时刻：获得一把德林加手枪，须击杀当前场上人数最多的阵营（杀手/平民/中立）以独立获胜(目标玩家会在透视中显示为红色)。此时若击杀目标阵营以外的玩家则会因悔恨自尽而死。",
+            "en_us": "When survivors drop below 40% of the starting count, Dirty Cop Time triggers: gain a Derringer; you must kill the largest team on the map (Killer / Civilian / Neutral) to win independently (target players show red in see-through). If you kill anyone outside the target team, you die of remorse.",
+            "zh_tw": "當存活人數不足開局人數的40%時觸發黑警時刻：獲得一把德林加手槍，須擊殺當前場上人數最多的陣營（殺手/平民/中立）以獨立獲勝(目標玩家會在透視中顯示為紅色)。此時若擊殺目標陣營以外的玩家則會因悔恨自盡而死。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -266,44 +261,108 @@
           "duration": 200
         },
         {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
-            ],
-            "yaw": 180.0,
-            "linkId": "licensed_villain_death_target_1",
-            "outline": 4281019179
+            "action": "face",
+            "linkId": "a",
+            "yaw": -71.57
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFF3B3B"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:derringer"
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "拥有黑警透视（看所有人为自己的颜色，触发黑警时刻时，透视目标玩家为红色）。",
+            "en_us": "Has Dirty Cop see-through (everyone shows as your color; when Dirty Cop Time triggers, see-through targets show red).",
+            "zh_tw": "擁有黑警透視（看所有人為自己的顏色，觸發黑警時刻時，透視目標玩家為紅色）。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
           }
         },
         {
           "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "licensed_villain_death_target_1",
+            "linkId": "a",
             "pos": [
-              5.0,
+              2.5,
               1.0,
-              2.0
-            ],
-            "name": "ponder.starrailexpress.label.victim"
-          },
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "When survivors drop below 40% of the starting count, Dirty Cop Time triggers: gain a Derringer; you must kill the largest team on the map (Killer / Civilian / Neutral) to win independently (target players show red in see-through). If you kill anyone outside the target team, you die of remorse.",
-            "zh_cn": "当存活人数不足开局人数的40%时触发黑警时刻：获得一把德林加手枪，须击杀当前场上人数最多的阵营（杀手/平民/中立）以独立获胜(目标玩家会在透视中显示为红色)。此时若击杀目标阵营以外的玩家则会因悔恨自尽而死。",
-            "zh_tw": "當存活人數不足開局人數的40%時觸發黑警時刻：獲得一把德林加手槍，須擊殺當前場上人數最多的陣營（殺手/平民/中立）以獨立獲勝(目標玩家會在透視中顯示為紅色)。此時若擊殺目標陣營以外的玩家則會因悔恨自盡而死。"
+            "zh_cn": "黑警时刻限时3分钟，时间耗尽仍未达成目标时，黑警会立刻死亡（死因：到达不了那个地方）。",
+            "en_us": "Dirty Cop Time lasts 3 minutes; when the timer runs out with the target team still alive, you die immediately (you could not reach that place).",
+            "zh_tw": "黑警時刻限時3分鐘，時間耗盡仍未達成目標時，黑警會立刻死亡（死因：到達不了那個地方）。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -314,17 +373,17 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "details",
+      "id": "combat",
       "title": {
-        "en_us": "Dirty Cop",
         "zh_cn": "黑警",
+        "en_us": "Dirty Cop",
         "zh_tw": "黑警"
       },
       "steps": [
@@ -339,43 +398,309 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "licensed_villain_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:derringer"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            2.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true,
+          "item": "trainmurdermystery:derringer"
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "pos": [
+              6.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
           ],
-          "count": 1,
-          "item": "trainmurdermystery:standard_revolver",
-          "linkId": "licensed_villain_line_item_0",
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当存活人数不足开局人数的40%时触发黑警时刻：获得一把德林加手枪，须击杀当前场上人数最多的阵营（杀手/平民/中立）以独立获胜(目标玩家会在透视中显示为红色)。此时若击杀目标阵营以外的玩家则会因悔恨自尽而死。",
+            "en_us": "When survivors drop below 40% of the starting count, Dirty Cop Time triggers: gain a Derringer; you must kill the largest team on the map (Killer / Civilian / Neutral) to win independently (target players show red in see-through). If you kill anyone outside the target team, you die of remorse.",
+            "zh_tw": "當存活人數不足開局人數的40%時觸發黑警時刻：獲得一把德林加手槍，須擊殺當前場上人數最多的陣營（殺手/平民/中立）以獨立獲勝(目標玩家會在透視中顯示為紅色)。此時若擊殺目標陣營以外的玩家則會因悔恨自盡而死。"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": {
+        "zh_cn": "黑警",
+        "en_us": "Dirty Cop",
+        "zh_tw": "黑警"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 0.5
+            },
+            "lines": [
+              {
+                "zh_cn": "1 / 2",
+                "en_us": "1 / 2",
+                "zh_tw": "1 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 14
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.5,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "item": "trainmurdermystery:standard_revolver"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "制式左轮",
+                "en_us": "Standard Revolver",
+                "zh_tw": "制式左輪"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 119,
           "text": {
-            "en_us": "Complete 2 tasks to gain a Service Revolver.",
             "zh_cn": "完成2个任务获得一把制式左轮。",
+            "en_us": "Complete 2 tasks to gain a Service Revolver.",
             "zh_tw": "完成2個任務獲得一把制式左輪。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            3.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -385,34 +710,86 @@
           "duration": 129
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "crouching"
+          }
+        },
+        {
+          "type": "show_controls",
+          "action": "right",
+          "point": [
+            3.95,
+            1.9,
+            3.5
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
+          "direction": "down",
+          "duration": 60,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "a",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            4,
+            0,
+            3
           ],
-          "count": 1,
-          "item": "noellesroles:handcuffs",
-          "linkId": "licensed_villain_line_item_1",
           "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 112,
           "text": {
-            "en_us": "Can remove Handcuffs (like the Sheriff).",
             "zh_cn": "可以取下手铐（同警长）。",
+            "en_us": "Can remove Handcuffs (like the Sheriff).",
             "zh_tw": "可以取下手銬（同警長）。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            3.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -422,17 +799,76 @@
           "duration": 122
         },
         {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              4.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -63.43
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "放贷人",
+              "en_us": "Lender",
+              "zh_tw": "放貸人"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFF3B3B"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            5,
+            0,
+            4
+          ],
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "Note: Killer-side neutrals count as Killer team for the Dirty Cop, and good-side neutrals count as Passenger team",
             "zh_cn": "注：杀手方中立玩家会被黑警计入杀手阵营，好人方中立玩家会被计入平民阵营",
+            "en_us": "Note: Killer-side neutrals count as Killer team for the Dirty Cop, and good-side neutrals count as Passenger team",
             "zh_tw": "注：殺手方中立玩家會被黑警計入殺手陣營，好人方中立玩家會被計入平民陣營"
           },
           "point": [
-            3.0,
-            2.36,
-            3.0
+            3.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -443,8 +879,8 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

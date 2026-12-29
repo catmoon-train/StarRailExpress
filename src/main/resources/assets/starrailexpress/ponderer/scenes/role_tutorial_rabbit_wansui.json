@@ -5,12 +5,12 @@
     "starrailexpress:role_ponder_rabbit_wansui"
   ],
   "title": {
-    "en_us": "Rabbit wansui",
     "zh_cn": "兔兔万岁",
+    "en_us": "Rabbit wansui",
     "zh_tw": "兔兔萬歲"
   },
   "structures": [
-    "starrailexpress:role_tutorial_carriage"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -18,14 +18,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Rabbit wansui",
         "zh_cn": "兔兔万岁",
+        "en_us": "Rabbit wansui",
         "zh_tw": "兔兔萬歲"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_carriage",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -34,12 +34,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              4.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "rabbit_wansui_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -50,14 +51,14 @@
           "type": "text",
           "duration": 61,
           "text": {
-            "en_us": "Neutral team",
             "zh_cn": "中立阵营",
+            "en_us": "Neutral team",
             "zh_tw": "中立陣營"
           },
           "point": [
-            4.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -70,14 +71,14 @@
           "type": "text",
           "duration": 106,
           "text": {
-            "en_us": "Has its own independent win condition",
             "zh_cn": "拥有独立胜利条件",
+            "en_us": "Has its own independent win condition",
             "zh_tw": "擁有獨立勝利條件"
           },
           "point": [
-            4.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -89,23 +90,24 @@
         {
           "type": "indicate_success",
           "blockPos": [
-            4,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 182,
           "text": {
-            "en_us": "Every passenger on the train — all of them! All of them! — turn into rabbits!!!",
             "zh_cn": "把列车上的乘客，全部！全部！变成兔兔！！！",
+            "en_us": "Every passenger on the train — all of them! All of them! — turn into rabbits!!!",
             "zh_tw": "把列車上的乘客，全部！全部！變成兔兔！！！"
           },
           "point": [
-            4.0,
-            2.36,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -116,23 +118,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "form",
+      "id": "skill",
       "title": {
-        "en_us": "Rabbit wansui",
         "zh_cn": "兔兔万岁",
+        "en_us": "Rabbit wansui",
         "zh_tw": "兔兔萬歲"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_carriage",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -141,12 +143,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              4.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "rabbit_wansui_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
@@ -154,12 +169,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              6.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "rabbit_wansui_target"
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
@@ -167,73 +183,122 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              4.0,
+              5.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "rabbit_wansui_third"
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
           }
         },
         {
-          "type": "starrailexpress:role_hide",
-          "parameters": {
-            "linkId": "rabbit_wansui_main",
-            "visible": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_disguise",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "label": "ponder.starrailexpress.label.psycho",
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
             "lines": [
               {
-                "en_us": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
-                "zh_cn": "使用技能花费25金币将列车上的玩家变为兔兔！",
-                "zh_tw": "使用技能花費25金幣將列車上的玩家變為兔兔！"
-              },
-              {
-                "en_us": "You win when all players have become Rabbits.",
-                "zh_cn": "当所有玩家均变成兔兔时你获胜。",
-                "zh_tw": "當所有玩家均變成兔兔時你獲勝。"
-              },
-              {
-                "en_us": "After being turned into a Rabbit, a player cannot act for 5s and cannot speak for 30s.",
-                "zh_cn": "玩家被变为兔兔后将会在5s内无法行动，30s内无法说话。",
-                "zh_tw": "玩家被變為兔兔後將會在5s內無法行動，30s內無法說話。"
-              },
-              {
-                "en_us": "After you die, players turned into Rabbits revert to normal.",
-                "zh_cn": "你死后变为兔兔的玩家将会恢复原状。",
-                "zh_tw": "你死後變為兔兔的玩家將會恢復原狀。"
-              },
-              {
-                "en_us": "You can use the skill to become a Rabbit at any time.",
-                "zh_cn": "你可以随时使用技能变成兔兔。",
-                "zh_tw": "你可以隨時使用技能變成兔兔。"
+                "zh_cn": "-25 金币",
+                "en_us": "-25 coins",
+                "zh_tw": "-25 金幣"
               }
-            ],
-            "color": 16753920
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFB347"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "scale": 0.6
           }
         },
         {
           "type": "idle",
-          "duration": 25
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "5 秒",
+                "en_us": "5 s",
+                "zh_tw": "5 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 12
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            4,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 173,
           "text": {
-            "en_us": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
             "zh_cn": "使用技能花费25金币将列车上的玩家变为兔兔！",
+            "en_us": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
             "zh_tw": "使用技能花費25金幣將列車上的玩家變為兔兔！"
           },
           "point": [
-            4.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -243,45 +308,70 @@
           "duration": 183
         },
         {
-          "type": "text",
-          "duration": 121,
-          "text": {
-            "en_us": "You win when all players have become Rabbits.",
-            "zh_cn": "当所有玩家均变成兔兔时你获胜。",
-            "zh_tw": "當所有玩家均變成兔兔時你獲勝。"
-          },
-          "point": [
-            4.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "crouching"
+          }
         },
         {
-          "type": "idle",
-          "duration": 131
-        },
-        {
-          "type": "indicate_success",
+          "type": "indicate_redstone",
           "blockPos": [
             4,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.1667,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "30 秒",
+                "en_us": "30 s",
+                "zh_tw": "30 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 24
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "pose": "standing"
+          }
         },
         {
           "type": "text",
           "duration": 190,
           "text": {
-            "en_us": "After being turned into a Rabbit, a player cannot act for 5s and cannot speak for 30s.",
             "zh_cn": "玩家被变为兔兔后将会在5s内无法行动，30s内无法说话。",
+            "en_us": "After being turned into a Rabbit, a player cannot act for 5s and cannot speak for 30s.",
             "zh_tw": "玩家被變為兔兔後將會在5s內無法行動，30s內無法說話。"
           },
           "point": [
-            4.0,
-            2.36,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -291,45 +381,350 @@
           "duration": 200
         },
         {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-25 金币",
+                "en_us": "-25 coins",
+                "zh_tw": "-25 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFB347"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "scale": 0.6
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 26
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "2 / 2",
+                "en_us": "2 / 2",
+                "zh_tw": "2 / 2"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.progress"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFB347"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "c",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
           "type": "text",
-          "duration": 148,
+          "duration": 121,
           "text": {
-            "en_us": "After you die, players turned into Rabbits revert to normal.",
-            "zh_cn": "你死后变为兔兔的玩家将会恢复原状。",
-            "zh_tw": "你死後變為兔兔的玩家將會恢復原狀。"
+            "zh_cn": "当所有玩家均变成兔兔时你获胜。",
+            "en_us": "You win when all players have become Rabbits.",
+            "zh_tw": "當所有玩家均變成兔兔時你獲勝。"
           },
           "point": [
-            4.0,
-            2.64,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 158
+          "duration": 131
         },
         {
-          "type": "indicate_success",
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
           "blockPos": [
-            4,
+            2,
             0,
             3
-          ]
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 173,
+          "text": {
+            "zh_cn": "使用技能花费25金币将列车上的玩家变为兔兔！",
+            "en_us": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
+            "zh_tw": "使用技能花費25金幣將列車上的玩家變為兔兔！"
+          },
+          "point": [
+            2.5,
+            2.61,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 183
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "title": {
+        "zh_cn": "兔兔万岁",
+        "en_us": "Rabbit wansui",
+        "zh_tw": "兔兔萬歲"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "next_ability",
+            "text": "ponder.starrailexpress.ponder.press_next_ability",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "idle",
+          "duration": 34
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "scale": 0.6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFB347"
+          }
         },
         {
           "type": "text",
           "duration": 135,
           "text": {
-            "en_us": "You can use the skill to become a Rabbit at any time.",
             "zh_cn": "你可以随时使用技能变成兔兔。",
+            "en_us": "You can use the skill to become a Rabbit at any time.",
             "zh_tw": "你可以隨時使用技能變成兔兔。"
           },
           "point": [
-            4.0,
-            2.92,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -339,49 +734,343 @@
           "duration": 145
         },
         {
-          "type": "starrailexpress:role_hide",
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "rabbit_wansui_target",
-            "visible": false
-          },
-          "attachKeyFrame": true
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
         },
         {
-          "type": "starrailexpress:role_hide",
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "rabbit_wansui_third",
-            "visible": false
+            "lines": [
+              {
+                "zh_cn": "-25 金币",
+                "en_us": "-25 coins",
+                "zh_tw": "-25 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFB347"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "scale": 0.6
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "a",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFFF00"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "当游戏仅因兔兔万岁存活而无法结束时，所有兔兔万岁和兔兔都会发光。",
+            "en_us": "When the round is locked only because Rabbit Wansui players are still alive, all Rabbit Wansui players and Rabbits glow.",
+            "zh_tw": "當遊戲僅因兔兔萬歲存活而無法結束時，所有兔兔萬歲和兔兔都會發光。"
           },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
-          "type": "create_entity",
-          "entity": "minecraft:rabbit",
-          "pos": [
-            6.0,
-            1.0,
-            2.0
-          ],
-          "yaw": 180.0,
-          "linkId": "rabbit_wansui_rabbit_1",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "create_entity",
-          "entity": "minecraft:rabbit",
-          "pos": [
-            4.0,
-            1.0,
-            2.0
-          ],
-          "yaw": 180.0,
-          "linkId": "rabbit_wansui_rabbit_2",
-          "attachKeyFrame": true
+          "type": "idle",
+          "duration": 200
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "title": {
+        "zh_cn": "兔兔万岁",
+        "en_us": "Rabbit wansui",
+        "zh_tw": "兔兔萬歲"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              4.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "c",
+            "skin": "minecraft:textures/entity/player/wide/kai.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_currency",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "-25 金币",
+                "en_us": "-25 coins",
+                "zh_tw": "-25 金幣"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFFB347"
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "scale": 0.6
+          }
+        },
+        {
+          "type": "text",
+          "duration": 173,
+          "text": {
+            "zh_cn": "使用技能花费25金币将列车上的玩家变为兔兔！",
+            "en_us": "Use the skill to spend 25 coin and turn players on the train into Rabbits!",
+            "zh_tw": "使用技能花費25金幣將列車上的玩家變為兔兔！"
+          },
+          "point": [
+            2.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 183
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_walk",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "c",
+            "to": [
+              3.5,
+              1.0,
+              3.5
+            ],
+            "duration": 12
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "c",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "c",
+            "duration": 6
+          }
+        },
+        {
+          "type": "starrailexpress:role_death",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_scale",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "scale": 1.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "off"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            3,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "text",
+          "duration": 148,
+          "text": {
+            "zh_cn": "你死后变为兔兔的玩家将会恢复原状。",
+            "en_us": "After you die, players turned into Rabbits revert to normal.",
+            "zh_tw": "你死後變為兔兔的玩家將會恢復原狀。"
+          },
+          "point": [
+            2.5,
+            2.17,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 158
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

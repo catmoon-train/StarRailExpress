@@ -5,15 +5,16 @@
     "noellesroles:jetpack",
     "noellesroles:throwing_knife",
     "trainmurdermystery:crowbar",
-    "trainmurdermystery:lockpick"
+    "trainmurdermystery:lockpick",
+    "trainmurdermystery:grenade"
   ],
   "title": {
-    "en_us": "Shadow Falcon",
     "zh_cn": "影隼",
+    "en_us": "Shadow Falcon",
     "zh_tw": "影隼"
   },
   "structures": [
-    "starrailexpress:role_tutorial_room"
+    "starrailexpress:role_tutorial_common"
   ],
   "tags": [],
   "customTags": {},
@@ -21,14 +22,14 @@
     {
       "id": "faction",
       "title": {
-        "en_us": "Shadow Falcon",
         "zh_cn": "影隼",
+        "en_us": "Shadow Falcon",
         "zh_tw": "影隼"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -37,12 +38,13 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
@@ -53,14 +55,14 @@
           "type": "text",
           "duration": 59,
           "text": {
-            "en_us": "Killer team",
             "zh_cn": "杀手阵营",
+            "en_us": "Killer team",
             "zh_tw": "殺手陣營"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -73,14 +75,14 @@
           "type": "text",
           "duration": 101,
           "text": {
-            "en_us": "Win together with the Killer team!",
             "zh_cn": "黑翼将遮蔽天空！",
+            "en_us": "Win together with the Killer team!",
             "zh_tw": "黑翼將遮蔽天空！"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -91,23 +93,23 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "items",
+      "id": "skill",
       "title": {
-        "en_us": "Shadow Falcon",
         "zh_cn": "影隼",
+        "en_us": "Shadow Falcon",
         "zh_tw": "影隼"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -116,57 +118,580 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_items",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "shadow_falcon",
-            "origin": [
-              1.6,
-              1.55,
-              1.6
-            ],
-            "spacing": 0.7,
-            "max": 4
+            "linkId": "a",
+            "pos": [
+              1.5,
+              1.0,
+              3.5
+            ]
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "a",
+            "yaw": -90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            1,
+            0,
+            3
           ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:jetpack",
-          "linkId": "shadow_falcon_line_item_0",
           "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 1.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "60 秒",
+                "en_us": "60 s",
+                "zh_tw": "60 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 85,
+          "text": {
+            "zh_cn": "主动技能-掠食：",
+            "en_us": "Active skill - Predation:",
+            "zh_tw": "主動技能-掠食："
+          },
+          "point": [
+            1.5,
+            1.95,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 95
+        },
+        {
+          "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
+          "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              1.15,
+              2.55,
+              3.5
+            ],
+            "direction": "down",
+            "duration": 50
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              2.2,
+              3.5
+            ],
+            "duration": 12,
+            "from": [
+              1.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "fall_flying"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.05,
+                "color": -16776961
+              }
+            ],
+            "progress": {
+              "before": 1.0,
+              "after": 0.3333
+            },
+            "lines": [
+              {
+                "zh_cn": "20 秒",
+                "en_us": "20 s",
+                "zh_tw": "20 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开局60秒冷却，使用后开启创造飞行能力(双击跳跃键起飞)，技能期间浮空时拥有1层临时护盾(着陆后立刻消失，且重新起飞时不会补充护盾)，临时护盾会在技能结束后立刻消失。",
+            "en_us": "60s starting cooldown; on use you gain creative flight (double-tap space to take off). While airborne during the skill you have 1 temporary shield (it vanishes on landing and does not refill on takeoff); the shield disappears when the skill ends.",
+            "zh_tw": "開局60秒冷卻，使用後開啟創造飛行能力(雙擊跳躍鍵起飛)，技能期間浮空時擁有1層臨時護盾(著陸後立刻消失，且重新起飛時不會補充護盾)，臨時護盾會在技能結束後立刻消失。"
+          },
+          "point": [
+            2.5,
+            3.37,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              2.2,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.05,
+                "after": 0.0,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "indicate_redstone",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              2.4,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "fall_flying"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_vitals",
+          "attachKeyFrame": true,
+          "parameters": {
+            "bars": [
+              {
+                "label": "ponder.starrailexpress.label.shield",
+                "before": 0.0,
+                "after": 0.0,
+                "color": -16776961
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "duration": 190,
+          "text": {
+            "zh_cn": "开局60秒冷却，使用后开启创造飞行能力(双击跳跃键起飞)，技能期间浮空时拥有1层临时护盾(着陆后立刻消失，且重新起飞时不会补充护盾)，临时护盾会在技能结束后立刻消失。",
+            "en_us": "60s starting cooldown; on use you gain creative flight (double-tap space to take off). While airborne during the skill you have 1 temporary shield (it vanishes on landing and does not refill on takeoff); the shield disappears when the skill ends.",
+            "zh_tw": "開局60秒冷卻，使用後開啟創造飛行能力(雙擊跳躍鍵起飛)，技能期間浮空時擁有1層臨時護盾(著陸後立刻消失，且重新起飛時不會補充護盾)，臨時護盾會在技能結束後立刻消失。"
+          },
+          "point": [
+            2.5,
+            3.79,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 200
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.3333,
+              "after": 0.0
+            },
+            "lines": [
+              {
+                "zh_cn": "0 秒",
+                "en_us": "0 s",
+                "zh_tw": "0 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "standing"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 103,
+          "text": {
+            "zh_cn": "技能结束后进入240秒冷却。",
+            "en_us": "240s cooldown after the skill ends.",
+            "zh_tw": "技能結束後進入240秒冷卻。"
+          },
+          "point": [
+            2.5,
+            4.01,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 113
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_timer",
+          "attachKeyFrame": true,
+          "parameters": {
+            "progress": {
+              "before": 0.0,
+              "after": 1.0
+            },
+            "lines": [
+              {
+                "zh_cn": "240 秒",
+                "en_us": "240 s",
+                "zh_tw": "240 秒"
+              }
+            ]
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 16
+        },
+        {
+          "type": "text",
+          "duration": 103,
+          "text": {
+            "zh_cn": "技能结束后进入240秒冷却。",
+            "en_us": "240s cooldown after the skill ends.",
+            "zh_tw": "技能結束後進入240秒冷卻。"
+          },
+          "point": [
+            2.5,
+            4.23,
+            3.5
+          ],
+          "placeNearTarget": true,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "idle",
+          "duration": 113
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": 14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "movement",
+      "title": {
+        "zh_cn": "影隼",
+        "en_us": "Shadow Falcon",
+        "zh_tw": "影隼"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_teleport",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              5.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "喷气背包",
+                "en_us": "Jetpack",
+                "zh_tw": "噴氣背包"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "a",
+            "pose": "fall_flying"
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              2.4,
+              3.5
+            ],
+            "duration": 10,
+            "from": [
+              2.5,
+              1.0,
+              3.5
+            ]
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "glide",
+            "linkId": "a",
+            "to": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "duration": 6,
+            "from": [
+              2.5,
+              2.4,
+              3.5
+            ]
+          }
         },
         {
           "type": "text",
           "duration": 175,
           "text": {
-            "en_us": "You start with a jetpack; using it costs no durability and you push harder.",
             "zh_cn": "你初始获得一个喷气背包，你使用喷气背包不会消耗耐久且推进能力更强。",
+            "en_us": "You start with a jetpack; using it costs no durability and you push harder.",
             "zh_tw": "你初始獲得一個噴氣背包，你使用噴氣背包不會消耗耐久且推進能力更強。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -176,137 +701,73 @@
           "duration": 185
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "title": {
-        "en_us": "Shadow Falcon",
-        "zh_cn": "影隼",
-        "zh_tw": "影隼"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_pose",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+            "linkId": "a",
+            "pose": "crouching"
           }
         },
         {
-          "type": "starrailexpress:role_skill",
-          "parameters": {
-            "label": "ponder.starrailexpress.label.skill",
-            "lines": [
-              {
-                "en_us": "60s starting cooldown; on use you gain creative flight (double-tap space to take off). While airborne during the skill you have 1 temporary shield (it vanishes on landing and does not refill on takeoff); the shield disappears when the skill ends.",
-                "zh_cn": "开局60秒冷却，使用后开启创造飞行能力(双击空格起飞)，技能期间浮空时拥有1层临时护盾(着陆后立刻消失，且重新起飞时不会补充护盾)，临时护盾会在技能结束后立刻消失。",
-                "zh_tw": "開局60秒冷卻，使用後開啟創造飛行能力(雙擊空格起飛)，技能期間浮空時擁有1層臨時護盾(著陸後立刻消失，且重新起飛時不會補充護盾)，臨時護盾會在技能結束後立刻消失。"
-              },
-              {
-                "en_us": "240s cooldown after the skill ends.",
-                "zh_cn": "技能结束后进入240秒冷却。",
-                "zh_tw": "技能結束後進入240秒冷卻。"
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
           "type": "starrailexpress:role_key",
+          "attachKeyFrame": true,
           "parameters": {
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
             "point": [
-              3.0,
-              2.9,
-              3.0
+              2.15,
+              2.55,
+              3.5
             ],
             "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_pose",
-          "parameters": {
-            "linkId": "shadow_falcon_main",
-            "pose": "crouching"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            2,
-            0,
-            2
-          ],
-          "blockPos2": [
-            4,
-            0,
-            4
-          ],
-          "duration": 240,
-          "color": "green"
+            "duration": 50
+          }
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 16
         },
         {
           "type": "starrailexpress:role_pose",
+          "attachKeyFrame": true,
           "parameters": {
-            "linkId": "shadow_falcon_main",
+            "linkId": "a",
             "pose": "standing"
-          },
-          "attachKeyFrame": true
+          }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:jetpack",
-          "linkId": "shadow_falcon_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "喷气背包",
+                "en_us": "Jetpack",
+                "zh_tw": "噴氣背包"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
         },
         {
           "type": "text",
           "duration": 130,
           "text": {
+            "zh_cn": "潜行键按技能键可脱下喷气背包和鞘翅",
             "en_us": "Sneak + skill key to remove the jetpack and elytra",
-            "zh_cn": "蹲下按技能键可脱下喷气背包和鞘翅",
-            "zh_tw": "蹲下按技能鍵可脫下噴氣背包和鞘翅"
+            "zh_tw": "潛行鍵按技能鍵可脫下噴氣背包和鞘翅"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -317,262 +778,71 @@
         },
         {
           "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_walk",
-          "parameters": {
-            "linkId": "shadow_falcon_main",
-            "to": [
-              4.1,
-              1.0,
-              2.0
-            ],
-            "duration": 40
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            5,
-            0,
-            2
-          ],
-          "blockPos2": [
-            5,
-            0,
-            2
-          ],
-          "duration": 200,
-          "color": "green"
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 25
-        },
-        {
-          "type": "text",
-          "duration": 85,
-          "text": {
-            "en_us": "Active skill - Predation:",
-            "zh_cn": "主动技能-掠食：",
-            "zh_tw": "主動技能-掠食："
-          },
-          "point": [
-            3.0,
-            2.08,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 95
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              5.0,
-              1.0,
-              2.0
+            "keyBind": "ability",
+            "text": "ponder.starrailexpress.ponder.press_skill",
+            "point": [
+              2.15,
+              2.55,
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "shadow_falcon_skill_target_2",
-            "outline": -13676721
+            "direction": "down",
+            "duration": 50
           }
         },
         {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_vitals",
-          "parameters": {
-            "bars": [
-              {
-                "label": "ponder.starrailexpress.label.vitals",
-                "before": 0.35,
-                "after": 1.0,
-                "color": -65536
-              },
-              {
-                "label": "ponder.starrailexpress.label.shield",
-                "before": 0.0,
-                "after": 0.7,
-                "color": -16776961
-              }
-            ]
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "indicate_success",
+          "type": "indicate_redstone",
           "blockPos": [
-            5,
-            0,
-            2
-          ]
-        },
-        {
-          "type": "idle",
-          "duration": 35
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:mercenary_guard",
-          "linkId": "shadow_falcon_line_item_2",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "60s starting cooldown; on use you gain creative flight (double-tap space to take off). While airborne during the skill you have 1 temporary shield (it vanishes on landing and does not refill on takeoff); the shield disappears when the skill ends.",
-            "zh_cn": "开局60秒冷却，使用后开启创造飞行能力(双击空格起飞)，技能期间浮空时拥有1层临时护盾(着陆后立刻消失，且重新起飞时不会补充护盾)，临时护盾会在技能结束后立刻消失。",
-            "zh_tw": "開局60秒冷卻，使用後開啟創造飛行能力(雙擊空格起飛)，技能期間浮空時擁有1層臨時護盾(著陸後立刻消失，且重新起飛時不會補充護盾)，臨時護盾會在技能結束後立刻消失。"
-          },
-          "point": [
-            3.0,
-            2.36,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "starrailexpress:role_key",
-          "parameters": {
-            "point": [
-              3.0,
-              2.9,
-              3.0
-            ],
-            "direction": "down",
-            "duration": 60,
-            "keyBind": "ability"
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "highlight_section",
-          "blockPos": [
-            3,
+            2,
             0,
             3
           ],
-          "duration": 220,
-          "color": "blue"
+          "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 40
+          "duration": 16
         },
         {
           "type": "text",
-          "duration": 103,
+          "duration": 130,
           "text": {
-            "en_us": "240s cooldown after the skill ends.",
-            "zh_cn": "技能结束后进入240秒冷却。",
-            "zh_tw": "技能結束後進入240秒冷卻。"
+            "zh_cn": "潜行键按技能键可脱下喷气背包和鞘翅",
+            "en_us": "Sneak + skill key to remove the jetpack and elytra",
+            "zh_tw": "潛行鍵按技能鍵可脫下噴氣背包和鞘翅"
           },
           "point": [
-            3.0,
-            2.64,
-            3.0
+            2.5,
+            2.39,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
         },
         {
           "type": "idle",
-          "duration": 113
-        },
-        {
-          "type": "text",
-          "duration": 74,
-          "text": {
-            "en_us": "Passive - Feedback:",
-            "zh_cn": "被动-反哺：",
-            "zh_tw": "被動-反哺："
-          },
-          "point": [
-            3.0,
-            2.92,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 84
+          "duration": 140
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": 14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]
     },
     {
-      "id": "shop",
+      "id": "event",
       "title": {
-        "en_us": "Shadow Falcon",
         "zh_cn": "影隼",
+        "en_us": "Shadow Falcon",
         "zh_tw": "影隼"
       },
       "steps": [
         {
           "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
+          "structure": "starrailexpress:role_tutorial_common",
           "scale": 1.0,
           "attachKeyFrame": true
         },
@@ -581,92 +851,25 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
           }
         },
         {
-          "type": "starrailexpress:role_shop",
+          "type": "starrailexpress:role_teleport",
           "attachKeyFrame": true,
           "parameters": {
-            "role": "shadow_falcon",
-            "columns": 4
-          }
-        },
-        {
-          "type": "create_item_entity",
-          "pos": [
-            1.6,
-            1.55,
-            1.8
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:throwing_knife",
-          "linkId": "shadow_falcon_shop_line_0",
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 190,
-          "text": {
-            "en_us": "Shop: knife, throwing knife, grenade, crowbar, lockpick, Jump Boost 2, elytra (comes with 10 fireworks).",
-            "zh_cn": "商店可购买刀、飞刀、手榴弹、撬棍、撬锁器、跳跃提升2、鞘翅(购买时附赠10个烟花火箭)。",
-            "zh_tw": "商店可購買刀、飛刀、手榴彈、撬棍、撬鎖器、跳躍提升2、鞘翅(購買時附贈10個煙花火箭)。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 200
-        },
-        {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "bond",
-      "title": {
-        "en_us": "Shadow Falcon",
-        "zh_cn": "影隼",
-        "zh_tw": "影隼"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
-          "attachKeyFrame": true,
-          "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+              3.5
+            ]
           }
         },
         {
@@ -674,41 +877,64 @@
           "attachKeyFrame": true,
           "parameters": {
             "pos": [
-              5.0,
+              4.5,
               1.0,
-              2.0
+              3.5
             ],
             "yaw": 180.0,
-            "linkId": "shadow_falcon_ally",
-            "outline": -13676721
+            "linkId": "b",
+            "skin": "minecraft:textures/entity/player/wide/alex.png"
           }
         },
         {
-          "type": "starrailexpress:role_bond",
+          "type": "starrailexpress:role_action",
           "attachKeyFrame": true,
           "parameters": {
-            "lines": [
-              {
-                "en_us": "Spawns bound to the Pilot (Passenger team).",
-                "zh_cn": "与飞行员(平民阵营)绑定生成。",
-                "zh_tw": "與飛行員(平民陣營)綁定生成。"
-              }
-            ],
-            "color": -13676721
+            "action": "face",
+            "linkId": "b",
+            "yaw": 90.0
+          }
+        },
+        {
+          "type": "starrailexpress:role_hold",
+          "attachKeyFrame": true,
+          "parameters": {
+            "linkId": "b",
+            "item": "trainmurdermystery:knife"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "title": {
+              "zh_cn": "飞行员",
+              "en_us": "Pilot",
+              "zh_tw": "飛行員"
+            }
+          }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "outline",
+            "linkId": "b",
+            "color": "0xFF3355"
           }
         },
         {
           "type": "text",
           "duration": 117,
           "text": {
-            "en_us": "Spawns bound to the Pilot (Passenger team).",
             "zh_cn": "与飞行员(平民阵营)绑定生成。",
+            "en_us": "Spawns bound to the Pilot (Passenger team).",
             "zh_tw": "與飛行員(平民陣營)綁定生成。"
           },
           "point": [
-            3.0,
-            1.8,
-            3.0
+            2.5,
+            1.95,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -718,116 +944,90 @@
           "duration": 127
         },
         {
-          "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
-          "attachKeyFrame": true
-        }
-      ]
-    },
-    {
-      "id": "details",
-      "title": {
-        "en_us": "Shadow Falcon",
-        "zh_cn": "影隼",
-        "zh_tw": "影隼"
-      },
-      "steps": [
-        {
-          "type": "show_structure",
-          "structure": "starrailexpress:role_tutorial_room",
-          "scale": 1.0,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
+          "type": "starrailexpress:role_walk",
           "attachKeyFrame": true,
           "parameters": {
-            "pos": [
-              3.0,
+            "linkId": "b",
+            "to": [
+              2.5,
               1.0,
-              3.0
+              3.5
             ],
-            "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+            "duration": 12
           }
         },
         {
-          "type": "create_item_entity",
-          "pos": [
-            2.2,
-            1.5,
-            3.0
-          ],
-          "motion": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "count": 1,
-          "item": "noellesroles:jetpack",
-          "linkId": "shadow_falcon_line_item_0",
-          "attachKeyFrame": true
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "face",
+            "linkId": "b",
+            "yaw": 180.0
+          }
         },
         {
-          "type": "text",
-          "duration": 70,
-          "text": {
-            "en_us": "Only on air maps.",
-            "zh_cn": "仅在空中地图刷新。",
-            "zh_tw": "僅在空中地圖刷新。"
-          },
-          "point": [
-            3.0,
-            1.8,
-            3.0
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
-          "duration": 80
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "swing",
+            "linkId": "b",
+            "duration": 6
+          }
         },
         {
           "type": "starrailexpress:role_death",
-          "parameters": {
-            "linkId": "shadow_falcon_main",
-            "pos": [
-              3.0,
-              1.0,
-              3.0
-            ],
-            "name": "ponder.starrailexpress.label.victim",
-            "corpse": false
-          },
-          "attachKeyFrame": true
-        },
-        {
-          "type": "starrailexpress:role_player",
           "attachKeyFrame": true,
           "parameters": {
+            "linkId": "a",
             "pos": [
-              3.0,
+              2.5,
               1.0,
-              3.0
-            ],
-            "yaw": 180.0,
-            "linkId": "shadow_falcon_main"
+              3.5
+            ]
           }
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "starrailexpress:role_panel",
+          "attachKeyFrame": true,
+          "parameters": {
+            "lines": [
+              {
+                "zh_cn": "喷气背包",
+                "en_us": "Jetpack",
+                "zh_tw": "噴氣背包"
+              }
+            ],
+            "title": "ponder.starrailexpress.label.items"
+          }
+        },
+        {
+          "type": "indicate_success",
+          "blockPos": [
+            2,
+            0,
+            3
+          ],
+          "attachKeyFrame": true
         },
         {
           "type": "text",
           "duration": 144,
           "text": {
-            "en_us": "When Shadow Falcon dies, all living Killers get a jetpack.",
             "zh_cn": "影隼死亡时，所有存活的杀手将获得一个喷气背包。",
+            "en_us": "When Shadow Falcon dies, all living Killers get a jetpack.",
             "zh_tw": "影隼死亡時，所有存活的殺手將獲得一個噴氣背包。"
           },
           "point": [
-            3.0,
-            2.08,
-            3.0
+            2.5,
+            2.17,
+            3.5
           ],
           "placeNearTarget": true,
           "attachKeyFrame": true
@@ -838,8 +1038,67 @@
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 12.0,
-          "duration": 50,
+          "degrees": -14.0,
+          "duration": 40,
+          "attachKeyFrame": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": {
+        "zh_cn": "影隼",
+        "en_us": "Shadow Falcon",
+        "zh_tw": "影隼"
+      },
+      "steps": [
+        {
+          "type": "show_structure",
+          "structure": "starrailexpress:role_tutorial_common",
+          "scale": 1.0,
+          "attachKeyFrame": true
+        },
+        {
+          "type": "starrailexpress:role_player",
+          "attachKeyFrame": true,
+          "parameters": {
+            "pos": [
+              2.5,
+              1.0,
+              3.5
+            ],
+            "yaw": 180.0,
+            "linkId": "a",
+            "skin": "minecraft:textures/entity/player/wide/steve.png"
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 20
+        },
+        {
+          "type": "starrailexpress:role_shop",
+          "attachKeyFrame": true,
+          "parameters": {
+            "role": "shadow_falcon",
+            "columns": 4
+          }
+        },
+        {
+          "type": "idle",
+          "duration": 80
+        },
+        {
+          "type": "starrailexpress:role_action",
+          "attachKeyFrame": true,
+          "parameters": {
+            "action": "dismiss"
+          }
+        },
+        {
+          "type": "rotate_camera_y",
+          "degrees": -14.0,
+          "duration": 40,
           "attachKeyFrame": true
         }
       ]

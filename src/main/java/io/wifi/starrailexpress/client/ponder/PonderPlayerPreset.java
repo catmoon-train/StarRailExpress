@@ -163,6 +163,11 @@ public final class PonderPlayerPreset {
                     .pose(pose);
             ElementLink<PonderPlayerElement> link = new ElementLinkImpl<>(PonderPlayerElement.class);
             scene.addInstruction(ps -> {
+                // Ponder 重播复用元素，恢复整套出场状态，不能沿用末帧的装备与伪装。
+                element.teleportTo(location);
+                element.skin(skin).heldItem(heldItem).pose(pose).scale(1.0F)
+                        .outline(outlineColor, outlineLineWidth, outlineExpand)
+                        .facing(bodyYaw, headYaw, pitch).swingProgress(0.0F);
                 element.bindOutliner(ps.getOutliner());
                 ps.addElement(element);
                 ps.linkElement(element, link);
