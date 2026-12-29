@@ -3454,7 +3454,7 @@
           "1. 打开物品栏并点击玩家头像可改变皮肤--持续时间35秒-CD20秒。",
           "2. 按[key:skill]在面前派出一个手持匕首的假人沿初始朝向向前突进；假人无攻击能力，若途中被攻击则会消散并在原地生成一颗[闪光弹](item:flash_grenade)。冷却 90 秒。",
           "## [icon:coin] 物品与[商店](term:shop)",
-          "- 可购买[迷幻瓶](item:hallucination_bottle),制造出一阵[迷雾](term:fog)，使周围人[失明](effect:minecraft:blindness)并强制改变视角。手持时不显示模型。"
+          "- 可购买[迷幻瓶](item:hallucination_bottle),制造出一阵浓雾，使周围人[失明](effect:minecraft:blindness)并强制改变视角。手持时不显示模型。"
         ],
         "en_us": [
           "Killer team",
@@ -3468,7 +3468,7 @@
           "1. 打開物品欄並點擊玩家頭像可改變皮膚--持續時間35秒-CD20秒。",
           "2. 按[key:skill]在面前派出一個手持匕首的假人沿初始朝向向前突進；假人無攻擊能力，若途中被攻擊則會消散並在原地生成一顆[閃光彈](item:flash_grenade)。冷卻 90 秒。",
           "## [icon:coin] 物品與[商店](term:shop)",
-          "- 可購買[迷幻瓶](item:hallucination_bottle),製造出一陣[迷霧](term:fog)，使周圍人[失明](effect:minecraft:blindness)並強制改變視角。手持時不顯示模型。"
+          "- 可購買[迷幻瓶](item:hallucination_bottle),製造出一陣濃霧，使周圍人[失明](effect:minecraft:blindness)並強制改變視角。手持時不顯示模型。"
         ]
       },
       "faction": "[杀手阵营](term:killer_faction)",
@@ -4845,7 +4845,7 @@
       "intro": {
         "zh_cn": [
           "[中立阵营](term:neutral_faction)",
-          "依附任意一方获胜",
+          "## 出现与关联",
           "- 仅能通过[黑白](modifier:black_white)[修饰符](term:modifier)转变而成。",
           "## 胜利条件",
           "- 完成试炼并变身为[黑白熊]后参与对局结算。",
@@ -4870,7 +4870,6 @@
         ],
         "en_us": [
           "Neutral team",
-          "Wins by attachment",
           "Only by transforming via the Monokuma modifier.",
           "You disguise as a Vigilante; you appear as a Vigilante to others.",
           "You hold a special Revolver (50%% chance to hit).",
@@ -4889,7 +4888,7 @@
         ],
         "zh_tw": [
           "[中立陣營](term:neutral_faction)",
-          "依附任意一方獲勝",
+          "## 出現與關聯",
           "- 僅能通過[黑白](modifier:black_white)[修飾符](term:modifier)轉變而成。",
           "## 勝利條件",
           "- 完成試煉並變身為[黑白熊]後參與對局結算。",
@@ -5781,7 +5780,7 @@
         "zh_cn": [
           "[警长阵营](term:sheriff_faction)",
           "## 技能与操作",
-          "1. [乘务员钥匙](item:master_key_p)：能够打开房间门，可使用5次；它和[巡警手枪](item:patroller_revolver)都在触发下列被动时一并获得。",
+          "1. [乘务员钥匙](item:master_key_p)：能够打开房间门，可使用5次。",
           "## 被动与收益",
           "- 当你的视野48格内、被你看在眼里的玩家死亡时（每局仅触发一次），你获得一把[巡警手枪](item:patroller_revolver)和一把[乘务员钥匙](item:master_key_p)。",
           "## [icon:coin] 物品与[商店](term:shop)",
@@ -5795,12 +5794,12 @@
           "The shop sells Revolvers.",
           "Patrol Pistol: has its own cooldown and can coexist with a Revolver.",
           "The Patrol Pistol's cooldown is 1/3 of a normal Revolver's.",
-          "Attendant Key: opens room doors and is obtained together with the Patrol Pistol; 5 uses."
+          "Attendant Key: opens room doors; 5 uses."
         ],
         "zh_tw": [
           "[警長陣營](term:sheriff_faction)",
           "## 技能與操作",
-          "1. [乘務員鑰匙](item:master_key_p)：能夠打開房間門，可使用5次；它和[巡警手槍](item:patroller_revolver)都在觸發下列被動時一併獲得。",
+          "1. [乘務員鑰匙](item:master_key_p)：能夠打開房間門，可使用5次。",
           "## 被動與收益",
           "- 當你的視野48格內、被你看在眼裡的玩家死亡時（每局僅觸發一次），你獲得一把[巡警手槍](item:patroller_revolver)和一把[乘務員鑰匙](item:master_key_p)。",
           "## [icon:coin] 物品與[商店](term:shop)",
@@ -7890,7 +7889,7 @@
           "[杀手阵营](term:killer_faction)",
           "## 主动能力：",
           "- 花费[金币](term:coins)可选择一名玩家（不能选择自己）进行造梦，持续15秒。",
-          "- 造梦期间，玩家不会感受到[异常](role:abnormal)（没有提示）。",
+          "- 造梦期间，玩家不会感受到异常（没有提示）。",
           "- 造梦结束后，该玩家的状态会时间回溯到造梦开始前。",
           "## 夺取[梦魂](item:doremy_ghost)：",
           "- 杀死一名玩家，将自动扣除60金币获得其[梦魂](item:doremy_ghost)。",
@@ -7913,7 +7912,7 @@
           "[殺手陣營](term:killer_faction)",
           "## 主動能力：",
           "- 花費[金幣](term:coins)可選擇一名玩家（不能選擇自己）進行造夢，持續15秒。",
-          "- 造夢期間，玩家不會感受到[異常](role:abnormal)（沒有提示）。",
+          "- 造夢期間，玩家不會感受到異常（沒有提示）。",
           "- 造夢結束後，該玩家的狀態會時間回溯到造夢開始前。",
           "## 奪取[夢魂](item:doremy_ghost)：",
           "- 殺死一名玩家，將自動扣除60金幣獲得其[夢魂](item:doremy_ghost)。",
@@ -8950,14 +8949,18 @@
           "[key:right_click][尸体](term:corpse)可更改其死因。",
           "### 被动：",
           "杀死玩家后，玩家将成为你的[仆从](role:remilia_blood_servant)（冷却120s）",
-          "仆从属于中立偏狼阵营，可以存活180s。它们不能区分除了你以外的杀手阵营，且惧怕水。处于水中时行动[缓慢](effect:minecraft:slowness)且无法使用武器、使用道具。",
-          "仆从惧怕阳光和灯光，在光比较亮时行动[异常](role:abnormal)缓慢。"
+          "仆从属于[杀手方中立](term:pro_killer_neutral)阵营，可以存活180s。",
+          "它们不能区分除了你以外的杀手阵营，且惧怕水。",
+          "处于水中时行动[缓慢](effect:minecraft:slowness)且无法使用武器、使用道具。",
+          "仆从惧怕阳光和灯光，在光比较亮时行动异常缓慢。"
         ],
         "en_us": [
           "Killer team",
           "Active: right-click a corpse to change its cause of death.",
           "Passive: after you kill a player, they become your servant (120s cooldown).",
-          "Servants are Neutral-leaning-Killer and last 180s. They cannot tell Killer players apart except you, and fear water: in water they move slowly and cannot use weapons or items.",
+          "Servants are Killer-side Neutrals and last 180s.",
+          "They cannot tell Killer players apart except you, and fear water.",
+          "In water they move slowly and cannot use weapons or items.",
           "Servants fear sunlight and light, moving very slowly in bright areas."
         ],
         "zh_tw": [
@@ -8966,8 +8969,10 @@
           "[key:right_click][屍體](term:corpse)可更改其死因。",
           "### 被動：",
           "殺死玩家後，玩家將成為你的[僕從](role:remilia_blood_servant)（冷卻120s）",
-          "僕從屬於中立偏狼陣營，可以存活180s。它們不能區分除了你以外的殺手陣營，且懼怕水。處於水中時行動[緩慢](effect:minecraft:slowness)且無法使用武器、使用道具。",
-          "僕從懼怕陽光和燈光，在光比較亮時行動[異常](role:abnormal)緩慢。"
+          "僕從屬於[殺手方中立](term:pro_killer_neutral)陣營，可以存活180s。",
+          "它們不能區分除了你以外的殺手陣營，且懼怕水。",
+          "處於水中時行動[緩慢](effect:minecraft:slowness)且無法使用武器、使用道具。",
+          "僕從懼怕陽光和燈光，在光比較亮時行動異常緩慢。"
         ]
       },
       "faction": "[杀手阵营](term:killer_faction)",
@@ -8997,7 +9002,7 @@
           "3. 杀手透视只能区分[吸血鬼大小姐](role:remilia)和其他玩家。",
           "## [icon:coin] 物品与[商店](term:shop)",
           "- 惧怕水，处于水或雨中时行动[缓慢](effect:minecraft:slowness)且无法使用武器、使用道具。",
-          "- 惧怕阳光和灯光，在光比较亮时行动[异常](role:abnormal)缓慢。",
+          "- 惧怕阳光和灯光，在光比较亮时行动异常缓慢。",
           "- 可以购买[刀](item:knife)、[左轮手枪](item:revolver)、[手榴弹](item:grenade)和[停电](item:blackout)。",
           "- 存活时视为杀手存活。"
         ],
@@ -9021,7 +9026,7 @@
           "3. 殺手透視只能區分[吸血鬼大小姐](role:remilia)和其他玩家。",
           "## [icon:coin] 物品與[商店](term:shop)",
           "- 懼怕水，處於水或雨中時行動[緩慢](effect:minecraft:slowness)且無法使用武器、使用道具。",
-          "- 懼怕陽光和燈光，在光比較亮時行動[異常](role:abnormal)緩慢。",
+          "- 懼怕陽光和燈光，在光比較亮時行動異常緩慢。",
           "- 可以購買[刀](item:knife)、[左輪手槍](item:revolver)、[手榴彈](item:grenade)和[停電](item:blackout)。",
           "- 存活時視為殺手存活。"
         ]
@@ -14040,7 +14045,7 @@
           "雪球离开雪 / 冰类方块后每 3 秒缩小 0.1，缩到 0.5 以下即消失。",
           "### 技能[【推出雪球】](skill:skill.noellesroles.snow_golem.push_snowball)：",
           "把正在推的雪球猛地推出去。大雪球在撞到墙体后会使尺寸 -1 并反弹，雪球滚动期间可以被雪傀儡重新接住。",
-          "被推出的雪球命中玩家时：会造成 1 点原版伤害 与 当前尺寸×2.4 点虚拟血量伤害（若玩家因滚动的雪球致死，则死因为「碾压」）、尺寸×1.3 的击退系数，并按尺寸大小施加[缓慢](effect:minecraft:slowness) I~III。",
+          "被推出的雪球命中玩家时：会造成当前尺寸×2.4 点虚拟血量伤害（若玩家因滚动的雪球致死，则死因为「碾压」）、尺寸×1.3 的击退系数，并按尺寸大小施加[缓慢](effect:minecraft:slowness) I~III。",
           "雪球每次被其它玩家撞击会使雪球尺寸缩小 0.5，只有雪傀儡能主动推动大雪球。",
           "大雪球能够阻挡玩家。"
         ],
@@ -14052,7 +14057,7 @@
           "Passive · Roll: every 4 blocks moved on snow blocks / top snow, you push out a big snowball; if you already have one, it grows by 0.1 instead (up to 10).",
           "Off snow / ice blocks the snowball shrinks by 0.1 every 3 seconds, and vanishes once below 0.5.",
           "Skill [Push Snowball]: shoves the snowball you are rolling. It shrinks by 1 and bounces off walls, and can be caught again.",
-          "A launched snowball that hits a player deals 1 vanilla damage + size×2.4 virtual damage (cause «Crushed», killer credited to the rolling Snow Golem), size×1.3 knockback, and Slowness I~III based on size.",
+          "A launched snowball that hits a player deals size×2.4 virtual damage (cause «Crushed», killer credited to the rolling Snow Golem), size×1.3 knockback, and Slowness I~III based on size.",
           "The snowball rolls up single-block steps by itself; being bumped by another player shrinks it by 0.5. Only the Snow Golem can push it, and only the Snow Golem can launch it.",
           "Snowballs block the way, but players cannot stand on top of them.",
           "You never get the «Warm Up» task."
@@ -14069,7 +14074,7 @@
           "雪球離開雪 / 冰類方塊後每 3 秒縮小 0.1，縮到 0.5 以下即消失。",
           "### 技能[【推出雪球】](skill:skill.noellesroles.snow_golem.push_snowball)：",
           "把正在推的雪球猛地推出去。大雪球在撞到牆體後會使尺寸 -1 並反彈，雪球滾動期間可以被雪傀儡重新接住。",
-          "被推出的雪球命中玩家時：會造成 1 點原版傷害 與 當前尺寸×2.4 點虛擬血量傷害（若玩家因滾動的雪球致死，則死因為「碾壓」）、尺寸×1.3 的擊退係數，並按尺寸大小施加[緩慢](effect:minecraft:slowness) I~III。",
+          "被推出的雪球命中玩家時：會造成當前尺寸×2.4 點虛擬血量傷害（若玩家因滾動的雪球致死，則死因為「碾壓」）、尺寸×1.3 的擊退係數，並按尺寸大小施加[緩慢](effect:minecraft:slowness) I~III。",
           "雪球每次被其他玩家撞擊會使雪球尺寸縮小 0.5，只有雪傀儡能主動推動大雪球。",
           "大雪球能夠阻擋玩家。"
         ]
@@ -15672,7 +15677,7 @@
           "Press the skill switch key to swap between your two skills.",
           "Steel Coil Form: become a rolling steel coil. You start at speed 0.4 and accelerate as long as you hold forward, up to a maximum of 3. Let go and you keep rolling from momentum. You can turn at most 45 degrees at a time and lose speed while turning. Use A/D to steer left or right. Hitting a block wall bounces you back (hitting players does not), and you cannot accelerate during the bounce.",
           "The coil fits through one-block-wide passages, but its impact covers two blocks.",
-          "Hitting a player deals 1 vanilla damage, knockback and virtual health damage. Below speed 1 there is no virtual health damage; every 0.1 above that adds 1 damage. This damage never cuts virtual health below 1 on its own.",
+          "Hitting a player deals knockback and virtual health damage. Below speed 1 there is no virtual health damage; every 0.1 above that adds 1 damage. This damage never cuts virtual health below 1 on its own.",
           "At speed 1.5 you can smash open train doors as well as vanilla wooden and copper doors, without bouncing or losing speed.",
           "Press the skill key again while rolled up to return to normal, resetting your speed and state and starting a 30-second cooldown.",
           "Lethal Boost: for the next 2.5 seconds your impacts can cut a player's virtual health to zero and kill them, with the death reason «Crushed».",

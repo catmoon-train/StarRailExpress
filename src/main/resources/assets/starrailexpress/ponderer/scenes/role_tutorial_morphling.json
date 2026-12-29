@@ -396,9 +396,9 @@
           "type": "text",
           "duration": 190,
           "text": {
-            "zh_cn": "可购买迷幻瓶,制造出一阵迷雾，使周围人失明并强制改变视角。手持时不显示模型。",
+            "zh_cn": "可购买迷幻瓶,制造出一阵浓雾，使周围人失明并强制改变视角。手持时不显示模型。",
             "en_us": "Can buy an Illusion Bottle that creates a cloud of fog, blinding nearby players and forcing their view to turn; the held bottle is not rendered.",
-            "zh_tw": "可購買迷幻瓶,製造出一陣迷霧，使周圍人失明並強制改變視角。手持時不顯示模型。"
+            "zh_tw": "可購買迷幻瓶,製造出一陣濃霧，使周圍人失明並強制改變視角。手持時不顯示模型。"
           },
           "point": [
             2.5,

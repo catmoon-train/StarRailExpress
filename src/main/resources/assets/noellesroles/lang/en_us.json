@@ -6554,7 +6554,7 @@
   "shop.noellesroles.magic_apprentice.poison": "Poison",
   "shop.noellesroles.magic_apprentice.poison.desc": "Range 20; pierces walls to apply mod poison for 12s.",
   "shop.noellesroles.magic_apprentice.knockback": "Knockback Gust",
-  "shop.noellesroles.magic_apprentice.knockback.desc": "Range 15; cone-shaped knockback; records 1 point of vanilla damage.",
+  "shop.noellesroles.magic_apprentice.knockback.desc": "Range 15; cone-shaped knockback.",
   "shop.noellesroles.magic_apprentice.fire_field": "Fire Field",
   "shop.noellesroles.magic_apprentice.fire_field.desc": "Creates a 5-second fire zone centered on the hit player.",
   "shop.noellesroles.magic_apprentice.ice_field": "Ice Field",

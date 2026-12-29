@@ -6208,7 +6208,7 @@
   "shop.noellesroles.magic_apprentice.poison": "毒術",
   "shop.noellesroles.magic_apprentice.poison.desc": "射程20格，穿牆施加12秒模組中毒。",
   "shop.noellesroles.magic_apprentice.knockback": "擊退氣流",
-  "shop.noellesroles.magic_apprentice.knockback.desc": "射程15格，扇形擊退玩家；記錄1點原版傷害。",
+  "shop.noellesroles.magic_apprentice.knockback.desc": "射程15格，扇形擊退玩家。",
   "shop.noellesroles.magic_apprentice.fire_field": "火焰域",
   "shop.noellesroles.magic_apprentice.fire_field.desc": "以命中玩家為中心生成5秒火焰區域。",
   "shop.noellesroles.magic_apprentice.ice_field": "冰雪域",

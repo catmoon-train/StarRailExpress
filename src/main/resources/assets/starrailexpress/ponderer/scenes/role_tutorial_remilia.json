@@ -473,11 +473,11 @@
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 126,
           "text": {
-            "zh_cn": "仆从属于中立偏狼阵营，可以存活180s。它们不能区分除了你以外的杀手阵营，且惧怕水。处于水中时行动缓慢且无法使用武器、使用道具。",
-            "en_us": "Servants are Neutral-leaning-Killer and last 180s. They cannot tell Killer players apart except you, and fear water: in water they move slowly and cannot use weapons or items.",
-            "zh_tw": "僕從屬於中立偏狼陣營，可以存活180s。它們不能區分除了你以外的殺手陣營，且懼怕水。處於水中時行動緩慢且無法使用武器、使用道具。"
+            "zh_cn": "仆从属于杀手方中立阵营，可以存活180s。",
+            "en_us": "Servants are Killer-side Neutrals and last 180s.",
+            "zh_tw": "僕從屬於殺手方中立陣營，可以存活180s。"
           },
           "point": [
             1.5,
@@ -489,7 +489,7 @@
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 136
         },
         {
           "type": "rotate_camera_y",

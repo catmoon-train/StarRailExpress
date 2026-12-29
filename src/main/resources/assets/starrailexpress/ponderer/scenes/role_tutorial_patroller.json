@@ -459,11 +459,11 @@
         },
         {
           "type": "text",
-          "duration": 190,
+          "duration": 112,
           "text": {
-            "zh_cn": "乘务员钥匙：能够打开房间门，可使用5次；它和巡警手枪都在触发下列被动时一并获得。",
-            "en_us": "Attendant Key: opens room doors and is obtained together with the Patrol Pistol; 5 uses.",
-            "zh_tw": "乘務員鑰匙：能夠打開房間門，可使用5次；它和巡警手槍都在觸發下列被動時一併獲得。"
+            "zh_cn": "乘务员钥匙：能够打开房间门，可使用5次。",
+            "en_us": "Attendant Key: opens room doors; 5 uses.",
+            "zh_tw": "乘務員鑰匙：能夠打開房間門，可使用5次。"
           },
           "point": [
             2.5,
@@ -475,7 +475,7 @@
         },
         {
           "type": "idle",
-          "duration": 200
+          "duration": 122
         },
         {
           "type": "rotate_camera_y",

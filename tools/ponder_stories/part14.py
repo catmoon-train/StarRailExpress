@@ -951,15 +951,15 @@ STORIES = {
     # applyAuraEffects / registerFrenzyVictim、YinYangSwordItem.use / releaseAOE / performDashAttack、MonokumaRole.didPlayerWin。
     'monokuma': [
         ('skill', 'stage',
-         (9, 3, 'at:a:2,3 add:b:5,3 face:a:b panel:vigilante hold:a:trainmurdermystery/revolver inventory:trainmurdermystery/revolver'),
-         (10, 5, 'add:b:4,3 hold:b:trainmurdermystery/knife face:b:a hit:b timer:35 shield:0:1 hold:a:yinyang_sword outline:a:ffffff wait:16 outline:a:off'),
-         (12, 7, 'add:b:4,3 add:c:4,4 face:a:4,3 hold:a:yinyang_sword right:yinyang_sword pose:a:crouching wait:20 pose:a:standing glide:a:3,3:8 die:b die:c'),
-         (13, 8, 'add:d:4,3 add:e:4,4 add:f:5,2 hold:a:yinyang_sword right:yinyang_sword wait:20 die:d die:e die:f count:3:3 hide:a hold:a:- panel:monokuma timer:0')),
+         (9, 2, 'at:a:2,3 add:b:5,3 face:a:b panel:vigilante hold:a:trainmurdermystery/revolver inventory:trainmurdermystery/revolver'),
+         (10, 4, 'add:b:4,3 hold:b:trainmurdermystery/knife face:b:a hit:b timer:35 shield:0:1 hold:a:yinyang_sword outline:a:ffffff wait:16 outline:a:off'),
+         (12, 6, 'add:b:4,3 add:c:4,4 face:a:4,3 hold:a:yinyang_sword right:yinyang_sword pose:a:crouching wait:20 pose:a:standing glide:a:3,3:8 die:b die:c'),
+         (13, 7, 'add:d:4,3 add:e:4,4 add:f:5,2 hold:a:yinyang_sword right:yinyang_sword wait:20 die:d die:e die:f count:3:3 hide:a hold:a:- panel:monokuma timer:0')),
         ('support', 'stage',
-         (17, 13, 'at:a:2,3 add:b:4,3 add:c:4,4 hide:a panel:monokuma money:8 outline:b:99ccff outline:c:99ccff wait:40 outline:b:off outline:c:off item:trainmurdermystery/revolver:2,3 mark:2,3 wait:12 clear:item_1 show:a outline:a:off'),
-         (22, 16, 'face:a:b key size:a:1.35 pose:a:crouching wait:30 pose:a:standing size:a:1 outline:b:999999 timer:60 wait:16 outline:b:off')),
+         (17, 12, 'at:a:2,3 add:b:4,3 add:c:4,4 hide:a panel:monokuma money:8 outline:b:99ccff outline:c:99ccff wait:40 outline:b:off outline:c:off item:trainmurdermystery/revolver:2,3 mark:2,3 wait:12 clear:item_1 show:a outline:a:off'),
+         (22, 15, 'face:a:b key size:a:1.35 pose:a:crouching wait:30 pose:a:standing size:a:1 outline:b:999999 timer:60 wait:16 outline:b:off')),
         ('event', 'stage',
-         (21, 12, 'at:a:2,3 add:b:5,3 panel:loose_end hold:b:trainmurdermystery/knife face:b:a hit:b die:a')),
+         (21, 11, 'at:a:2,3 add:b:5,3 panel:loose_end hold:b:trainmurdermystery/knife face:b:a hit:b die:a')),
     ],
     # THRinnosukeRole.onDropItem（仅拦截信件/钥匙/炸弹/热土豆/托盘）与 THHumanVillageRoles.RINNOSUKE 的
     # setServerGameTickEvent（每 60 秒 +50 金币）、THRinnosukeRole.SHOP 静态豪华商店。

@@ -431,7 +431,7 @@
           "duration": 190,
           "text": {
             "zh_cn": "撞击玩家会造成击退和虚拟血量伤害；速度低于1时不会扣虚拟血量，之后每快0.1就多造成1点伤害。这种伤害最多把虚拟血量削减至1，不会致死。",
-            "en_us": "Hitting a player deals 1 vanilla damage, knockback and virtual health damage. Below speed 1 there is no virtual health damage; every 0.1 above that adds 1 damage. This damage never cuts virtual health below 1 on its own.",
+            "en_us": "Hitting a player deals knockback and virtual health damage. Below speed 1 there is no virtual health damage; every 0.1 above that adds 1 damage. This damage never cuts virtual health below 1 on its own.",
             "zh_tw": "撞擊玩家會造成擊退和虛擬血量傷害；速度低於1時不會扣虛擬血量，之後每快0.1就多造成1點傷害。這種傷害最多把虛擬血量削減至1，不會致死。"
           },
           "point": [

@@ -69,11 +69,11 @@
         },
         {
           "type": "text",
-          "duration": 55,
+          "duration": 148,
           "text": {
-            "zh_cn": "依附任意一方获胜",
-            "en_us": "依附任意一方获胜",
-            "zh_tw": "依附任意一方獲勝"
+            "zh_cn": "绝望中绽放的希望，还是希望中蔓延的绝望？",
+            "en_us": "Hope blooming in despair, or despair spreading through hope?",
+            "zh_tw": "絕望中綻放的希望，還是希望中蔓延的絕望？"
           },
           "point": [
             2.5,
@@ -85,40 +85,11 @@
         },
         {
           "type": "idle",
-          "duration": 65
-        },
-        {
-          "type": "indicate_success",
-          "blockPos": [
-            2,
-            0,
-            3
-          ],
-          "attachKeyFrame": true
-        },
-        {
-          "type": "text",
-          "duration": 148,
-          "text": {
-            "zh_cn": "绝望中绽放的希望，还是希望中蔓延的绝望？",
-            "en_us": "Hope blooming in despair, or despair spreading through hope?",
-            "zh_tw": "絕望中綻放的希望，還是希望中蔓延的絕望？"
-          },
-          "point": [
-            2.5,
-            2.39,
-            3.5
-          ],
-          "placeNearTarget": true,
-          "attachKeyFrame": true
-        },
-        {
-          "type": "idle",
           "duration": 158
         },
         {
           "type": "rotate_camera_y",
-          "degrees": 14.0,
+          "degrees": -14.0,
           "duration": 40,
           "attachKeyFrame": true
         }
