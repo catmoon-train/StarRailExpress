@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "noellesroles:block/transport_point",
   "textures": {
-    "top": "noellesroles:block/transport_point_start_top",
-    "bottom": "noellesroles:block/transport_point_bottom",
-    "side": "noellesroles:block/transport_point_start_side"
+    "side": "noellesroles:block/transport_point_start_side",
+    "top": "noellesroles:block/transport_point_start_top"
   }
 }
