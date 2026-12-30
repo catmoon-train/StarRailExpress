@@ -150,7 +150,7 @@ public final class HeldItemTooltipHud {
 
     /** 当前是否真的会画出内容（供布局判断是否需要预留文字区）。 */
     public static boolean isVisible() {
-        if (!configEnabled() || !SREClient.shouldUseTrainHud()) {
+        if (!configEnabled() || !SREClient.shouldUseTrainHud() || NianBeastHud.beastActive()) {
             return false;
         }
         int ticks = displayTicks();

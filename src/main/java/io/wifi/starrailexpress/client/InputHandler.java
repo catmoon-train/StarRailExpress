@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.client.fourthroom.FourthRoomClientState;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
 import io.wifi.starrailexpress.client.gui.screen.CommandMacroScreen;
 import io.wifi.starrailexpress.client.gui.screen.MapVoteScreen;
+import io.wifi.starrailexpress.client.gui.screen.NianSpawnClient;
 import io.wifi.starrailexpress.client.gui.screen.ingame.FourthRoomBattleScreen;
 import io.wifi.starrailexpress.client.gui.screen.ingame.FourthRoomPeekDeckScreen;
 import io.wifi.starrailexpress.content.item.SniperRifleItem;
@@ -155,6 +156,8 @@ public class InputHandler {
             final MapVotingComponent mapVotingComponent = MapVotingComponent.KEY.get(client.level);
             if (mapVotingComponent.isVotingActive()) {
                 client.setScreen(MapVoteScreen.create());
+            } else if (NianSpawnClient.reopen(client)) {
+                return;
             } else if (org.agmas.noellesroles.game.modes.echo.client.EchoFacilityMapClient.inMatch()) {
                 if (client.screen == null) client.setScreen(new org.agmas.noellesroles.client.screen.AreaMapScreen());
                 else if (client.screen instanceof org.agmas.noellesroles.client.screen.AreaMapScreen) client.screen.onClose();

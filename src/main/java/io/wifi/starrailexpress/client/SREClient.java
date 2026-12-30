@@ -33,6 +33,8 @@ import org.agmas.noellesroles.client.ClientSkincrawlerState;
 import org.agmas.noellesroles.client.NoellesrolesClient;
 import org.agmas.noellesroles.client.hud.MapStatusBarClientState;
 import io.wifi.starrailexpress.event.client.InstinctVisibility;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianSight;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import org.agmas.noellesroles.client.utils.InstinctManager;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.content.entity.PuppeteerBodyEntity;
@@ -372,6 +374,16 @@ public class SREClient implements ClientModInitializer {
         ClientSkinCache.init();
         MorphApiClient.registerClient();
         io.wifi.starrailexpress.client.disguise.EntityDisguiseClient.registerClient();
+        io.wifi.starrailexpress.event.client.ClientGameplayEvents.DISGUISE_STATE_COPIED.register((player, dummy) -> {
+            if (dummy instanceof io.wifi.starrailexpress.content.entity.NianBeastEntity beast) {
+                beast.followStride(player);
+                beast.setHurtStrength(io.wifi.starrailexpress.client.particle.NianCombatFxClient.hurtStrength(player));
+            }
+        });
+        io.wifi.starrailexpress.client.gui.screen.NianSpawnClient.register();
+        io.wifi.starrailexpress.client.gui.screen.NianGunClient.register();
+        io.wifi.starrailexpress.client.hud.NianBeastHud.register();
+        io.wifi.starrailexpress.client.particle.NianCombatFxClient.register();
         io.wifi.starrailexpress.hat.HatEquipmentApi.registerDefaultOwnerResolvers();
         io.wifi.starrailexpress.client.pet.PetClientDriver.register();
         io.wifi.starrailexpress.client.post.PostProcessController.initialize();
@@ -453,6 +465,8 @@ public class SREClient implements ClientModInitializer {
         EntityRendererRegistry.register(TMMEntities.ZIPLINE_RIDER, NoopRenderer::new);
         EntityRendererRegistry.register(TMMEntities.CRASH_PLANE,
                 net.exmo.sre.planecrash.client.CrashPlaneEntityRenderer::new);
+        EntityRendererRegistry.register(TMMEntities.NIAN_BEAST,
+                io.wifi.starrailexpress.client.render.entity.NianBeastRenderer::new);
         EntityRendererRegistry.register(TMMEntities.PURPLE_MONSTER,
                 io.wifi.starrailexpress.client.render.entity.PurpleMonsterRenderer::new);
         EntityRendererRegistry.register(TMMEntities.PURPLE_MONSTER_SECOND,
@@ -1722,6 +1736,17 @@ public class SREClient implements ClientModInitializer {
     }
 
     public static OptionalInt getCachedInstinctHighlight(Entity target) {
+        // 同一只年兽可以同时离甲很近、离乙很远，越过边界时不等通用直觉缓存刷新。
+        var viewer = Minecraft.getInstance().player;
+        if (NianSight.participant(gameComponent, viewer)) {
+            var role = gameComponent.getRole(viewer);
+            if (role == SpecialGameModeRoles.NIAN_HUNTER) {
+                return NianSight.hunterOutline(gameComponent, viewer, target, false);
+            }
+            if (role == SpecialGameModeRoles.NIAN_BEAST && !NianSight.beastTarget(gameComponent, viewer, target)) {
+                return OptionalInt.empty();
+            }
+        }
         OptionalInt cached = cachedHighLightMap.get(target.getUUID());
         OptionalInt result;
         if (cached != null) {

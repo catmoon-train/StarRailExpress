@@ -120,8 +120,15 @@ public interface TMMEntities {
                     .updateInterval(2)
     );
 
+    // 仅用于玩家变身的渲染替身，不在世界里生成第二个受击目标。
+    EntityType<NianBeastEntity> NIAN_BEAST = net.minecraft.core.Registry.register(
+            net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE, SRE.id("nian_beast"),
+            EntityType.Builder.<NianBeastEntity>of(NianBeastEntity::new, MobCategory.MISC)
+                    .sized(1.25f, 1.8f).eyeHeight(1.62f).noSave().noSummon().build("nian_beast"));
+
     static void initialize() {
         registrar.registerEntries();
+        FabricDefaultAttributeRegistry.register(NIAN_BEAST, NianBeastEntity.createMobAttributes());
 
         FabricDefaultAttributeRegistry.register(PLAYER_BODY, PlayerBodyEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(PURPLE_MONSTER, PurpleMonsterEntity.createAttributes());

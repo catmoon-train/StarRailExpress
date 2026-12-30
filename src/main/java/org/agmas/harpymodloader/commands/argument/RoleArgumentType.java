@@ -25,6 +25,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
@@ -81,7 +82,10 @@ public class RoleArgumentType implements ArgumentType<SRERole> {
             if (skipVanilla && Harpymodloader.VANNILA_ROLES.contains(role)) {
                 continue;
             }
-            if (role.identifier().equals(roleId) || role.identifier().getPath().startsWith(input)) {
+            // 围猎身份只按完整 ID 或完整路径匹配，保留旧中立年兽的 nian 等缩写。
+            String path = role.identifier().getPath();
+            if (role.identifier().equals(roleId) || (SpecialGameModeRoles.isNianRole(role)
+                    ? path.equals(input) : path.startsWith(input))) {
                 matchRoles.add(role);
             }
         }

@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.game.roles;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.RoleTeam;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairEngineerRole;
@@ -25,6 +26,7 @@ import org.agmas.noellesroles.game.roles.special.dirt.DirtRole;
 import org.agmas.noellesroles.game.roles.special.ghost_loose_end.GhostLooseEnd;
 import org.agmas.noellesroles.game.roles.special.super_loose_end.SuperLooseEnd;
 import org.agmas.noellesroles.role_data.special.SuperLooseEndRoleData;
+import org.agmas.noellesroles.utils.TestRoleHelper;
 
 import java.awt.*;
 
@@ -137,6 +139,23 @@ public class SpecialGameModeRoles {
       .setNeutrals(true)
       .setOtherModeRole(true)
       .setExclusiveModes("wheelchair_war");
+
+  /** 春节讨伐专属身份，不参与普通职业抽取。 */
+  public static final SRERole NIAN_BEAST = nianRole(new NormalRole(SRE.id("nian_beast"),
+      0xE74330, RoleTeam.KILLER, SRERole.MoodType.NONE, -1, true)).setCanUseInstinct(true);
+  public static final SRERole NIAN_HUNTER = nianRole(new NormalRole(SRE.id("nian_hunter"),
+      0xFFC845, RoleTeam.CIVILIAN, SRERole.MoodType.NONE, -1, true));
+
+  public static boolean isNianRole(SRERole role) {
+    return role == NIAN_BEAST || role == NIAN_HUNTER;
+  }
+
+  private static SRERole nianRole(SRERole role) {
+    TestRoleHelper.markAsTestRole(role);
+    return registerRole(role).setDefaultMax(0).setOtherModeRole(true).setExclusiveModes("nianshou")
+        .setCanBeRandomedByOtherRoles(false).setCanPickUpRevolver(false).setCanUseInstinctAndNightVision(false)
+        .setInitialCoinCount(0).setPassiveIncome(false).setCanSeeCoin(false).setCanEarnKillerCoinAwardsFromKills(false);
+  }
 
   public static SRERole registerRole(SRERole role) {
     return TMMRoles.registerRole(role);

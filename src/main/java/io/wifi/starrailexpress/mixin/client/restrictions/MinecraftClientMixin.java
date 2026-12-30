@@ -20,6 +20,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.screen.BackpackScreen;
+import io.wifi.starrailexpress.client.gui.screen.NianGuideScreen;
+import io.wifi.starrailexpress.client.hud.NianBeastHud;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedHandledScreen;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -87,6 +89,11 @@ public abstract class MinecraftClientMixin {
             flag = true;
         }
 
+        if (flag && NianBeastHud.beastActive()) {
+            // 只打开操作说明，不创建可命中或可交换的隐藏容器槽。
+            original.call(instance, new NianGuideScreen());
+            return;
+        }
         original.call(instance,
                 flag ? new LimitedInventoryScreen(this.player) : screen);
     }

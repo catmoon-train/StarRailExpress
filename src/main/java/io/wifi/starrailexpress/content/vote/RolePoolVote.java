@@ -66,7 +66,8 @@ public final class RolePoolVote {
 
     /** 使用独立身份分配的模式直接进入地图投票，强制投票也不例外。 */
     public static boolean supportsMode(String modePath) {
-        return !"biohazard".equals(modePath) && !"echo_freight".equals(modePath) && !"breach".equals(modePath);
+        return !"biohazard".equals(modePath) && !"echo_freight".equals(modePath) && !"breach".equals(modePath)
+                && !"nianshou".equals(modePath);
     }
 
     private static final Random RANDOM = new Random();

@@ -287,7 +287,7 @@ public class RecorderScreen extends Screen {
         // 从组件获取当前局有的身份
         // RecorderRoleData recorder =
         // RoleData.getNullable(RecorderRoleData.class, minecraft.player);
-        var availableRoleIds = Noellesroles.getAllRolesSorted(false);
+        var availableRoleIds = Noellesroles.getGuessableRolesSorted(false);
 
         roles.clear();
         roles.addAll(availableRoleIds);
@@ -299,7 +299,7 @@ public class RecorderScreen extends Screen {
 
         // 如果列表为空（可能是单人测试或者数据未同步），回退到显示所有角色
         if (roles.isEmpty()) {
-            roles = Noellesroles.getAllRolesSorted(false);
+            roles = Noellesroles.getGuessableRolesSorted(false);
         }
 
         if (roles.isEmpty()) {

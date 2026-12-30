@@ -48,7 +48,9 @@ public final class StationModeVoteService {
             new ModeEntry("door_mode", SreI18n.tr("sre.auto.960f49aff22d"), SreI18n.tr("sre.auto.caea458fa6f0")),
             new ModeEntry("class_change", SreI18n.tr("sre.auto.41a41286b1f2"), SreI18n.tr("sre.auto.c98aad938ea9")),
             new ModeEntry("hide_and_seek", SreI18n.tr("sre.auto.6adb6e932792"), SreI18n.tr("sre.auto.c10f8966fde9")),
-            new ModeEntry("lover", SreI18n.tr("sre.auto.2cf3ad417d13"), SreI18n.tr("sre.auto.b991a6be0a20")));
+            new ModeEntry("lover", SreI18n.tr("sre.auto.2cf3ad417d13"), SreI18n.tr("sre.auto.b991a6be0a20")),
+            new ModeEntry("nianshou", SreI18n.tr("gui.sre.vote_flow.mode_name.nianshou"),
+                    SreI18n.tr("gui.sre.vote_flow.mode_description.nianshou")));
 
     private StationModeVoteService() {
     }

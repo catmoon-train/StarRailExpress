@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#starrailexpress:guns"
+    "#starrailexpress:guns",
+    "starrailexpress:nian_firework_gun"
   ]
 }

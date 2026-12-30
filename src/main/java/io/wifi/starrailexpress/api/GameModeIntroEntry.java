@@ -89,7 +89,7 @@ public record GameModeIntroEntry(GameMode mode) {
             "fourth_room", "chair_wheel_race", "wheelchair_war", "mob_riot", "door_mode",
             "ant_war", "sniper_war", "evil_war", "thief_mode", "devil_roulette", "three_way_war",
             "dark_role_mode", "class_change", "rival_blades_tournament",
-            "breach", "biohazard", "echo_freight", "goose_duck",
+            "breach", "biohazard", "echo_freight", "goose_duck", "nianshou",
             // 传统选角模式
             "murder", "tradition", "role_rotation", "role_rotation_single_select", "dark_role_rotation",
             "risky_reroll_rotation", "volunteer", "volunteer_open_select", "role_pick",
@@ -104,7 +104,7 @@ public record GameModeIntroEntry(GameMode mode) {
                 "fourth_room", "chair_wheel_race", "wheelchair_war", "mob_riot", "door_mode",
                 "ant_war", "sniper_war", "evil_war", "thief_mode", "devil_roulette", "three_way_war",
                 "dark_role_mode", "class_change", "rival_blades_tournament",
-                "breach", "biohazard", "echo_freight", "goose_duck")) {
+                "breach", "biohazard", "echo_freight", "goose_duck", "nianshou")) {
             GROUP_BY_PATH.put(path, Group.ENTERTAINMENT);
         }
         for (String path : List.of(

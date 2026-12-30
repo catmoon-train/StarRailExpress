@@ -131,6 +131,23 @@ public class DreamHealthComponent implements RoleComponent {
      * 目前由「对立双刃」使用：每层护盾折算 {@code 20} 点虚拟血量上限。</p>
      */
     public int bonusMaxHealth;
+    /** 有固定血量规则的对局仍使用本组件，只有本局绑定的归零回调可发起扣血。 */
+    private int roundMaxHealth;
+    private Runnable roundElimination;
+
+    public void beginRoundHealth(int maximum, Runnable onZeroHealth) {
+        if (!(player instanceof ServerPlayer) || maximum <= 0) throw new IllegalArgumentException();
+        roundElimination = java.util.Objects.requireNonNull(onZeroHealth);
+        bonusMaxHealth = 0;
+        baseHealth = roundMaxHealth = maximum;
+        lastHurtGameTime = 0;
+        sync();
+    }
+
+    public void endRoundHealth() {
+        if (roundMaxHealth > 0) init();
+    }
+
     /** 默认满血态时不向观察者发包，见 {@link DefaultStateSyncGate}。 */
     private final io.wifi.starrailexpress.cca.DefaultStateSyncGate syncGate;
 
@@ -141,7 +158,7 @@ public class DreamHealthComponent implements RoleComponent {
     }
 
     public void initWhenNecessary() {
-        if (this.baseHealth == maxHealth() && this.bonusMaxHealth == 0 && lastHurtGameTime == 0) {
+        if (roundMaxHealth == 0 && this.baseHealth == maxHealth() && this.bonusMaxHealth == 0 && lastHurtGameTime == 0) {
             return;
         }
         init();
@@ -158,6 +175,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 因此血条与服务端结算使用的是同一个上限。</p>
      */
     public int effectiveMaxHealth() {
+        if (roundMaxHealth > 0) return roundMaxHealth;
         if (ShinjukuDuel.locked(player)) return ShinjukuDuel.HEALTH;
         return Math.max(1, maxHealth() + Math.max(0, bonusMaxHealth));
     }
@@ -222,7 +240,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     /** 是否处于「满血且本局从未受伤」的默认态（此时空包对观察者没有任何意义）。 */
     public boolean isDefaultSyncState() {
-        return this.baseHealth == effectiveMaxHealth() && this.bonusMaxHealth == 0 && this.lastHurtGameTime == 0;
+        return roundMaxHealth == 0 && this.baseHealth == effectiveMaxHealth() && this.bonusMaxHealth == 0 && this.lastHurtGameTime == 0;
     }
 
     public void sync() {
@@ -234,6 +252,8 @@ public class DreamHealthComponent implements RoleComponent {
         // 复位到默认满血态后，sync() 只会向「拿到过非默认数据」的观察者补发一次复位包
         // （见 shouldSyncWith），其余人直接跳过。
         // 额外上限也一并归零：否则上一局对立双刃的扩展血量会残留到下一局
+        roundMaxHealth = 0;
+        roundElimination = null;
         this.bonusMaxHealth = 0;
         baseHealth = maxHealth();
         lastHurtGameTime = 0;
@@ -270,7 +290,7 @@ public class DreamHealthComponent implements RoleComponent {
      */
     public int getEffectiveHealth(long gameTime) {
         int max = effectiveMaxHealth();
-        if (ShinjukuDuel.locked(player)) return Mth.clamp(baseHealth, 0, max);
+        if (roundMaxHealth > 0 || ShinjukuDuel.locked(player)) return Mth.clamp(baseHealth, 0, max);
         if (baseHealth >= max || lastHurtGameTime <= 0) {
             return Math.min(baseHealth, max);
         }
@@ -338,6 +358,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     private boolean hurtInternal(@Nullable ServerPlayer attacker, int damage, ResourceLocation deathReason,
             boolean ignoreVirtualShield, boolean pierceOtherShields, @Nullable Runnable onZeroHealth) {
+        if (roundMaxHealth > 0 && (onZeroHealth == null || onZeroHealth != roundElimination || baseHealth <= 0)) return false;
         if (!ShinjukuDuel.allowDamage(player, attacker, deathReason, onZeroHealth)) return false;
         if (!(player instanceof ServerPlayer sp) || damage <= 0) {
             return false;
@@ -454,7 +475,7 @@ public class DreamHealthComponent implements RoleComponent {
      * 与 {@link #hurt} 一样<b>先扣虚拟护盾</b>。
      */
     public boolean hurtWithoutKilling(@Nullable ServerPlayer attacker, int damage) {
-        if (ShinjukuDuel.locked(player) || ShinjukuDuel.locked(attacker)) return false;
+        if (roundMaxHealth > 0 || ShinjukuDuel.locked(player) || ShinjukuDuel.locked(attacker)) return false;
         if (!(player instanceof ServerPlayer sp) || damage <= 0) {
             return false;
         }
@@ -487,7 +508,7 @@ public class DreamHealthComponent implements RoleComponent {
      * @return 是否实际恢复了血量（已满或非服务端玩家时为 false）
      */
     public boolean restore(int amount) {
-        if (ShinjukuDuel.locked(player)) return false;
+        if (roundMaxHealth > 0 || ShinjukuDuel.locked(player)) return false;
         if (!(player instanceof ServerPlayer sp) || amount <= 0) {
             return false;
         }
@@ -527,7 +548,7 @@ public class DreamHealthComponent implements RoleComponent {
      * @return 变化后的血量；未生效（非服务端玩家 / 玩家不存活）时返回 -1
      */
     public int addHealth(int delta) {
-        if (ShinjukuDuel.locked(player)) return currentHealth();
+        if (roundMaxHealth > 0 || ShinjukuDuel.locked(player)) return currentHealth();
         if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
             return -1;
         }
@@ -542,6 +563,7 @@ public class DreamHealthComponent implements RoleComponent {
      * @return 设置后的血量；未生效（非服务端玩家 / 玩家不存活）时返回 -1
      */
     public int setHealth(int value) {
+        if (roundMaxHealth > 0) return currentHealth();
         if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
             return -1;
         }
@@ -578,6 +600,7 @@ public class DreamHealthComponent implements RoleComponent {
         // 默认满血态写空包：CCA 开始追踪实体时会对全部组件自动同步，
         // 本组件挂在所有玩家身上，省掉默认字段能把这类包压到近乎空载。
         // 额外上限非 0 时必须一起下发，否则客户端血条会按全局上限算错比例。
+        if (roundMaxHealth > 0) tag.putInt("roundMaxHealth", roundMaxHealth);
         if (bonusMaxHealth > 0) {
             tag.putInt("bonusMaxHealth", bonusMaxHealth);
         }
@@ -591,6 +614,7 @@ public class DreamHealthComponent implements RoleComponent {
 
     @Override
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider lookup) {
+        roundMaxHealth = Math.max(0, RoleComponent.getIntTagOrDefault(tag, "roundMaxHealth", 0));
         bonusMaxHealth = Math.max(0, RoleComponent.getIntTagOrDefault(tag, "bonusMaxHealth", 0));
         baseHealth = RoleComponent.getIntTagOrDefault(tag, "baseHealth", effectiveMaxHealth());
         lastHurtGameTime = RoleComponent.getLongTagOrDefault(tag, "lastHurt", 0);

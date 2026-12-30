@@ -17,6 +17,7 @@ package io.wifi.starrailexpress.client;
 
 import io.wifi.starrailexpress.SREClientConfig;
 import io.wifi.starrailexpress.api.ChargeableItemRegistry;
+import io.wifi.starrailexpress.client.hud.NianBeastHud;
 import io.wifi.starrailexpress.client.render.hud.stamina.StaminaDefaultRenderer;
 import io.wifi.starrailexpress.client.render.hud.stamina.StaminaMCStyleRenderer;
 import io.wifi.starrailexpress.client.render.hud.stamina.StaminaOldRenderer;
@@ -66,13 +67,14 @@ public class StaminaRenderer {
 		// 渲染屏幕边缘红色效果
 		RedScreenRenderer.renderScreenRedEffect(context, delta);
 
-		// 快捷栏上方冷却显示（默认开启）
-		if (CLIENT_CONFIG.showHotbarCooldown) {
-			HotbarCooldownRenderer.render(context, delta);
-		}
-		// 主手物品冷却显示默认开启
-		if (CLIENT_CONFIG.showMainhandCooldown) {
-			HotbarCooldownRenderer.renderMainHandCooldown(context, player, delta);
+		// 年兽技能签已显示冷却；氧气、体力和受伤效果仍沿用原有渲染。
+		if (!NianBeastHud.beastActive()) {
+			if (CLIENT_CONFIG.showHotbarCooldown) {
+				HotbarCooldownRenderer.render(context, delta);
+			}
+			if (CLIENT_CONFIG.showMainhandCooldown) {
+				HotbarCooldownRenderer.renderMainHandCooldown(context, player, delta);
+			}
 		}
 		// 氧气值渲染（水下）
 		if (CLIENT_CONFIG.showMainhandCooldown) {

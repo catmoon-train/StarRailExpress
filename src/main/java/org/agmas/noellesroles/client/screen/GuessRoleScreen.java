@@ -304,8 +304,7 @@ public class GuessRoleScreen extends Screen {
      * 初始化角色选择阶段
      */
     private void initRoleSelection() {
-        // 获取所有注册的角色
-        roles = Noellesroles.getAllRolesSorted(true);
+        roles = Noellesroles.getGuessableRolesSorted(true);
         roles.add(0, null);
         // 排除所有DNF职业
         roles.removeIf(r -> r != null && IGNORED_ROLE_IDS.contains(r.identifier()));

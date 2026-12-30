@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.event.client.InstinctVisibility;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianSight;
 import io.wifi.starrailexpress.settlement.client.SettlementRenderState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -76,7 +77,7 @@ public final class DistantInstinctClient {
         return client.level != null && client.player != null && client.player.isAlive()
                 && SREClient.gameComponent != null
                 && SREClient.gameComponent.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE
-                && SREClient.isInstinctEnabled();
+                && (NianSight.hunter(SREClient.gameComponent, client.player) || SREClient.isInstinctEnabled());
     }
 
     private static void tick(Minecraft client) {
@@ -121,7 +122,10 @@ public final class DistantInstinctClient {
         void update(Vec3 position) {
             previous = previous == null || player.distanceToSqr(position) > 64 ? position : player.position();
             player.setPos(position);
-            highlight = InstinctManager.getInstinctHighlight(player);
+            var viewer = Minecraft.getInstance().player;
+            highlight = NianSight.hunter(SREClient.gameComponent, viewer)
+                    ? NianSight.hunterOutline(SREClient.gameComponent, viewer, player, true)
+                    : InstinctManager.getInstinctHighlight(player);
             updated = true;
         }
     }

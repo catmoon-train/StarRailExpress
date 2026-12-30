@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.mixin.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wifi.starrailexpress.event.AllowItemShowInHand;
 import io.wifi.starrailexpress.client.gui.ScopeOverlayRenderer;
+import io.wifi.starrailexpress.client.render.entity.NianBeastRenderer;
 import net.exmo.sre.camera.client.AdvancedCameraDirector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -72,6 +73,13 @@ public class ItemInHandRendererMixin {
         if (AdvancedCameraDirector.shouldOverride() || ScopeOverlayRenderer.shouldHideHands()
                 || org.agmas.noellesroles.client.CommandBlockFinaleClient.isActive()
                 || org.agmas.noellesroles.client.ZhangAngelLampClient.isLocalMerged()) {
+            ci.cancel();
+            return;
+        }
+
+        // 在交换手持物前接管双手，切槽时也不绘制技能物品；补上原版末尾的缓冲提交。
+        if (NianBeastRenderer.renderFirstPerson(localPlayer, f, poseStack, bufferSource, i)) {
+            bufferSource.endBatch();
             ci.cancel();
             return;
         }

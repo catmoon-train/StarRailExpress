@@ -18,6 +18,7 @@ package io.wifi.starrailexpress.client.model;
 import org.agmas.noellesroles.init.ModSceneBlocks;
 
 import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.client.model.entity.NianBeastModel;
 import io.wifi.starrailexpress.client.model.entity.PlayerSkeletonEntityModel;
 import io.wifi.starrailexpress.client.model.entity.PurpleMonsterModel;
 import io.wifi.starrailexpress.client.model.entity.PurpleMonsterSecondModel;
@@ -81,6 +82,7 @@ public interface TMMModelLayers {
         EntityModelLayerRegistry.registerModelLayer(PLAYER_SKELETON, PlayerSkeletonEntityModel::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(CrashPlaneEntityModel.LAYER_LOCATION,
                 CrashPlaneEntityModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(NianBeastModel.LAYER_LOCATION, NianBeastModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(PurpleMonsterModel.LAYER_LOCATION,
                 PurpleMonsterModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(PurpleMonsterSecondModel.LAYER_LOCATION,

@@ -110,6 +110,8 @@ public interface TMMItems {
             WEAPONS_GROUP, SRE_ALL_GROUP);
     Item FIRECRACKER = registrar.create("firecracker", new FirecrackerItem(new Item.Properties().stacksTo(1)),
             WEAPONS_GROUP, SRE_ALL_GROUP);
+    // 仅由围猎年兽发放；不是通用枪械，不注册普通射击、弹药或换肤行为。
+    Item NIAN_FIREWORK_GUN = sreRegistrar.create("nian_firework_gun", new Item(new Item.Properties().stacksTo(1)));
     // 默认手枪
     Item REVOLVER = registrar.create("revolver", new RevolverItem(new Item.Properties().stacksTo(1)),
             WEAPONS_GROUP, SRE_ALL_GROUP);

@@ -17,6 +17,7 @@ package org.agmas.noellesroles.client.map;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.gui.screen.NianSpawnScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -176,12 +177,16 @@ public final class AreaMapManager {
             focusTileZ = fz;
             queue.prioritize(focusX, focusZ);
         }
-        boolean screen = mc.screen instanceof AreaMapScreen;
+        boolean screen = mapOpen(mc);
         scanSome(mc, screen ? SCAN_BUDGET_PER_TICK : 1024, screen ? SCREEN_BUDGET_NS : HUD_BUDGET_NS);
     }
 
+    private static boolean mapOpen(Minecraft mc) {
+        return mc.screen instanceof AreaMapScreen || mc.screen instanceof NianSpawnScreen;
+    }
+
     private static boolean needsData(Minecraft mc) {
-        return mc.screen instanceof AreaMapScreen || isHoldingMap(mc.player) || EchoFacilityMapClient.inMatch();
+        return mapOpen(mc) || isHoldingMap(mc.player) || EchoFacilityMapClient.inMatch();
     }
 
     private static void reinit(Minecraft mc, AABB area, String mapName) {

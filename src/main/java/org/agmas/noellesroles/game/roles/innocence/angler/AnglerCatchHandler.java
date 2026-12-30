@@ -18,6 +18,7 @@ import io.wifi.utils.SreI18n;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
@@ -353,7 +354,7 @@ public final class AnglerCatchHandler {
 
     private static SRERole randomWrongRole(SRERole actual, RandomSource random) {
         List<SRERole> roles = new ArrayList<>(TMMRoles.ROLES.values());
-        roles.removeIf(role -> role == actual);
+        roles.removeIf(role -> role == actual || SpecialGameModeRoles.isNianRole(role));
         if (roles.isEmpty()) {
             return actual;
         }

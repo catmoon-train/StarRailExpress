@@ -1,0 +1,128 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "0": "starrailexpress:item/nian_firework_gun",
+    "particle": "#0"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        5.25,
+        -7.87,
+        -1.28
+      ],
+      "translation": [
+        0.55,
+        1.38,
+        -1.96
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        5.25,
+        -7.87,
+        -1.28
+      ],
+      "translation": [
+        0.55,
+        1.38,
+        -1.96
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        4,
+        0
+      ],
+      "translation": [
+        0.5,
+        1.58,
+        -0.35
+      ],
+      "scale": [
+        0.69,
+        0.69,
+        0.69
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -4,
+        0
+      ],
+      "translation": [
+        0.5,
+        1.58,
+        -0.35
+      ],
+      "scale": [
+        0.69,
+        0.69,
+        0.69
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "translation": [
+        0,
+        2.35,
+        0
+      ],
+      "scale": [
+        0.58,
+        0.58,
+        0.58
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -26.657,
+        117.414,
+        45.879
+      ],
+      "translation": [
+        2.094,
+        0.789,
+        0
+      ],
+      "scale": [
+        0.815,
+        0.815,
+        0.815
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "translation": [
+        -1.716,
+        0.591,
+        0
+      ],
+      "scale": [
+        0.748,
+        0.748,
+        0.748
+      ]
+    }
+  }
+}

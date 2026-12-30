@@ -20,6 +20,8 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
+import io.wifi.starrailexpress.client.hud.NianGuide;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianSight;
 import io.wifi.starrailexpress.client.ui.SRETheme;
 import io.wifi.starrailexpress.client.ui.UiSurface;
 import io.wifi.starrailexpress.event.client.LimitedInventoryScreenEvents;
@@ -98,10 +100,14 @@ public class InventoryIntroductionRenderer {
       int maxPanelWidth = Math.min(200, Math.max(105, (int) (context.guiWidth() * 0.27f)));
       int innerMaxPx = Math.max(80, (int) ((maxPanelWidth - 16) / scale));
 
-      // 左上角：爆破对局显示当前角色的三个技能，其余模式仍是职业信息卡片
+      // 专属操作卡仍沿用职业卡点击入口，不占用背包槽位。
       SRERole role = gameWorldComponent.getRole(player);
       BreachInventoryCard.Card breach = BreachInventoryCard.current();
-      if (breach != null) {
+      if (NianSight.hunter(gameWorldComponent, player)) {
+         var panel = NianGuide.hunter(context, font, Minecraft.getInstance().options, mouseX, mouseY);
+         hitboxes.add(new IntroCard(role, null, panel.x(), panel.y(), panel.width(), panel.height(),
+               0, 0, 0, panel.scale(), false, 0, 0, 0, 0));
+      } else if (breach != null) {
          renderBreachCard(context, font, breach, scale, maxPanelWidth, innerMaxPx);
       } else if (role != null) {
          Component roleName = RoleUtils.getRoleName(role).withStyle(ChatFormatting.BOLD);

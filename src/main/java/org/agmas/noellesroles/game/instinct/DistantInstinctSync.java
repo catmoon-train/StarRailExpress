@@ -2,7 +2,9 @@ package org.agmas.noellesroles.game.instinct;
 
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
+import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianSight;
 import io.wifi.starrailexpress.network.PacketTracker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -79,7 +81,7 @@ public final class DistantInstinctSync {
                 && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
         double radius = InstinctRange.radius(level.getServer().getPlayerList().getViewDistance(),
                 config.widerEntityRangeMultiplier);
-        Map<ServerPlayer, List<InstinctPositions.Entry>> snapshots = new HashMap<>();
+        Map<ServerPlayer, InstinctPositions> snapshots = new HashMap<>();
         Map<ServerPlayer, List<InstinctPositions.Entry>> visible = new HashMap<>();
         for (ServerPlayer viewer : level.players()) {
             // 常驻视距由服务器主动授权，与客户端直觉开关无关。
@@ -93,8 +95,14 @@ public final class DistantInstinctSync {
             Boolean wasActive = subscriptions.get(viewer.connection);
             if (wasActive == null) continue;
             boolean active = enabled && InstinctAccess.canReceive(game, viewer);
-            if (active) snapshots.put(viewer, new ArrayList<>());
-            else if (wasActive) PacketTracker.sendToClient(viewer, CLEAR);
+            if (active) {
+                double range = radius;
+                if (NianSight.participant(game, viewer)) {
+                    var area = AreasWorldComponent.KEY.get(level).getPlayArea();
+                    range = Math.max(range, Math.hypot(area.getXsize(), area.getZsize()));
+                }
+                snapshots.put(viewer, new InstinctPositions(range, new ArrayList<>()));
+            } else if (wasActive) PacketTracker.sendToClient(viewer, CLEAR);
             subscriptions.put(viewer.connection, active);
         }
         if (snapshots.isEmpty() && visible.isEmpty()) return;
@@ -107,10 +115,11 @@ public final class DistantInstinctSync {
             var entry = new InstinctPositions.Entry(target.getUUID(), target.position());
             for (var snapshot : snapshots.entrySet()) {
                 ServerPlayer viewer = snapshot.getKey();
+                var packet = snapshot.getValue();
                 if (viewer == target || tracking.contains(viewer)
-                        || !InstinctRange.contains(radius, viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
+                        || !InstinctRange.contains(packet.radius(), viewer.getX() - target.getX(), viewer.getZ() - target.getZ())) continue;
                 if (InstinctAccess.canSee(game, viewer, target)) {
-                    snapshot.getValue().add(entry);
+                    packet.entries().add(entry);
                     sent.add(target);
                 }
             }
@@ -126,7 +135,7 @@ public final class DistantInstinctSync {
         }
         if (!sent.isEmpty()) sentTargets.put(level, sent);
         // 空快照也用于清除离开范围的目标，并授权本地补画已跟踪但被客户端裁剪的玩家。
-        snapshots.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer, new InstinctPositions(radius, entries)));
+        snapshots.forEach((viewer, packet) -> PacketTracker.sendToClient(viewer, packet));
         visible.forEach((viewer, entries) -> PacketTracker.sendToClient(viewer,
                 new InstinctPositions.Visible(new InstinctPositions(radius, entries))));
     }

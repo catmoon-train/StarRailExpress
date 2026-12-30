@@ -223,8 +223,7 @@ public class ConspiratorScreen extends Screen {
      * 初始化角色选择阶段
      */
     private void initRoleSelection() {
-        // 获取所有注册的角色
-        roles = Noellesroles.getAllRolesSorted(false);
+        roles = Noellesroles.getGuessableRolesSorted(false);
         roles.removeIf(r -> r != null && r.identifier().equals(org.agmas.noellesroles.role.ModRoles.MERCENARY_ID));
         // 排除所有DNF职业
         roles.removeIf(r -> r != null && IGNORED_ROLE_IDS.contains(r.identifier()));

@@ -12,7 +12,7 @@ final class ModePainting {
             "gambler", "debug", "dark_role_mode", "dark_role_rotation", "role_rotation_single_select", "ban_pick_draft",
             "pass_the_pack", "white_elephant_draft", "blind_auction_draft", "dual_pocket", "risky_reroll_rotation",
             "wheelchair_war", "three_random", "five_random", "door_mode", "breach", "rival_blades_tournament",
-            "training", DEFAULT);
+            "training", "nianshou", DEFAULT);
 
     private ModePainting() {}
 

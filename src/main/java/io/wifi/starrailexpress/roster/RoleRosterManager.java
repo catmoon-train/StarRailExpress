@@ -36,6 +36,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.network.RoleRosterSyncPayload;
 import net.exmo.sre.sync.MysqlPlayerDataStore;
@@ -558,6 +559,7 @@ public final class RoleRosterManager {
         List<SRERole> killer = new ArrayList<>();
 
         for (SRERole role : TMMRoles.ROLES.values()) {
+            if (SpecialGameModeRoles.isNianRole(role)) continue;
             if (role.canUseKiller() && !role.isNeutrals() && !role.isInnocent()) {
                 killer.add(role);
             } else if (role.isNeutrals()) {

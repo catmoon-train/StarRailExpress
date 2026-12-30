@@ -134,7 +134,7 @@ public class DictatorBookScreen extends Screen {
     /** 可被猜测的职业：非好人方中立 + 杀手职业（好人方中立不可被猜测）。 */
     private List<SRERole> guessableRoles() {
         List<SRERole> result = new ArrayList<>();
-        for (SRERole role : Noellesroles.getAllRolesSorted(false)) {
+        for (SRERole role : Noellesroles.getGuessableRolesSorted(false)) {
             if (role == null) {
                 continue;
             }

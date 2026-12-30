@@ -72,7 +72,7 @@ public class ReasonerCompassScreen extends Screen {
     public ReasonerCompassScreen(ReasonerOpenScreenS2CPacket payload) {
         super(Component.translatable("screen.noellesroles.reasoner.title"));
         this.payload = payload;
-        this.allRoles = Noellesroles.getAllRolesSorted(true);
+        this.allRoles = Noellesroles.getGuessableRolesSorted(true);
         this.allRoleIds = allRoles.stream().map((t) -> t.identifier().toString()).toList();
     }
 

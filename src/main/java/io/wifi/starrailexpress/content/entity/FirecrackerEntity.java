@@ -56,13 +56,17 @@ public class FirecrackerEntity extends Entity {
             if (this.tickCount % 5 == 0)
                 this.level().addParticle(ParticleTypes.SMOKE, this.getX() + particlePos.x(), this.getY() + particlePos.y(), this.getZ() + particlePos.z(), 0, 0, 0);
         } else {
-            if (this.tickCount >= GameConstants.getFirecrackerTimer()) {
+            if (shouldDetonate()) {
                 serverWorld.playSound(null, this.blockPosition(), TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, 5f, 0.7f + this.getRandom().nextFloat() * .1f - .05f);
                 serverWorld.sendParticles(TMMParticles.EXPLOSION, this.getX(), this.getY() + .1f, this.getZ(), 1, 0, 0, 0, 0);
                 serverWorld.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + .1f, this.getZ(), 25, 0, 0, 0, .05f);
                 this.discard();
             }
         }
+    }
+
+    protected boolean shouldDetonate() {
+        return this.tickCount >= GameConstants.getFirecrackerTimer();
     }
 
     @Override

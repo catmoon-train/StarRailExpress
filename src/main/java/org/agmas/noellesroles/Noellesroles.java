@@ -17,6 +17,7 @@ package org.agmas.noellesroles;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.ArgumentTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -152,6 +153,13 @@ public class Noellesroles implements ModInitializer {
                 return 0;
             }
         });
+    }
+
+    /** 围猎专属身份仍需注册和展示介绍，但不是普通局的猜测目标。 */
+    public static List<SRERole> getGuessableRolesSorted(boolean killerFirst) {
+        var roles = getAllRolesSorted(killerFirst);
+        roles.removeIf(SpecialGameModeRoles::isNianRole);
+        return roles;
     }
 
     public static List<SRERole> getAllRolesSorted(boolean killerFirst) {

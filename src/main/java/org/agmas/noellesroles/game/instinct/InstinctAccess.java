@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.SRENianShouGameMode;
 import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,6 +74,9 @@ public final class InstinctAccess {
         if (!GameUtils.isPlayerAliveAndSurvival(viewer) || (DragonData.isDragon(viewer) && !DragonData.unlocked(viewer))) return false;
         var role = game.getRole(viewer);
         if (role == null) return false;
+        if (game.getGameMode() instanceof SRENianShouGameMode && role == SpecialGameModeRoles.NIAN_HUNTER) {
+            return !viewer.hasEffect(ModEffects.SAFE_TIME);
+        }
         if (game.isRole(viewer, ModRoles.BETTER_VIGILANTE)) {
             var data = RoleData.getNullable(BetterVigilanteRoleData.class, viewer);
             if (data != null && data.lastStandActivated) return true;
@@ -159,6 +163,7 @@ public final class InstinctAccess {
         if (infected && (role == BiohazardRoles.BIO_HUMAN || role == BiohazardRoles.BIO_GHOST_HUNTER)) return false;
         if (hiddenFromViewer(viewer, target) || hiddenFromInstinct(game, viewer, target)) return false;
         if (GameUtils.isPlayerSpectatingOrCreative(viewer)) return true;
+        if (game.getGameMode() instanceof SRENianShouGameMode hunt) return hunt.canTrack(viewer, target);
         if (game.getGameMode().identifier.equals(SREGameModes.HIDE_AND_SEEK_MODE.identifier)) {
             return viewer.hasEffect(MobEffects.GLOWING) || (game.isKillerTeam(target)
                     && (game.isKillerTeam(viewer) || viewer.hasEffect(ModEffects.SAFE_TIME)));
