@@ -9,7 +9,6 @@ import org.lwjgl.glfw.GLFW;
 /** Persist stable IDs, not the position of a style in the menu. */
 public enum VoteStyle {
     CLASSIC("classic"),
-    CHRISTMAS("christmas"),
     SPRING("spring");
 
     private static final VoteStyle[] STYLES = values();
@@ -26,11 +25,8 @@ public enum VoteStyle {
         for (VoteStyle style : STYLES) {
             if (style.id.equals(id)) return style;
         }
-        return CLASSIC;
-    }
-
-    public static boolean isChristmas() {
-        return current() == CHRISTMAS;
+        // 已下线的风格和无效配置按新春显示，保留玩家明确选择的经典风格。
+        return SPRING;
     }
 
     public static boolean isSpring() {
@@ -72,7 +68,6 @@ public enum VoteStyle {
             int ink = VoteFlowFrame.TEXT;
             int background = switch (selected) {
                 case SPRING -> 0xFF621D2B;
-                case CHRISTMAS -> 0xFF103931;
                 case CLASSIC -> 0xFF211E1B;
             };
             g.pose().pushPose();

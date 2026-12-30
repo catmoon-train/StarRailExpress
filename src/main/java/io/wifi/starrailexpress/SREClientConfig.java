@@ -143,7 +143,7 @@ public class SREClientConfig implements ConfigData {
     public boolean useLegacyMapSelector = false; // 使用旧版地图投票界面（卡片墙）
 
     @ConfigEntry.Gui.Excluded
-    public String voteStyle = "classic"; // 在投票界面切换，仅影响本客户端
+    public String voteStyle = "spring"; // 在投票界面切换，仅影响本客户端
 
     @Category("style")
     @ConfigEntry.Gui.Tooltip

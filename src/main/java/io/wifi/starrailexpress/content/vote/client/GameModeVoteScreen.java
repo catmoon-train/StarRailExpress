@@ -36,7 +36,6 @@ public final class GameModeVoteScreen extends Screen {
 
     private static final int ROW_H = 31;
     private final SpringModeVote spring = new SpringModeVote();
-    private ChristmasModeTickets tickets;
     private int focusIndex;
     private int hoveredIndex = -1;
     private float scroll;
@@ -56,7 +55,6 @@ public final class GameModeVoteScreen extends Screen {
     }
 
     private void styleChanged() {
-        tickets = null;
         spring.clearPointer();
         if (VoteStyle.current() == VoteStyle.CLASSIC) revealFocus();
     }
@@ -64,7 +62,6 @@ public final class GameModeVoteScreen extends Screen {
     @Override
     protected void init() {
         styleMenu.close();
-        tickets = null;
         spring.clearPointer();
         openedAt = System.currentTimeMillis();
         focusChangedAt = openedAt;
@@ -80,8 +77,6 @@ public final class GameModeVoteScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (VoteStyle.isSpring()) {
             SpringFestival.backdrop(g, width, height, (System.currentTimeMillis() - openedAt) / 1000F, false);
-        } else if (VoteStyle.isChristmas()) {
-            tickets().renderBackground(g, (System.currentTimeMillis() - openedAt) / 1000F);
         } else {
             VoteFlowFrame.renderBackground(g, width, height);
         }
@@ -92,18 +87,11 @@ public final class GameModeVoteScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         if (VoteStyle.isSpring()) {
             spring.render(g, font, width, height, styleMenu.isOpen() ? -1 : mouseX, mouseY, System.currentTimeMillis(), focusIndex);
-        } else if (VoteStyle.isChristmas()) {
-            tickets().render(g, mouseX, mouseY, focusIndex);
         } else {
             renderDepartureBoard(g, mouseX, mouseY);
         }
         styleMenu.render(g, font, width, mouseX, mouseY);
         VoteFlowTransition.render(g, width, height);
-    }
-
-    private ChristmasModeTickets tickets() {
-        if (tickets == null) tickets = new ChristmasModeTickets(font, width, height);
-        return tickets;
     }
 
     private void renderDepartureBoard(GuiGraphics g, int mouseX, int mouseY) {
@@ -255,13 +243,6 @@ public final class GameModeVoteScreen extends Screen {
                 return true;
             }
             index = layout.rowAt(mouseX, mouseY);
-        } else if (VoteStyle.isChristmas()) {
-            int step = tickets().pageStep(mouseX, mouseY);
-            if (step != 0) {
-                moveFocus(step);
-                return true;
-            }
-            index = tickets().ticketAt(mouseX, mouseY);
         }
         if (index >= 0 && index < ClientVoteCache.getOptions().size()) {
             changeFocus(index);
@@ -296,10 +277,10 @@ public final class GameModeVoteScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (styleMenu.isOpen()) return true;
-        if (VoteStyle.current() != VoteStyle.CLASSIC) {
+        if (VoteStyle.isSpring()) {
             if (verticalAmount == 0) return false;
             int step = verticalAmount < 0 ? 1 : -1;
-            moveFocus(VoteStyle.isSpring() ? spring.scroll(springLayout(), step) : step);
+            moveFocus(spring.scroll(springLayout(), step));
             return true;
         }
         scrollTarget -= (float) verticalAmount * ROW_H * 1.5F;
@@ -319,12 +300,9 @@ public final class GameModeVoteScreen extends Screen {
             });
             return true;
         }
-        boolean christmas = VoteStyle.isChristmas();
         int direction = switch (keyCode) {
-            case 262 -> christmas ? 1 : 0;
-            case 263 -> christmas ? -1 : 0;
-            case 264 -> christmas ? tickets().columns() : 1;
-            case 265 -> christmas ? -tickets().columns() : -1;
+            case 264 -> 1;
+            case 265 -> -1;
             default -> 0;
         };
         if (direction != 0) {
