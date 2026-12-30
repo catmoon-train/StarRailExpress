@@ -104,6 +104,38 @@ class NianGunTest {
     }
 
     @Test
+    void chamberUsesIndependentRoundDamageAtEachLevel() {
+        assertEquals(new NianGunDamage(4, 5, 6), NianGunDamage.DEFAULT);
+        var custom = new NianGun(new NianGunDamage(17, 9, 41));
+        var original = new NianGun();
+        int[] expected = {17, 9, 41};
+        for (int level = 0; level <= MAX_LEVEL; level++) {
+            if (level > 0) {
+                for (var gun : new NianGun[]{custom, original}) {
+                    for (int i = 0; i < level; i++) assertTrue(gun.collect());
+                    assertTrue(gun.upgrade(CHAMBER, gun.state().revision()));
+                }
+            }
+            assertEquals(expected[level], custom.damage());
+            assertEquals(4 + level, original.damage());
+            assertEquals(original.damage(), stat(CHAMBER, level));
+            assertEquals(original.cooldown(), custom.cooldown());
+            assertEquals(original.range(), custom.range());
+        }
+    }
+
+    @Test
+    void damageChecksEachTierWithoutRequiringAnIncrease() {
+        assertEquals(9999, NianGunDamage.MAX);
+        assertDoesNotThrow(() -> new NianGunDamage(9999, 1, 1));
+        for (int invalid : new int[]{0, 10000}) {
+            assertThrows(IllegalArgumentException.class, () -> new NianGunDamage(invalid, 2, 3));
+            assertThrows(IllegalArgumentException.class, () -> new NianGunDamage(1, invalid, 3));
+            assertThrows(IllegalArgumentException.class, () -> new NianGunDamage(1, 2, invalid));
+        }
+    }
+
+    @Test
     void staleDuplicateInvalidAndCappedRequestsLeaveTheSnapshotUntouched() {
         var gun = new NianGun();
         for (int i = 0; i < 5; i++) assertTrue(gun.collect());
@@ -221,6 +253,40 @@ class NianGunTest {
         var state = new NianGunState(1, 0, 1, 2);
         assertEquals(new NianShouKit.GunDisplay(round, state, 12),
                 NianShouKit.readGun(tag, state.modelData(), owner, round));
+    }
+
+    @Test
+    void gunDataRestoresAllDisplayTiersFromTheGunOnUpgradeAndReload() {
+        var damage = new NianGunDamage(17, 9, 41);
+        var gun = new NianGun(damage);
+        var tag = new CompoundTag();
+        NianShouKit.writeGunData(tag, INITIAL, 0, damage);
+        assertEquals(damage, NianShouKit.readGunDamage(tag));
+
+        tag.putIntArray("NianDamage", new int[]{99, 99, 99});
+        assertTrue(gun.collect());
+        assertTrue(gun.upgrade(CHAMBER, gun.state().revision()));
+        assertEquals(9, gun.damage());
+        NianShouKit.writeGunData(tag, gun.state(), gun.ammo(), gun.damageLevels());
+        assertEquals(damage, NianShouKit.readGunDamage(tag));
+
+        assertTrue(gun.fire());
+        assertTrue(gun.collect());
+        NianShouKit.writeGunData(tag, gun.state(), gun.ammo(), gun.damageLevels());
+        assertEquals(7, tag.getInt("NianAmmo"));
+        assertEquals(damage, NianShouKit.readGunDamage(tag));
+    }
+
+    @Test
+    void missingOrMalformedDisplayDamageFallsBackAsAWhole() {
+        var tag = new CompoundTag();
+        assertEquals(NianGunDamage.DEFAULT, NianShouKit.readGunDamage(tag));
+        tag.putString("NianDamage", "17,9,41");
+        assertEquals(NianGunDamage.DEFAULT, NianShouKit.readGunDamage(tag));
+        for (int[] invalid : new int[][]{{17, 9}, {17, 9, 41, 1}, {0, 9, 41}, {17, 10000, 41}, {17, 9, -1}}) {
+            tag.putIntArray("NianDamage", invalid);
+            assertEquals(NianGunDamage.DEFAULT, NianShouKit.readGunDamage(tag));
+        }
     }
 
     @Test

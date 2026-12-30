@@ -137,6 +137,7 @@ public class SRECommandRegister {
             GameUtilsCommand.register(dispatcher, registryAccess);
             io.wifi.starrailexpress.station.StationCommand.register(dispatcher);
             io.wifi.starrailexpress.game.modes.funny.nianshou.NianSkinCommand.register(dispatcher);
+            io.wifi.starrailexpress.game.modes.funny.nianshou.NianConfigCommand.register(dispatcher);
             io.wifi.starrailexpress.game.modes.funny.wheelchair_war.WheelchairWarCommand.register(dispatcher);
         }));
     }

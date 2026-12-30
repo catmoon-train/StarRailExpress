@@ -150,6 +150,7 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         io.wifi.starrailexpress.game.modes.funny.nianshou.SRENianShouGameMode.registerEvents();
         io.wifi.starrailexpress.game.modes.funny.nianshou.NianSpawns.register();
         io.wifi.starrailexpress.game.modes.funny.nianshou.NianGun.register();
+        io.wifi.starrailexpress.game.modes.funny.nianshou.NianConfigCommand.registerPackets();
         io.wifi.starrailexpress.game.modes.funny.wheelchair_war.SREWheelchairWarGameMode.registerEvents();
         io.wifi.starrailexpress.game.modes.doors.SREDoorGameMode.registerEvents();
         io.wifi.starrailexpress.jiangnan.JiangnanModule.registerEvents();

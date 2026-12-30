@@ -67,7 +67,9 @@ public final class NianGunClient {
         if (packet.signal() == NianGun.Signal.OPEN) {
             if (client.screen != null) return;
             NianGunState state = held(client, round);
-            if (state != null) client.setScreen(new NianGunScreen(round, state, (module, revision) ->
+            if (state == null) return;
+            var damage = NianShouKit.displayGunDamage(client.player.getMainHandItem());
+            client.setScreen(new NianGunScreen(round, state, damage, (module, revision) ->
                     ClientPlayNetworking.send(new NianGun.Upgrade(round, module, revision))));
             return;
         }

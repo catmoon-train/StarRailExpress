@@ -96,6 +96,8 @@
   "sre_commands.sre.invsee.desc": "/sre:inventory 的别名; 以 GUI 形式查看目标玩家的物品栏。",
   "sre_commands.sre.monitor.name": "安全监控",
   "sre_commands.sre.monitor.desc": "在方块附近搜索并配置安全摄像头位置。",
+  "sre_commands.sre.nianconfig.name": "围猎年兽设置",
+  "sre_commands.sre.nianconfig.desc": "OP 按参赛人数设置年兽数量、双方生命值，并调整烟花枪伤害和对局时长。下局生效。",
   "sre_commands.sre.vote.name": "投票系统",
   "sre_commands.sre.vote.desc": "完整的游戏内投票系统: 构建选项(玩家/文本/物品)、开始、暂停、恢复、停止并读取结果。",
   "sre_commands.sre.reloadroleconfig.name": "重载职业配置",

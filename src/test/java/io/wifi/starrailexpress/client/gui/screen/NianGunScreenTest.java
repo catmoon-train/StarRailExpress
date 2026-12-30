@@ -3,6 +3,7 @@ package io.wifi.starrailexpress.client.gui.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wifi.starrailexpress.client.gui.screen.NianGunScreen.Box;
 import io.wifi.starrailexpress.client.gui.screen.NianGunScreen.Layout;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianGunDamage;
 import io.wifi.starrailexpress.game.modes.funny.nianshou.NianGunState;
 import net.minecraft.client.gui.components.Button;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,27 @@ class NianGunScreenTest {
         assertTrue(button(screen, 1).active);
         button(screen, 1).onPress();
         assertEquals(List.of(0, 1), submitted);
+    }
+
+    @Test
+    void chamberPreviewUsesTheOpeningSnapshotThroughBothConfirmedUpgrades() {
+        var defaults = open(new NianGunScreen(0, 0, 0, 3, module -> {}));
+        assertTrue(button(defaults, 0).getMessage().getString().contains("4  →  5"));
+
+        var screen = open(new NianGunScreen(new UUID(1, 2), new NianGunState(0, 0, 0, 3),
+                new NianGunDamage(17, 9, 9999), (module, revision) -> {}));
+        assertTrue(button(screen, 0).getMessage().getString().contains("17  →  9"));
+        assertTrue(button(screen, 1).getMessage().getString().contains("1.0  →  0.9"));
+        assertTrue(button(screen, 2).getMessage().getString().contains("24  →  32"));
+        button(screen, 0).onPress();
+        assertTrue(button(screen, 0).getMessage().getString().contains("17  →  9"));
+        screen.acknowledge(new NianGunState(1, 0, 0, 2), true);
+        assertTrue(button(screen, 0).getMessage().getString().contains("9  →  9999"));
+        button(screen, 0).onPress();
+        screen.acknowledge(new NianGunState(2, 0, 0, 0), true);
+        String max = button(screen, 0).getMessage().getString();
+        assertTrue(max.contains("9999"));
+        assertFalse(max.contains("→"));
     }
 
     @Test

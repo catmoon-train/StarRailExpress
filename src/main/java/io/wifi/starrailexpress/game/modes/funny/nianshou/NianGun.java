@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import static io.wifi.starrailexpress.game.modes.funny.nianshou.NianGunState.*;
@@ -21,10 +22,18 @@ public final class NianGun {
     public static final int MAX_AMMO = 12;
     private static final int AMMO_PER_PICKUP = 4;
     private static boolean registered;
+    private final NianGunDamage damage;
     private NianGunState state = INITIAL;
     private int ammo;
 
-    public int damage() { return stat(CHAMBER, state.chamber()); }
+    public NianGun() { this(NianGunDamage.DEFAULT); }
+
+    public NianGun(NianGunDamage damage) {
+        this.damage = Objects.requireNonNull(damage);
+    }
+
+    NianGunDamage damageLevels() { return damage; }
+    public int damage() { return stat(CHAMBER, state.chamber(), damage); }
     public int cooldown() { return stat(FUSE, state.fuse()); }
     public int range() { return stat(BARREL, state.barrel()); }
     public int ammo() { return ammo; }

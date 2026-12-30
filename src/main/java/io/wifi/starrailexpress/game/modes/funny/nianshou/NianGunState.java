@@ -43,8 +43,12 @@ public record NianGunState(int chamber, int fuse, int barrel, int materials) {
 
     /** 药室对应伤害，引信对应冷却刻，枪管对应射程格数。面板预览与战斗共用数值。 */
     public static int stat(int module, int level) {
+        return stat(module, level, NianGunDamage.DEFAULT);
+    }
+
+    public static int stat(int module, int level, NianGunDamage damage) {
         return switch (module) {
-            case CHAMBER -> 4 + level;
+            case CHAMBER -> damage.atLevel(level);
             case FUSE -> 20 - 2 * level;
             case BARREL -> 24 + 8 * level;
             default -> throw new IllegalArgumentException("未知的烟花枪模块");

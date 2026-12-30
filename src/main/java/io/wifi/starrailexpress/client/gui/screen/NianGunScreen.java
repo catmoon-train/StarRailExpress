@@ -1,5 +1,6 @@
 package io.wifi.starrailexpress.client.gui.screen;
 
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianGunDamage;
 import io.wifi.starrailexpress.game.modes.funny.nianshou.NianGunState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,6 +20,7 @@ public final class NianGunScreen extends Screen {
     private static final String[] STATS = {"damage", "cooldown", "range"};
 
     final UUID roundId;
+    private final NianGunDamage damage;
     private final BiConsumer<Integer, Integer> onUpgrade;
     private final ModuleButton[] cards = new ModuleButton[MODULES.length];
     private NianGunState state;
@@ -32,9 +34,14 @@ public final class NianGunScreen extends Screen {
     }
 
     NianGunScreen(UUID roundId, NianGunState initial, BiConsumer<Integer, Integer> onUpgrade) {
+        this(roundId, initial, NianGunDamage.DEFAULT, onUpgrade);
+    }
+
+    NianGunScreen(UUID roundId, NianGunState initial, NianGunDamage damage, BiConsumer<Integer, Integer> onUpgrade) {
         super(text("title"));
         this.roundId = roundId;
         this.state = initial;
+        this.damage = damage;
         this.onUpgrade = onUpgrade;
     }
 
@@ -143,8 +150,8 @@ public final class NianGunScreen extends Screen {
         }
     }
 
-    private static String value(int module, int level) {
-        int value = NianGunState.stat(module, level);
+    private String value(int module, int level) {
+        int value = NianGunState.stat(module, level, damage);
         return module == NianGunState.FUSE ? value / 20 + "." + value % 20 / 2 : Integer.toString(value);
     }
 

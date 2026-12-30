@@ -67,7 +67,7 @@ final class NianShouRound {
     private final Map<FirecrackerEntity, Long> fuses = new HashMap<>();
     private final Map<UUID, Beast> beasts = new LinkedHashMap<>();
     private final Map<UUID, NianGun> guns = new HashMap<>();
-    private final NianShouKit kit = new NianShouKit(roundId);
+    private final NianShouKit kit;
     private final NianShouRules rules;
     private final NianSpawns spawns;
     private final NianSupplies supplies;
@@ -98,7 +98,9 @@ final class NianShouRound {
         time.sync();
         var draw = new ArrayList<>(players.stream().map(Player::getUUID).toList());
         Collections.shuffle(draw, new Random(level.getRandom().nextLong()));
-        rules = new NianShouRules(draw);
+        var settings = NianConfigData.get(level.getServer()).settings();
+        rules = new NianShouRules(draw, settings);
+        kit = new NianShouKit(roundId, settings.damage());
         spawns = new NianSpawns(level, roundId);
         supplies = new NianSupplies(level, players.size() - rules.beasts.size());
         game.clearRoleMap(false);
@@ -107,7 +109,7 @@ final class NianShouRound {
             roster.put(id, player.getGameProfile());
             game.addRole(player, role(id), false);
             if (rules.isBeast(id)) beasts.put(id, new Beast(player, rules.maxBeastHealth));
-            else guns.put(id, new NianGun());
+            else guns.put(id, new NianGun(settings.damage()));
         }
         game.syncRolesNow();
         for (ServerPlayer player : players) {
@@ -117,7 +119,7 @@ final class NianShouRound {
             ServerPlayNetworking.send(player, new AnnounceWelcomePayload(role.identifier().toString(), 1, -1));
             boolean beast = rules.isBeast(id);
             kit.give(player, beast, safeTicks);
-            DreamHealthComponent.KEY.get(player).beginRoundHealth(beast ? rules.maxBeastHealth : HUNTER_HEALTH, rules.onZero(id));
+            DreamHealthComponent.KEY.get(player).beginRoundHealth(beast ? rules.maxBeastHealth : rules.hunterHealth, rules.onZero(id));
             for (Beast state : beasts.values()) state.bar.addPlayer(player);
             if (beast && !NianBeastEntity.disguise(player)) {
                 disguiseFailed = true;

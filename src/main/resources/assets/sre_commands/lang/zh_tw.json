@@ -96,6 +96,8 @@
   "sre_commands.sre.invsee.desc": "/sre:inventory 的別名; 以 GUI 形式查看目標玩家的物品欄。",
   "sre_commands.sre.monitor.name": "安全監控",
   "sre_commands.sre.monitor.desc": "在方塊附近搜索並配置安全攝像頭位置。",
+  "sre_commands.sre.nianconfig.name": "圍獵年獸設定",
+  "sre_commands.sre.nianconfig.desc": "OP 可依參賽人數設定年獸數量、雙方生命值，並調整煙火槍傷害與對局時長。下一局生效。",
   "sre_commands.sre.vote.name": "投票系統",
   "sre_commands.sre.vote.desc": "完整的遊戲內投票系統: 構建選項(玩家/文本/物品)、開始、暫停、恢復、停止並讀取結果。",
   "sre_commands.sre.reloadroleconfig.name": "重載職業配置",

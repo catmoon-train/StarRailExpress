@@ -17,6 +17,7 @@ import net.minecraft.world.item.component.CustomModelData;
 
 import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 import static io.wifi.starrailexpress.game.modes.funny.nianshou.NianShouRules.Skill;
@@ -24,12 +25,18 @@ import static io.wifi.starrailexpress.game.modes.funny.nianshou.NianShouRules.Sk
 /** 技能物品绑定本局和持有人；名字仅用于展示，不作为授权凭据。 */
 public final class NianShouKit {
     private static final String TAG = "sre:nianshou";
-    private static final String MATERIALS = "NianFireworks", AMMO = "NianAmmo";
+    private static final String MATERIALS = "NianFireworks", AMMO = "NianAmmo", DAMAGE = "NianDamage";
     // 枪托短击与射击共用一把枪，物品绑定、发放和冷却清理只认射击。
     private static final EnumSet<Skill> KIT_SKILLS = EnumSet.complementOf(EnumSet.of(Skill.BASH));
     private final UUID round;
+    private final NianGunDamage damage;
 
-    NianShouKit(UUID round) { this.round = round; }
+    NianShouKit(UUID round) { this(round, NianGunDamage.DEFAULT); }
+
+    public NianShouKit(UUID roundId, NianGunDamage damage) {
+        this.round = roundId;
+        this.damage = Objects.requireNonNull(damage);
+    }
 
     /** 供技能条复用发放时的物品映射，不向客户端暴露对局对象。 */
     public static Item displayItem(String skillName) {
@@ -70,6 +77,23 @@ public final class NianShouKit {
         return state == null ? null : new GunDisplay(tag.getUUID(TAG), state, ammo);
     }
 
+    /** 仅在改装台开屏校验通过后读取，技能条和每刻的状态检查不需要解析伤害。 */
+    public static NianGunDamage displayGunDamage(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? NianGunDamage.DEFAULT : readGunDamage(data.copyTag());
+    }
+
+    static NianGunDamage readGunDamage(CompoundTag tag) {
+        int[] levels = tag.getIntArray(DAMAGE);
+        if (levels.length != 3) return NianGunDamage.DEFAULT;
+        try {
+            return new NianGunDamage(levels[0], levels[1], levels[2]);
+        } catch (IllegalArgumentException ignored) {
+            // 旧栈或损坏的展示数据整组回退，不混用不同来源的档位。
+            return NianGunDamage.DEFAULT;
+        }
+    }
+
     static boolean ownsGun(ItemStack stack, UUID owner, UUID round) {
         return stack.is(TMMItems.NIAN_FIREWORK_GUN) && bound(stack.getOrDefault(
                 DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), owner, round);
@@ -86,16 +110,19 @@ public final class NianShouKit {
         return ownsGun(carried, player.getUUID(), round) ? carried : ItemStack.EMPTY;
     }
 
-    private static void writeGun(ItemStack stack, NianGunState state, int ammo) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-            tag.putInt(MATERIALS, state.materials());
-            tag.putInt(AMMO, ammo);
-        });
+    static void writeGunData(CompoundTag tag, NianGunState state, int ammo, NianGunDamage damage) {
+        tag.putInt(MATERIALS, state.materials());
+        tag.putInt(AMMO, ammo);
+        tag.putIntArray(DAMAGE, new int[]{damage.base(), damage.first(), damage.second()});
+    }
+
+    private static void writeGun(ItemStack stack, NianGunState state, int ammo, NianGunDamage damage) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> writeGunData(tag, state, ammo, damage));
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(state.modelData()));
     }
 
     static void syncGun(ServerPlayer player, ItemStack stack, NianGun gun) {
-        writeGun(stack, gun.state(), gun.ammo());
+        writeGun(stack, gun.state(), gun.ammo(), gun.damageLevels());
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         if (player.containerMenu != player.inventoryMenu) player.inventoryMenu.broadcastChanges();
@@ -152,7 +179,7 @@ public final class NianShouKit {
                 stack.set(DataComponents.MAX_STACK_SIZE, 3);
                 stack.setCount(3);
             } else {
-                if (skill == Skill.SHOT) writeGun(stack, NianGunState.INITIAL, 0);
+                if (skill == Skill.SHOT) writeGun(stack, NianGunState.INITIAL, 0, damage);
                 stack.set(DataComponents.ITEM_NAME, text(key(skill)).copy().withStyle(
                         beast ? ChatFormatting.RED : ChatFormatting.GOLD));
                 if (safeTicks > 0) player.getCooldowns().addCooldown(stack.getItem(), safeTicks);

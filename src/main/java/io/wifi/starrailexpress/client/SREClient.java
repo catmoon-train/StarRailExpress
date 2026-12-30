@@ -382,6 +382,7 @@ public class SREClient implements ClientModInitializer {
         });
         io.wifi.starrailexpress.client.gui.screen.NianSpawnClient.register();
         io.wifi.starrailexpress.client.gui.screen.NianGunClient.register();
+        io.wifi.starrailexpress.client.gui.screen.NianConfigScreen.register();
         io.wifi.starrailexpress.client.hud.NianBeastHud.register();
         io.wifi.starrailexpress.client.particle.NianCombatFxClient.register();
         io.wifi.starrailexpress.hat.HatEquipmentApi.registerDefaultOwnerResolvers();

@@ -96,6 +96,8 @@
   "sre_commands.sre.invsee.desc": "Alias of /sre:inventory; view a target player's inventory in a GUI.",
   "sre_commands.sre.monitor.name": "Security monitor",
   "sre_commands.sre.monitor.desc": "Search near a block and configure security camera positions.",
+  "sre_commands.sre.nianconfig.name": "Nian Hunt settings",
+  "sre_commands.sre.nianconfig.desc": "Operators can set beast counts and both teams' health by player count, gun damage and round length. Applies next hunt.",
   "sre_commands.sre.vote.name": "Vote system",
   "sre_commands.sre.vote.desc": "A full in-game voting system: build options (player/text/item), start, pause, resume, stop, and read results.",
   "sre_commands.sre.reloadroleconfig.name": "Reload role config",

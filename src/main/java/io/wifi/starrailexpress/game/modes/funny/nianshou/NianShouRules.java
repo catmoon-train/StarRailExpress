@@ -49,22 +49,23 @@ final class NianShouRules {
 
     final List<UUID> beasts;
     private final List<UUID> hunters;
-    final int maxBeastHealth;
+    final int maxBeastHealth, hunterHealth;
     private final Map<UUID, Fighter> fighters = new HashMap<>();
 
-    static int beastCount(int participants) {
-        return Math.max(1, participants / 6);
+    NianShouRules(List<UUID> draw) {
+        this(draw, NianSettings.DEFAULT);
     }
 
     /** 传入服务器打乱过的开局名单；退赛、死亡都不重新分配或改变血量上限。 */
-    NianShouRules(List<UUID> draw) {
+    NianShouRules(List<UUID> draw, NianSettings settings) {
         if (draw.size() < 2 || new HashSet<>(draw).size() != draw.size()) {
             throw new IllegalArgumentException("年兽讨伐需要至少两名不同的参赛者");
         }
-        int count = beastCount(draw.size());
-        beasts = List.copyOf(draw.subList(0, count));
-        hunters = List.copyOf(draw.subList(count, draw.size()));
-        maxBeastHealth = 60 + Math.ceilDiv(60 * hunters.size(), count);
+        var teams = settings.resolve(draw.size());
+        beasts = List.copyOf(draw.subList(0, teams.beasts()));
+        hunters = List.copyOf(draw.subList(teams.beasts(), draw.size()));
+        maxBeastHealth = teams.beastHealth();
+        hunterHealth = teams.hunterHealth();
         for (UUID id : draw) fighters.put(id, new Fighter());
     }
 

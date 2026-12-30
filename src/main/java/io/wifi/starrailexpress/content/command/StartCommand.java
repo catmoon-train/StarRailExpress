@@ -29,6 +29,7 @@ import io.wifi.starrailexpress.content.command.argument.GameModeArgumentType;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.funny.SRERandomGameMode;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianConfigData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -116,6 +117,17 @@ public class StartCommand {
       int requestedPlayers = minutes >= 0 ? minutes : 8;
       FourthRoomGameManager.setRequestedPlayerCount(source.getLevel(), requestedPlayers);
       startMinutes = gameMode.defaultStartTime;
+    } else if (gameMode == SREGameModes.NIANSHOU_MODE) {
+      var settings = NianConfigData.get(source.getServer()).settings();
+      startMinutes = settings.startMinutes(minutes, RoundOverrides.minutes());
+      if (startMinutes > Integer.MAX_VALUE / GameConstants.getInTicks(1, 0)) {
+        source.sendFailure(Component.translatable("screen.sre.nianconfig.error.minutes"));
+        return -1;
+      }
+      if ((long) startMinutes * 60 <= SREConfig.instance().safeTimeCooldown) {
+        source.sendFailure(Component.translatable("screen.sre.nianconfig.error.safety", SREConfig.instance().safeTimeCooldown));
+        return -1;
+      }
     }
 
     // forceAll: 将所有参与中的玩家（未准备/opt-out 的除外）强制纳入就绪列表，

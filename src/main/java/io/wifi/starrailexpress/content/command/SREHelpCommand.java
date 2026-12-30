@@ -89,6 +89,7 @@ public class SREHelpCommand {
                 new Entry("/sre:invsee", "sre.invsee"),
                 new Entry("/sre:monitor", "sre.monitor"),
                 new Entry("/sre:vote", "sre.vote"),
+                new Entry("/sre:nianconfig", "sre.nianconfig"),
                 new Entry("/sre:area_manager", "sre.area_manager"),
                 new Entry("/sre:pass", "sre.pass"),
                 new Entry("/sre:roster", "sre.roster"),
