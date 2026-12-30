@@ -1805,6 +1805,8 @@
   "gui.sre.volunteer_open.phase_open": "二阶段：海选 第 %s/%s 组",
   "gui.sre.volunteer_open.phase_confirm": "三阶段：确认职业",
   "gui.sre.volunteer_open.volunteer_header": "选择你的志愿职业（选中后可随时修改）",
+  "gui.sre.volunteer_open.favorites_only": "仅显示收藏职业",
+  "gui.sre.volunteer_open.favorite_hint": "右键可以收藏职业",
   "gui.sre.volunteer_open.volunteer_blue_hint": "选择志愿后，若海选池内有你选择的志愿职业，则该职业在海选池中会被标记为蓝框(仅你可见)",
   "gui.sre.volunteer_open.pool_header": "海选池",
   "gui.sre.volunteer_open.hide_chosen_roles": "隐藏已选择的职业",

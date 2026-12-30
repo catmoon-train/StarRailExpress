@@ -1808,6 +1808,8 @@
   "gui.sre.volunteer_open.phase_open": "Phase 2: Open draft, group %s/%s",
   "gui.sre.volunteer_open.phase_confirm": "Phase 3: Confirm role",
   "gui.sre.volunteer_open.volunteer_header": "Pick your volunteer role (you can change it anytime after selecting)",
+  "gui.sre.volunteer_open.favorites_only": "Favorites only",
+  "gui.sre.volunteer_open.favorite_hint": "Right-click to favorite a role",
   "gui.sre.volunteer_open.volunteer_blue_hint": "After picking a preference, if it is in the draft pool, that role will be highlighted with a blue frame in the pool (visible only to you)",
   "gui.sre.volunteer_open.pool_header": "Draft Pool",
   "gui.sre.volunteer_open.hide_chosen_roles": "Hide chosen roles",

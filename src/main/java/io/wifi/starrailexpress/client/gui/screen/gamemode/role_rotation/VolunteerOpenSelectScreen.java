@@ -73,6 +73,9 @@ public class VolunteerOpenSelectScreen extends Screen {
     private static final int CONFIRM_H = 24;
     /** 志愿阶段：职业列表与职业信息之间那句「蓝框」提示所占的高度（最多两行）。 */
     private static final int VOL_HINT_H = 20;
+    private static final int VOL_CELL_GAP = 4;
+    private static final int FAVORITE_YELLOW = 0xFFFFFF55;
+    private static final Component FAVORITE_HINT = Component.translatable("gui.sre.volunteer_open.favorite_hint");
 
     private static final int GOLD = SREPanelStyle.GOLD;
     private static final int TEXT = SREPanelStyle.TEXT;
@@ -103,6 +106,7 @@ public class VolunteerOpenSelectScreen extends Screen {
     private int autoToggleX, autoToggleY, autoToggleW;
     private int confirmX, confirmY;
     private Checkbox hideChosenRolesCheckbox;
+    private Checkbox favoritesOnlyCheckbox;
     private Checkbox hideRoleDetailCheckbox;
 
     // ==================== 状态 ====================
@@ -143,19 +147,23 @@ public class VolunteerOpenSelectScreen extends Screen {
     protected void init() {
         super.init();
         searchBox = null;
+        if (VolunteerOpenCache.getPhase() != VolunteerOpenCache.PHASE_VOLUNTEER) {
+            favoritesOnlyCheckbox = null;
+        }
         if (VolunteerOpenCache.getPhase() != VolunteerOpenCache.PHASE_OPEN) {
             hideChosenRolesCheckbox = null;
             hideRoleDetailCheckbox = null;
         }
         if (lastPhase != VolunteerOpenCache.getPhase()) teamFilter = null;
         filterOpen = false;
-        computeLayout();
-        recalcPlayerScroll();
         lastPhase = VolunteerOpenCache.getPhase();
         if (lastPhase == VolunteerOpenCache.PHASE_VOLUNTEER) {
-            refreshRoleList();
-            ensureSearchBox();
-        } else if (lastPhase == VolunteerOpenCache.PHASE_OPEN) {
+            initVolunteerControls();
+        } else {
+            computeLayout();
+        }
+        recalcPlayerScroll();
+        if (lastPhase == VolunteerOpenCache.PHASE_OPEN) {
             // 重新进入或调整窗口时，Screen 已移除原控件，保留勾选状态并重新挂载。
             if (hideChosenRolesCheckbox != null) addRenderableWidget(hideChosenRolesCheckbox);
             if (hideRoleDetailCheckbox != null) addRenderableWidget(hideRoleDetailCheckbox);
@@ -180,14 +188,13 @@ public class VolunteerOpenSelectScreen extends Screen {
             filterOpen = false;
             volScroll = 0;
             if (phase == VolunteerOpenCache.PHASE_VOLUNTEER) {
-                refreshRoleList();
-                ensureSearchBox();
                 removeHideChosenRolesCheckbox();
+                initVolunteerControls();
             } else if (phase == VolunteerOpenCache.PHASE_OPEN) {
-                removeSearchBox();
+                removeVolunteerControls();
                 ensureHideChosenRolesCheckbox();
             } else {
-                removeSearchBox();
+                removeVolunteerControls();
                 removeHideChosenRolesCheckbox();
             }
         }
@@ -195,10 +202,14 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     }
 
-    private void ensureSearchBox() {
-        if (searchBox != null) {
-            return;
-        }
+    private void initVolunteerControls() {
+        // 调整窗口或从职业介绍返回时保留勾选状态，进入下一阶段时清除。
+        favoritesOnlyCheckbox = addRenderableWidget(Checkbox.builder(
+                Component.translatable("gui.sre.volunteer_open.favorites_only"), font)
+                .selected(favoritesOnlyCheckbox != null && favoritesOnlyCheckbox.selected())
+                .onValueChange((box, selected) -> refreshRoleList())
+                .build());
+        computeLayout();
         searchBox = new EditBox(font, searchX, searchY, searchW, searchH, Component.empty());
         searchBox.setHint(SREPanelStyle.hint(
                 Component.translatable("screen.noellesroles.search.placeholder")));
@@ -209,9 +220,14 @@ public class VolunteerOpenSelectScreen extends Screen {
             refreshRoleList();
         });
         addRenderableWidget(searchBox);
+        refreshRoleList();
     }
 
-    private void removeSearchBox() {
+    private void removeVolunteerControls() {
+        if (favoritesOnlyCheckbox != null) {
+            removeWidget(favoritesOnlyCheckbox);
+            favoritesOnlyCheckbox = null;
+        }
         if (searchBox != null) {
             removeWidget(searchBox);
             searchBox = null;
@@ -316,15 +332,18 @@ public class VolunteerOpenSelectScreen extends Screen {
     private void refreshRoleList() {
         hoveredRoleIndex = -1;
         filteredRoles.clear();
+        SREClientConfig config = SREClientConfig.instance();
+        boolean favoritesOnly = favoritesOnlyCheckbox != null && favoritesOnlyCheckbox.selected();
         List<SRERole> all = new ArrayList<>(Noellesroles.getAllRolesSorted(false));
         // 排除不可选职业（其它模式 / 原版特殊 / 亡命徒 / 事件职业等）。
         // 注意：这里用 isDraftSelectable 而不是 isStructurallySelectable——
         // 后者会连带排除「自然刷新上限为 0」的伴生职业（飞行员 / 诡客 / 摘星者 等），
         // 而海选是玩家主动点选，候选池应当收录全部职业。
-        all.removeIf(r -> !BackpackManager.isDraftSelectable(r) || (teamFilter != null && !teamFilter.matches(r)));
-        // 按「大阵营 + 中立细分」统一排序（与 U 键介绍一致）：
-        // 平民 → 警长 → 杀手 → 中立（偏好 → 杀手方 → 事件 → 特殊 → 独立胜利）
-        all.sort(Comparator.comparingInt(RoleTeam::factionDisplayOrder));
+        all.removeIf(r -> !BackpackManager.isDraftSelectable(r) || (teamFilter != null && !teamFilter.matches(r))
+                || (favoritesOnly && !config.isVolunteerRoleFavorite(r.identifier().toString())));
+        // 只置顶本服志愿列表里的收藏，两组内部沿用原有阵营与名称顺序。
+        all.sort(Comparator.comparing((SRERole r) -> !config.isVolunteerRoleFavorite(r.identifier().toString()))
+                .thenComparingInt(RoleTeam::factionDisplayOrder));
         String query = searchText == null ? "" : searchText.trim().toLowerCase(Locale.ROOT);
         for (SRERole role : all) {
             if (query.isEmpty()) {
@@ -359,11 +378,22 @@ public class VolunteerOpenSelectScreen extends Screen {
         // 一阶段：搜索框 + 职业列表（上 40%）+ 职业介绍（下 60%），与海选池的分配一致
         searchX = rightX + PAD;
         searchY = rightY + PAD + 14;
-        searchW = Math.max(60, rightW - PAD * 2);
+        volListW = Math.max(60, rightW - PAD * 2);
+        searchW = volListW;
         searchH = 18;
         volListX = searchX;
         volListY = searchY + searchH + GAP;
-        volListW = searchW;
+        if (favoritesOnlyCheckbox != null) {
+            int controlsW = favoritesOnlyCheckbox.getWidth() + GAP + font.width(FAVORITE_HINT);
+            // 窄屏时把勾选框和提示一起换行，避免挤占搜索框。
+            if (volListW >= 120 + GAP + controlsW) {
+                searchW -= GAP + controlsW;
+                favoritesOnlyCheckbox.setPosition(searchX + searchW + GAP, searchY);
+            } else {
+                favoritesOnlyCheckbox.setPosition(searchX, searchY + searchH + GAP / 2);
+                volListY += favoritesOnlyCheckbox.getHeight();
+            }
+        }
         int volAvailable = Math.max(60, bodyBottom - volListY - GAP - VOL_HINT_H);
         volListH = Math.max(36, (int) (volAvailable * 0.40F));
         volDetailX = volListX;
@@ -372,7 +402,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         volDetailY = volHintY + VOL_HINT_H;
         volDetailH = Math.max(40, bodyBottom - volDetailY);
         volCols = Mth.clamp(volListW / 108, 2, 8);
-        volCellW = Math.max(24, (volListW - 4 * (volCols - 1)) / volCols);
+        volCellW = Math.max(24, (volListW - VOL_CELL_GAP * (volCols - 1)) / volCols);
         volCellH = 22;
 
         // 二阶段：海选池（上 40%）+ 职业介绍（下 60%）
@@ -695,6 +725,17 @@ public class VolunteerOpenSelectScreen extends Screen {
 
     // ==================== 一阶段：志愿职业 ====================
 
+    private int volunteerRoleIndexAt(double mouseX, double mouseY) {
+        if (!inside(mouseX, mouseY, volListX, volListY, volListW, volListH)) return -1;
+        int dx = (int) mouseX - volListX;
+        int dy = (int) mouseY - volListY + volScroll;
+        int col = dx / (volCellW + VOL_CELL_GAP);
+        if (col >= volCols || dx % (volCellW + VOL_CELL_GAP) >= volCellW
+                || dy % (volCellH + VOL_CELL_GAP) >= volCellH) return -1;
+        int index = dy / (volCellH + VOL_CELL_GAP) * volCols + col;
+        return index < filteredRoles.size() ? index : -1;
+    }
+
     private void drawVolunteerPhase(GuiGraphics g, int mouseX, int mouseY) {
         Component header = Component.translatable("gui.sre.volunteer_open.volunteer_header");
         g.drawString(font, header, searchX, rightY + PAD, TEXT, false);
@@ -704,16 +745,24 @@ public class VolunteerOpenSelectScreen extends Screen {
         }
 
         drawTimer(g);
+        if (favoritesOnlyCheckbox != null) {
+            int hintX = favoritesOnlyCheckbox.getX() + favoritesOnlyCheckbox.getWidth() + GAP;
+            int textW = Math.max(1, font.width(FAVORITE_HINT));
+            int hintW = Mth.clamp(volListX + volListW - hintX, 1, textW);
+            drawPoolCellText(g, FAVORITE_HINT, hintX, favoritesOnlyCheckbox.getY(), hintW,
+                    favoritesOnlyCheckbox.getHeight(), FAVORITE_YELLOW, (float) hintW / textW);
+        }
 
         boolean submitted = !VolunteerOpenCache.getMyVolunteerRoleId().isEmpty();
         String volunteerId = VolunteerOpenCache.getMyVolunteerRoleId();
 
         // 职业格子
-        int rowGap = 4;
+        SREClientConfig config = SREClientConfig.instance();
         int rows = (filteredRoles.size() + volCols - 1) / volCols;
-        int contentH = rows * (volCellH + rowGap);
+        int contentH = rows * (volCellH + VOL_CELL_GAP);
         maxVolScroll = Math.max(0, contentH - volListH);
         volScroll = Mth.clamp(volScroll, 0, maxVolScroll);
+        hoveredRoleIndex = volunteerRoleIndexAt(mouseX, mouseY);
 
         g.enableScissor(volListX, volListY, volListX + volListW, volListY + volListH);
         if (filteredRoles.isEmpty()) drawEmptyFilter(g, volListX, volListY, volListW, volListH);
@@ -721,20 +770,17 @@ public class VolunteerOpenSelectScreen extends Screen {
         for (int i = 0; i < filteredRoles.size(); i++) {
             int col = i % volCols;
             int row = i / volCols;
-            int x = volListX + col * (volCellW + 4);
-            int y = drawY + row * (volCellH + rowGap);
+            int x = volListX + col * (volCellW + VOL_CELL_GAP);
+            int y = drawY + row * (volCellH + VOL_CELL_GAP);
             if (y + volCellH < volListY || y > volListY + volListH) {
                 continue;
             }
             SRERole role = filteredRoles.get(i);
-            boolean isMine = !volunteerId.isEmpty() && volunteerId.equals(role.identifier().toString());
-            boolean hover = VolunteerOpenCache.isLocalPlayerParticipant()
-                    && inside(mouseX, mouseY, x, y, volCellW, volCellH)
-                    && mouseY >= volListY && mouseY < volListY + volListH;
-            if (hover) {
-                hoveredRoleIndex = i;
-            }
-            int border = isMine ? GOLD : (hover ? GOLD : CARD_BORDER);
+            String roleId = role.identifier().toString();
+            boolean isMine = volunteerId.equals(roleId);
+            boolean hover = hoveredRoleIndex == i;
+            int border = config.isVolunteerRoleFavorite(roleId) ? FAVORITE_YELLOW
+                    : isMine ? GREEN : hover ? TEXT : CARD_BORDER;
             g.fillGradient(x, y, x + volCellW, y + volCellH, hover ? 0xFF2B2112 : SRETheme.SURFACE_TOP_SOFT,
                     hover ? 0xFF112536 : SRETheme.SURFACE_BOTTOM_ALT);
             g.renderOutline(x, y, volCellW, volCellH, border);
@@ -1115,6 +1161,17 @@ public class VolunteerOpenSelectScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && clickTeamFilter(mouseX, mouseY)) return true;
+        if (button == 1 && !filterOpen && VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_VOLUNTEER) {
+            int index = volunteerRoleIndexAt(mouseX, mouseY);
+            if (index >= 0) {
+                SREClientConfig.instance().toggleVolunteerRoleFavorite(filteredRoles.get(index).identifier().toString());
+                playClickSound();
+                int previousScroll = volScroll;
+                refreshRoleList();
+                volScroll = previousScroll;
+                return true;
+            }
+        }
         if (button == 0) {
             if (inside(mouseX, mouseY, autoToggleX, autoToggleY, autoToggleW, AUTO_TOGGLE_H)) {
                 playClickSound();
@@ -1140,8 +1197,9 @@ public class VolunteerOpenSelectScreen extends Screen {
             }
             if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_VOLUNTEER
                     && VolunteerOpenCache.isLocalPlayerParticipant()) {
-                if (hoveredRoleIndex >= 0 && hoveredRoleIndex < filteredRoles.size()) {
-                    String clickedId = filteredRoles.get(hoveredRoleIndex).identifier().toString();
+                int index = volunteerRoleIndexAt(mouseX, mouseY);
+                if (index >= 0) {
+                    String clickedId = filteredRoles.get(index).identifier().toString();
                     // 一阶段内可以随时改选；重复点已选中的那个就不发包了
                     if (!clickedId.equals(VolunteerOpenCache.getMyVolunteerRoleId())) {
                         playClickSound();
@@ -1191,7 +1249,7 @@ public class VolunteerOpenSelectScreen extends Screen {
         if (filterOpen) return true;
         if (VolunteerOpenCache.getPhase() == VolunteerOpenCache.PHASE_VOLUNTEER
                 && inside(mouseX, mouseY, volListX, volListY, volListW, volListH) && maxVolScroll > 0) {
-            volScroll = Mth.clamp(volScroll - (int) Math.signum(scrollY) * (volCellH + 4), 0, maxVolScroll);
+            volScroll = Mth.clamp(volScroll - (int) Math.signum(scrollY) * (volCellH + VOL_CELL_GAP), 0, maxVolScroll);
             return true;
         }
         if (inside(mouseX, mouseY, leftX, leftY, leftW, panelH) && maxPlayerListScroll > 0) {

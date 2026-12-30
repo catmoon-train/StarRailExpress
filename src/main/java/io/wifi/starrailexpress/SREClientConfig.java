@@ -17,6 +17,7 @@ package io.wifi.starrailexpress;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 
 import io.wifi.ConfigCompact.ConfigClassHandler;
 import me.shedaniel.autoconfig.ConfigData;
@@ -296,6 +297,24 @@ public class SREClientConfig implements ConfigData {
 
     @ConfigEntry.Gui.Tooltip
     public boolean roleRotationAutoScroll = true; // 职业轮选界面：玩家列表自动滚动跟随当前选择玩家
+
+    /** 志愿海选的本地收藏。保留完整职业 ID，不随当前服务器的职业列表增删。 */
+    @ConfigEntry.Gui.Excluded
+    public LinkedHashSet<String> volunteerFavoriteRoleIds = new LinkedHashSet<>();
+
+    public boolean isVolunteerRoleFavorite(String roleId) {
+        return volunteerFavoriteRoleIds != null && volunteerFavoriteRoleIds.contains(roleId);
+    }
+
+    public void toggleVolunteerRoleFavorite(String roleId) {
+        if (volunteerFavoriteRoleIds == null) {
+            volunteerFavoriteRoleIds = new LinkedHashSet<>();
+        }
+        if (!volunteerFavoriteRoleIds.remove(roleId)) {
+            volunteerFavoriteRoleIds.add(roleId);
+        }
+        save();
+    }
 
     @Category("skin")
     @ConfigEntry.Gui.Tooltip
