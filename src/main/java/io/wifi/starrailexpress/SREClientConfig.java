@@ -144,6 +144,8 @@ public class SREClientConfig implements ConfigData {
 
     @ConfigEntry.Gui.Excluded
     public String voteStyle = "spring"; // 在投票界面切换，仅影响本客户端
+    @ConfigEntry.Gui.Excluded
+    public boolean springVoteStyleMigrated = false;
 
     @Category("style")
     @ConfigEntry.Gui.Tooltip
@@ -366,6 +368,15 @@ public class SREClientConfig implements ConfigData {
     }
     public boolean isUltraPerfMode() {
         return ultraPerfMode;
+    }
+
+    @Override
+    public void validatePostLoad() {
+        if (springVoteStyleMigrated) return;
+        // 旧版卡片墙没有风格菜单。首次更新统一使用新春，此后保留玩家自己的选择。
+        voteStyle = "spring";
+        useLegacyMapSelector = false;
+        springVoteStyleMigrated = true;
     }
 
     /** 将当前客户端设置写入本地文件，不重新读取或替换内存中的配置。 */
