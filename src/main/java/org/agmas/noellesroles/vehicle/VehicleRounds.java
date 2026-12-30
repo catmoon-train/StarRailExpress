@@ -3,6 +3,7 @@ package org.agmas.noellesroles.vehicle;
 import com.mojang.serialization.Codec;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.EarlyKillPlayer;
+import io.wifi.starrailexpress.event.GameUtilityEvents;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameInitialized;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
@@ -49,6 +50,7 @@ public final class VehicleRounds {
 
     public static void register() {
         TankBlast.register();
+        GameUtilityEvents.BEFORE_START_FUNCTIONS.register(VehicleRounds::resetForStart);
         OnGameInitialized.EVENT.register(VehicleRounds::onGameInitialized);
         OnGameEnd.EVENT.register((level, game) -> reset(level));
         ServerWorldEvents.UNLOAD.register((server, level) -> STATES.remove(level));

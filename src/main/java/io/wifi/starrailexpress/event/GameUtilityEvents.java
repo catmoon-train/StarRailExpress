@@ -56,6 +56,12 @@ public final class GameUtilityEvents {
                 for (AfterReset listener : listeners) listener.afterReset(player);
             });
 
+    /** trueStartGame 通过大厅检查后、执行地图 early_start_game 函数前触发，供上一局残留清理使用。 */
+    public static final Event<BeforeStartFunctions> BEFORE_START_FUNCTIONS = EventFactory.createArrayBacked(
+            BeforeStartFunctions.class, listeners -> level -> {
+                for (BeforeStartFunctions listener : listeners) listener.beforeStartFunctions(level);
+            });
+
     /** initializeGame 入口，仍早于延迟准备与最终准入闸门，可能被多次调用。 */
     public static final Event<BeforeInitialize> BEFORE_INITIALIZE = EventFactory.createArrayBacked(
             BeforeInitialize.class, listeners -> level -> {
@@ -86,6 +92,11 @@ public final class GameUtilityEvents {
     @FunctionalInterface
     public interface AfterReset {
         void afterReset(ServerPlayer player);
+    }
+
+    @FunctionalInterface
+    public interface BeforeStartFunctions {
+        void beforeStartFunctions(ServerLevel level);
     }
 
     @FunctionalInterface

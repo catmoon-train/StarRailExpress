@@ -41,6 +41,10 @@ public final class OdmScoutPhysics {
     public static final int BLADE_DANCE_SECOND_DAMAGE = 3;
     public static final int SHARP_BLADE_BONUS = 1;
     public static final float PSYCHO_DAMAGE_MULTIPLIER = 1.5F;
+    static final float FINAL_DAMAGE_MULTIPLIER = 0.6F;
+    static final int PSYCHO_COMBO_FIRST_DAMAGE = 5;
+    static final int PSYCHO_COMBO_SECOND_DAMAGE = 6;
+    static final int PSYCHO_COMBO_FINISHER_DAMAGE = 9;
 
     public static final int KILL_COOLDOWN_TICKS = 10 * 20;
     public static final int BLADE_DANCE_COOLDOWN_TICKS = 12 * 20;
@@ -48,14 +52,14 @@ public final class OdmScoutPhysics {
     public static final double HURTBOX_SIZE = 2.6D;
     public static final double HURTBOX_SEARCH_PAD = 1.6D;
     public static final double GUN_HURTBOX_WIDTH = (HURTBOX_SIZE + 0.30D) * 1.30D;
-    private static final double GUN_HURTBOX_HEIGHT = HURTBOX_SIZE * 1.30D;
+    static final double GUN_HURTBOX_HEIGHT = HURTBOX_SIZE * 1.30D;
     public static final double KNIFE_VULNERABLE_CLIENT_RANGE = 5.5D;
     public static final float KNIFE_VULNERABLE_SERVER_RANGE = 6.0F;
 
     private OdmScoutPhysics() {
     }
 
-    /** 开关变身时的三次缓动体型插值（1.0 ↔ 0.18）。 */
+    /** 在正常体型与微型体型之间做三次缓动插值。 */
     public static double transformScale(float progress, boolean toMini) {
         double t = Math.max(0.0D, Math.min(1.0D, progress));
         double smooth = t * t * (3.0D - 2.0D * t);
@@ -163,9 +167,9 @@ public final class OdmScoutPhysics {
         return new Vec3(vx, vy, vz);
     }
 
-    /** 以原有整数结算值为基准，所有加成结算后再降低 40%。 */
+    /** 所有加成先结算为整数，再统一应用最终伤害倍率。 */
     private static int reducedDamage(int damage) {
-        return Math.round(damage * 0.6F);
+        return Math.round(damage * FINAL_DAMAGE_MULTIPLIER);
     }
 
     /** 按空中/突袭/刀片强化/疯魔状态计算双刃单次虚拟生命伤害。 */
@@ -179,9 +183,9 @@ public final class OdmScoutPhysics {
     /** 疯魔三段连招的基础值及加成统一在最后折算。 */
     public static int resolvePsychoComboDamage(int comboStep, boolean surgeBuff, boolean sharpBuff) {
         int base = switch (Math.floorMod(comboStep, 3)) {
-            case 0 -> 5;
-            case 1 -> 6;
-            default -> 9;
+            case 0 -> PSYCHO_COMBO_FIRST_DAMAGE;
+            case 1 -> PSYCHO_COMBO_SECOND_DAMAGE;
+            default -> PSYCHO_COMBO_FINISHER_DAMAGE;
         };
         if (surgeBuff) {
             base += 3;

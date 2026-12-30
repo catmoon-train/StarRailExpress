@@ -14,14 +14,20 @@ class AllegianceNavigationCompatibilityTest {
         String game = read("io/wifi/starrailexpress/cca/SREGameWorldComponent.java");
         String byPlayer = method(game, "public @Nullable SRERole getAllegianceRole(@Nullable Player player)");
         String byId = method(game, "public @Nullable SRERole getAllegianceRole(@Nullable UUID uuid)");
-        assertTrue(byPlayer.indexOf("if (player == null) return null;") < byPlayer.indexOf("OVERRIDE.invoker()"));
-        assertTrue(byId.indexOf("if (uuid == null) return null;") < byId.indexOf("OVERRIDE.invoker()"));
-        assertTrue(byPlayer.contains("resolve(player.level(), player.getUUID())"));
-        assertTrue(byId.contains("resolve(world, uuid)"));
-        assertTrue(byPlayer.contains("override != null ? override : getRole(player)"));
-        assertTrue(byId.contains("override != null ? override : getRole(uuid)"));
-        assertFalse(byPlayer.contains("CloneDoctor"));
-        assertFalse(byId.contains("CloneDoctor"));
+        assertAllegianceLookup(byPlayer, "player", "player.level(), player.getUUID()");
+        assertAllegianceLookup(byId, "uuid", "world, uuid");
+    }
+
+    private static void assertAllegianceLookup(String body, String subject, String args) {
+        int guard = body.indexOf("if (" + subject + " == null) return null;");
+        int resolve = body.indexOf("OVERRIDE.invoker().resolve(" + args + ")");
+        int override = body.indexOf("if (override != null) return override;");
+        int mark = body.indexOf("campMarkedRole(" + args + ")");
+        int fallback = body.indexOf("return marked != null ? marked : getRole(" + subject + ");");
+        assertTrue(guard >= 0 && guard < resolve && resolve < override && override < mark && mark < fallback,
+                subject + " 应先判空，再按事件覆盖、阵营标记、能力职业的顺序取值");
+        assertTrue(body.indexOf("getRole(") > fallback, "不能提前查询能力职业");
+        assertFalse(body.contains("CloneDoctor"));
     }
 
     @Test

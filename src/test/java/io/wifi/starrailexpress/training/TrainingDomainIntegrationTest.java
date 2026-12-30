@@ -15,11 +15,14 @@ class TrainingDomainIntegrationTest {
         String world = source("io/wifi/starrailexpress/cca/SREGameWorldComponent.java");
         String detection = world.substring(world.indexOf("public static void playerEnvironmentDetection("),
                 world.indexOf("public static boolean isInDarkness("));
-        int domain = detection.indexOf("if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player))");
-        assertTrue(domain >= 0);
-        assertTrue(domain < detection.indexOf("player.getZ() >= 19000"));
-        assertTrue(domain < detection.indexOf("checkPlayerIsOutOfAreas(player, areas)"));
-        String exempt = detection.substring(domain, detection.indexOf("if (!(player.getZ()"));
+        int domain = detection.indexOf("if (ModEffects.isInAnyDomain(player) || RivalBladesArena.protectsFighter(player)");
+        int end = detection.indexOf('}', domain);
+        assertTrue(domain >= 0 && end > domain, "缺少领域与决斗保护分支");
+        assertTrue(end < detection.indexOf("player.getZ()"));
+        assertTrue(end < detection.indexOf("checkPlayerIsOutOfAreas(player, areas)"));
+        assertTrue(end < detection.indexOf("checkPlayerBannedBlocks("));
+        assertTrue(end < detection.indexOf("checkPlayerDarkness("));
+        String exempt = detection.substring(domain, end);
         assertTrue(exempt.contains("playerBannedBlockTime.remove(player.getUUID())"));
         assertTrue(exempt.contains("perPlayerDarknessTime.remove(player.getUUID())"));
         assertTrue(exempt.contains("return;"));

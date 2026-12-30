@@ -231,6 +231,7 @@ final class GameLifecycle {
     public static void trueStartGame(ServerLevel world, GameMode gameMode, int time) {
         if (SRE.isLobby)
             return;
+        io.wifi.starrailexpress.event.GameUtilityEvents.BEFORE_START_FUNCTIONS.invoker().beforeStartFunctions(world);
         // 延迟5s
         SRE.LOGGER.info("=".repeat(20));
         SRE.LOGGER.info("Game Started!");

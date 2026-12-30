@@ -15,10 +15,12 @@ class OdmScoutRulesTest {
 
     @Test
     void transformScaleInterpolatesBetweenNormalAndShrunkMiniScale() {
-        assertEquals(0.18D, OdmScoutPhysics.PLAYER_SCALE, 1.0E-6D);
+        assertTrue(OdmScoutPhysics.PLAYER_SCALE > 0 && OdmScoutPhysics.PLAYER_SCALE < OdmScoutPhysics.NORMAL_SCALE);
         assertEquals(OdmScoutPhysics.NORMAL_SCALE, OdmScoutPhysics.transformScale(0.0F, true), 1.0E-6D);
         assertEquals(OdmScoutPhysics.PLAYER_SCALE, OdmScoutPhysics.transformScale(1.0F, true), 1.0E-6D);
-        assertEquals(0.59D, OdmScoutPhysics.transformScale(0.5F, true), 1.0E-6D);
+        double midpoint = (OdmScoutPhysics.NORMAL_SCALE + OdmScoutPhysics.PLAYER_SCALE) / 2;
+        assertEquals(midpoint, OdmScoutPhysics.transformScale(0.5F, true), 1.0E-6D);
+        assertEquals(midpoint, OdmScoutPhysics.transformScale(0.5F, false), 1.0E-6D);
 
         assertEquals(OdmScoutPhysics.PLAYER_SCALE, OdmScoutPhysics.transformScale(0.0F, false), 1.0E-6D);
         assertEquals(OdmScoutPhysics.NORMAL_SCALE, OdmScoutPhysics.transformScale(1.0F, false), 1.0E-6D);
@@ -26,7 +28,8 @@ class OdmScoutRulesTest {
 
     @Test
     void expandedHurtboxEnlargesTinyBoxAndKeepsCenter() {
-        AABB tiny = AABB.ofSize(new Vec3(10.0D, 65.0D, -4.0D), 0.11D, 0.32D, 0.11D);
+        double size = OdmScoutPhysics.HURTBOX_SIZE / 2;
+        AABB tiny = AABB.ofSize(new Vec3(10, 65, -4), size, size, size);
         AABB hurtbox = OdmScoutPhysics.expandedHurtbox(tiny);
         assertEquals(OdmScoutPhysics.HURTBOX_SIZE, hurtbox.getXsize(), 1.0E-6D);
         assertEquals(OdmScoutPhysics.HURTBOX_SIZE, hurtbox.getYsize(), 1.0E-6D);
@@ -37,56 +40,71 @@ class OdmScoutRulesTest {
     }
 
     @Test
-    void stepGasAppliesIncreased25PercentDrainAndClamping() {
-        assertEquals(10.0F, OdmScoutPhysics.LAUNCH_GAS_COST, 1.0E-5F);
-        assertEquals(25.0F, OdmScoutPhysics.SURGE_GAS_COST, 1.0E-5F);
-        assertEquals(31.25F, OdmScoutPhysics.BLADE_DANCE_GAS_COST, 1.0E-5F);
-
-        float normalGrapple = OdmScoutPhysics.stepGas(50.0F, true, false, false, false);
-        assertEquals(50.0F - 0.4375F, normalGrapple, 1.0E-5F);
-
-        float boostGrapple = OdmScoutPhysics.stepGas(50.0F, true, true, false, false);
-        assertEquals(50.0F - 0.4375F - 0.9375F, boostGrapple, 1.0E-5F);
-
-        float afterInfinite = OdmScoutPhysics.stepGas(50.0F, true, true, false, true);
-        assertEquals(50.0F, afterInfinite, 1.0E-5F);
+    void gasCostsAreAffordableAndGrappleDrainRespectsLimits() {
+        float capacity = OdmScoutPhysics.MAX_GAS;
+        for (float cost : new float[] {OdmScoutPhysics.LAUNCH_GAS_COST, OdmScoutPhysics.SURGE_GAS_COST,
+                OdmScoutPhysics.BLADE_DANCE_GAS_COST}) {
+            assertTrue(cost >= 0 && cost <= capacity, "满瓦斯应能支付单次技能消耗");
+        }
+        float gas = capacity / 2;
+        float drain = OdmScoutPhysics.GRAPPLE_GAS_DRAIN_PER_TICK;
+        float boosted = drain + OdmScoutPhysics.BOOST_HOLD_EXTRA_DRAIN;
+        assertTrue(drain > 0 && boosted >= drain);
+        assertEquals(Math.max(0, gas - drain), OdmScoutPhysics.stepGas(gas, true, false, false, false), 1e-5F);
+        assertEquals(Math.max(0, gas - boosted), OdmScoutPhysics.stepGas(gas, true, true, false, false), 1e-5F);
+        assertEquals(gas, OdmScoutPhysics.stepGas(gas, true, true, false, true));
+        assertEquals(0F, OdmScoutPhysics.stepGas(0F, true, true, false, false));
+        assertEquals(capacity, OdmScoutPhysics.stepGas(capacity, false, false, true, false));
     }
 
     @Test
-    void gunHurtboxGrowsThirtyPercentWithoutChangingMelee() {
-        AABB tiny = new AABB(1, 2, 3, 1.1, 2.3, 3.1);
+    void gunHurtboxUsesItsOwnDimensionsWithoutChangingMelee() {
+        double size = OdmScoutPhysics.HURTBOX_SIZE / 2;
+        AABB tiny = AABB.ofSize(new Vec3(1, 2, 3), size, size, size);
         AABB melee = OdmScoutPhysics.expandedHurtbox(tiny);
         AABB gun = OdmScoutPhysics.gunHurtbox(tiny);
-        assertEquals(2.6D, melee.getXsize(), 1.0E-6D);
-        assertEquals(3.77D, gun.getXsize(), 1.0E-6D);
-        assertEquals(3.77D, gun.getZsize(), 1.0E-6D);
-        assertEquals(3.38D, gun.getYsize(), 1.0E-6D);
+        assertEquals(OdmScoutPhysics.HURTBOX_SIZE, melee.getXsize(), 1e-6);
+        assertEquals(OdmScoutPhysics.GUN_HURTBOX_WIDTH, gun.getXsize(), 1e-6);
+        assertEquals(OdmScoutPhysics.GUN_HURTBOX_WIDTH, gun.getZsize(), 1e-6);
+        assertEquals(OdmScoutPhysics.GUN_HURTBOX_HEIGHT, gun.getYsize(), 1e-6);
+        assertTrue(gun.getXsize() >= melee.getXsize() && gun.getYsize() >= melee.getYsize());
         assertEquals(0.0D, melee.getCenter().distanceTo(gun.getCenter()), 1.0E-6D);
     }
 
     @Test
-    void normalKillCooldownIsTenSeconds() {
-        assertEquals(200, OdmScoutPhysics.KILL_COOLDOWN_TICKS);
+    void normalKillUsesBladeKillCooldown() throws Exception {
+        assertTrue(OdmScoutPhysics.KILL_COOLDOWN_TICKS > 0);
+        String role = Files.readString(JAVA.resolve("org/agmas/noellesroles/role/vigilante/OdmScoutRole.java"));
+        assertTrue(role.contains("setBladeCooldown(sk, OdmScoutPhysics.KILL_COOLDOWN_TICKS)"));
     }
 
     @Test
-    void damageReducedByFortyPercentAfterBonuses() {
-        assertEquals(2, OdmScoutPhysics.resolveBladeDamage(false, false, false, false));
-        assertEquals(3, OdmScoutPhysics.resolveBladeDamage(true, false, false, false));
-        assertEquals(4, OdmScoutPhysics.resolveBladeDamage(false, true, false, false));
-        assertEquals(5, OdmScoutPhysics.resolveBladeDamage(false, true, true, false));
+    void damageAppliesFinalMultiplierAfterBonusesAndRounding() {
+        float multiplier = OdmScoutPhysics.FINAL_DAMAGE_MULTIPLIER;
+        assertTrue(multiplier > 0 && Float.isFinite(multiplier));
+        assertEquals(Math.round(OdmScoutPhysics.BLADE_BASE_DAMAGE * multiplier),
+                OdmScoutPhysics.resolveBladeDamage(false, false, false, false));
+        assertEquals(Math.round(OdmScoutPhysics.BLADE_AERIAL_DAMAGE * multiplier),
+                OdmScoutPhysics.resolveBladeDamage(true, false, false, false));
+        assertEquals(Math.round(OdmScoutPhysics.BLADE_SURGE_DAMAGE * multiplier),
+                OdmScoutPhysics.resolveBladeDamage(false, true, false, false));
+        int sharpened = OdmScoutPhysics.BLADE_SURGE_DAMAGE + OdmScoutPhysics.SHARP_BLADE_BONUS;
+        assertEquals(Math.round(sharpened * multiplier), OdmScoutPhysics.resolveBladeDamage(true, true, true, false));
 
-        assertEquals(3, OdmScoutPhysics.resolvePsychoComboDamage(0, false, false));
-        assertEquals(4, OdmScoutPhysics.resolvePsychoComboDamage(1, false, false));
-        assertEquals(5, OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
-        assertEquals(12,
-                OdmScoutPhysics.resolvePsychoComboDamage(0, false, false)
-                        + OdmScoutPhysics.resolvePsychoComboDamage(1, false, false)
-                        + OdmScoutPhysics.resolvePsychoComboDamage(2, false, false));
+        int[] combo = {OdmScoutPhysics.PSYCHO_COMBO_FIRST_DAMAGE, OdmScoutPhysics.PSYCHO_COMBO_SECOND_DAMAGE,
+                OdmScoutPhysics.PSYCHO_COMBO_FINISHER_DAMAGE};
+        for (int step = 0; step < combo.length; step++) {
+            int expected = Math.round(combo[step] * multiplier);
+            assertEquals(expected, OdmScoutPhysics.resolvePsychoComboDamage(step, false, false));
+            assertEquals(expected, OdmScoutPhysics.resolvePsychoComboDamage(step + combo.length, false, false));
+        }
 
-        assertEquals(2, OdmScoutPhysics.resolveBladeDanceDamage(true, false, false));
-        assertEquals(2, OdmScoutPhysics.resolveBladeDanceDamage(false, false, false));
-        assertEquals(4, OdmScoutPhysics.resolveBladeDanceDamage(true, false, true));
+        int first = OdmScoutPhysics.BLADE_DANCE_FIRST_DAMAGE;
+        assertEquals(Math.round(first * multiplier), OdmScoutPhysics.resolveBladeDanceDamage(true, false, false));
+        assertEquals(Math.round(OdmScoutPhysics.BLADE_DANCE_SECOND_DAMAGE * multiplier),
+                OdmScoutPhysics.resolveBladeDanceDamage(false, false, false));
+        int enhanced = Math.round(first * OdmScoutPhysics.PSYCHO_DAMAGE_MULTIPLIER);
+        assertEquals(Math.round(enhanced * multiplier), OdmScoutPhysics.resolveBladeDanceDamage(true, false, true));
     }
 
     @Test

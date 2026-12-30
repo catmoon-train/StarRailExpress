@@ -84,20 +84,21 @@ class SixDraftModesAndHiddenModifierTest {
         state.isSelecting = true;
         state.playerOrder.addAll(List.of(P1, P2));
         List<RoleInstance> initial = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < LightningDraftState.PLAYER_SELECT_COUNT; i++) {
             RoleInstance ri = new RoleInstance(UUID.randomUUID(), role("init_" + i, false, true));
             initial.add(ri);
             state.rolePool.add(ri);
         }
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < initial.size() * LightningDraftState.MAX_REROLLS; i++) {
             state.rolePool.add(new RoleInstance(UUID.randomUUID(), role("extra_" + i, false, true)));
         }
         state.roundCandidates.put(P1, initial);
 
         for (int i = 0; i < LightningDraftState.MAX_REROLLS; i++) {
             assertTrue(state.rerollCandidatesCore(P1), "reroll #" + (i + 1) + " should succeed");
+            assertEquals(initial.size(), state.roundCandidates.get(P1).size());
         }
-        assertEquals(LightningDraftState.MAX_REROLLS, state.rerollCounts.get(P1));
+        assertEquals(LightningDraftState.MAX_REROLLS, state.rerollCounts.getOrDefault(P1, 0));
         assertFalse(state.rerollCandidatesCore(P1), "must stop after MAX_REROLLS");
 
         // 池中无剩余可换候选时不消耗次数
@@ -131,7 +132,8 @@ class SixDraftModesAndHiddenModifierTest {
         ResourceLocation r1 = ResourceLocation.fromNamespaceAndPath("test", "ban_1");
         ResourceLocation r2 = ResourceLocation.fromNamespaceAndPath("test", "ban_2");
         ResourceLocation r3 = ResourceLocation.fromNamespaceAndPath("test", "ban_3");
-        BanPickState bp = new BanPickState(List.of(P1, P2, P3, P4), List.of(r1, r2, r3), 2, 42L);
+        int maxBans = 2;
+        BanPickState bp = new BanPickState(List.of(P1, P2, P3, P4), List.of(r1, r2, r3), maxBans, 42L);
 
         assertTrue(bp.submitBan(P1, r2));
         assertTrue(bp.submitBan(P2, r2));
@@ -142,10 +144,10 @@ class SixDraftModesAndHiddenModifierTest {
 
         bp.settleBans();
         assertTrue(bp.resultPhase);
-        assertEquals(2, bp.getBannedRoles().size());
+        assertEquals(maxBans, bp.getBannedRoles().size());
         assertEquals(r2, bp.getBannedRoles().get(0));
 
-        BanPickState noVotes = new BanPickState(List.of(P1, P2), List.of(r1, r2), 2, 7L);
+        BanPickState noVotes = new BanPickState(List.of(P1, P2), List.of(r1, r2), maxBans, 7L);
         noVotes.settleBans();
         assertTrue(noVotes.getBannedRoles().isEmpty());
     }
@@ -157,28 +159,22 @@ class SixDraftModesAndHiddenModifierTest {
         RoleInstance c = new RoleInstance(UUID.randomUUID(), role("ptp_c", false, true));
         RoleInstance d = new RoleInstance(UUID.randomUUID(), role("ptp_d", false, false));
 
-        PassThePackState state = new PassThePackState(
-                List.of(P1, P2, P3, P4),
-                List.of(a, b, c, d),
-                Map.of(P1, a),
-                99L);
+        List<UUID> players = List.of(P1, P2, P3, P4);
+        PassThePackState state = new PassThePackState(players, List.of(a, b, c, d), Map.of(P1, a), 99L);
 
         PassThePackState.PackGroup group = state.getGroupOf(P1);
         assertNotNull(group);
-        assertEquals(4, group.seats.size());
+        assertEquals(players.size(), group.seats.size());
         assertEquals(P1, group.activePlayer());
-        assertEquals(4, group.remainingPack.size());
+        assertEquals(players.size(), group.remainingPack.size());
 
-        // Seat 0 picks card index 0 -> passes 3 to Seat 1
-        assertTrue(state.processPick(group.seats.get(0), 0));
-        assertEquals(3, group.remainingPack.size());
-        // Seat 1 picks -> passes 2 to Seat 2
-        assertTrue(state.processPick(group.seats.get(1), 0));
-        assertEquals(2, group.remainingPack.size());
-        // Seat 2 picks -> Seat 3 auto-receives remaining 1 card
-        assertTrue(state.processPick(group.seats.get(2), 0));
+        // 每人拿走一张，最后一席自动收到剩余的牌。
+        for (int seat = 0; seat < players.size() - 1; seat++) {
+            assertEquals(players.size() - seat, group.remainingPack.size());
+            assertTrue(state.processPick(group.seats.get(seat), 0));
+        }
         assertTrue(state.allCompleted());
-        assertEquals(4, state.getPickedRoles().size());
+        assertEquals(Set.copyOf(players), state.getPickedRoles().keySet());
     }
 
     @Test
@@ -207,7 +203,7 @@ class SixDraftModesAndHiddenModifierTest {
         // Force-finish ensures deterministic termination with 1 role per player
         state.forceFinish();
         assertTrue(state.isCompleted());
-        assertEquals(3, state.getFinalRoles().size());
+        assertEquals(pool.size(), state.getFinalRoles().size());
     }
 
     @Test
@@ -221,23 +217,28 @@ class SixDraftModesAndHiddenModifierTest {
         assertFalse(state.finished);
         assertFalse(state.getCurrentBatch().isEmpty());
 
-        assertTrue(state.submitBid(P1, 0, 60));
-        assertTrue(state.submitBid(P2, 0, 40));
+        int startingChips = BlindAuctionState.STARTING_CHIPS;
+        assertEquals(startingChips, state.getChips(P1));
+        assertFalse(state.submitBid(P1, 0, startingChips + 1), "不能超出筹码余额出价");
+        int losingBid = startingChips / 2;
+        int winningBid = losingBid + 1;
+        assertTrue(state.submitBid(P1, 0, winningBid));
+        assertTrue(state.submitBid(P2, 0, losingBid));
         assertTrue(state.submitBid(P3, -1, 0));
         state.settleCurrentBatch();
 
-        assertEquals(40, state.getChips(P1));
-        assertEquals(100, state.getChips(P2));
-        assertEquals(100, state.getChips(P3));
-        assertTrue(state.getFinalRoles().containsKey(P1));
+        assertEquals(startingChips - winningBid, state.getChips(P1));
+        assertEquals(startingChips, state.getChips(P2));
+        assertEquals(startingChips, state.getChips(P3));
+        assertSame(state.getCurrentBatch().getFirst().roleInstance.role(), state.getFinalRoles().get(P1));
 
         state.forceFinish();
         assertTrue(state.finished);
-        assertEquals(3, state.getFinalRoles().size());
+        assertEquals(Set.of(P1, P2, P3), state.getFinalRoles().keySet());
         Map<UUID, Integer> gold = state.getBonusGoldMap();
-        assertEquals(40, gold.get(P1));
-        assertEquals(100, gold.get(P2));
-        assertEquals(100, gold.get(P3));
+        assertEquals(startingChips - winningBid, gold.getOrDefault(P1, 0));
+        assertEquals(startingChips, gold.get(P2));
+        assertEquals(startingChips, gold.get(P3));
     }
 
     @Test

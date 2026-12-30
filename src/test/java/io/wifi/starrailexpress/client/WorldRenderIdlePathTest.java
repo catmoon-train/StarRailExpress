@@ -42,10 +42,12 @@ class WorldRenderIdlePathTest {
 
     @Test void ordinaryItemsAvoidKnifeContextAndFakeKnifeAvoidsRoleLookup() throws Exception {
         String context = source("org/agmas/noellesroles/client/KnifeGlintContext.java");
-        before(context, "stack.getItem() instanceof KnifeItem || stack.getItem() instanceof FakeKnifeItem", "new Held(player, stack)");
-        before(context, "else if (previous == null)", "finally");
-        before(context, "if (fake) return Boolean.FALSE", "SREGameWorldComponent.KEY.get");
-        assertTrue(context.contains("else CURRENT.set(previous)"));
+        int foilStart = context.indexOf("public static Boolean foil(");
+        String render = context.substring(context.indexOf("public static void render("), foilStart);
+        before(render, "stack.getItem() instanceof KnifeItem || stack.getItem() instanceof FakeKnifeItem", "new Held(player, stack)");
+        before(render, "else if (previous == null)", "finally");
+        assertTrue(render.contains("else CURRENT.set(previous)"));
+        before(context.substring(foilStart), "if (fake) return Boolean.FALSE", "SREGameWorldComponent.KEY.get");
     }
 
     @Test void waypointCallbackFlushesOnlyAfterSubmittingBeam() throws Exception {

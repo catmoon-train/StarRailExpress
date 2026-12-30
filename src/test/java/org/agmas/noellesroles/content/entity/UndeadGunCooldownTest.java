@@ -46,7 +46,7 @@ class UndeadGunCooldownTest {
 
     @Test void undeadKillNeverWritesGunCooldown() throws Exception {
         String source = Files.readString(ENTITY);
-        assertFalse(source.contains("LORD_SHOT_COOLDOWN_TICKS"), "打掉亡灵不应再写入领主专属 5 秒冷却");
+        assertFalse(source.contains("LORD_SHOT_COOLDOWN_TICKS"), "打掉亡灵不应再写入领主专属冷却");
         assertFalse(source.contains("addCooldown"), "亡灵实体本身不应写入任何枪械冷却");
         assertTrue(source.contains("markUndeadGunKill(shooter);"), "枪械命中去需要标记这一枪打掉了亡灵");
         assertTrue(source.contains("public static boolean wasUndeadGunKill(ServerPlayer shooter)"),
@@ -71,7 +71,8 @@ class UndeadGunCooldownTest {
 
     @Test void mainGunSkipsCooldownWhenUndeadWasKilled() throws Exception {
         String source = Files.readString(MAIN_GUN);
-        assertTrue(source.contains("UndeadEntity.destroyByGun(hitEntity, player, 30.0D)"), "主枪械入口没有结算亡灵");
+        assertTrue(source.contains("boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player,"),
+                "主枪械应以实际消散结果决定是否跳过冷却");
         assertTrue(source.contains(
                 "if (!killedUndead && !player.isCreative() && mainHandStack.is(TMMItemTags.COOLDOWN_GUNS))"),
                 "打掉亡灵时仍会写入枪械冷却");
@@ -81,7 +82,8 @@ class UndeadGunCooldownTest {
 
     @Test void otherGunEntriesAlsoSkipCooldown() throws Exception {
         String sniper = Files.readString(SNIPER);
-        assertTrue(sniper.contains("UndeadEntity.destroyByGun(hitEntity, player, 200.0D)"));
+        assertTrue(sniper.contains("boolean killedUndead = UndeadEntity.destroyByGun(hitEntity, player,"));
+        assertTrue(sniper.contains("if (killedUndead) {"));
         assertTrue(sniper.contains("player.getCooldowns().removeCooldown(mainHandStack.getItem());"),
                 "狙击枪需要清掉客户端自己的冷却光圈");
         assertFalse(sniper.contains("isLordSummoned"), "领主亡灵不应再被特殊对待");
@@ -94,7 +96,9 @@ class UndeadGunCooldownTest {
         // 自定义枪械：亡灵真的被消散时就跳过该发的冷却写入
         assertTrue(custom.contains("if (undead.shotByCustomGun()) {"));
         assertTrue(custom.contains("killedUndead = true;"));
-        assertTrue(custom.contains("if (!autoMode && !killedUndead) {"));
+        assertTrue(custom.replaceAll("\\s+", " ").contains("if (!autoMode && !killedUndead && !finalTriggered) { "
+                + "applyCooldown(shooter, stack, data.shotCooldownTicks);"),
+                "击杀亡灵或触发最终效果后，不应再写入单发射击冷却");
         assertFalse(custom.contains("killedLordUndead"), "自定义枪械不应再给领主亡灵额外写入冷却");
 
         String executioner = Files.readString(EXECUTIONER);

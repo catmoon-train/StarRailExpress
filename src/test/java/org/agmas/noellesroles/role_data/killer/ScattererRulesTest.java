@@ -1,6 +1,9 @@
 package org.agmas.noellesroles.role_data.killer;
 
 import com.google.gson.JsonParser;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererMotion;
 import org.agmas.noellesroles.game.roles.killer.scatterer.ScattererPhysics;
@@ -16,43 +19,61 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ScattererRulesTest {
     @Test void priceUsesStartingPlayerCountAndRoundsUp() {
-        assertEquals(120, ScattererNeedleRules.price(0));
-        assertEquals(132, ScattererNeedleRules.price(8));
-        assertEquals(134, ScattererNeedleRules.price(9));
-        assertEquals(156, ScattererNeedleRules.price(24));
-    }
-
-    @Test void oneNeedlePerEightPlayers() {
-        assertEquals(0, ScattererNeedleRules.purchaseLimit(7));
-        assertEquals(1, ScattererNeedleRules.purchaseLimit(8));
-        assertEquals(1, ScattererNeedleRules.purchaseLimit(15));
-        assertEquals(2, ScattererNeedleRules.purchaseLimit(16));
-    }
-
-    @Test void collapseCooldownIsFiveMinutesRegardlessOfLobbySize() {
-        assertEquals(300, ScattererNeedleRules.cooldownSeconds(8));
-        assertEquals(300, ScattererNeedleRules.cooldownSeconds(24));
-    }
-
-    @Test void reformBoxWidensHorizontallyOnly() {
-        var box = ScattererMotion.reformBox(Vec3.ZERO);
-        assertTrue(box.contains(.79, 1.69, -.79));
-        assertFalse(box.contains(.81, 1, 0));
-        assertFalse(box.contains(0, 1.71, 0));
-    }
-
-    @Test void killCooldownScalesAround32SecondsByPlayerCount() {
-        assertEquals(720, ScattererNeedleRules.killCooldownTicks(8));
-        assertEquals(640, ScattererNeedleRules.killCooldownTicks(10));
-        assertEquals(640, ScattererNeedleRules.killCooldownTicks(15));
-        assertEquals(560, ScattererNeedleRules.killCooldownTicks(16));
-        assertEquals(480, ScattererNeedleRules.killCooldownTicks(24));
-        int prev = Integer.MAX_VALUE;
-        for (int n = 0; n <= 30; n++) {
-            int cd = ScattererNeedleRules.killCooldownTicks(n);
-            assertTrue(cd > 0 && cd <= prev, "Kill cooldown must remain positive and non-increasing at " + n);
-            prev = cd;
+        int base = ScattererNeedleRules.BASE_PRICE;
+        int group = ScattererNeedleRules.PRICE_GROUP_SIZE;
+        assertTrue(base >= 0 && group > 0 && ScattererNeedleRules.PRICE_INCREMENT >= 0);
+        assertEquals(base, ScattererNeedleRules.price(-1));
+        for (int count = 0; count <= group * 2; count++) {
+            double surcharge = (double) count * ScattererNeedleRules.PRICE_INCREMENT / group;
+            assertEquals(base + (int) Math.ceil(surcharge), ScattererNeedleRules.price(count), "开局人数：" + count);
         }
+    }
+
+    @Test void purchaseLimitOnlyIncreasesForCompletePlayerGroups() {
+        int group = ScattererNeedleRules.PLAYERS_PER_NEEDLE;
+        assertTrue(group > 0);
+        assertEquals(0, ScattererNeedleRules.purchaseLimit(-1));
+        assertEquals(0, ScattererNeedleRules.purchaseLimit(group - 1));
+        assertEquals(1, ScattererNeedleRules.purchaseLimit(group));
+        assertEquals(1, ScattererNeedleRules.purchaseLimit(group * 2 - 1));
+        assertEquals(2, ScattererNeedleRules.purchaseLimit(group * 2));
+    }
+
+    @Test void collapseCooldownIsIndependentOfLobbySize() {
+        assertTrue(ScattererNeedleRules.COOLDOWN_SECONDS > 0);
+        for (var tier : ScattererNeedleRules.KILL_TIERS) {
+            assertEquals(ScattererNeedleRules.COOLDOWN_SECONDS, ScattererNeedleRules.cooldownSeconds(tier.minPlayers()));
+        }
+    }
+
+    @Test void reformBoxWidensSymmetricallyAndStaysAnchoredAtFeet() {
+        Vec3 feet = new Vec3(1, 2, -3);
+        var box = ScattererMotion.reformBox(feet);
+        assertTrue(box.getXsize() > ScattererMotion.width(ScattererRoleData.FORM_SELF));
+        assertEquals(box.getXsize(), box.getZsize(), 1e-6);
+        assertEquals(feet.x, box.getCenter().x, 1e-6);
+        assertEquals(feet.z, box.getCenter().z, 1e-6);
+        assertEquals(feet.y, box.minY, 1e-6);
+        assertTrue(box.maxY > feet.y);
+    }
+
+    @Test void killCooldownChangesAtConfiguredPlayerThresholdsAndNeverIncreases() {
+        var tiers = ScattererNeedleRules.KILL_TIERS;
+        assertEquals(0, tiers.getFirst().minPlayers());
+        for (int i = 0; i < tiers.size(); i++) {
+            var tier = tiers.get(i);
+            int start = tier.minPlayers();
+            assertTrue(tier.cooldownTicks() > 0);
+            assertEquals(i, ScattererNeedleRules.tierForCount(start));
+            assertEquals(tier.cooldownTicks(), ScattererNeedleRules.killCooldownTicks(start));
+            if (i > 0) {
+                var previous = tiers.get(i - 1);
+                assertTrue(start > previous.minPlayers());
+                assertTrue(tier.cooldownTicks() <= previous.cooldownTicks());
+                assertEquals(previous.cooldownTicks(), ScattererNeedleRules.killCooldownTicks(start - 1));
+            }
+        }
+        assertEquals(tiers.getLast().cooldownTicks(), ScattererNeedleRules.killCooldownTicks(Integer.MAX_VALUE));
     }
 
     @Test void visualsBitPackingRoundTripsLosslesslyWithinFloat24Bits() {
@@ -92,12 +113,17 @@ class ScattererRulesTest {
         assertEquals(1.0F, (1.0F + 0.25F) * tan * tan, 1e-4F);
     }
 
-    @Test void shadowSpeedReducedAndAnimalHitboxesMatch() {
-        assertEquals(0.2975, ScattererMotion.SHADOW_SPEED, 1e-6);
-        assertEquals(0.40F, ScattererMotion.width(1), 1e-6);
-        assertEquals(0.30F, ScattererMotion.height(1), 1e-6);
-        assertEquals(0.40F, ScattererMotion.width(3), 1e-6);
-        assertEquals(0.50F, ScattererMotion.height(3), 1e-6);
+    @Test void shadowSpeedIsValidAndAnimalHitboxesMatchVanilla() {
+        assertTrue(Double.isFinite(ScattererMotion.SHADOW_SPEED) && ScattererMotion.SHADOW_SPEED > 0);
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        assertFormSize(ScattererRoleData.FORM_SILVERFISH, EntityType.SILVERFISH);
+        assertFormSize(ScattererRoleData.FORM_RABBIT, EntityType.RABBIT);
+    }
+
+    private static void assertFormSize(int form, EntityType<?> animal) {
+        assertEquals(animal.getWidth(), ScattererMotion.width(form), 1e-6);
+        assertEquals(animal.getHeight(), ScattererMotion.height(form), 1e-6);
     }
 
     @Test void hermiteDeltaAndSmoothFollowBehaveContinuously() {

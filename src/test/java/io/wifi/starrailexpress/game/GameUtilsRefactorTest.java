@@ -58,6 +58,12 @@ class GameUtilsRefactorTest {
     @Test
     void exactEventBoundariesAndForcedContextRemainExplicit() throws Exception {
         String lifecycle = read(GAME + "GameLifecycle.java");
+        int start = lifecycle.indexOf("public static void trueStartGame(");
+        int cleanup = lifecycle.indexOf("BEFORE_START_FUNCTIONS.invoker().beforeStartFunctions(world)", start);
+        int mapStart = lifecycle.indexOf("\"harpymodloader:early_start_game\"", start);
+        assertTrue(start >= 0 && start < cleanup && cleanup < mapStart, "载具清场必须早于地图生成本局车辆");
+        assertTrue(read("org/agmas/noellesroles/vehicle/VehicleRounds.java")
+                .contains("BEFORE_START_FUNCTIONS.register(VehicleRounds::resetForStart)"));
         assertTrue(lifecycle.indexOf("BEFORE_INITIALIZE.invoker()") < lifecycle.indexOf("DeferGameInitialize.EVENT"));
         String state = read(GAME + "GamePlayerState.java");
         assertTrue(state.indexOf("ResetPlayerEvent.EVENT") < state.indexOf("AFTER_RESET.invoker()"));
