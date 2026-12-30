@@ -124,13 +124,16 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                 }
             }
 
-            // 手雷最大收益限制：记录投掷者击杀前余额，击杀后追回超额部分
+            // 手雷收益结算：记录投掷者爆炸前余额，结算时按「真正击杀数」补足/追回差额
             Player attacker = this.getOwner() instanceof Player playerEntity ? playerEntity : null;
             SREPlayerShopComponent killerShop = attacker != null
                     ? SREPlayerShopComponent.KEY.get(attacker) : null;
             int balanceBefore = killerShop != null ? killerShop.balance : 0;
             int MAX_KILL_PLAYER_COUNT = SREConfig.instance().grenadeMaxHurtPlayers;
-            int count = 0;
+            // handled：本次爆炸已处理的目标数（用于限制最多处理多少个目标）
+            // realKills：真正死亡 / 击杀成功的目标数（用于收益结算，命中但未死亡的不算）
+            int handled = 0;
+            int realKills = 0;
             for (var entity : hitted_players) {
                 if (entity instanceof Player player) {
                     // 肉汁独处保护：范围内同时有肉汁和好人时，跳过肉汁的击杀
@@ -147,41 +150,37 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
                             continue;
                         }
                     }
+                    boolean aliveBefore = GameUtils.isPlayerAliveAndSurvival(player);
                     GameUtils.killPlayer(player, true, attacker,
                             GameConstants.DeathReasons.GRENADE);
-                }
-                if (entity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
+                    // 被护盾 / 免死事件 / 里世界无敌等挡下的击杀不算击杀，不给钱
+                    if (aliveBefore && !GameUtils.isPlayerAliveAndSurvival(player)) {
+                        realKills++;
+                    }
+                } else if (entity instanceof io.wifi.starrailexpress.traindummy.TrainDummyEntity dummy
                         && dummy.canReceiveHits()) {
-                    io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, attacker,
-                            GameConstants.DeathReasons.GRENADE);
-                }
-                if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
+                    if (io.wifi.starrailexpress.traindummy.TrainDummyCombat.applyLethal(dummy, attacker,
+                            GameConstants.DeathReasons.GRENADE)) {
+                        realKills++;
+                    }
+                } else if (entity instanceof net.exmo.sre.npc.entity.SreNpcEntity npc
                         && npc.canReceiveHits()) {
                     npc.killByWeapon(attacker, GameConstants.DeathReasons.GRENADE);
+                    if (!npc.canReceiveHits()) {
+                        realKills++;
+                    }
+                } else if (entity instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
+                    if (puppeteerBodyEntity.playerHurt(attacker)) {
+                        realKills++;
+                    }
                 }
-                if (entity instanceof PuppeteerBodyEntity puppeteerBodyEntity) {
-                    puppeteerBodyEntity.playerHurt(attacker);
-                }
-                count++;
-                if (count >= MAX_KILL_PLAYER_COUNT)
+                handled++;
+                if (handled >= MAX_KILL_PLAYER_COUNT)
                     break;
             }
 
-            // 手雷收益结算：按 grenadeMoneyPerKill 单价 × 击杀数，上限 grenadeMaxMoneyReward
-            if (killerShop != null) {
-                int moneyEarned = killerShop.balance - balanceBefore;
-                int grenadePerKill = SREConfig.instance().grenadeMoneyPerKill;
-                int maxReward = SREConfig.instance().grenadeMaxMoneyReward;
-                // 计算应得收益：击杀数 × 手雷单价，不超过上限
-                int targetReward = count * grenadePerKill;
-                if (maxReward > 0 && targetReward > maxReward) {
-                    targetReward = maxReward;
-                }
-                int adjustment = targetReward - moneyEarned;
-                if (adjustment != 0) {
-                    killerShop.addToBalance(adjustment);
-                }
-            }
+            // 手雷收益结算：按 grenadeMoneyPerKill 单价 × 真正击杀数，上限 grenadeMaxMoneyReward
+            settleGrenadeKillReward(killerShop, balanceBefore, realKills);
             this.discard();
         }
     }
@@ -450,5 +449,34 @@ public class GrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProjectile
         Vec3 body = entity.position().add(0.0D, entity.getBbHeight() * 0.5D, 0.0D);
         return isLineOfSightClear(level, center, eye, entity)
                 || isLineOfSightClear(level, center, body, entity);
+    }
+
+    /**
+     * 手雷击杀收益结算：按「真正击杀数 × 单价」补足/追回差额，并受上限约束。
+     * <p>
+     * 击杀结算链（{@code GameMode.killPlayer}）本身会在目标真正死亡时发放基础击杀金币，
+     * 这里用爆炸前后的余额差把总收益校正为手雷单价，因此只能用真正击杀数：
+     * 命中但被护盾、免死事件、里世界无敌等挡下的目标不会死亡，也不应产生任何金币。
+     *
+     * @param killerShop    投掷者的商店组件，为 null 时不结算
+     * @param balanceBefore 爆炸前投掷者余额
+     * @param realKills     本次爆炸真正击杀的目标数
+     */
+    public static void settleGrenadeKillReward(
+            @org.jetbrains.annotations.Nullable SREPlayerShopComponent killerShop,
+            int balanceBefore, int realKills) {
+        if (killerShop == null)
+            return;
+        int moneyEarned = killerShop.balance - balanceBefore;
+        int grenadePerKill = SREConfig.instance().grenadeMoneyPerKill;
+        int maxReward = SREConfig.instance().grenadeMaxMoneyReward;
+        int targetReward = Math.max(0, realKills) * grenadePerKill;
+        if (maxReward > 0 && targetReward > maxReward) {
+            targetReward = maxReward;
+        }
+        int adjustment = targetReward - moneyEarned;
+        if (adjustment != 0) {
+            killerShop.addToBalance(adjustment);
+        }
     }
 }

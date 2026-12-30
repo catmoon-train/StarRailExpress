@@ -233,7 +233,10 @@ public class StickyGrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProj
             }
         }
 
-        int count = 0;
+        // handled：已处理的目标数（用于限制最多处理多少个目标）
+        // realKills：真正死亡 / 击杀成功的目标数（用于收益结算，命中但未死亡的不算）
+        int handled = 0;
+        int realKills = 0;
         for (var entity : hitted) {
             if (entity instanceof Player player) {
                 if (meatballInRange && hasInnocentInRange) {
@@ -249,25 +252,23 @@ public class StickyGrenadeEntity extends NoHeavyWaterInfluencedThrowableItemProj
                         continue;
                     }
                 }
+                boolean aliveBefore = GameUtils.isPlayerAliveAndSurvival(player);
                 GameUtils.killPlayer(player, true, attacker, GameConstants.DeathReasons.GRENADE);
+                // 被护盾 / 免死事件 / 里世界无敌等挡下的击杀不算击杀，不给钱
+                if (aliveBefore && !GameUtils.isPlayerAliveAndSurvival(player)) {
+                    realKills++;
+                }
+            } else if (entity instanceof PuppeteerBodyEntity pbe) {
+                if (pbe.playerHurt(attacker)) {
+                    realKills++;
+                }
             }
-            if (entity instanceof PuppeteerBodyEntity pbe) {
-                pbe.playerHurt(attacker);
-            }
-            count++;
-            if (count >= MAX_KILL_PLAYER_COUNT) break;
+            handled++;
+            if (handled >= MAX_KILL_PLAYER_COUNT) break;
         }
 
-        // 收益上限
-        if (killerShop != null) {
-            int moneyEarned = killerShop.balance - balanceBefore;
-            int grenadePerKill = io.wifi.starrailexpress.SREConfig.instance().grenadeMoneyPerKill;
-            int maxReward = io.wifi.starrailexpress.SREConfig.instance().grenadeMaxMoneyReward;
-            int targetReward = count * grenadePerKill;
-            if (maxReward > 0 && targetReward > maxReward) targetReward = maxReward;
-            int adjustment = targetReward - moneyEarned;
-            if (adjustment != 0) killerShop.addToBalance(adjustment);
-        }
+        // 收益结算：按真正击杀数计算，命中但未死亡的目标不产生金币
+        GrenadeEntity.settleGrenadeKillReward(killerShop, balanceBefore, realKills);
 
         this.discard();
     }
