@@ -352,6 +352,8 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         if (NianMaps.isMode(presetGameMode) && world instanceof ServerLevel level) {
             var eligible = ServerMapConfig.getInstance(level).getSelectableMaps(NianMaps.MODE);
             winningMap = NianMaps.winner(nianCandidates, eligible, votes, ThreadLocalRandom.current());
+            // 旧配置只投「随机」，发车前解析成具体地图，绝不把占位符当作文件名。
+            if ("random".equals(winningMap)) winningMap = NianMaps.pickLegacyMap(server);
             // 直接使用加载结果，不能因为命令执行失败而在上一张地图发车。
             if (winningMap == null || !MapManager.loadMap(level, winningMap) || !NianMaps.allowsCurrent(level)) {
                 cancelNianDeparture();
@@ -453,7 +455,7 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
             return;
         }
         if (expectedMap != null && (!expectedMap.equals(AreasWorldComponent.KEY.get(world).mapName)
-                || !NianMaps.canVote(server, expectedMap))) {
+                || !NianMaps.canDepart(server, expectedMap, nianCandidates))) {
             cancelNianDeparture();
             return;
         }

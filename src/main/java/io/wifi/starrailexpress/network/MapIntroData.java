@@ -17,9 +17,11 @@ import com.google.gson.JsonParser;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.AreasSettingUtils.MapSpecialFeatures;
 import io.wifi.starrailexpress.api.AreasSettings;
+import io.wifi.starrailexpress.cca.MapVotingComponent;
 import io.wifi.starrailexpress.game.MapManager;
 import io.wifi.starrailexpress.game.data.MapConfig;
 import io.wifi.starrailexpress.game.data.ServerMapConfig;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
@@ -82,7 +84,25 @@ public final class MapIntroData {
         if (server == null) {
             return List.of();
         }
-        return includeAll ? collect(server, true).maps : snapshot(server).maps;
+        if (includeAll) return collect(server, true).maps;
+        if (NianMaps.legacyRandom(server)) {
+            var vote = MapVotingComponent.KEY.get(server.overworld());
+            if (vote.isVotingActive() && NianMaps.isMode(vote.getPresetGameMode())) {
+                return List.of(randomOption(ServerMapConfig.getInstance(server).getMaps().getFirst()));
+            }
+        }
+        return snapshot(server).maps;
+    }
+
+    /** 随机票没有对应的地图文件。只供投票列表展示，不作为实体地图出现在轮换设置里。 */
+    public static MapDisplayInfo randomOption(MapConfig.MapEntry entry) {
+        return new MapDisplayInfo("random",
+                entry.displayName == null || entry.displayName.isBlank() ? "gui.sre.map_selector.random" : entry.displayName,
+                entry.description == null || entry.description.isBlank() ? "gui.sre.map_selector.random.desc" : entry.description,
+                entry.getColor(), List.of(), false, entry.minCount, entry.maxCount, entry.canSelect, List.of(),
+                0, List.of(), List.of(), List.of(), false, false, false, false, "NONE",
+                false, false, false, false, false, false, false, false, false, false, 0, "clear",
+                0, 18000L, false, false, List.of(), List.of());
     }
 
     /** 仅包含已成功读取的登记地图。缺失和空名单（不限模式）不能混淆。 */

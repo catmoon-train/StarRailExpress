@@ -4,10 +4,12 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.event.DisallowPlayerOpenDoor;
+import io.wifi.starrailexpress.index.TMMSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -32,17 +34,28 @@ final class NianSpawnDoors {
     static void open(ServerLevel level, List<ServerPlayer> beasts) {
         var areas = AreasWorldComponent.KEY.get(level);
         var world = new NianSpawnScan.World(level, beasts);
-        Set<BlockPos> targets = new HashSet<>();
+        Set<Set<BlockPos>> rooms = new HashSet<>();
         for (var beast : beasts) {
             if (DisallowPlayerOpenDoor.EVENT.invoker().cantOpen(beast)) continue;
             Vec3 feet = beast.position();
             List<Door> nearby = nearby(level, BlockPos.containing(feet));
             if (nearby.isEmpty()) continue;
             var floor = NianSpawnSpace.roomFloor(world, areas.getPlayArea(), feet, RANGE);
-            targets.addAll(exits(floor, areas.getRoomPositions(), areas.getRoomCount(), areas.areasSettings.randomTrain, nearby));
+            rooms.add(exits(floor, areas.getRoomPositions(), areas.getRoomCount(), areas.areasSettings.randomTrain, nearby));
         }
-        // 所有年兽都已出战、所有房界都已确认后，才一次性放行；同房多只不会把门反关。
-        NianRoarDoors.openChecked(level, targets);
+        // 先确定所有房界，再逐扇按撬棍破门。即使刚刚关门或正在倒计时，也不会被交互冷却拦住。
+        for (var exits : rooms) {
+            boolean sounded = false;
+            for (BlockPos pos : exits) {
+                var door = NianRoarDoors.ordinaryDoor(level, pos);
+                if (door == null) continue;
+                door.blast();
+                if (!sounded && door.isBlasted()) {
+                    level.playSound(null, pos, TMMSounds.ITEM_CROWBAR_PRY, SoundSource.BLOCKS, 2.5f, 1f);
+                    sounded = true;
+                }
+            }
+        }
     }
 
     private static List<Door> nearby(ServerLevel level, BlockPos center) {

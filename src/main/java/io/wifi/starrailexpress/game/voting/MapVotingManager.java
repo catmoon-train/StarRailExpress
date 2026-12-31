@@ -25,6 +25,8 @@ import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.data.MapConfig;
 import io.wifi.starrailexpress.game.data.ServerMapConfig;
 import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
+import io.wifi.starrailexpress.network.MapIntroData;
+import io.wifi.starrailexpress.network.MapIntroSyncPayload;
 import io.wifi.starrailexpress.network.ShowSelectedMapUIPayload;
 import io.wifi.starrailexpress.roster.RoleRosterManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -123,9 +125,18 @@ public class MapVotingManager {
         votingMapconfigs = new MapConfig();
         votingMapconfigs.maps = resolveVotingMaps(server);
         MapVotingComponent votingComponent = MapVotingComponent.KEY.get(level);
-        if (votingMapconfigs.maps.isEmpty() && NianMaps.isMode(votingComponent.getPresetGameMode())) {
-            votingComponent.cancelNianDeparture();
-            return;
+        if (NianMaps.isMode(votingComponent.getPresetGameMode())) {
+            boolean legacy = NianMaps.legacyRandom(server);
+            if (votingMapconfigs.maps.isEmpty() || (legacy && NianMaps.pickLegacyMap(server) == null)) {
+                votingComponent.cancelNianDeparture();
+                return;
+            }
+            if (legacy) {
+                // 旧选择器构造时就读缓存，须在打开投票页之前发出随机票的展示数据。
+                var option = MapIntroData.randomOption(votingMapconfigs.maps.getFirst());
+                var intro = new MapIntroSyncPayload(List.of(option));
+                server.getPlayerList().getPlayers().forEach(player -> ServerPlayNetworking.send(player, intro));
+            }
         }
         var candidates = ShowSelectedMapUIPayload.ofCandidates(votingMapconfigs.maps);
         server.getPlayerList().getPlayers().forEach(player -> ServerPlayNetworking.send(player, candidates));

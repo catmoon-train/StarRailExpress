@@ -22,6 +22,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.cca.MapVotingComponent;
 import io.wifi.starrailexpress.game.data.MapConfig.MapEntry;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
@@ -164,8 +165,8 @@ public class ServerMapConfig {
     private static ArrayList<MapEntry> filterMaps(ArrayList<MapEntry> a, String gameMode) {
         int playerCount = SRE.SERVER == null ? -1 : SRE.SERVER.getPlayerCount();
         a.removeIf(mapEntry -> !mapEntry.isSelectable(playerCount) || !mapEntry.isSupportedGameMode(gameMode));
-        if (SRE.SERVER != null && io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.isMode(gameMode)) {
-            var allowed = io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.rotation(SRE.SERVER);
+        if (SRE.SERVER != null && NianMaps.isMode(gameMode) && !NianMaps.legacyRandom(SRE.SERVER)) {
+            var allowed = NianMaps.rotation(SRE.SERVER);
             a.removeIf(entry -> !allowed.contains(entry.id));
         }
         if (io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.MODE_PATH.equals(gameMode)

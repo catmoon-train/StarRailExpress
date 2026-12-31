@@ -18,7 +18,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.agmas.noellesroles.content.entity.LockEntityManager;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -39,11 +38,6 @@ final class NianRoarDoors {
         var targets = targets(beast.position(), pos -> closedDoor(level, pos) != null,
                 end -> level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, CollisionContext.empty())));
-        return openChecked(level, targets);
-    }
-
-    /** 仅执行逐扇门禁复核和普通开门；出战放行不经过震吼的技能、特效或冷却。 */
-    static int openChecked(ServerLevel level, Collection<BlockPos> targets) {
         int opened = 0;
         for (BlockPos pos : targets) {
             var door = closedDoor(level, pos);
@@ -74,6 +68,14 @@ final class NianRoarDoors {
     }
 
     private static SmallDoorBlockEntity closedDoor(ServerLevel level, BlockPos pos) {
+        var door = ordinaryDoor(level, pos);
+        if (door == null || door.isOpen() || door.getOpen() || door.getCooldown() != 0
+                || door.getCloseCountdown() != 0) return null;
+        return door;
+    }
+
+    /** 震吼和出生破门共用门禁检查。开合状态和交互冷却只限制普通震吼。 */
+    static SmallDoorBlockEntity ordinaryDoor(ServerLevel level, BlockPos pos) {
         // 只读已加载的下半实体，不为缺实体的异常门补建一把空锁。
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null || !(chunk.getBlockEntities().get(pos) instanceof SmallDoorBlockEntity door)
@@ -82,11 +84,11 @@ final class NianRoarDoors {
         BlockPos upper = pos.above();
         if (!ordinary(state.getBlock().getClass(), door.getKeyName()) || state.is(SREDoorBlocks.REINFORCED_DOOR)
                 || state.is(SREDoorBlocks.CHAINED_DOOR) || state != door.getBlockState() || !door.getType().isValid(state)
-                || state.getValue(SmallDoorBlock.HALF) != DoubleBlockHalf.LOWER || state.getValue(SmallDoorBlock.OPEN)
+                || state.getValue(SmallDoorBlock.HALF) != DoubleBlockHalf.LOWER
                 || state.getValue(SmallDoorBlock.POWERED) || chunk.getBlockEntities().containsKey(upper)
                 || level.getBlockState(upper) != state.setValue(SmallDoorBlock.HALF, DoubleBlockHalf.UPPER)) return null;
-        if (door.isOpen() || door.isBlasted() || door.getJammedTime() != 0 || door.getCooldown() != 0
-                || door.getCloseCountdown() != 0 || LockEntityManager.getInstance().getNearByLockPos(upper, level) != null) return null;
+        if (door.isBlasted() || door.getJammedTime() != 0
+                || LockEntityManager.getInstance().getNearByLockPos(upper, level) != null) return null;
         return door;
     }
 
