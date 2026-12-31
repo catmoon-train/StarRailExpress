@@ -30,6 +30,7 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.role.bouns.BounsRoles;
 import org.agmas.noellesroles.role_data.innocence.FatFishRoleData;
+import org.agmas.noellesroles.role_data.innocence.SaltedFishRoleData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -151,6 +152,11 @@ public class FatFishRole extends EggRole {
         // 撞飞正前方的人
         for (ServerPlayer target : player.serverLevel().players()) {
             if (target == player || !GameUtils.isPlayerAliveAndSurvival(target)) {
+                continue;
+            }
+            // 躺下晒咸鱼的咸鱼处于伪装成尸体的形态，不应被摆尾冲刺顶飞
+            // （SaltedFishPushMixin 的不可推动只拦原版推挤，push() 会绕过它）
+            if (SaltedFishRoleData.isCorpseForm(target)) {
                 continue;
             }
             Vec3 to = new Vec3(target.getX() - player.getX(), 0.0D, target.getZ() - player.getZ());

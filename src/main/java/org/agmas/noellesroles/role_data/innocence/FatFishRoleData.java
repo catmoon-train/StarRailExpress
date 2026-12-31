@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.init.ModEffects;
+import org.agmas.noellesroles.role_data.innocence.SaltedFishRoleData;
 import org.agmas.noellesroles.role.bouns.roles.FatFishRole;
 
 /**
@@ -154,6 +155,11 @@ public class FatFishRoleData extends SimpleRoleData {
         Vec3 self = player.position();
         for (Player other : player.level().players()) {
             if (other == player || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                continue;
+            }
+            // 躺下晒咸鱼的咸鱼保持躺平：不参与「圆滚滚」的顶开，
+            // 否则每 tick 的 push 会顺着咸鱼保留的竖直速度不断叠加，把人顶上天。
+            if (SaltedFishRoleData.isCorpseForm(other)) {
                 continue;
             }
             Vec3 offset = other.position().subtract(self);

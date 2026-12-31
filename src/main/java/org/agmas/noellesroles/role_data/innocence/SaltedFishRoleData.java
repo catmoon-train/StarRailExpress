@@ -248,7 +248,9 @@ public class SaltedFishRoleData extends SimpleRoleData {
 
     private void stopHorizontalMotion(ServerPlayer sp) {
         Vec3 current = sp.getDeltaMovement();
-        Vec3 stopped = new Vec3(0.0D, current.y, 0.0D);
+        // 竖直方向只保留下落（重力），向上的击退/顶飞一律清零：
+        // 否则每次被 push 都会顺着保留下来的竖直速度继续叠加，躺着的咸鱼会被顶上天。
+        Vec3 stopped = new Vec3(0.0D, Math.min(current.y, 0.0D), 0.0D);
         sp.setDeltaMovement(stopped);
         sp.hurtMarked = true;
     }
