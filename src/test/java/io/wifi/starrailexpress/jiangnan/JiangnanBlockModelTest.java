@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class JiangnanBlockModelTest {
     /** 有水平朝向、需要按 facing 旋转模型的江南方块。 */
     private static final List<String> FACING_BLOCKS = List.of(
-            "jiangnan_arch_bridge_trim", "jiangnan_bronze_bell", "jiangnan_culvert_hatch",
-            "jiangnan_curved_eave", "jiangnan_lattice_panel", "jiangnan_palace_lantern",
+            "jiangnan_arch_bridge_trim", "jiangnan_bronze_bell",
+            "jiangnan_lattice_panel", "jiangnan_palace_lantern",
             "jiangnan_stone_lantern", "jiangnan_taishi_chair");
     private static final String[] FACING_ORDER = {"north", "east", "south", "west"};
     private static final int[] FACING_TURN = {0, 90, 180, 270};
@@ -53,6 +53,44 @@ class JiangnanBlockModelTest {
                 assertEquals(FACING_TURN[i], turn, where);
             }
         }
+    }
+
+    @Test
+    void connectedEavesAndCeilingHatchesSelectTheirModels() throws IOException {
+        var eaves = read("blockstates/jiangnan_curved_eave").getAsJsonObject("variants");
+        var hatches = read("blockstates/jiangnan_culvert_hatch").getAsJsonObject("variants");
+        assertEquals(16, eaves.size());
+        assertEquals(12, hatches.size());
+        for (int i = 0; i < FACING_ORDER.length; i++) {
+            String facing = FACING_ORDER[i];
+            for (boolean left : new boolean[]{false, true}) {
+                for (boolean right : new boolean[]{false, true}) {
+                    var variant = eaves.getAsJsonObject("facing=" + facing + ",left=" + left + ",right=" + right);
+                    String suffix = left && right ? "_middle" : left ? "_right" : right ? "_left" : "";
+                    assertEquals("starrailexpress:block/jiangnan_curved_eave" + suffix, variant.get("model").getAsString());
+                    assertEquals(FACING_TURN[i], variant.has("y") ? variant.get("y").getAsInt() : 0);
+                }
+            }
+            for (String face : List.of("floor", "ceiling", "wall")) {
+                var variant = hatches.getAsJsonObject("face=" + face + ",facing=" + facing);
+                assertEquals(FACING_TURN[i], variant.has("y") ? variant.get("y").getAsInt() : 0);
+                assertEquals(face.equals("ceiling") ? 180 : 0, variant.has("x") ? variant.get("x").getAsInt() : 0);
+            }
+        }
+    }
+
+    @Test
+    void everyBambooStemReachesBothBlockBoundaries() throws IOException {
+        var elements = read("models/block/jiangnan_bamboo_cluster").getAsJsonArray("elements");
+        int stems = 0;
+        for (var element : elements) {
+            var box = element.getAsJsonObject();
+            if (!box.getAsJsonObject("faces").getAsJsonObject("up").get("texture").getAsString().equals("#bamboo")) continue;
+            assertEquals(0, box.getAsJsonArray("from").get(1).getAsInt());
+            assertEquals(16, box.getAsJsonArray("to").get(1).getAsInt());
+            stems++;
+        }
+        assertEquals(3, stems);
     }
 
     @Test
