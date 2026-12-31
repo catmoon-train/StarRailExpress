@@ -74,14 +74,17 @@ public final class NianHunterMixins {
                                      PoseStack stack, MultiBufferSource buffer, int light) {
             if (hand != InteractionHand.MAIN_HAND || player != Minecraft.getInstance().player) return swing;
             float bash = NianCombatFxClient.bashAge(player, partial);
-            if (bash < 0 || !item.is(TMMItems.NIAN_FIREWORK_GUN) || !player.getMainHandItem().is(TMMItems.NIAN_FIREWORK_GUN))
-                return swing;
+            int shot = NianCombatFxClient.recoilAge(player);
+            if ((bash < 0 && shot < 0) || !item.is(TMMItems.NIAN_FIREWORK_GUN)
+                    || !player.getMainHandItem().is(TMMItems.NIAN_FIREWORK_GUN)) return swing;
             var game = SREGameWorldComponent.KEY.get(player.level());
             if (!(game.getGameMode() instanceof SRENianShouGameMode)
                     || game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE
                     || game.getRole(player) != SpecialGameModeRoles.NIAN_HUNTER || !player.isAlive() || player.isSpectator()
                     || player.isCreative() || !GameUtils.isPlayerAliveAndSurvival(player)) return swing;
-            NianHunterPose.firstPerson(stack, player.getMainArm() == HumanoidArm.LEFT, bash);
+            boolean left = player.getMainArm() == HumanoidArm.LEFT;
+            if (shot >= 0) NianHunterPose.recoil(stack, left, shot);
+            else NianHunterPose.firstPerson(stack, left, bash);
             return 0;
         }
     }

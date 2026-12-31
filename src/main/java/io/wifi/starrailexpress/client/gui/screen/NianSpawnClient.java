@@ -68,7 +68,8 @@ public final class NianSpawnClient {
     private int remaining() { return Math.clamp(deadline - clock.getTicksFromGameStart(), 0, Integer.MAX_VALUE); }
 
     private boolean eligible(Minecraft client) {
-        if (client.level != level || client.player == null || !client.player.isAlive() || client.player.isSpectator()
+        // 只有服务端向本人发过本局选点快照的待部署年兽可用；出战切到冒险后立即失效。
+        if (client.level != level || client.player == null || !client.player.isAlive() || !client.player.isSpectator()
                 || client.player.isCreative() || remaining() <= 0) return false;
         var game = SREGameWorldComponent.KEY.get(level);
         return game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE

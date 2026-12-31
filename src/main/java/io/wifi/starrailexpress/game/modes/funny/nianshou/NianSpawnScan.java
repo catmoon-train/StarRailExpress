@@ -63,7 +63,8 @@ final class NianSpawnScan {
         if (area == null) return;
         for (ServerPlayer beast : world.beasts) {
             if (starts.size() >= MAX_ROOTS / 2) break;
-            if (area.contains(beast.position())) starts.add(beast.position());
+            // 待部署年兽可自由旁观，镜头飞到的位置不能成为选点或超时补点的锚点。
+            if (!beast.isSpectator() && area.contains(beast.position())) starts.add(beast.position());
         }
         for (ServerPlayer p : level.players()) {
             if (starts.size() >= MAX_ROOTS / 2) break;
@@ -164,6 +165,7 @@ final class NianSpawnScan {
             if (state.isAir()) return false;
             return !state.getFluidState().isEmpty() || state.is(BlockTags.FIRE) || state.is(BlockTags.DOORS)
                     || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES) || GameUtils.isTmmDoorBlock(state.getBlock())
+                    || state.getBlock() instanceof io.wifi.starrailexpress.content.block.SmallDoorBlock
                     || state.is(Blocks.BARRIER) || state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK)
                     || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE) || state.is(Blocks.SWEET_BERRY_BUSH)
                     || state.is(Blocks.WITHER_ROSE) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.POINTED_DRIPSTONE)

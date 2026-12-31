@@ -10,6 +10,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NianBeastSkinTest {
     @Test
+    void firstDisguiseAlreadyHasThePresetAndDoesNotShareTagsAcrossBeasts() {
+        assertNull(Skin.CLASSIC.initialTag());
+        var first = Skin.BACKVOICE.initialTag();
+        assertEquals(Skin.BACKVOICE, Skin.read(first));
+        first.putBoolean("Glowing", true);
+        first.putString("NianAction", "roar");
+        var second = Skin.BACKVOICE.initialTag();
+        assertFalse(second.contains("Glowing"));
+        assertFalse(second.contains("NianAction"));
+        assertEquals(Skin.BACKVOICE, Skin.read(Skin.nextAction(second, "charge", 1)));
+    }
+
+    @Test
     void reskinCopiesTheLivePoseWithoutRestartingOrMutatingIt() {
         var charge = Skin.nextAction(null, "charge", 100);
         var dash = Skin.nextAction(charge, "dash", 120);

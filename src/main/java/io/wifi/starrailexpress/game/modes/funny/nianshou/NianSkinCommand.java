@@ -4,16 +4,21 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus;
 import io.wifi.starrailexpress.content.entity.NianBeastEntity;
 import io.wifi.starrailexpress.content.entity.NianBeastEntity.Skin;
 import io.wifi.starrailexpress.disguise.EntityDisguise;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.network.OpenStationScreenPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
+import java.util.List;
 import java.util.UUID;
 
 import static io.wifi.starrailexpress.game.modes.funny.nianshou.NianShouKit.text;
@@ -23,14 +28,14 @@ public final class NianSkinCommand {
     private NianSkinCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var round = Commands.argument("round", StringArgumentType.word());
+        var window = Commands.argument("window", StringArgumentType.word());
         for (Skin skin : Skin.values()) {
-            round.then(Commands.literal(skin.id).executes(ctx -> run(ctx, skin)));
+            window.then(Commands.literal(skin.id).executes(ctx -> run(ctx, skin)));
         }
         dispatcher.register(Commands.literal("sre:nianskin")
                 .requires(source -> source.hasPermission(2))
                 .executes(ctx -> run(ctx, null))
-                .then(Commands.literal("select").then(round)));
+                .then(Commands.literal("select").then(window)));
     }
 
     static boolean directOperator(CommandSourceStack source, CommandSource actor, int playerPermission) {
@@ -38,13 +43,12 @@ public final class NianSkinCommand {
         return source.hasPermission(2) && playerPermission >= 2 && source.withSource(actor) == source;
     }
 
-    static String screenId(UUID roundId, Skin skin) {
-        return "nian_skin:" + roundId + ":" + skin.id;
+    static String screenId(UUID window, Skin skin) {
+        return "nian_skin:" + window + ":" + skin.id;
     }
 
-    static boolean matchesRound(UUID roundId, String submitted) {
-        // 只接受界面收到的完整规范串，不能把缩写 UUID 当成另一个合法入口。
-        return roundId.toString().equals(submitted);
+    static boolean canPreselect(GameStatus status, boolean starting) {
+        return status == GameStatus.INACTIVE && !starting;
     }
 
     private static int run(CommandContext<CommandSourceStack> ctx, Skin choice) throws CommandSyntaxException {
@@ -55,28 +59,32 @@ public final class NianSkinCommand {
                 || player.serverLevel() != source.getLevel() || player.hasDisconnected()
                 || server.getPlayerList().getPlayer(player.getUUID()) != player) return 0;
 
-        var round = SRENianShouGameMode.currentRound(player.serverLevel());
-        if (choice != null && (round == null || !matchesRound(round.roundId, StringArgumentType.getString(ctx, "round")))) {
-            source.sendFailure(text("skin.expired"));
+        var level = player.serverLevel();
+        boolean preselect = canPreselect(SREGameWorldComponent.KEY.get(level).getGameStatus(), GameUtils.isStartingGame);
+        var round = preselect ? null : SRENianShouGameMode.currentRound(level);
+        var targets = round == null ? List.<ServerPlayer>of() : round.skinTargets();
+        if (!preselect && targets.isEmpty()) {
+            source.sendFailure(text(choice == null ? "skin.unavailable" : "skin.expired"));
             return 0;
         }
-        var targets = round == null ? null : round.skinTargets();
-        if (targets == null || targets.isEmpty()) {
-            source.sendFailure(text("skin.unavailable"));
-            return 0;
-        }
+
+        var skins = SRENianShouGameMode.skins(level);
+        UUID roundId = round == null ? null : round.roundId;
         if (choice == null) {
-            Skin current = Skin.read(EntityDisguise.get(targets.getFirst()).nbt());
-            ServerPlayNetworking.send(player, new OpenStationScreenPayload(screenId(round.roundId, current)));
-        } else {
-            for (var beast : targets) {
-                if (!NianBeastEntity.setSkin(beast, choice)) {
-                    source.sendFailure(text("skin.unavailable"));
-                    return 0;
-                }
-            }
-            source.sendSuccess(() -> text("skin.changed", Component.translatable("screen.sre.nianskin." + choice.id)), false);
+            Skin current = preselect ? skins.pending() : skins.prepared(roundId);
+            if (current == null) current = Skin.read(EntityDisguise.get(targets.getFirst()).nbt());
+            UUID window = skins.open(player, roundId, level.getGameTime());
+            ServerPlayNetworking.send(player, new OpenStationScreenPayload(screenId(window, current)));
+            return 1;
         }
+        var result = skins.submit(player, roundId, StringArgumentType.getString(ctx, "window"), choice,
+                level.getGameTime(), () -> targets.stream().allMatch(beast -> NianBeastEntity.setSkin(beast, choice)));
+        if (result != NianSkinState.Submission.APPLIED) {
+            source.sendFailure(text(result == NianSkinState.Submission.EXPIRED ? "skin.expired" : "skin.unavailable"));
+            return 0;
+        }
+        source.sendSuccess(() -> text(preselect ? "skin.queued" : "skin.changed",
+                Component.translatable("screen.sre.nianskin." + choice.id)), false);
         return 1;
     }
 }

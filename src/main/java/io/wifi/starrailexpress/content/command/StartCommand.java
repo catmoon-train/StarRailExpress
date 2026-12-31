@@ -83,7 +83,12 @@ public class StartCommand {
 
     // 检查当前地图是否支持该游戏模式
     AreasWorldComponent areas = AreasWorldComponent.KEY.get(source.getLevel());
-    if (!gameMode.identifier.equals(SREGameModes.MOB_RIOT_MODE_ID)
+    if (gameMode == SREGameModes.NIANSHOU_MODE) {
+      if (areas.mapName != null && !io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.allowsCurrent(source.getLevel())) {
+        source.sendFailure(Component.translatable("commands.sre.start.error.map_not_supported", gameMode.getName(), areas.mapName));
+        return -1;
+      }
+    } else if (!gameMode.identifier.equals(SREGameModes.MOB_RIOT_MODE_ID)
         && !(gameMode instanceof org.agmas.noellesroles.game.modes.breach.BreachMode)
         && areas.gameModes != null && !areas.gameModes.isEmpty()) {
       // 随机模式按候选池判断：只要地图支持池内至少一个模式即可，

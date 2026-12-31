@@ -19,6 +19,9 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.game.MapManager;
+import io.wifi.starrailexpress.game.data.ServerMapConfig;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import io.wifi.starrailexpress.network.MapDepartCancelPayload;
 import io.wifi.starrailexpress.network.MapVotingResultsPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -40,8 +43,11 @@ import org.ladysnake.cca.api.v3.component.tick.CommonTickingComponent;
 import org.spongepowered.asm.mixin.Overwrite;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class MapVotingComponent implements AutoSyncedComponent, CommonTickingComponent {
     private static final int RESULT_REVEAL_TICKS = 50;
@@ -60,6 +66,8 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
     private boolean shouldSync = false;
     private long pendingGameStartTick = -1L;
     private String pendingGameMode;
+    private Set<String> nianCandidates = Set.of();
+    private String pendingNianMap;
     private boolean departureCancelSent;
 
     public MapVotingComponent(Level world) {
@@ -230,6 +238,11 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
             return false;
         }
 
+        if (NianMaps.isMode(presetGameMode) && world instanceof ServerLevel level
+                && (mapId == null || !nianCandidates.contains(mapId) || !NianMaps.canVote(level.getServer(), mapId))) {
+            return false;
+        }
+
         // 如果玩家之前投过票，撤销之前的投票
         String previousVote = playerVotes.get(playerId);
         if (previousVote != null) {
@@ -270,9 +283,14 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
     }
 
     public void startVoting(int votingTimeSeconds) {
+        startVoting(votingTimeSeconds, List.of());
+    }
+
+    public void startVoting(int votingTimeSeconds, List<String> candidates) {
         if (world instanceof ServerLevel serverLevel)
             io.wifi.starrailexpress.settlement.SettlementManager.stopAll(serverLevel.getServer());
         reset();
+        if (NianMaps.isMode(presetGameMode)) nianCandidates = Set.copyOf(candidates);
         this.votingActive = true;
         this.votingPaused = false;
         this.votingTimeLeft = votingTimeSeconds;
@@ -305,9 +323,6 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
 
         votingActive = false;
 
-        // 获取得票最多地图
-        String winningMap = getMostVotedMap();
-
         // 在服务器上执行函数
         MinecraftServer server = SRE.SERVER;
         if (SREGameWorldComponent.KEY.get(world).isRunning()) {
@@ -328,29 +343,30 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
             this.shouldSync = true;
             return;
         }
-        if (server != null) {
-
-            if (!winningMap.equals("random")) {
-                // 加载对应地图
-                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
-                        "tmm:switchmap load '" + winningMap + "'");
-            } else {
-                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
-                        "tmm:switchmap random");
-            }
-            // 执行投票结束函数
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
-                    "function harpymodloader:vote_over");
-
-            pendingGameMode = resolveGameMode();
-            pendingGameStartTick = world.getGameTime() + RESULT_REVEAL_TICKS;
-        }
-
         if (server == null) {
             SRE.LOGGER.error("投票结束时服务器实例不可用，无法展示结果或开始游戏");
             this.shouldSync = true;
             return;
         }
+        String winningMap;
+        if (NianMaps.isMode(presetGameMode) && world instanceof ServerLevel level) {
+            var eligible = ServerMapConfig.getInstance(level).getSelectableMaps(NianMaps.MODE);
+            winningMap = NianMaps.winner(nianCandidates, eligible, votes, ThreadLocalRandom.current());
+            // 直接使用加载结果，不能因为命令执行失败而在上一张地图发车。
+            if (winningMap == null || !MapManager.loadMap(level, winningMap) || !NianMaps.allowsCurrent(level)) {
+                cancelNianDeparture();
+                return;
+            }
+            pendingNianMap = winningMap;
+        } else {
+            winningMap = getMostVotedMap();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "random".equals(winningMap)
+                    ? "tmm:switchmap random" : "tmm:switchmap load '" + winningMap + "'");
+        }
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+                "function harpymodloader:vote_over");
+        pendingGameMode = resolveGameMode();
+        pendingGameStartTick = world.getGameTime() + RESULT_REVEAL_TICKS;
 
         // 随机投票在 switchmap 执行后解析为实际地图，保证介绍读取正确配置。
         String loadedMap = AreasWorldComponent.KEY.get(world).mapName;
@@ -371,6 +387,8 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         this.totalVotingTime = 0;
         this.votes.clear();
         this.playerVotes.clear();
+        this.nianCandidates = Set.of();
+        this.pendingNianMap = null;
         this.pendingGameStartTick = -1L;
         this.pendingGameMode = null;
         this.shouldSync = true;
@@ -409,6 +427,15 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
         }
     }
 
+    public void cancelNianDeparture() {
+        reset();
+        notifyDepartureCancelled();
+        if (world instanceof ServerLevel level) {
+            level.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.translatable("message.sre.nianshou.map.unavailable"), false);
+        }
+    }
+
     private boolean isStartIdle() {
         // isRunning() 不包含 STARTING；异步地图重置期间世界也可能仍是 INACTIVE。
         return !GameUtils.isStartingGame && !GameUtils.isGameStarted
@@ -417,10 +444,17 @@ public class MapVotingComponent implements AutoSyncedComponent, CommonTickingCom
 
     private void startPendingGame() {
         String mode = pendingGameMode;
+        String expectedMap = pendingNianMap;
         pendingGameStartTick = -1L;
         pendingGameMode = null;
+        pendingNianMap = null;
         MinecraftServer server = SRE.SERVER;
         if (server == null || mode == null || SREGameWorldComponent.KEY.get(world).isRunning()) {
+            return;
+        }
+        if (expectedMap != null && (!expectedMap.equals(AreasWorldComponent.KEY.get(world).mapName)
+                || !NianMaps.canVote(server, expectedMap))) {
+            cancelNianDeparture();
             return;
         }
         boolean wasIdle = false;

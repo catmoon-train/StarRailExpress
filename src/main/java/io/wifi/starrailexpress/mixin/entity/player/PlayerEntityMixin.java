@@ -165,6 +165,10 @@ public abstract class PlayerEntityMixin extends LivingEntity implements PlayerSt
             if (player.hasEffect(ModEffects.MOVE_UPSIDE_DOWN)) {
                 speedModifier *= -1f;
             }
+            if (doorGameCheck != null && doorGameCheck.isRunning() && doorGameCheck.getGameMode()
+                    instanceof io.wifi.starrailexpress.game.modes.funny.nianshou.SRENianShouGameMode) {
+                speedModifier *= io.wifi.starrailexpress.game.modes.funny.nianshou.NianMovement.multiplier(player);
+            }
             return (this.isSprinting() ? 0.1f * speedModifier : 0.07f * speedModifier)
                     * PriestHeavenManager.movementSpeedMultiplier(player);
         } else {

@@ -65,6 +65,7 @@ public class ServerMapConfig {
 
     public static synchronized void reload(MinecraftServer sl) {
         instance = loadOrCreateConfig(sl);
+        io.wifi.starrailexpress.network.MapIntroData.invalidate();
         io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.clearMapEligibilityCache();
     }
 
@@ -161,18 +162,12 @@ public class ServerMapConfig {
      * （{@code "sre:murder"}）或只写 path（{@code "murder"}）都能识别。
      */
     private static ArrayList<MapEntry> filterMaps(ArrayList<MapEntry> a, String gameMode) {
-        int pCount = -1;
-        if (SRE.SERVER != null) {
-            pCount = SRE.SERVER.getPlayerCount();
+        int playerCount = SRE.SERVER == null ? -1 : SRE.SERVER.getPlayerCount();
+        a.removeIf(mapEntry -> !mapEntry.isSelectable(playerCount) || !mapEntry.isSupportedGameMode(gameMode));
+        if (SRE.SERVER != null && io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.isMode(gameMode)) {
+            var allowed = io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.rotation(SRE.SERVER);
+            a.removeIf(entry -> !allowed.contains(entry.id));
         }
-        final int playerCount = pCount;
-        a.removeIf(
-                mapEntry -> !mapEntry.canSelect
-                        || (!mapEntry.isSupportedGameMode(gameMode))
-                        || (playerCount >= 0
-                                &&
-                                ((mapEntry.maxCount >= 0 && playerCount > mapEntry.maxCount)
-                                        || (mapEntry.minCount >= 0 && playerCount < mapEntry.minCount))));
         if (io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules.MODE_PATH.equals(gameMode)
                 && SRE.SERVER != null) {
             a.removeIf(mapEntry -> !io.wifi.starrailexpress.game.modes.funny.mob.MobRiotRules
@@ -232,6 +227,10 @@ public class ServerMapConfig {
     }
 
     public void saveConfig(MinecraftServer sl) {
+        trySaveConfig(sl);
+    }
+
+    public boolean trySaveConfig(MinecraftServer sl) {
         try {
             // 确保配置目录存在
             Path configPath = Paths.get(sl.getWorldPath(LevelResource.ROOT).toString(),
@@ -259,8 +258,10 @@ public class ServerMapConfig {
             } finally {
                 Files.deleteIfExists(tmp);
             }
+            return true;
         } catch (IOException e) {
-            e.printStackTrace();
+            SRE.LOGGER.error("保存地图投票配置失败", e);
+            return false;
         }
     }
 

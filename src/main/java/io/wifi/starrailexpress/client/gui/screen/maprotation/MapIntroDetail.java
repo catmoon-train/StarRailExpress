@@ -61,6 +61,11 @@ public final class MapIntroDetail {
      */
     public static List<FormattedCharSequence> build(Font font, int wrapW, MapDisplayInfo info,
             boolean includeHeader) {
+        return build(font, wrapW, info, includeHeader, null);
+    }
+
+    static List<FormattedCharSequence> build(Font font, int wrapW, MapDisplayInfo info,
+                                             boolean includeHeader, Boolean nianAllowed) {
         Sink sink = new Sink(font, Math.max(16, wrapW));
         if (info == null) {
             sink.wrapped(Component.translatable("map_intro.loading").withStyle(ChatFormatting.RED));
@@ -84,7 +89,7 @@ public final class MapIntroDetail {
                     info.maxCount() == -1 ? "map_intro.vote.no_max_count" : "map_intro.vote.count_value",
                     info.maxCount()));
             sink.key(info.canSelect() ? "map_intro.vote.can_select.true" : "map_intro.vote.can_select.false");
-            sink.line("map_intro.vote.game_modes", gameModesText(info.gameModes()));
+            sink.line("map_intro.vote.game_modes", gameModesText(info.gameModes(), nianAllowed));
             sink.blank();
         }
 
@@ -186,6 +191,21 @@ public final class MapIntroDetail {
             }
         }
         return Component.literal(trimmed);
+    }
+
+    static Component gameModesText(List<String> values, Boolean nianAllowed) {
+        if (nianAllowed == null || nianAllowed == io.wifi.starrailexpress.api.GameModeIds.matchesAny(values,
+                io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.MODE)) return gameModesText(values);
+        var modes = new java.util.ArrayList<>(values == null ? List.<String>of() : values);
+        if (modes.stream().allMatch(s -> s == null || s.isBlank())) {
+            return nianAllowed ? gameModesText(values) : Component.translatable("gui.sre.map_rotation.nian.excluded");
+        }
+        modes.removeIf(io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps::isMode);
+        if (nianAllowed) modes.add("nianshou");
+        if (modes.stream().allMatch(s -> s == null || s.isBlank())) {
+            return Component.translatable("gui.sre.map_rotation.nian.none");
+        }
+        return gameModesText(modes);
     }
 
     public static Component gameModesText(List<String> values) {

@@ -164,6 +164,10 @@ public class SREPayloadRegister {
                 io.wifi.starrailexpress.network.MapRotationTogglePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.MapRotationSyncPayload.ID,
                 io.wifi.starrailexpress.network.MapRotationSyncPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(io.wifi.starrailexpress.network.NianRotationPayload.Toggle.ID,
+                io.wifi.starrailexpress.network.NianRotationPayload.Toggle.CODEC);
+        PayloadTypeRegistry.playS2C().register(io.wifi.starrailexpress.network.NianRotationPayload.Sync.ID,
+                io.wifi.starrailexpress.network.NianRotationPayload.Sync.CODEC);
         PayloadTypeRegistry.playC2S().register(io.wifi.starrailexpress.network.RoleRosterUpdatePayload.ID,
                 io.wifi.starrailexpress.network.RoleRosterUpdatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ShowSelectedMapUIPayload.ID, ShowSelectedMapUIPayload.CODEC);

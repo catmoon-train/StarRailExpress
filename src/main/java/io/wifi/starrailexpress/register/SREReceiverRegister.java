@@ -198,6 +198,32 @@ public class SREReceiverRegister {
                 (payload, context) -> context.server().execute(
                         () -> sendMapIntro(context.player(), payload.includeAll())));
 
+        ServerPlayNetworking.registerGlobalReceiver(NianRotationPayload.Toggle.ID, (payload, context) ->
+                context.server().execute(() -> {
+                    ServerPlayer player = context.player();
+                    if (player.hasDisconnected() || context.server().getPlayerList().getPlayer(player.getUUID()) != player) return;
+                    if (!player.hasPermissions(2)) {
+                        player.displayClientMessage(Component.translatable("sre.command.permission_denied")
+                                .withStyle(ChatFormatting.RED), false);
+                        return;
+                    }
+                    var config = io.wifi.starrailexpress.game.data.ServerMapConfig.getInstance(player.server);
+                    var entry = config.getMapById(payload.mapId());
+                    if (entry == null || "random".equals(entry.id) || !MapIntroData.mapModes(player.server).containsKey(entry.id)) return;
+                    Boolean previous = entry.nianSelectable;
+                    entry.nianSelectable = payload.enabled();
+                    if (!config.trySaveConfig(player.server)) {
+                        entry.nianSelectable = previous;
+                        player.displayClientMessage(Component.translatable("gui.sre.map_rotation.nian.save_failed")
+                                .withStyle(ChatFormatting.RED), false);
+                        return;
+                    }
+                    var sync = new NianRotationPayload.Sync(io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.rotation(player.server));
+                    for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
+                        if (ServerPlayNetworking.canSend(online, NianRotationPayload.Sync.ID)) ServerPlayNetworking.send(online, sync);
+                    }
+                }));
+
         // 地图轮换：管理员启用/停用地图
         ServerPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.MapRotationTogglePayload.ID,
                 (payload, context) -> {
@@ -287,6 +313,10 @@ public class SREReceiverRegister {
         for (io.wifi.starrailexpress.network.MapIntroSyncPayload chunkPayload : io.wifi.starrailexpress.network.MapIntroSyncPayload
                 .chunk(maps)) {
             ServerPlayNetworking.send(player, chunkPayload);
+        }
+        if (!includeAll && ServerPlayNetworking.canSend(player, NianRotationPayload.Sync.ID)) {
+            ServerPlayNetworking.send(player, new NianRotationPayload.Sync(
+                    io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.rotation(player.server)));
         }
     }
 

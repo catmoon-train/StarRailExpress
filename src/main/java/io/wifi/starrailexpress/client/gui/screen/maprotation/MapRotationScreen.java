@@ -24,6 +24,8 @@ import io.wifi.starrailexpress.network.MapDisplayInfo;
 import io.wifi.starrailexpress.network.MapIntroSyncPayload;
 import io.wifi.starrailexpress.network.MapRotationSyncPayload;
 import io.wifi.starrailexpress.network.MapRotationTogglePayload;
+import io.wifi.starrailexpress.network.NianRotationPayload;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -119,6 +121,9 @@ public class MapRotationScreen extends Screen {
     private boolean showDetail;
     private int toggleX;
     private int toggleW;
+    private Set<String> nianAllowed;
+    private int firstTab;
+    private boolean moreTabs;
 
     public MapRotationScreen() {
         super(Component.translatable("gui.sre.map_rotation.logo"));
@@ -183,6 +188,16 @@ public class MapRotationScreen extends Screen {
         invalidateDetail();
     }
 
+    /** 围猎开关与全局启用状态独立，初始快照与任何后续更改走同一条路径。 */
+    public void applyNianRotation(Set<String> allowed) {
+        String previousId = selectedRow == null ? null : selectedRow.id;
+        nianAllowed = Set.copyOf(allowed);
+        buildTabs();
+        applyFilter();
+        restoreSelection(previousId);
+        invalidateDetail();
+    }
+
     /** 列表重建后按 id 找回原来选中的行（玩家侧地图被停用时会消失）。 */
     private void restoreSelection(String previousId) {
         selectedRow = null;
@@ -204,15 +219,17 @@ public class MapRotationScreen extends Screen {
         tabs.clear();
         tabs.add("");
         Set<String> modes = new LinkedHashSet<>();
+        if (nianAllowed != null) modes.add(NianMaps.MODE);
         for (MapRow row : allRows) {
             for (String mode : row.info.gameModes()) {
                 if (mode != null && !mode.isBlank()) {
-                    modes.add(mode);
+                    modes.add(NianMaps.isMode(mode) ? NianMaps.MODE : mode);
                 }
             }
         }
         tabs.addAll(modes);
         activeTab = Math.max(0, tabs.indexOf(previous));
+        firstTab = Math.min(firstTab, tabs.size() - 1);
     }
 
     private void applyFilter() {
@@ -223,7 +240,8 @@ public class MapRotationScreen extends Screen {
             if (!admin && !row.enabled) {
                 continue;
             }
-            if (mode.isEmpty() || row.supportsMode(mode)) {
+            boolean hunt = nianAllowed != null && NianMaps.isMode(mode);
+            if (mode.isEmpty() || (hunt ? nianAllowed.contains(row.id) : row.supportsMode(mode))) {
                 visibleRows.add(row);
             }
         }
@@ -282,6 +300,7 @@ public class MapRotationScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
 
         renderHeader(g);
+        renderNianToggle(g, mouseX, mouseY);
         renderToggleButton(g, mouseX, mouseY);
         renderTabs(g, mouseX, mouseY);
         renderList(g, mouseX, mouseY);
@@ -330,6 +349,33 @@ public class MapRotationScreen extends Screen {
         Component counter = Component.translatable("gui.sre.map_rotation.enabled_count", enabledCount(),
                 allRows.size());
         g.drawString(font, counter, PAD - slide, 16 + logoH + 16, withAlpha(TEXT_FAINT, (int) (alpha * 0.9f)), false);
+    }
+
+    private int nianWidth() {
+        return Math.max(font.width(Component.translatable("gui.sre.map_rotation.nian.on")),
+                font.width(Component.translatable("gui.sre.map_rotation.nian.off"))) + 24;
+    }
+
+    private boolean overNian(double mouseX, double mouseY) {
+        if (!admin || selectedRow == null || nianAllowed == null) return false;
+        int w = nianWidth();
+        return isInRect(mouseX, mouseY, width - PAD - w, 12, w, TAB_H);
+    }
+
+    /** 不占用模式标签栏，窄屏隐藏右侧详情时仍能单独设置围猎轮换。 */
+    private void renderNianToggle(GuiGraphics g, int mouseX, int mouseY) {
+        if (selectedRow == null || nianAllowed == null) return;
+        boolean enabled = nianAllowed.contains(selectedRow.id);
+        Component label = Component.translatable(enabled ? "gui.sre.map_rotation.nian.on" : "gui.sre.map_rotation.nian.off");
+        int w = nianWidth(), x = width - PAD - w;
+        int color = enabled ? GREEN : ACCENT_BRIGHT;
+        if (admin) {
+            boolean hover = overNian(mouseX, mouseY);
+            g.fill(x, 12, x + w, 12 + TAB_H, mix(PANEL_DARK, color, hover ? 0.39f : 0.18f));
+            drawRectBorder(g, x, 12, w, TAB_H, 1, withAlpha(color, hover ? 255 : 170));
+        }
+        g.drawString(font, label, x + (w - font.width(label)) / 2, 13 + (TAB_H - font.lineHeight) / 2,
+                admin ? TEXT : color, false);
     }
 
     /** 分类选项卡左侧的纯色半透明按钮：启用 / 停用当前选中地图。仅管理员可见。 */
@@ -381,10 +427,12 @@ public class MapRotationScreen extends Screen {
         int x = PAD + (toggleW > 0 ? toggleW + 8 : 0);
         int limit = width - PAD;
 
-        for (int i = 0; i < tabs.size(); i++) {
+        moreTabs = false;
+        for (int i = firstTab; i < tabs.size(); i++) {
             Component label = tabLabel(i);
             int w = font.width(label) + 20;
             if (x + w > limit) {
+                moreTabs = true;
                 break;
             }
             boolean active = i == activeTab;
@@ -494,7 +542,8 @@ public class MapRotationScreen extends Screen {
         if (hov > 0.01f) {
             int descAlpha = (int) (alpha * Mth.clamp((hov - 0.25f) / 0.75f, 0.0f, 1.0f));
             if (descAlpha > 4) {
-                g.drawString(font, MapUiGraphics.clip(font, row.subtitle().getString(), w - 48), x + 38, y + 28,
+                Boolean allowed = nianAllowed == null ? null : nianAllowed.contains(row.id);
+                g.drawString(font, MapUiGraphics.clip(font, row.subtitle(allowed).getString(), w - 48), x + 38, y + 28,
                         withAlpha(TEXT_DIM, descAlpha), false);
             }
         }
@@ -558,7 +607,8 @@ public class MapRotationScreen extends Screen {
             return;
         }
         detailCacheKey = key;
-        detailLines = MapIntroDetail.build(font, wrapW, selectedRow.currentInfo());
+        detailLines = MapIntroDetail.build(font, wrapW, selectedRow.currentInfo(), true,
+                nianAllowed == null ? null : nianAllowed.contains(selectedRow.id));
         detailScrollTarget = Mth.clamp(detailScrollTarget, 0.0f, maxDetailScroll());
     }
 
@@ -590,6 +640,12 @@ public class MapRotationScreen extends Screen {
         if (button != 0) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
+        if (overNian(mouseX, mouseY)) {
+            // 与全局启停分开上行，等服务端保存成功并回传快照后才改变显示。
+            ClientPlayNetworking.send(new NianRotationPayload.Toggle(selectedRow.id, !nianAllowed.contains(selectedRow.id)));
+            playClick();
+            return true;
+        }
         if (hoveredToggle && selectedRow != null) {
             submitToggle(selectedRow);
             playClick();
@@ -616,6 +672,12 @@ public class MapRotationScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        // 窄屏或模式较多时，标签栏本身可横向滚动，不能挤掉原有模式入口。
+        if (mouseY >= TABS_Y && mouseY < TABS_Y + TAB_H && (firstTab > 0 || moreTabs)) {
+            if (deltaY < 0 && moreTabs) firstTab = Math.min(tabs.size() - 1, firstTab + 1);
+            if (deltaY > 0) firstTab = Math.max(0, firstTab - 1);
+            return true;
+        }
         if (showDetail && isInRect(mouseX, mouseY, detailX, CONTENT_TOP, detailW, listBottom - CONTENT_TOP)) {
             int max = maxDetailScroll();
             if (max <= 0) {
@@ -795,8 +857,8 @@ public class MapRotationScreen extends Screen {
         }
 
         /** 悬停时展开的副标题：游戏模式 + 人数区间。 */
-        private Component subtitle() {
-            Component modes = MapIntroDetail.gameModesText(info.gameModes());
+        private Component subtitle(Boolean nianAllowed) {
+            Component modes = MapIntroDetail.gameModesText(info.gameModes(), nianAllowed);
             if (info.minCount() > 0 && info.maxCount() > 0) {
                 return Component.translatable("gui.sre.map_rotation.row_subtitle", modes,
                         Component.translatable("gui.sre.map_rotation.capacity", info.minCount(),

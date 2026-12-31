@@ -43,8 +43,9 @@ import org.agmas.noellesroles.config.NoellesRolesConfig;
  */
 public final class MapIntroData {
 
-    /** 只含投票配置里的地图；未构建过时为 null */
-    private static volatile List<MapDisplayInfo> cache;
+    // 展示数据与地图自身的模式名单取自同一次读盘；后者只在服务端使用，不改变原展示包格式。
+    private record Snapshot(List<MapDisplayInfo> maps, Map<String, List<String>> modes) {}
+    private static volatile Snapshot cache;
 
     private MapIntroData() {
     }
@@ -55,9 +56,9 @@ public final class MapIntroData {
             return;
         }
         try {
-            List<MapDisplayInfo> collected = collect(server, false);
+            Snapshot collected = collect(server, false);
             cache = collected;
-            SRE.LOGGER.info("[MapIntro] display cache rebuilt: {} maps (current map: {})", collected.size(),
+            SRE.LOGGER.info("[MapIntro] display cache rebuilt: {} maps (current map: {})", collected.maps.size(),
                     loadedMapId == null ? "-" : loadedMapId);
         } catch (Exception e) {
             SRE.LOGGER.warn("[MapIntro] failed to rebuild display cache", e);
@@ -81,29 +82,34 @@ public final class MapIntroData {
         if (server == null) {
             return List.of();
         }
-        if (includeAll) {
-            return collect(server, true);
-        }
-        List<MapDisplayInfo> local = cache;
+        return includeAll ? collect(server, true).maps : snapshot(server).maps;
+    }
+
+    /** 仅包含已成功读取的登记地图。缺失和空名单（不限模式）不能混淆。 */
+    public static Map<String, List<String>> mapModes(MinecraftServer server) {
+        return snapshot(server).modes;
+    }
+
+    private static Snapshot snapshot(MinecraftServer server) {
+        Snapshot local = cache;
         if (local == null) {
-            // 还没加载过任何地图（缓存未构建）时惰性构建一次
             rebuild(server, null);
             local = cache;
         }
-        return local == null ? List.of() : local;
+        return local == null ? new Snapshot(List.of(), Map.of()) : local;
     }
 
     /** 轮抽开关：就地更新缓存里这一张图的 canSelect，避免同一局内显示过期。 */
     public static void updateCanSelect(String mapId, boolean canSelect) {
-        List<MapDisplayInfo> local = cache;
+        Snapshot local = cache;
         if (local == null || mapId == null) {
             return;
         }
-        List<MapDisplayInfo> updated = new ArrayList<>(local.size());
-        for (MapDisplayInfo info : local) {
+        List<MapDisplayInfo> updated = new ArrayList<>(local.maps.size());
+        for (MapDisplayInfo info : local.maps) {
             updated.add(info.id().equals(mapId) ? info.withCanSelect(canSelect) : info);
         }
-        cache = List.copyOf(updated);
+        cache = new Snapshot(List.copyOf(updated), local.modes);
     }
 
     /** 强制失效（例如投票配置重载后想立刻刷新）。 */
@@ -113,8 +119,9 @@ public final class MapIntroData {
 
     // ==================== 收集 ====================
 
-    private static List<MapDisplayInfo> collect(MinecraftServer server, boolean includeAll) {
+    private static Snapshot collect(MinecraftServer server, boolean includeAll) {
         ServerLevel overworld = server.overworld();
+        Map<String, List<String>> modes = new LinkedHashMap<>();
         Map<String, MapConfig.MapEntry> voteEntries = new LinkedHashMap<>();
         for (MapConfig.MapEntry entry : ServerMapConfig.getInstance(server).getMaps()) {
             if (entry != null && entry.id != null) {
@@ -142,6 +149,8 @@ public final class MapIntroData {
                     entry = manifest.toVoteEntry();
                 }
                 result.add(buildFromManifest(id, manifest, entry, config));
+                modes.put(id, manifest.gameModes == null ? List.of()
+                        : manifest.gameModes.stream().filter(java.util.Objects::nonNull).toList());
                 continue;
             }
             Path path = mapsDir.resolve(id + ".json").normalize();
@@ -157,8 +166,9 @@ public final class MapIntroData {
                 continue;
             }
             result.add(build(id, root, voteEntries.get(id), config));
+            modes.put(id, stringArray(root, "gameModes"));
         }
-        return List.copyOf(result);
+        return new Snapshot(List.copyOf(result), Map.copyOf(modes));
     }
 
     private static MapDisplayInfo buildFromManifest(String id,

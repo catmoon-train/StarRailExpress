@@ -18,6 +18,7 @@ import io.wifi.utils.SreI18n;
 
 import io.wifi.ConfigCompact.ConfigClassHandler;
 import io.wifi.ConfigCompact.annotation.ConfigSync;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianBeastDamage;
 import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -116,6 +117,20 @@ public class SREConfig implements ConfigData {
     @ConfigEntry.Category(value = "gamemodes")
     @Tooltip
     public int mobRiotTokenPerPlayer = 7;
+
+    @ConfigEntry.Category(value = "gamemodes")
+    @ConfigEntry.BoundedDiscrete(min = 1, max = NianBeastDamage.MAX)
+    @Tooltip
+    public int nianClawDamage = NianBeastDamage.CLAW;
+    @ConfigEntry.Category(value = "gamemodes")
+    @ConfigEntry.BoundedDiscrete(min = 1, max = NianBeastDamage.MAX)
+    @Tooltip
+    public int nianChargeDamage = NianBeastDamage.CHARGE;
+    @ConfigEntry.Category(value = "gamemodes")
+    @ConfigEntry.BoundedDiscrete(min = 1, max = NianBeastDamage.MAX)
+    @Tooltip
+    public int nianRoarDamage = NianBeastDamage.ROAR;
+
     @ConfigEntry.Category(value = "gamemodes")
     public int volunteerModeVolunteerCount = 3;
     @ConfigEntry.Category(value = "gamemodes")

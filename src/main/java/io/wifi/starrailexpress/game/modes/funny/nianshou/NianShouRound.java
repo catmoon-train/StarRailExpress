@@ -28,8 +28,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -42,8 +40,6 @@ import org.agmas.noellesroles.content.item.SpecialWeaponHitFeedback;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEffects;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,7 +53,7 @@ import static io.wifi.starrailexpress.game.modes.funny.nianshou.NianShouRules.*;
 
 /** 持有一局的参赛快照、世界交互和显示资源。 */
 final class NianShouRound {
-    private static final ResourceLocation ROOT = SRE.id("nian_root");
+    private final NianBeastDamage beastDamage = NianBeastDamage.snapshot(SREConfig.instance());
     final UUID roundId = UUID.randomUUID();
     private final ServerLevel level;
     private final SREGameWorldComponent game;
@@ -67,11 +63,14 @@ final class NianShouRound {
     private final Map<FirecrackerEntity, Long> fuses = new HashMap<>();
     private final Map<UUID, Beast> beasts = new LinkedHashMap<>();
     private final Map<UUID, NianGun> guns = new HashMap<>();
+    private final Map<UUID, NianKnockdown> knockdowns = new HashMap<>();
     private final NianShouKit kit;
+    private final NianLineup<ServerPlayer> lineup;
     private final NianShouRules rules;
     private final NianSpawns spawns;
     private final NianSupplies supplies;
-    private boolean ended, deployed, disguiseFailed, revealed;
+    private final NianSkinState<ServerPlayer> skins;
+    private boolean ended, revealed;
     private Elimination pending;
 
     private static final class Beast {
@@ -79,6 +78,7 @@ final class NianShouRound {
         final ServerBossEvent bar;
         final Component name;
         Phase phase = Phase.IDLE;
+        NianMovement movement = NianMovement.NORMAL;
         String strikeAction;
         Vec3 heading = Vec3.ZERO;
 
@@ -90,27 +90,39 @@ final class NianShouRound {
         }
     }
 
-    NianShouRound(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players) {
+    NianShouRound(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players,
+                  NianSkinState<ServerPlayer> skins) {
         this.level = level;
         this.game = game;
+        this.skins = skins;
         time = SREGameTimeComponent.KEY.get(level);
-        // reset() 在清零累计刻之前同步剩余时长，额外同步一次给伪装动画对时。
-        time.sync();
-        var draw = new ArrayList<>(players.stream().map(Player::getUUID).toList());
-        Collections.shuffle(draw, new Random(level.getRandom().nextLong()));
         var settings = NianConfigData.get(level.getServer()).settings();
-        rules = new NianShouRules(draw, settings);
+        lineup = new NianLineup<>(players, Player::getUUID, settings, new Random(level.getRandom().nextLong()));
+        rules = lineup.rules;
         kit = new NianShouKit(roundId, settings.damage());
         spawns = new NianSpawns(level, roundId);
         supplies = new NianSupplies(level, players.size() - rules.beasts.size());
-        game.clearRoleMap(false);
         for (ServerPlayer player : players) {
             UUID id = player.getUUID();
             roster.put(id, player.getGameProfile());
-            game.addRole(player, role(id), false);
             if (rules.isBeast(id)) beasts.put(id, new Beast(player, rules.maxBeastHealth));
             else guns.put(id, new NianGun(settings.damage()));
         }
+    }
+
+    boolean startsAsSpectator(ServerPlayer player) {
+        return lineup.stage(player) == NianLineup.Stage.WAITING;
+    }
+
+    void initialize(List<ServerPlayer> players) {
+        // 基础分房会打乱顺序，不重抽；若中途替换了玩家则不能再沿用原来的参赛资格。
+        if (players.size() != roster.size() || players.stream().anyMatch(p -> lineup.stage(p) == NianLineup.Stage.OUT))
+            throw new IllegalStateException("年兽围猎开局名单发生变化");
+        skins.prepare(roundId);
+        // reset() 在清零累计刻之前同步剩余时长，额外同步一次给伪装动画对时。
+        time.sync();
+        game.clearRoleMap(false);
+        for (ServerPlayer player : players) game.addRole(player, role(player.getUUID()), false);
         game.syncRolesNow();
         for (ServerPlayer player : players) {
             UUID id = player.getUUID();
@@ -118,13 +130,13 @@ final class NianShouRound {
             ModdedRoleAssigned.EVENT.invoker().assignModdedRole(player, role);
             ServerPlayNetworking.send(player, new AnnounceWelcomePayload(role.identifier().toString(), 1, -1));
             boolean beast = rules.isBeast(id);
-            kit.give(player, beast, safeTicks);
-            DreamHealthComponent.KEY.get(player).beginRoundHealth(beast ? rules.maxBeastHealth : rules.hunterHealth, rules.onZero(id));
-            for (Beast state : beasts.values()) state.bar.addPlayer(player);
-            if (beast && !NianBeastEntity.disguise(player)) {
-                disguiseFailed = true;
-                SRE.LOGGER.error("年兽伪装失败，取消本局讨伐：{}", id);
+            if (!beast) {
+                kit.give(player, false, safeTicks);
+                DreamHealthComponent.KEY.get(player).beginRoundHealth(rules.hunterHealth, rules.onZero(id));
             }
+            player.sendSystemMessage(text(beast ? "beast_tip" : "hunter_tip"));
+            if (safeTicks > 0) player.displayClientMessage(text("safe"), true);
+            for (Beast state : beasts.values()) state.bar.addPlayer(player);
         }
     }
 
@@ -136,33 +148,46 @@ final class NianShouRound {
 
     private ServerPlayer online(UUID id) { return level.getServer().getPlayerList().getPlayer(id); }
 
+    private boolean present(ServerPlayer p) {
+        return p.serverLevel() == level && p.isAlive() && !p.hasDisconnected() && !p.isCreative()
+                && online(p.getUUID()) == p && game.getRole(p) == role(p.getUUID());
+    }
+
+    // 待部署资格不能混入战斗存活判定，也不能靠旁观模式或职业单独取得。
+    private boolean waiting(ServerPlayer p) {
+        return startsAsSpectator(p) && p.isSpectator() && present(p);
+    }
+
     boolean alive(ServerPlayer p) {
-        return p != null && p.serverLevel() == level && rules.active(p.getUUID()) && p.isAlive()
-                && !p.hasDisconnected() && !p.isSpectator() && !p.isCreative() && GameUtils.isPlayerAliveAndSurvival(p)
-                && game.getRole(p) == role(p.getUUID());
+        return lineup.stage(p) == NianLineup.Stage.PLAYING && !p.isSpectator() && present(p)
+                && GameUtils.isPlayerAliveAndSurvival(p);
+    }
+
+    private List<ServerPlayer> waitingBeasts() {
+        return rules.beasts.stream().map(lineup::original).filter(this::waiting).toList();
     }
 
     private List<ServerPlayer> liveBeasts() {
         return rules.beasts.stream().map(this::online).filter(this::alive).toList();
     }
 
-    /** 选肤仍为管理员操作，针对本局所有在场年兽，不重置任何一只的动作。 */
+    /** 安全期只更新本局待用外观，出战后才针对存活年兽更新伪装。 */
     List<ServerPlayer> skinTargets() {
         if (!running() || rules.outcome(!time.hasTime()) != Outcome.PLAYING) return List.of();
+        if (!lineup.deployed()) return waitingBeasts();
         return liveBeasts().stream().filter(p -> EntityDisguise.get(p).type() == TMMEntities.NIAN_BEAST).toList();
     }
 
     private boolean running() {
-        return !ended && !disguiseFailed && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
+        return !ended && game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
     }
 
-    private boolean fighting() {
-        return running() && deployed && !time.isTimeFrozen() && time.hasTime() && elapsed() >= 0;
+    boolean fighting() {
+        return running() && lineup.deployed() && !time.isTimeFrozen() && time.hasTime() && elapsed() >= 0;
     }
 
     NianSpawns openSpawns(ServerPlayer sender) {
-        return running() && !deployed && elapsed() < 0 && !time.isTimeFrozen() && time.hasTime()
-                && alive(sender) && rules.isBeast(sender.getUUID()) ? spawns : null;
+        return running() && elapsed() < 0 && !time.isTimeFrozen() && time.hasTime() && waiting(sender) ? spawns : null;
     }
 
     NianGun openGun(ServerPlayer sender, UUID submittedRound) {
@@ -181,46 +206,72 @@ final class NianShouRound {
         finish(Outcome.EMPTY);
     }
 
-    void tick() {
-        if (ended || game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE) return;
-        if (disguiseFailed) {
-            GameUtils.stopGame(level);
-            return;
+    /** 先让整组以旁观身份落位、准备伪装，再统一开启战斗。没有安全期也走相同的落点复核。 */
+    private boolean placeBeasts(List<ServerPlayer> group) {
+        if (!group.stream().allMatch(this::waiting)) throw new IllegalStateException("年兽出战名单已失效");
+        if (!spawns.deploy(group)) return false;
+        var skin = skins.prepared(roundId);
+        for (ServerPlayer player : group) {
+            if (!waiting(player) || skin == null || !NianBeastEntity.disguise(player, skin))
+                throw new IllegalStateException("年兽伪装失败：" + player.getUUID());
         }
+        for (ServerPlayer player : group) {
+            if (!waiting(player)) throw new IllegalStateException("年兽出战资格已失效：" + player.getUUID());
+            player.setGameMode(GameType.ADVENTURE);
+            if (player.gameMode.getGameModeForPlayer() != GameType.ADVENTURE)
+                throw new IllegalStateException("年兽无法退出旁观：" + player.getUUID());
+            GameUtils.resetPlayerAbilities(player);
+            kit.give(player, true, 0);
+            DreamHealthComponent.KEY.get(player).beginRoundHealth(rules.maxBeastHealth, rules.onZero(player.getUUID()));
+        }
+        beasts.forEach((id, state) -> state.bar.setVisible(rules.active(id)));
+        return true;
+    }
+
+    void tick() {
+        if (!running()) return;
         long now = elapsed();
         for (UUID id : roster.keySet()) {
             ServerPlayer p = online(id);
-            if (rules.active(id) && !alive(p)) {
-                if (p != null) leave(p);
-                else {
-                    rules.retire(id);
-                    if (beasts.containsKey(id)) beasts.get(id).bar.removeAllPlayers();
-                }
-            } else if (!rules.active(id) && p != null && p.serverLevel() == level && !p.isSpectator() && !p.isCreative()) {
+            if (rules.active(id) && !waiting(p) && !alive(p)) leave(lineup.original(id));
+            if (!rules.active(id) && p != null && p.serverLevel() == level && !p.isSpectator() && !p.isCreative()) {
                 // 断线重连不恢复参赛资格。
                 p.setGameMode(GameType.SPECTATOR);
                 GameUtils.normalizeSpectatorFlightAbilities(p);
             }
         }
-        if (time.isTimeFrozen()) return;
+        if (!knockdowns.isEmpty()) {
+            knockdowns.entrySet().removeIf(entry -> {
+                var hunter = online(entry.getKey());
+                return hunter == null || !entry.getValue().tick(hunter, now);
+            });
+        }
         Outcome result = rules.outcome(!time.hasTime());
+        if (time.isTimeFrozen() && result != Outcome.EMPTY) return;
         if (result != Outcome.PLAYING) {
             finish(result);
             return;
         }
         // 使用包括安全期在内的局内时钟：允许先搜弹，暂停时不刷新或消耗寿命。
         supplies.tick(time.getTicksFromGameStart(), guns, this::alive);
-        if (!deployed) {
-            if (now < 0) {
-                spawns.tick(liveBeasts(), (int) -now);
+        if (!lineup.deployed()) {
+            try {
+                if (now < 0) {
+                    spawns.tick(waitingBeasts(), (int) -now);
+                    return;
+                }
+                if (!lineup.tryDeploy(this::placeBeasts)) {
+                    noSpawn();
+                    return;
+                }
+                NianSpawnDoors.open(level, liveBeasts());
+                skins.deployed(roundId);
+            } catch (RuntimeException failure) {
+                SRE.LOGGER.error("年兽选点或部署失败，取消本局", failure);
+                level.players().forEach(p -> p.sendSystemMessage(text("deploy_failed")));
+                finish(Outcome.EMPTY);
                 return;
             }
-            if (!spawns.deploy(liveBeasts())) {
-                noSpawn();
-                return;
-            }
-            deployed = true;
-            beasts.forEach((id, state) -> state.bar.setVisible(rules.active(id)));
         }
         if (!fighting()) return;
         boolean show = revealBeasts(now, rules.lastHunters());
@@ -243,6 +294,15 @@ final class NianShouRound {
                 level.playSound(null, beast.blockPosition(), strike == Skill.CLAW ? SoundEvents.PLAYER_ATTACK_SWEEP
                         : SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.2f, 1f);
                 attackNearby(beast, state, strike);
+                // 先按原门位结算所有人的伤害；即使没有命中玩家，震吼也能震开门。
+                if (strike == Skill.ROAR) {
+                    rules.finishRoar(entry.getKey(), now);
+                    updatePhase(beast, state, now);
+                    var doors = rules.roarDoors(entry.getKey(), now, () -> NianRoarDoors.open(beast));
+                    if (doors.opened() > 0) beast.displayClientMessage(text("door.opened", doors.opened()), true);
+                    else if (doors.remainingSeconds() > 0)
+                        beast.displayClientMessage(text("door.cooldown", doors.remainingSeconds()), true);
+                }
             }
             if (state.phase == Phase.CHARGE) preview(beast, state, now);
             if (state.phase == Phase.DASH) dash(beast, state, now);
@@ -250,7 +310,7 @@ final class NianShouRound {
     }
 
     boolean canTrack(ServerPlayer viewer, ServerPlayer target) {
-        if (!deployed || !running() || viewer == target || !alive(viewer) || !alive(target)) return false;
+        if (!lineup.deployed() || !running() || viewer == target || !alive(viewer) || !alive(target)) return false;
         return rules.isBeast(viewer.getUUID()) || rules.isBeast(target.getUUID())
                 && NianSight.visible(viewer.distanceToSqr(target), revealed);
     }
@@ -305,16 +365,15 @@ final class NianShouRound {
 
     private void updatePhase(ServerPlayer beast, Beast state, long now) {
         Phase next = rules.phase(beast.getUUID(), now);
-        if (next == state.phase) return;
-        state.phase = next;
-        NianBeastEntity.animate(beast, next.name().toLowerCase(Locale.ROOT));
-        var speed = beast.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed == null) return;
-        if (next == Phase.IDLE) speed.removeModifier(ROOT);
-        else if (!speed.hasModifier(ROOT)) {
-            speed.addTransientModifier(new AttributeModifier(ROOT, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            beast.setDeltaMovement(Vec3.ZERO);
-            beast.hurtMarked = true;
+        if (next != state.phase) {
+            state.phase = next;
+            NianBeastEntity.animate(beast, next.name().toLowerCase(Locale.ROOT));
+        }
+        // 震吼加速的起止都可能发生在 IDLE，不能只在动画阶段变化时更新移速。
+        NianMovement movement = rules.movement(beast.getUUID(), now);
+        if (movement != state.movement) {
+            state.movement = movement;
+            movement.apply(beast);
         }
     }
 
@@ -354,19 +413,22 @@ final class NianShouRound {
             boolean inRange = switch (skill) {
                 case CLAW -> inClaw(facing, offset);
                 case CHARGE -> offset.lengthSqr() <= 1.5 * 1.5;
-                case ROAR -> offset.lengthSqr() <= 6 * 6;
+                case ROAR -> offset.lengthSqr() <= ROAR_RADIUS * ROAR_RADIUS;
                 default -> false;
             };
             if (!inRange || !beast.hasLineOfSight(hunter)) continue;
             Vec3 point = hunter.getBoundingBox().getCenter();
-            if (!damage(beast, hunter, skill, skill.damage)) continue;
+            if (!damage(beast, hunter, skill, beastDamage.forSkill(skill))) continue;
             if (contact == null || beast.distanceToSqr(point) < beast.distanceToSqr(contact)) contact = point;
-            if (skill == Skill.ROAR && alive(hunter)) {
+            if (!alive(hunter)) continue;
+            if (skill == Skill.ROAR) {
                 hunter.knockback(1, -offset.x, -offset.z);
                 hunter.hurtMarked = true;
+            } else if (skill == Skill.CHARGE) {
+                knockdowns.computeIfAbsent(hunter.getUUID(), id -> new NianKnockdown()).hit(hunter, elapsed());
             }
         }
-        if (state.fx.claimFeedback(skill, contact != null)) NianCombatFx.confirm(beast, contact);
+        if (state.fx.claimFeedback(skill, contact != null)) NianCombatFx.confirm(beast, contact, skill);
     }
 
     private BlockHitResult clip(ServerPlayer source, Vec3 start, Vec3 end) {
@@ -398,13 +460,14 @@ final class NianShouRound {
             target = beast;
         }
         if (skill == Skill.SHOT) {
+            NianCombatFx.fired(hunter);
             level.playSound(null, hunter.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, .45f, 1.55f);
             ParticleFx.segment(level, ParticleTypes.FIREWORK, start, end, 10, .02, 0);
         } else {
             level.playSound(null, hunter.blockPosition(), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, .55f, .9f);
         }
         if (target != null && damage(hunter, target, skill, amount)) {
-            NianCombatFx.confirm(hunter, end);
+            NianCombatFx.confirm(hunter, end, skill);
             if (skill == Skill.SHOT) NianCombatFx.firework(level, end);
         }
     }
@@ -473,6 +536,7 @@ final class NianShouRound {
             }
         }
         SpecialWeaponHitFeedback.hit(source, victim);
+        NianCombatFx.hurt(source, victim, skill);
         if (!rules.active(id)) {
             release(victim);
             pending = new Elimination(victim, source, reason);
@@ -521,9 +585,10 @@ final class NianShouRound {
 
     void leave(ServerPlayer player) {
         UUID id = player.getUUID();
-        if (!roster.containsKey(id)) return;
+        if (lineup.original(id) != player) return;
+        spawns.leave(player);
         if (rules.active(id)) release(player);
-        rules.retire(id);
+        lineup.retire(id);
     }
 
     private void release(ServerPlayer player) {
@@ -531,11 +596,12 @@ final class NianShouRound {
         for (Beast other : beasts.values()) other.bar.removePlayer(player);
         NianShouKit.clear(player, state != null);
         DreamHealthComponent.KEY.get(player).endRoundHealth();
+        var knockdown = knockdowns.remove(player.getUUID());
+        if (knockdown != null) knockdown.clear(player);
         if (state != null) {
             state.bar.removeAllPlayers();
             if (state.phase == Phase.CHARGE || state.phase == Phase.DASH) NianCombatFx.stop(player);
-            var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (speed != null) speed.removeModifier(ROOT);
+            NianMovement.NORMAL.apply(player);
             NianBeastEntity.animate(player, "idle");
             EntityDisguise.clear(player);
         }
@@ -546,8 +612,15 @@ final class NianShouRound {
         spawns.close();
         supplies.clear();
         for (UUID id : roster.keySet()) {
-            ServerPlayer player = online(id);
-            if (rules.active(id) && player != null) release(player);
+            ServerPlayer player = lineup.original(id);
+            if (!rules.active(id) || player == null) continue;
+            // 若在整组切换冒险时中断，立即撤回已经切换的成员，不等结算淡出。
+            if (!lineup.deployed() && rules.isBeast(id) && present(player)) {
+                player.setCamera(player);
+                player.setGameMode(GameType.SPECTATOR);
+                GameUtils.normalizeSpectatorFlightAbilities(player);
+            }
+            release(player);
         }
         for (Beast state : beasts.values()) state.bar.removeAllPlayers();
         fuses.keySet().forEach(FirecrackerEntity::discard);

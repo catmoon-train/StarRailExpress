@@ -65,6 +65,27 @@ class NianHunterPoseTest {
         }
     }
 
+    @Test void gunKicksBackAndUpFromEitherWristThenSettlesWithoutChangingTheNextHand() {
+        var stack = new PoseStack();
+        for (boolean left : new boolean[]{false, true}) {
+            float side = left ? -1 : 1;
+            for (int ms : new int[]{-1, 0, 38, 217, NianHunterPose.RECOIL_MS, 600}) {
+                stack.pushPose();
+                NianHunterPose.recoil(stack, left, ms);
+                var matrix = stack.last().pose();
+                var wrist = matrix.transformPosition(new Vector3f(.56f * side, -.52f, -.72f));
+                if (ms == 38) {
+                    assertTrue(wrist.z > -.62f && wrist.y > -.44f && side * wrist.x < .56f);
+                    assertTrue(matrix.transformDirection(new Vector3f(0, 0, -1)).y > .15f);
+                } else if (ms == 217) {
+                    assertTrue(wrist.z < -.72f && wrist.z > -.74f);
+                } else assertEquals(new Matrix4f(), matrix);
+                stack.popPose();
+                assertEquals(new Matrix4f(), stack.last().pose());
+            }
+        }
+    }
+
     @Test void firstPersonDrawsBackThenStrikesInwardAndReturnsExactly() {
         for (boolean left : new boolean[]{false, true}) {
             var stack = new PoseStack();

@@ -52,6 +52,10 @@ public class MapConfig {
         @SerializedName("canSelect")
         public boolean canSelect = true;
 
+        /** 仅覆盖围猎年兽的模式名单；缺省沿用投票配置和地图自身的 gameModes，地图包同步不覆盖。 */
+        @SerializedName("nianSelectable")
+        public Boolean nianSelectable;
+
         /**
          * 地图被抽入投票图池的权重（支持一位小数）。不填时默认为 100，
          * 数值越低越不容易出现在投票候选中。仅在随机抽取候选（mapRandomCount >= 0）时生效。
@@ -175,13 +179,21 @@ public class MapConfig {
          * 该地图是否支持给定的游戏模式。
          *
          * @param gameMode 游戏模式的完整 ID 或 path（运行时通常传 path）
-         * @return {@code gameModes} 为空（或只有空白项）时恒为 true；否则任意一项匹配即返回 true
+         * @return 除显式设置的围猎开关外，空名单支持全部模式，否则任意一项匹配即支持
          */
         public boolean isSupportedGameMode(String gameMode) {
             if (gameMode == null) {
                 return true;
             }
+            if (nianSelectable != null && io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps.isMode(gameMode)) {
+                return nianSelectable;
+            }
             return io.wifi.starrailexpress.api.GameModeIds.matchesAny(gameModes, gameMode);
+        }
+
+        public boolean isSelectable(int playerCount) {
+            return canSelect && (playerCount < 0 || ((minCount < 0 || playerCount >= minCount)
+                    && (maxCount < 0 || playerCount <= maxCount)));
         }
 
         // Getter方法用于序列化

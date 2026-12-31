@@ -1,11 +1,13 @@
 package io.wifi.starrailexpress.game.modes.funny.nianshou;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** 候选、落地和救援共用的站立与通路判定。坐标始终是脚点，不能用普通玩家的窄碰撞箱代替。 */
 final class NianSpawnSpace {
@@ -125,6 +127,30 @@ final class NianSpawnSpace {
         double rise = high.y - low.y;
         return (rise < EPS || clear(body(low).expandTowards(0, rise, 0)))
                 && clear(body(high).expandTowards(low.x - high.x, 0, low.z - high.z));
+    }
+
+    /** 仅出战时查房。按玩家可走的同层格找房界，忽略人员占位，开着的门也不跨越。 */
+    static Set<BlockPos> roomFloor(Floor floor, AABB play, Vec3 feet, int radius) {
+        var path = new NianSpawnSpace(floor, play, List.of(), .30, 1.8);
+        var origin = BlockPos.containing(feet);
+        var start = path.standing(new Vec3(origin.getX() + .5, feet.y, origin.getZ() + .5), false);
+        if (start == null) return Set.of();
+        var todo = new ArrayDeque<Vec3>();
+        var reached = new HashSet<BlockPos>();
+        todo.add(start);
+        reached.add(BlockPos.containing(start));
+        while (!todo.isEmpty()) {
+            var here = todo.removeFirst();
+            for (int[] d : DIRECTIONS) {
+                var hint = here.add(d[0], 0, d[1]);
+                if (Math.abs(hint.x - start.x) > radius || Math.abs(hint.z - start.z) > radius
+                        || reached.contains(BlockPos.containing(hint))) continue;
+                var next = path.standing(hint, false);
+                if (next != null && Math.abs(next.y - feet.y) <= 1.1 && path.sweep(here, next)
+                        && reached.add(BlockPos.containing(next))) todo.addLast(next);
+            }
+        }
+        return reached;
     }
 
     /** 四方向可转弯，必须真正走出四格而非在小房间中绕四步。最多扩展 7×7 个内部格。 */

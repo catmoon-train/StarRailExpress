@@ -192,8 +192,6 @@ public final class NianShouKit {
         inventory.selected = 0;
         player.inventoryMenu.broadcastChanges();
         player.connection.send(new ClientboundSetCarriedItemPacket(0));
-        player.sendSystemMessage(text(beast ? "beast_tip" : "hunter_tip"));
-        if (safeTicks > 0) player.displayClientMessage(text("safe"), true);
     }
 
     static void clear(ServerPlayer player, boolean beast) {

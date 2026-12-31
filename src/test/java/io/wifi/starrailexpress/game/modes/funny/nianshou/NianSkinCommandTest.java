@@ -1,6 +1,7 @@
 package io.wifi.starrailexpress.game.modes.funny.nianshou;
 
 import com.mojang.brigadier.CommandDispatcher;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent.GameStatus;
 import io.wifi.starrailexpress.content.entity.NianBeastEntity.Skin;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,18 +36,124 @@ class NianSkinCommandTest {
     }
 
     @Test
-    void stationIdFitsAndOnlyTheCurrentCanonicalRoundCanBeSubmitted() {
+    void stationIdFitsAndOnlyTheIssuedWindowCanBeSubmittedOnceForItsRound() {
+        var state = new NianSkinState<CommandSource>();
         for (Skin skin : Skin.values()) {
-            String id = NianSkinCommand.screenId(ROUND, skin);
-            assertEquals("nian_skin:" + ROUND + ":" + (skin == Skin.CLASSIC ? "classic" : "backvoice"), id);
+            UUID window = state.open(OPERATOR, ROUND, 10);
+            String id = NianSkinCommand.screenId(window, skin);
+            assertEquals("nian_skin:" + window + ":" + (skin == Skin.CLASSIC ? "classic" : "backvoice"), id);
             assertTrue(id.length() <= 64);
-            String fromWindow = id.split(":")[1];
-            assertTrue(NianSkinCommand.matchesRound(ROUND, fromWindow));
-            assertFalse(NianSkinCommand.matchesRound(new UUID(0, 2), fromWindow));
+            String token = id.split(":")[1];
+            assertFalse(state.submit(OPERATOR, ROUND, ROUND.toString(), skin, 11));
+            assertFalse(state.submit(OPERATOR, ROUND, "1-cafe-42ab-a123-123456789abc", skin, 11));
+            assertFalse(state.submit(OPERATOR, ROUND, "not-a-uuid", skin, 11));
+            assertFalse(state.submit(OPERATOR, ROUND, null, skin, 11));
+            assertFalse(state.submit(OPERATOR, new UUID(0, 2), token, skin, 11));
+            assertFalse(state.submit(OPERATOR, null, token, skin, 11));
+            assertTrue(state.submit(OPERATOR, ROUND, token, skin, 11));
+            assertFalse(state.submit(OPERATOR, ROUND, token, skin, 11));
+            assertEquals(Skin.CLASSIC, state.pending());
         }
-        assertFalse(NianSkinCommand.matchesRound(ROUND, "1-cafe-42ab-a123-123456789abc"));
-        assertFalse(NianSkinCommand.matchesRound(ROUND, "not-a-uuid"));
-        assertFalse(NianSkinCommand.matchesRound(ROUND, null));
+    }
+
+    @Test
+    void preselectionRequiresInactiveWorldOutsideMapLoading() {
+        for (GameStatus status : GameStatus.values()) {
+            assertEquals(status == GameStatus.INACTIVE, NianSkinCommand.canPreselect(status, false));
+            assertFalse(NianSkinCommand.canPreselect(status, true));
+        }
+    }
+
+    @Test
+    void preselectionBelongsToOneWorldAndWindowsBelongToOneLoginAndRevision() {
+        record Login(UUID profile) {}
+        var admin = new Login(UUID.randomUUID());
+        var other = new Login(UUID.randomUUID());
+        var world = new NianSkinState<Login>();
+        var another = new NianSkinState<Login>();
+        String old = world.open(admin, null, 0).toString();
+        String current = world.open(admin, null, 1).toString();
+        String concurrent = world.open(other, null, 1).toString();
+        assertFalse(world.submit(admin, null, old, Skin.BACKVOICE, 2));
+        assertFalse(world.submit(other, null, current, Skin.BACKVOICE, 2));
+        assertFalse(world.submit(new Login(admin.profile()), null, current, Skin.BACKVOICE, 2));
+        assertFalse(another.submit(admin, null, current, Skin.BACKVOICE, 2));
+        assertFalse(world.submit(admin, ROUND, current, Skin.BACKVOICE, 2));
+        assertEquals(Skin.CLASSIC, world.pending());
+        assertTrue(world.submit(admin, null, current, Skin.BACKVOICE, 2));
+        assertFalse(world.submit(other, null, concurrent, Skin.CLASSIC, 3));
+        assertEquals(Skin.BACKVOICE, world.pending());
+        assertEquals(Skin.CLASSIC, another.pending());
+    }
+
+    @Test
+    void oldWindowsExpireEvenAfterReturningToTheSameLobby() {
+        var state = new NianSkinState<CommandSource>();
+        String token = state.open(OPERATOR, null, 10).toString();
+        assertFalse(state.submit(OPERATOR, null, token, Skin.BACKVOICE, 10 + NianSkinState.WINDOW_TICKS));
+        token = state.open(OPERATOR, null, 3000).toString();
+        state.close(OPERATOR);
+        assertFalse(state.submit(OPERATOR, null, token, Skin.BACKVOICE, 3001));
+        token = state.open(OPERATOR, null, 3002).toString();
+        state.resetRound();
+        assertFalse(state.submit(OPERATOR, null, token, Skin.BACKVOICE, 3003));
+        assertEquals(Skin.CLASSIC, state.pending());
+    }
+
+    @Test
+    void onlySuccessfulDeploymentConsumesThePresetAndLiveEditsNeverOverwriteIt() {
+        var state = new NianSkinState<CommandSource>();
+        String lobby = state.open(OPERATOR, null, 1).toString();
+        assertTrue(state.submit(OPERATOR, null, lobby, Skin.BACKVOICE, 2));
+        state.resetRound(); // 其他模式或地图加载取消
+        assertEquals(Skin.BACKVOICE, state.prepare(ROUND));
+        String live = state.open(OPERATOR, ROUND, 10).toString();
+        assertTrue(state.submit(OPERATOR, ROUND, live, Skin.CLASSIC, 11));
+        assertEquals(Skin.BACKVOICE, state.pending());
+        state.resetRound(); // 安全期中止或部署失败
+        UUID retry = UUID.randomUUID();
+        assertEquals(Skin.BACKVOICE, state.prepare(retry));
+        state.deployed(ROUND);
+        assertEquals(Skin.BACKVOICE, state.pending());
+        String crossing = state.open(OPERATOR, retry, 20).toString();
+        state.deployed(retry);
+        assertTrue(state.submit(OPERATOR, retry, crossing, Skin.BACKVOICE, 21));
+        state.resetRound();
+        assertEquals(Skin.CLASSIC, state.prepare(UUID.randomUUID()));
+    }
+
+    @Test
+    void safetyEditsAffectOnlyFirstDisguiseAndFailedDeploymentKeepsTheLobbyChoice() {
+        var state = new NianSkinState<CommandSource>();
+        String lobby = state.open(OPERATOR, null, 0).toString();
+        assertTrue(state.submit(OPERATOR, null, lobby, Skin.BACKVOICE, 1));
+        state.prepare(ROUND);
+        assertEquals(Skin.BACKVOICE, state.prepared(ROUND));
+        assertNull(state.prepared(UUID.randomUUID()));
+        String window = state.open(OPERATOR, ROUND, 2).toString();
+        assertEquals(NianSkinState.Submission.APPLIED, state.submit(OPERATOR, ROUND, window, Skin.CLASSIC, 3,
+                () -> fail("等待期间不应创建或修改伪装")));
+        assertEquals(Skin.CLASSIC, state.prepared(ROUND));
+        assertEquals(Skin.BACKVOICE, state.pending());
+        state.resetRound();
+        assertNull(state.prepared(ROUND));
+        assertEquals(Skin.BACKVOICE, state.prepare(UUID.randomUUID()));
+    }
+
+    @Test
+    void windowCrossingDeploymentAppliesLiveOnlyOnceAndCanRetryARejectedChange() {
+        var state = new NianSkinState<CommandSource>();
+        state.prepare(ROUND);
+        String window = state.open(OPERATOR, ROUND, 0).toString();
+        state.deployed(ROUND);
+        assertNull(state.prepared(ROUND));
+        assertEquals(NianSkinState.Submission.EXPIRED, state.submit(OPERATOR, UUID.randomUUID(), window,
+                Skin.BACKVOICE, 1, () -> fail("不能跨局改外观")));
+        assertEquals(NianSkinState.Submission.FAILED, state.submit(OPERATOR, ROUND, window, Skin.BACKVOICE, 2, () -> false));
+        assertEquals(NianSkinState.Submission.APPLIED, state.submit(OPERATOR, ROUND, window, Skin.BACKVOICE, 3, () -> true));
+        assertEquals(NianSkinState.Submission.EXPIRED, state.submit(OPERATOR, ROUND, window, Skin.CLASSIC, 4,
+                () -> fail("同一窗口不能重复提交")));
+        assertEquals(Skin.CLASSIC, state.pending());
     }
 
     @Test

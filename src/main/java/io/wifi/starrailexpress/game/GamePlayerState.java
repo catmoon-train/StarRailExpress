@@ -91,8 +91,13 @@ final class GamePlayerState {
     }
 
     static void resetPlayer(ServerPlayer player) {
+        resetPlayer(player, false);
+    }
+
+    /** 仅开局已在旁观等待的参赛者保留旁观能力；常规重置与局末仍恢复冒险。 */
+    static void resetPlayer(ServerPlayer player, boolean keepSpectator) {
         SREItemUtils.clearItem(player, item -> true, -1);
-        resetPlayerAbilities(player);
+        if (!keepSpectator) resetPlayerAbilities(player);
         player.fallDistance = 0;
         InfectedPlayerComponent.KEY.get(player).clear();
         SRERoleDataPlayerComponent.KEY.get(player).clear();
@@ -107,7 +112,12 @@ final class GamePlayerState {
         ResetPlayerEvent.EVENT.invoker().resetPlayer(player);
         HeliumBuzzPlayerComponent.KEY.get(player).clear();
         if (!TrainVoicePlugin.isVoiceChatMissing()) TrainVoicePlugin.resetPlayer(player.getUUID());
-        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        if (keepSpectator) {
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            normalizeSpectatorFlightAbilities(player);
+        } else {
+            player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        }
         if (player.isSleeping()) player.stopSleeping();
         player.removeVehicle();
         ExtraSlotComponent.KEY.get(player).clear();

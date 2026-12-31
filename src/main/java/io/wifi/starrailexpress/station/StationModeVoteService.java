@@ -30,6 +30,8 @@ public final class StationModeVoteService {
 
     private static final List<ModeEntry> FEATURED_MODES = List.of(
             new ModeEntry("role_rotation", SreI18n.tr("sre.auto.5de4c9c322ae"), SreI18n.tr("sre.auto.455dda2a9765")),
+            new ModeEntry("nianshou", SreI18n.tr("gui.sre.vote_flow.mode_name.nianshou"),
+                    SreI18n.tr("gui.sre.vote_flow.mode_description.nianshou")),
             new ModeEntry("dark_role_rotation", SreI18n.tr("sre.auto.4f27d13d1d28"), SreI18n.tr("sre.auto.577395fa121b")),
             new ModeEntry("ban_pick_draft", SreI18n.tr("sre.auto.e86a656e107b"), SreI18n.tr("sre.auto.1b26b05a1e86")),
             new ModeEntry("pass_the_pack", SreI18n.tr("sre.auto.7c3d139bdb62"), SreI18n.tr("sre.auto.91157a75d7e4")),
@@ -48,9 +50,7 @@ public final class StationModeVoteService {
             new ModeEntry("door_mode", SreI18n.tr("sre.auto.960f49aff22d"), SreI18n.tr("sre.auto.caea458fa6f0")),
             new ModeEntry("class_change", SreI18n.tr("sre.auto.41a41286b1f2"), SreI18n.tr("sre.auto.c98aad938ea9")),
             new ModeEntry("hide_and_seek", SreI18n.tr("sre.auto.6adb6e932792"), SreI18n.tr("sre.auto.c10f8966fde9")),
-            new ModeEntry("lover", SreI18n.tr("sre.auto.2cf3ad417d13"), SreI18n.tr("sre.auto.b991a6be0a20")),
-            new ModeEntry("nianshou", SreI18n.tr("gui.sre.vote_flow.mode_name.nianshou"),
-                    SreI18n.tr("gui.sre.vote_flow.mode_description.nianshou")));
+            new ModeEntry("lover", SreI18n.tr("sre.auto.2cf3ad417d13"), SreI18n.tr("sre.auto.b991a6be0a20")));
 
     private StationModeVoteService() {
     }
@@ -108,17 +108,9 @@ public final class StationModeVoteService {
                 .type("game_mode")
                 .targetPlayers(targets);
 
-        int optionCount = 0;
-        for (ModeEntry entry : FEATURED_MODES) {
-            if (votingManager.isValidGameMode(entry.path())) {
-                builder.addOption(VoteOption.text(
-                        Component.literal(entry.title()),
-                        "mode:" + entry.path(),
-                        Component.literal(entry.desc())));
-                optionCount++;
-            }
-        }
-        if (optionCount < 2) {
+        var options = modeOptions(votingManager::isValidGameMode);
+        options.forEach(builder::addOption);
+        if (options.size() < 2) {
             notifyError(source, caller, SreI18n.tr("sre.auto.f8acb83a8bee"));
             votingManager.startVoting(200);
             return true;
@@ -139,15 +131,24 @@ public final class StationModeVoteService {
         return true;
     }
 
+    static List<VoteOption> modeOptions(java.util.function.Predicate<String> registered) {
+        return FEATURED_MODES.stream().filter(entry -> registered.test(entry.path()))
+                .map(entry -> VoteOption.text(Component.literal(entry.title()), "mode:" + entry.path(),
+                        Component.literal(entry.desc())))
+                .toList();
+    }
+
+    static String winningMode(List<String> leaders) {
+        if (leaders.isEmpty()) return "murder";
+        // 围猎移到首屏只改变展示顺序；并列时仍按原来的顺序优先其它模式。
+        String id = leaders.getFirst();
+        if ("mode:nianshou".equals(id) && leaders.size() > 1) id = leaders.get(1);
+        return id != null && id.startsWith("mode:") ? id.substring("mode:".length()) : "murder";
+    }
+
     private static void onModeVoteFinished(MinecraftServer server, VoteSession session) {
-        String selectedMode = "murder";
-        List<java.util.Map.Entry<String, VoteSession.VoteResultOption>> tops = session.getTopResults();
-        if (tops != null && !tops.isEmpty()) {
-            String rid = tops.getFirst().getValue().option().resultId();
-            if (rid != null && rid.startsWith("mode:")) {
-                selectedMode = rid.substring("mode:".length());
-            }
-        }
+        var tops = session.getTopResults();
+        String selectedMode = winningMode(tops == null ? List.of() : tops.stream().map(java.util.Map.Entry::getKey).toList());
         MapVotingManager votingManager = MapVotingManager.getInstance();
         if (!votingManager.isValidGameMode(selectedMode)) {
             selectedMode = "murder";

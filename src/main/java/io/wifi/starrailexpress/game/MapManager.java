@@ -25,6 +25,7 @@ import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.game.data.MapConfig;
 import io.wifi.starrailexpress.game.data.ServerMapConfig;
 import io.wifi.starrailexpress.game.data.MapConfig.MapEntry;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import io.wifi.starrailexpress.scenery.SceneAsset;
 import io.wifi.starrailexpress.scenery.server.SceneLibrary;
 import net.minecraft.server.level.ServerLevel;
@@ -1135,12 +1136,17 @@ public class MapManager {
      * @return 是否成功加载随机地图
      */
     public static boolean loadRandomMap(ServerLevel serverWorld) {
-        List<String> availableMaps = getAvailableMaps(serverWorld);
+        return loadRandomMap(serverWorld, null);
+    }
+
+    static boolean loadRandomMap(ServerLevel serverWorld, String startingMode) {
+        String preset = io.wifi.starrailexpress.cca.MapVotingComponent.KEY.get(serverWorld).getPresetGameMode();
+        // 手动开局与上次投票的模式可能不同，围猎的特殊图池不能带到下一局普通模式。
+        if (startingMode != null && (NianMaps.isMode(startingMode) || NianMaps.isMode(preset))) preset = startingMode;
+        if (NianMaps.isMode(preset)) return NianMaps.loadRandom(serverWorld);
         boolean allowN = SREConfig.instance().allowRandomChooseMapNotInMapConfig;
-        // 预设模式为空时视为「不按模式过滤」，避免配置异常把所有地图都筛没。
-        String rawPresetMode = io.wifi.starrailexpress.cca.MapVotingComponent.KEY.get(serverWorld)
-                .getPresetGameMode();
-        final String presetMode = rawPresetMode == null || rawPresetMode.isBlank() ? null : rawPresetMode;
+        final String presetMode = preset == null || preset.isBlank() ? null : preset;
+        List<String> availableMaps = getAvailableMaps(serverWorld);
         HashMap<String, MapConfig.MapEntry> mapConfigHashMap = new HashMap<>();
         for (MapEntry map : ServerMapConfig.getInstance(serverWorld).getMaps()) {
             mapConfigHashMap.put(map.id, map);

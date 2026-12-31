@@ -41,6 +41,7 @@ import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.SREConfig;
 import io.wifi.starrailexpress.api.GameMode;
 import io.wifi.starrailexpress.api.RoleMethodDispatcher;
+import io.wifi.starrailexpress.api.SREGameModes;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.event.AllowGameInitialize;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
@@ -64,6 +65,8 @@ import io.wifi.starrailexpress.event.OnGameInitialized;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.event.OnTrainAreaHaveReseted;
 import io.wifi.starrailexpress.game.modes.funny.SRERandomGameMode;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.SRENianShouGameMode;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.network.CloseUiPayload;
 import io.wifi.starrailexpress.network.MapDepartCancelPayload;
@@ -142,7 +145,12 @@ final class GameLifecycle {
         }
         var applied = io.wifi.starrailexpress.mapsystem.MapPackageLoader.activeState(world)
                 .filter(state -> state.mapId().equals(areas.mapName));
-        if (applied.isEmpty() && !(areas.mapName == null ? MapManager.loadRandomMap(world) : MapManager.loadMap(world, areas.mapName))) {
+        boolean hunt = gameMode == SREGameModes.NIANSHOU_MODE;
+        boolean loaded = applied.isPresent() || (areas.mapName == null
+                ? MapManager.loadRandomMap(world, gameMode.identifier.getPath()) : MapManager.loadMap(world, areas.mapName));
+        if (!loaded || (hunt && !NianMaps.allowsCurrent(world))) {
+            if (hunt) world.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.translatable("message.sre.nianshou.map.unavailable").withStyle(ChatFormatting.RED), false);
             SRE.LOGGER.error("无法加载地图 {}，已取消开局", areas.mapName);
             isStartingGame = false;
             clearForcedReadyPlayers();
@@ -319,14 +327,30 @@ final class GameLifecycle {
         // 记录开局玩家数量，供基于开局人数的逻辑使用
         gameComponent.setStartingPlayerCount(readyPlayerList.size());
         clearForcedReadyPlayers();
-        // serverWorld.setWeatherParameters(0, -1, true, true);
+        if (gameComponent.getGameMode() instanceof SRENianShouGameMode hunt) {
+            try {
+                // 就绪名单已最终确认；必须在第一次切换冒险之前抽签，后续分房和赋职复用同一局。
+                hunt.prepareRound(serverWorld, gameComponent, readyPlayerList);
+                initializePlayers(serverWorld, gameComponent, readyPlayerList, hunt);
+            } catch (RuntimeException failure) {
+                SRE.LOGGER.error("年兽围猎初始化失败，取消本局", failure);
+                SREGameRoundEndComponent.KEY.get(serverWorld).setWinStatus(WinStatus.NO_PLAYER);
+                stopGame(serverWorld);
+            }
+        } else {
+            initializePlayers(serverWorld, gameComponent, readyPlayerList, null);
+        }
+    }
+
+    private static void initializePlayers(ServerLevel serverWorld, SREGameWorldComponent gameComponent,
+            ArrayList<ServerPlayer> readyPlayerList, SRENianShouGameMode hunt) {
         List<ServerPlayer> players = new ArrayList<>(serverWorld.getServer().getPlayerList().getPlayers());
-        // 在分配角色前将所有玩家设置为冒险模式，并且resetPlayer
         for (ServerPlayer player : players) {
             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         }
         for (ServerPlayer player : readyPlayerList) {
-            player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            if (hunt == null || !hunt.startsAsSpectator(serverWorld, player))
+                player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
         }
         serverCacheKillState.clear();
 
@@ -447,18 +471,24 @@ final class GameLifecycle {
                 serverWorld.getServer());
         serverWorld.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 
-        // dismount all players as it can cause issues
+        // 待部署年兽仍参与整局初始化，只跳过冒险切换、分房和房间传送。
+        List<ServerPlayer> waiting = gameComponent.getGameMode() instanceof SRENianShouGameMode hunt
+                ? players.stream().filter(p -> hunt.startsAsSpectator(serverWorld, p)).toList() : List.of();
         for (ServerPlayer player : serverWorld.players()) {
             player.removeVehicle();
-            resetPlayer(player);
+            GamePlayerState.resetPlayer(player, waiting.contains(player));
         }
         NameTagInventoryComponent.broadcastEquipped(serverWorld.getServer());
         // teleport players to play area
 
-        // teleport non playing players
+        // 待出战年兽与局外旁观者共用地图观战点，不保留上局的房间归属。
         for (ServerPlayer player : serverWorld.getServer().getPlayerList().getPlayers()) {
-            if (players.contains(player))
+            if (waiting.contains(player)) {
+                roomToPlayer.remove(player.getUUID());
+                player.setCamera(player);
+            } else if (players.contains(player)) {
                 continue;
+            }
             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
 
             AreasWorldComponent.PosWithOrientation spectatorSpawnPos = areas.getSpectatorSpawnPos();
@@ -495,13 +525,14 @@ final class GameLifecycle {
 
         // select rooms
         Collections.shuffle(players);
+        var roomPlayers = waiting.isEmpty() ? players : players.stream().filter(p -> !waiting.contains(p)).toList();
         int roomNumber = 0;
         int i = 0;
         int roomCount = areas.getRoomCount(); // Get room count from config
         // Echo 模式不使用房间钥匙与介绍信件：三格携带由模式自己发放。
         final boolean echoMode = gameComponent.getGameMode() != null
                 && gameComponent.getGameMode().identifier.equals(org.agmas.noellesroles.game.modes.echo.EchoBootstrap.ID);
-        for (ServerPlayer serverPlayerEntity : players) {
+        for (ServerPlayer serverPlayerEntity : roomPlayers) {
             ItemStack itemStack = new ItemStack(TMMItems.KEY);
             roomNumber = i % roomCount + 1;
             int finalRoomNumber = roomNumber;
@@ -560,7 +591,7 @@ final class GameLifecycle {
         GameStartSpawnScatter spawnScatter = SREConfig.instance().enableStartSpawnScatter
                 ? new GameStartSpawnScatter() : null;
         boolean warnedAboutSpawn = false;
-        for (ServerPlayer player : players) {
+        for (ServerPlayer player : roomPlayers) {
             player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
             Vec3 pos = getSpawnPos(areas, roomToPlayer.getOrDefault(player.getUUID(), 1));
             if (spawnScatter != null) {

@@ -72,11 +72,7 @@ public final class NianSpawns {
     public void tick(List<ServerPlayer> beasts, int remainingTicks) {
         if (closed || deployed || remainingTicks <= 0) return;
         for (var player : List.copyOf(viewers.values())) {
-            if (!beasts.contains(player)) {
-                dismiss(player);
-                viewers.remove(player.getUUID());
-                dirty = true;
-            }
+            if (!beasts.contains(player)) leave(player);
         }
         for (var player : beasts) if (viewers.put(player.getUUID(), player) != player) dirty = true;
         bookings.retain(viewers.keySet());
@@ -113,9 +109,10 @@ public final class NianSpawns {
         }
     }
 
-    public boolean deploy(List<ServerPlayer> beasts) {
-        if (closed || deployed || beasts.isEmpty()) return false;
-        deployed = true;
+    /** 先复核整组，再以旁观身份归还镜头、落位；出战资格只由本局统一开启。 */
+    boolean deploy(List<ServerPlayer> beasts) {
+        if (closed || deployed || beasts.isEmpty() || beasts.stream().anyMatch(p -> !p.isSpectator()
+                || p.serverLevel() != level || !p.isAlive() || p.hasDisconnected())) return false;
         dismissAll();
         var live = new LinkedHashMap<UUID, ServerPlayer>();
         for (var player : beasts) live.put(player.getUUID(), player);
@@ -124,23 +121,24 @@ public final class NianSpawns {
         homes = bookings.plan(List.copyOf(live.keySet()), (id, placed) -> world.space(live.get(id), placed),
                 space -> scan.search(world, space, p -> true, true));
         if (homes.size() != beasts.size()) return false;
-        live.forEach((id, player) -> move(player, homes.get(id)));
+        live.forEach((id, player) -> {
+            player.setCamera(player);
+            move(player, homes.get(id));
+        });
+        deployed = true;
         bookings.retain(List.of());
         return true;
     }
 
     /** 不信任旧落点；原位失效时试其它候选或局部补搜，绝不回退到未经检查的房间坐标。 */
     public boolean rescue(ServerPlayer beast) {
-        if (closed || beast.serverLevel() != level || !beast.isAlive() || beast.isSpectator() || beast.hasDisconnected())
-            return false;
-        UUID owner = beast.getUUID();
-        if (deployed && !homes.containsKey(owner)) return false;
-        var active = deployed ? homes.keySet() : viewers.keySet();
-        var beasts = level.players().stream().filter(p -> p == beast || active.contains(p.getUUID())
+        if (closed || !deployed || beast.serverLevel() != level || !beast.isAlive() || beast.isSpectator()
+                || beast.hasDisconnected() || !homes.containsKey(beast.getUUID())) return false;
+        var beasts = level.players().stream().filter(p -> homes.containsKey(p.getUUID())
                 && p.isAlive() && !p.isSpectator()).toList();
         var world = new NianSpawnScan.World(level, beasts);
-        var space = world.space(beast, bookings.others(owner));
-        Vec3 point = deployed ? homes.get(owner) : bookings.sites.get(bookings.selected(owner));
+        var space = world.space(beast, List.of());
+        Vec3 point = homes.get(beast.getUUID());
         if (!space.valid(point)) {
             point = bookings.sites.values().stream().filter(space::valid).findFirst()
                     .orElseGet(() -> scan.search(world, space, p -> true, true));
@@ -166,6 +164,16 @@ public final class NianSpawns {
     }
 
     private void dismiss(ServerPlayer player) { send(player, new Snapshot(roundId, 0, 0, List.of())); }
+
+    void leave(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (viewers.get(id) != player) return;
+        viewers.remove(id);
+        lastPick.remove(id);
+        bookings.retain(viewers.keySet());
+        dirty = true;
+        dismiss(player);
+    }
 
     private void dismissAll() {
         viewers.values().forEach(this::dismiss);

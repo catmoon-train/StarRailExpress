@@ -24,6 +24,7 @@ import io.wifi.starrailexpress.content.vote.RolePoolVote;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.data.MapConfig;
 import io.wifi.starrailexpress.game.data.ServerMapConfig;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianMaps;
 import io.wifi.starrailexpress.network.ShowSelectedMapUIPayload;
 import io.wifi.starrailexpress.roster.RoleRosterManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -122,12 +123,13 @@ public class MapVotingManager {
         votingMapconfigs = new MapConfig();
         votingMapconfigs.maps = resolveVotingMaps(server);
         MapVotingComponent votingComponent = MapVotingComponent.KEY.get(level);
-        server.getPlayerList().getPlayers().forEach(
-                serverPlayer -> {
-                    ServerPlayNetworking.send(serverPlayer,
-                            ShowSelectedMapUIPayload.ofCandidates(votingMapconfigs.maps));
-                });
-        votingComponent.startVoting(votingTimeSeconds);
+        if (votingMapconfigs.maps.isEmpty() && NianMaps.isMode(votingComponent.getPresetGameMode())) {
+            votingComponent.cancelNianDeparture();
+            return;
+        }
+        var candidates = ShowSelectedMapUIPayload.ofCandidates(votingMapconfigs.maps);
+        server.getPlayerList().getPlayers().forEach(player -> ServerPlayNetworking.send(player, candidates));
+        votingComponent.startVoting(votingTimeSeconds, candidates.candidateIds());
     }
 
     /**

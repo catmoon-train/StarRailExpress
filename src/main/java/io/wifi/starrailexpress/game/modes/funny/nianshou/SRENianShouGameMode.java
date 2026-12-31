@@ -12,9 +12,12 @@ import io.wifi.starrailexpress.game.GameConstants.DeathReasons;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.tag.TMMItemTags;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -32,12 +35,25 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** 独立春节讨伐局。模式实例由注册表共享，战斗状态仅保存在对应的服务端世界。 */
 public final class SRENianShouGameMode extends GameMode {
+    private static final Map<ServerLevel, NianSkinState<ServerPlayer>> SKINS = new IdentityHashMap<>();
     private final Map<ServerLevel, NianShouRound> rounds = new HashMap<>();
+
+    static NianSkinState<ServerPlayer> skins(ServerLevel level) {
+        return SKINS.computeIfAbsent(level, key -> new NianSkinState<>());
+    }
+
+    private static void leave(ServerLevel level, ServerPlayer player) {
+        var skins = SKINS.get(level);
+        if (skins != null) skins.close(player);
+        var round = currentRound(level);
+        if (round != null) round.leave(player);
+    }
 
     public SRENianShouGameMode(ResourceLocation identifier) {
         super(identifier, 5, 2);
@@ -56,6 +72,9 @@ public final class SRENianShouGameMode extends GameMode {
     public static void registerEvents() {
         // 地图重置期间可能有人离开，正式初始化前再检查一次就绪名单。
         AllowGameInitialize.EVENT.register((level, mode, players) -> {
+            // 发车前就关闭旧窗口，包括其他模式，以及随后可能取消的开局。
+            var skins = SKINS.get(level);
+            if (skins != null) skins.resetRound();
             if (!(mode instanceof SRENianShouGameMode) || players.size() >= mode.minPlayerCount) return true;
             level.players().forEach(p -> p.displayClientMessage(Component.translatable(
                     "game.start_error.sre.not_enough_players", mode.minPlayerCount), true));
@@ -78,18 +97,20 @@ public final class SRENianShouGameMode extends GameMode {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) ->
                 !(target instanceof ServerPlayer) || running(target.level()) == null);
         GameUtilityEvents.ALLOW_REVIVE.register((player, destination) -> running(player.level()) == null);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            ServerPlayer player = handler.getPlayer();
-            var mode = running(player.level());
-            if (mode != null) {
-                var round = mode.rounds.get(player.serverLevel());
-                if (round != null) round.leave(player);
-            }
+        ServerWorldEvents.UNLOAD.register((server, level) -> {
+            if (SREGameWorldComponent.KEY.get(level).getGameMode() instanceof SRENianShouGameMode mode)
+                mode.stopGame(level);
+            SKINS.remove(level);
         });
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) -> leave(from, player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> leave(old.serverLevel(), old));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                leave(handler.getPlayer().serverLevel(), handler.getPlayer()));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (ServerLevel level : server.getAllLevels()) {
                 if (SREGameWorldComponent.KEY.get(level).getGameMode() instanceof SRENianShouGameMode mode)
                     mode.stopGame(level);
+                SKINS.remove(level);
             }
         });
     }
@@ -117,12 +138,27 @@ public final class SRENianShouGameMode extends GameMode {
         return round != null && round.canTrack(viewer, target);
     }
 
-    @Override
-    public void initializeGame(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players) {
+    /** 先锁定本局名单与设置，基础重置之后才正式赋职，不在开局检查或地图重置时预抽。 */
+    public void prepareRound(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players) {
         stopGame(level);
         SREGameRoundEndComponent.KEY.get(level).setWinStatus(GameUtils.WinStatus.NONE);
-        rounds.put(level, new NianShouRound(level, game, players));
+        rounds.put(level, new NianShouRound(level, game, players, skins(level)));
     }
+
+    public boolean startsAsSpectator(ServerLevel level, ServerPlayer player) {
+        var round = rounds.get(level);
+        return round != null && round.startsAsSpectator(player);
+    }
+
+    @Override
+    public void initializeGame(ServerLevel level, SREGameWorldComponent game, List<ServerPlayer> players) {
+        var round = rounds.get(level);
+        if (round == null) throw new IllegalStateException("年兽围猎缺少开局抽签名单");
+        round.initialize(players);
+    }
+
+    // 通用无人判定看不到待出战的旁观年兽；双方退赛、淘汰与全员离场均由本局名单结算。
+    @Override public boolean shouldStopWhenNoPlayers() { return false; }
 
     @Override
     public void tickServerGameLoop(ServerLevel level, SREGameWorldComponent game) {
@@ -132,8 +168,9 @@ public final class SRENianShouGameMode extends GameMode {
             GameUtils.stopGame(level);
             return;
         }
-        if (!round.time.isTimeFrozen() && round.elapsed() >= 0) super.tickServerGameLoop(level, game);
         round.tick();
+        // 只有成功完成首次部署，才让通用安全期结束事件看到出战后的双方。
+        if (round.fighting()) super.tickServerGameLoop(level, game);
     }
 
     @Override
@@ -154,7 +191,10 @@ public final class SRENianShouGameMode extends GameMode {
     @Override
     public void stopGame(ServerLevel level) {
         var round = rounds.remove(level);
-        if (round != null) round.close();
+        if (round != null) {
+            skins(level).resetRound();
+            round.close();
+        }
     }
 
     @Override

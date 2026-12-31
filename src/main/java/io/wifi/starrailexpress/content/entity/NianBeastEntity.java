@@ -10,6 +10,8 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
+import java.util.Objects;
+
 /** 年兽伪装的外观载体。移动、生命和技能都属于玩家，不向世界添加生物。 */
 public final class NianBeastEntity extends PathfinderMob {
     private static final String ACTION = "NianAction";
@@ -44,6 +46,11 @@ public final class NianBeastEntity extends PathfinderMob {
             return tag != null && BACKVOICE.id.equals(tag.getString(SKIN)) ? BACKVOICE : CLASSIC;
         }
 
+        /** 首次伪装直接带上预选外观，经典仍沿用裸实体，不继承旧动作或显形状态。 */
+        CompoundTag initialTag() {
+            return this == CLASSIC ? null : withSkin(null);
+        }
+
         CompoundTag withSkin(CompoundTag old) {
             // 伪装状态里的 NBT 是共享实例，换肤不能改动旧状态或重置动作时钟。
             CompoundTag tag = old == null ? new CompoundTag() : old.copy();
@@ -76,9 +83,14 @@ public final class NianBeastEntity extends PathfinderMob {
     }
 
     public static boolean disguise(ServerPlayer player) {
-        if (EntityDisguise.disguiseKeepEyeHeight(player, TMMEntities.NIAN_BEAST, null, 0)) return true;
+        return disguise(player, Skin.CLASSIC);
+    }
+
+    public static boolean disguise(ServerPlayer player, Skin skin) {
+        CompoundTag initial = skin.initialTag();
+        if (EntityDisguise.disguiseKeepEyeHeight(player, TMMEntities.NIAN_BEAST, initial, 0)) return true;
         var state = EntityDisguise.get(player);
-        return state.type() == TMMEntities.NIAN_BEAST && state.nbt() == null;
+        return state.type() == TMMEntities.NIAN_BEAST && Objects.equals(state.nbt(), initial);
     }
 
     public static boolean setSkin(ServerPlayer player, Skin skin) {

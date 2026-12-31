@@ -4,9 +4,21 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
 import org.joml.Quaternionf;
 
-/** 每帧在原版算好的持物姿势上叠加一次；年龄单位为刻，-1 表示未触发。 */
+/** 每帧只变换当前手的姿势；挥击与受伤以刻计，枪的瞬时后坐以毫秒计。 */
 public final class NianHunterPose {
+    public static final int RECOIL_MS = 300;
+
     private NianHunterPose() {}
+
+    /** 枪口迅速上扬后收，轻微压腕回正。仅绕持枪锚点转动，不改玩家视线。 */
+    public static void recoil(PoseStack stack, boolean leftHand, float ageMs) {
+        float kick = pulse(ageMs, 38, 182) - .09f * pulse(ageMs - 165, 52, RECOIL_MS - 165);
+        if (kick == 0) return;
+        float side = leftHand ? -1 : 1;
+        stack.translate(-side * .055f * kick, .095f * kick, .115f * kick);
+        stack.rotateAround(new Quaternionf().rotationYXZ(-side * .045f * kick, .20f * kick, side * .05f * kick),
+                side * .56f, -.52f, -.72f);
+    }
 
     public static void apply(PlayerModel<?> model, float hurtAge, float bashAge) {
         apply(model, hurtAge, bashAge, false);

@@ -1,17 +1,27 @@
 package io.wifi.starrailexpress.client.particle;
 
+import io.wifi.starrailexpress.SREClientConfig;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.client.cinematic.CinematicFeelClient;
-import io.wifi.starrailexpress.client.cinematic.CinematicSprings;
 import io.wifi.starrailexpress.client.gui.CrosshairRenderer;
+import io.wifi.starrailexpress.client.gui.OpeningPresentationCoordinator;
 import io.wifi.starrailexpress.client.particle.NianEffects.Kind;
 import io.wifi.starrailexpress.event.client.ClientGameplayEvents;
+import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.modes.funny.nianshou.NianCombatFx;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.NianCombatFx.Impact;
+import io.wifi.starrailexpress.game.modes.funny.nianshou.SRENianShouGameMode;
+import io.wifi.starrailexpress.game.roles.SpecialGameModeRoles;
+import io.wifi.starrailexpress.index.TMMItems;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -20,19 +30,21 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** 只负责分发、生命周期和攻击者私有反馈；旁观者也能看见世界特效。 */
+/** 世界特效允许旁观；第一人称表现只响应当前对局本人收到的私包。 */
 public final class NianCombatFxClient {
     private static final List<Effect> ACTIVE = new ArrayList<>();
     private static final List<Bloom> BLOOMS = new ArrayList<>();
     private static final Map<Integer, Long> BASHES = new HashMap<>();
     private static final Map<Integer, Long> LIGHT_HITS = new HashMap<>();
-    private static final long PUNCH_MS = 165;
+    private static final NianImpactState LOCAL = new NianImpactState();
     private static ClientLevel world;
-    private static long punchStart;
+    private static long roundStart;
+    private static Player viewer;
+    private static SRERole viewerRole;
     private static boolean registered;
 
     private NianCombatFxClient() {}
@@ -69,7 +81,15 @@ public final class NianCombatFxClient {
             if (BLOOMS.size() >= 12) BLOOMS.removeFirst();
             BLOOMS.add(new Bloom(at));
         });
-        CustomParticleHandlers.register(NianCombatFx.id("hit"), (level, at, ticks, p) -> hit(level, at));
+        CustomParticleHandlers.register(NianCombatFx.id("fired"), (level, at, ticks, p) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (p.length == 1 && receive(client, level, p[0], Impact.SHOT, false)
+                    && client.player.getMainHandItem().is(TMMItems.NIAN_FIREWORK_GUN)
+                    && firstPerson(client) && CinematicFeelClient.isCameraMotionAllowed()) LOCAL.fired(Util.getMillis());
+        });
+        CustomParticleHandlers.register(NianCombatFx.id("hit"), (level, at, ticks, p) -> contact(level, at, p, false));
+        CustomParticleHandlers.register(NianCombatFx.id("hurt"), (level, at, ticks, p) -> contact(level, at, p, true));
+        HudRenderCallback.EVENT.register((graphics, delta) -> render(graphics));
         ClientTickEvents.END_CLIENT_TICK.register(NianCombatFxClient::tick);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
             if (world != context.world() || ACTIVE.isEmpty()) return;
@@ -82,22 +102,35 @@ public final class NianCombatFxClient {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> bind(null));
         ClientGameplayEvents.WORLD_FOV.register((player, fov, partial) -> {
-            if (punchStart == 0) return fov;
+            if (viewer == null || viewer != player) return fov;
             Minecraft client = Minecraft.getInstance();
-            if (client.level != world || client.player != player || !canPunch(client)) return fov;
-            return fov + CinematicSprings.fovPunch(Util.getMillis() - punchStart, PUNCH_MS, -1.6f)
-                    * client.options.fovEffectScale().get();
+            if (!current(client) || !canPunch(client)) return fov;
+            return fov + LOCAL.fov(Util.getMillis()) * client.options.fovEffectScale().get();
         });
     }
 
     private static void bind(ClientLevel level) {
-        if (world == level) return;
+        long start = level == null ? 0 : SREGameTimeComponent.KEY.get(level).getStartWorldTick();
+        if (world == level && roundStart == start) return;
         world = level;
+        roundStart = start;
         ACTIVE.clear();
         BLOOMS.clear();
         BASHES.clear();
         LIGHT_HITS.clear();
-        punchStart = 0;
+        clearLocal();
+    }
+
+    private static void clearLocal() {
+        viewer = null;
+        viewerRole = null;
+        LOCAL.clear();
+    }
+
+    public static int recoilAge(Player player) {
+        if (viewer == null || viewer != player) return -1;
+        int age = LOCAL.recoilAge(Util.getMillis());
+        return age >= 0 && current(Minecraft.getInstance()) && CinematicFeelClient.isCameraMotionAllowed() ? age : -1;
     }
 
     public static float bashAge(Player player, float partialTick) {
@@ -130,46 +163,113 @@ public final class NianCombatFxClient {
             bind(null);
             return;
         }
-        boolean playing = SREGameWorldComponent.KEY.get(world).getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
+        var game = SREGameWorldComponent.KEY.get(world);
+        var clock = SREGameTimeComponent.KEY.get(world);
+        if (!(game.getGameMode() instanceof SRENianShouGameMode) || clock.getStartWorldTick() != roundStart) {
+            bind(null);
+            return;
+        }
+        if (viewer != null) {
+            LOCAL.tick(Util.getMillis());
+            if (!client.player.getMainHandItem().is(TMMItems.NIAN_FIREWORK_GUN)) LOCAL.cancelRecoil();
+            if (LOCAL.empty() || !current(client)) clearLocal();
+        }
+        boolean playing = game.getGameStatus() == SREGameWorldComponent.GameStatus.ACTIVE;
         if (!playing) {
             ACTIVE.clear();
             BASHES.clear();
             LIGHT_HITS.clear();
         } else if (!BASHES.isEmpty() || !LIGHT_HITS.isEmpty()) {
-            long now = SREGameTimeComponent.KEY.get(world).getTicksFromGameStart();
+            long now = clock.getTicksFromGameStart();
             BASHES.values().removeIf(t -> now < t || now - t >= 6);
             LIGHT_HITS.values().removeIf(t -> now < t || now - t >= 10);
         }
-        if (punchStart != 0 && Util.getMillis() - punchStart >= PUNCH_MS) punchStart = 0;
         // 允许最后一发烟花在进入结算时播放完；同帧命中不同年兽不可互相覆盖。
-        if (!client.isPaused() && (!playing || !SREGameTimeComponent.KEY.get(world).isTimeFrozen())) {
+        if (!client.isPaused() && (!playing || !clock.isTimeFrozen())) {
             ACTIVE.removeIf(Effect::tick);
             BLOOMS.removeIf(Bloom::tick);
         }
-        if (ACTIVE.isEmpty() && BLOOMS.isEmpty() && BASHES.isEmpty() && LIGHT_HITS.isEmpty() && punchStart == 0) world = null;
+        if (ACTIVE.isEmpty() && BLOOMS.isEmpty() && BASHES.isEmpty() && LIGHT_HITS.isEmpty() && viewer == null) bind(null);
     }
 
-    private static boolean controlling(Minecraft client) {
+    private static SRERole localRole(Minecraft client, ClientLevel level) {
         var player = client.player;
-        return player != null && player.isAlive() && !player.isSpectator() && !player.isCreative()
-                && client.getCameraEntity() == player;
+        if (level != client.level || player == null || player.level() != level || client.getCameraEntity() != player
+                || !player.isAlive() || player.isSpectator() || player.isCreative() || !GameUtils.isPlayerAliveAndSurvival(player))
+            return null;
+        var game = SREGameWorldComponent.KEY.get(level);
+        if (!(game.getGameMode() instanceof SRENianShouGameMode)
+                || game.getGameStatus() != SREGameWorldComponent.GameStatus.ACTIVE) return null;
+        var role = game.getRole(player);
+        return role == SpecialGameModeRoles.NIAN_BEAST || role == SpecialGameModeRoles.NIAN_HUNTER ? role : null;
+    }
+
+    private static boolean receive(Minecraft client, ClientLevel level, float id, Impact impact, boolean incoming) {
+        var role = localRole(client, level);
+        if (role == null || id != client.player.getId() || !impact.accepts(role == SpecialGameModeRoles.NIAN_BEAST, incoming))
+            return false;
+        bind(level);
+        if (viewer != client.player || viewerRole != role) LOCAL.clear();
+        viewer = client.player;
+        viewerRole = role;
+        return true;
+    }
+
+    private static boolean firstPerson(Minecraft client) {
+        return client.options.getCameraType().isFirstPerson() && client.screen == null
+                && !CinematicFeelClient.isSuppressedByDirector();
+    }
+
+    private static boolean current(Minecraft client) {
+        return viewer != null && viewer == client.player && viewerRole == localRole(client, world)
+                && roundStart == SREGameTimeComponent.KEY.get(world).getStartWorldTick() && firstPerson(client);
     }
 
     private static boolean canPunch(Minecraft client) {
-        return controlling(client) && client.options.getCameraType().isFirstPerson()
-                && client.options.fovEffectScale().get() > 0 && CinematicFeelClient.isCameraMotionAllowed();
+        return client.options.fovEffectScale().get() > 0 && CinematicFeelClient.isCameraMotionAllowed();
     }
 
-    private static void hit(ClientLevel level, Vec3 contact) {
+    private static void contact(ClientLevel level, Vec3 at, float[] params, boolean incoming) {
+        if (params.length != 2 || !Double.isFinite(at.lengthSqr())) return;
+        if (incoming && (at.y != 0 || Math.abs(at.lengthSqr() - 1) > .001)) return;
+        var impact = Impact.decode(params[1]);
         Minecraft client = Minecraft.getInstance();
-        if (client.level != level || !controlling(client)) return;
-        bind(level);
-        CrosshairRenderer.triggerHitmarker(false);
-        NianEffects.impact(level, contact);
-        var player = client.player;
-        level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_STRONG,
-                SoundSource.PLAYERS, .7f, .8f, false);
-        if (canPunch(client)) punchStart = Util.getMillis();
+        if (impact == null || !receive(client, level, params[0], impact, incoming)) return;
+        if (!incoming) {
+            CrosshairRenderer.triggerHitmarker(false);
+            if (client.options.particles().get() != ParticleStatus.MINIMAL) NianEffects.impact(level, at);
+        }
+        Vec3 direction = incoming ? at : at.subtract(viewer.position()).multiply(1, 0, 1).normalize();
+        if (firstPerson(client)) {
+            float angle = NianImpactState.angle(direction, viewer.getYRot());
+            if (!LOCAL.contact(impact, incoming, angle, Util.getMillis(), canPunch(client))) return;
+        } else if (incoming) return;
+        // 弹着爆响、空挥风声和原版受伤声都已有各自的来源，这里每次只选一个私有重音。
+        Vec3 ear = viewer.getEyePosition().add(direction.scale(1.5));
+        switch (impact) {
+            case CLAW -> level.playLocalSound(ear.x, ear.y, ear.z,
+                    incoming ? SoundEvents.TRIDENT_HIT : SoundEvents.PLAYER_ATTACK_CRIT,
+                    SoundSource.PLAYERS, incoming ? .55f : .68f, incoming ? .74f : .86f, false);
+            case SHOT -> level.playLocalSound(ear.x, ear.y, ear.z,
+                    incoming ? SoundEvents.FIREWORK_ROCKET_TWINKLE : SoundEvents.ARROW_HIT_PLAYER,
+                    SoundSource.PLAYERS, incoming ? .3f : .46f, incoming ? 1.55f : 1.32f, false);
+            case GENERIC -> level.playLocalSound(viewer.getX(), viewer.getY(), viewer.getZ(),
+                    SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, .7f, .8f, false);
+        }
+    }
+
+    private static void render(GuiGraphics graphics) {
+        if (LOCAL.marks.isEmpty()) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.options.hideGui || !current(client) || OpeningPresentationCoordinator.shouldSuppressGameplayHud()
+                || !ClientGameplayEvents.ALLOW_AUXILIARY_HUD.invoker().allow(client.player)) return;
+        long now = Util.getMillis();
+        for (var mark : LOCAL.marks) {
+            if (!mark.incoming() && (!SREClientConfig.instance().crosshairConfig().showHitmarker
+                    || !ClientGameplayEvents.ALLOW_CROSSHAIR_RENDER.invoker().allow(client.player))) continue;
+            NianImpact.draw(graphics, graphics.guiWidth(), graphics.guiHeight(), mark.impact(), mark.incoming(),
+                    mark.angle(), mark.progress(now));
+        }
     }
 
     private static final class Effect {

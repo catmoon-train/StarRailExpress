@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 /** 本局只记录阵营、技能和淘汰状态。生命值只存在玩家的虚拟血量组件中。 */
 final class NianShouRules {
@@ -19,9 +20,12 @@ final class NianShouRules {
     static final int GLOW_INTERVAL = 400, GLOW_DURATION = 80;
     static final double FIRECRACKER_RADIUS = 5, BASH_RANGE = 2.5;
     static final int CLAW_WINDUP = 5, ROAR_WINDUP = 8;
+    static final int ROAR_RADIUS = 6, ROAR_DOOR_COOLDOWN = 60 * 20;
+    static final int ROAR_SPRINT = 2 * 20, TRIP_TICKS = 3 * 20;
 
     enum Skill {
-        CLAW(true, 10, 24), CHARGE(true, 16, 160), ROAR(true, 6, 240),
+        CLAW(true, NianBeastDamage.CLAW, 24), CHARGE(true, NianBeastDamage.CHARGE, 160),
+        ROAR(true, NianBeastDamage.ROAR, 240),
         SHOT(false, 0, 0), FIRECRACKER(false, 0, 40), BASH(false, 2, 24);
 
         final boolean beast;
@@ -44,7 +48,7 @@ final class NianShouRules {
         final Runnable onZero = () -> eliminated = true;
         long nextInput, dashStart = -DASH, stunEnd = -IMMUNITY;
         Skill pendingStrike;
-        long strikeAt;
+        long strikeAt, doorsReadyAt, sprintEnd;
     }
 
     final List<UUID> beasts;
@@ -121,9 +125,27 @@ final class NianShouRules {
     boolean startle(UUID id, long now) {
         if (!isBeast(id) || !active(id) || now < fighters.get(id).stunEnd + IMMUNITY) return false;
         cancelDash(id);
-        fighters.get(id).pendingStrike = null;
-        fighters.get(id).stunEnd = now + STUN;
+        Fighter actor = fighters.get(id);
+        actor.pendingStrike = null;
+        actor.sprintEnd = 0;
+        actor.stunEnd = now + STUN;
         return true;
+    }
+
+    /** 仅成功结算的震吼加速，既不等待开门冷却，也不要求击中讨伐者。 */
+    void finishRoar(UUID id, long now) {
+        if (now >= 0 && active(id) && isBeast(id) && phase(id, now) == Phase.IDLE) {
+            fighters.get(id).sprintEnd = now + ROAR_SPRINT;
+        }
+    }
+
+    NianMovement movement(UUID id, long now) {
+        if (now < 0 || !active(id) || !isBeast(id)) return NianMovement.NORMAL;
+        return switch (phase(id, now)) {
+            case CHARGE, DASH -> NianMovement.ROOTED;
+            case STUN -> NianMovement.STARTLED;
+            case IDLE -> now < fighters.get(id).sprintEnd ? NianMovement.SPRINT : NianMovement.NORMAL;
+        };
     }
 
     /** 到达接触帧才消费待判伤动作，之后的子弹不能撤回已经结算的伤害。 */
@@ -133,6 +155,19 @@ final class NianShouRules {
         Skill skill = actor.pendingStrike;
         actor.pendingStrike = null;
         return skill;
+    }
+
+    record DoorResult(int opened, int remainingSeconds) {}
+
+    /** 震吼接触帧才查门。只在实际打开门扇后按局内时钟计时，不影响攻击冷却。 */
+    DoorResult roarDoors(UUID id, long now, IntSupplier open) {
+        if (now < 0 || !active(id) || !isBeast(id)) return new DoorResult(0, 0);
+        Fighter actor = fighters.get(id);
+        long remaining = actor.doorsReadyAt - now;
+        if (remaining > 0) return new DoorResult(0, Math.ceilDiv((int) remaining, 20));
+        int opened = open.getAsInt();
+        if (opened > 0) actor.doorsReadyAt = now + ROAR_DOOR_COOLDOWN;
+        return new DoorResult(opened, 0);
     }
 
     /** 仅在确认实弹扣血后取消目标的本次招式；保留原冷却，不增加眩晕或免控时间。 */

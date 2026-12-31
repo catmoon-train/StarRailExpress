@@ -1070,6 +1070,12 @@ public class NoellesrolesClient implements ClientModInitializer {
                         helperScreen.onMapListUpdated();
                     }
                 }));
+        ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.NianRotationPayload.Sync.ID,
+                (payload, context) -> context.client().execute(() -> {
+                    if (context.client().screen instanceof io.wifi.starrailexpress.client.gui.screen.maprotation.MapRotationScreen screen) {
+                        screen.applyNianRotation(payload.allowed());
+                    }
+                }));
         ClientPlayNetworking.registerGlobalReceiver(io.wifi.starrailexpress.network.MapRotationSyncPayload.ID,
                 (payload, context) -> context.client().execute(() -> {
                     if (context
