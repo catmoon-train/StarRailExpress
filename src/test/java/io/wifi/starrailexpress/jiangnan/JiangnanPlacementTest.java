@@ -148,6 +148,35 @@ class JiangnanPlacementTest {
     }
 
     @Test
+    void palaceBracketTracksTheSupportingWallAndPreservesBlackoutState() {
+        var block = new JiangnanLanternBlock(JiangnanLanternBlock.LanternKind.PALACE, Block.Properties.of());
+        var stone = new JiangnanLanternBlock(JiangnanLanternBlock.LanternKind.STONE, Block.Properties.of());
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            Direction wallSide = facing.getOpposite();
+            BlockPos supportPos = BlockPos.ZERO.relative(wallSide);
+            BlockState state = block.defaultBlockState().setValue(JiangnanLanternBlock.FACING, facing)
+                    .setValue(LightBlockInterface.LIT, false).setValue(LightBlockInterface.ACTIVE, false);
+            Vec3 wallTip = rotate(new Vec3(.5, 15 / 16.0, 15.75 / 16.0), facing);
+            assertFalse(contains(block.getShape(state, null, BlockPos.ZERO, CollisionContext.empty()), wallTip));
+            BlockState mounted = state.updateShape(wallSide, Blocks.STONE.defaultBlockState(), null, BlockPos.ZERO, supportPos);
+            assertTrue(mounted.getValue(JiangnanLanternBlock.WALL_MOUNTED));
+            assertTrue(contains(block.getShape(mounted, null, BlockPos.ZERO, CollisionContext.empty()), wallTip));
+            assertFalse(mounted.getValue(LightBlockInterface.LIT));
+            assertFalse(mounted.getValue(LightBlockInterface.ACTIVE));
+            assertEquals(state, mounted.updateShape(wallSide, Blocks.AIR.defaultBlockState(), null, BlockPos.ZERO, supportPos));
+            assertEquals(mounted, mounted.updateShape(facing, Blocks.AIR.defaultBlockState(), null, BlockPos.ZERO, BlockPos.ZERO.relative(facing)));
+            assertFalse(stone.defaultBlockState().setValue(JiangnanLanternBlock.FACING, facing)
+                    .updateShape(wallSide, Blocks.STONE.defaultBlockState(), null, BlockPos.ZERO, supportPos)
+                    .getValue(JiangnanLanternBlock.WALL_MOUNTED));
+            for (Rotation rotation : Rotation.values()) {
+                BlockState rotated = mounted.rotate(rotation);
+                Vec3 rotatedTip = rotate(new Vec3(.5, 15 / 16.0, 15.75 / 16.0), rotation.rotate(facing));
+                assertTrue(contains(block.getShape(rotated, null, BlockPos.ZERO, CollisionContext.empty()), rotatedTip));
+            }
+        }
+    }
+
+    @Test
     void bothLanternsExtinguishAndRestoreWithTheBlackoutProperties() {
         for (var kind : JiangnanLanternBlock.LanternKind.values()) {
             int brightness = kind == JiangnanLanternBlock.LanternKind.PALACE ? 15 : 14;

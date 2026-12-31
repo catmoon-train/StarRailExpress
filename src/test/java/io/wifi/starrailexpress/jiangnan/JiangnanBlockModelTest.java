@@ -23,7 +23,7 @@ class JiangnanBlockModelTest {
     /** 有水平朝向、需要按 facing 旋转模型的江南方块。 */
     private static final List<String> FACING_BLOCKS = List.of(
             "jiangnan_arch_bridge_trim", "jiangnan_bronze_bell",
-            "jiangnan_lattice_panel", "jiangnan_palace_lantern",
+            "jiangnan_lattice_panel",
             "jiangnan_stone_lantern", "jiangnan_taishi_chair");
     private static final String[] FACING_ORDER = {"north", "east", "south", "west"};
     private static final int[] FACING_TURN = {0, 90, 180, 270};
@@ -51,6 +51,20 @@ class JiangnanBlockModelTest {
                 assertEquals("starrailexpress:block/" + block, variant.get("model").getAsString(), where);
                 int turn = variant.has("y") ? variant.get("y").getAsInt() : 0;
                 assertEquals(FACING_TURN[i], turn, where);
+            }
+        }
+    }
+
+    @Test
+    void palaceLanternSelectsWallBracketForEveryFacing() throws IOException {
+        var variants = read("blockstates/jiangnan_palace_lantern").getAsJsonObject("variants");
+        assertEquals(8, variants.size());
+        for (int i = 0; i < FACING_ORDER.length; i++) {
+            for (boolean mounted : new boolean[]{false, true}) {
+                var variant = variants.getAsJsonObject("facing=" + FACING_ORDER[i] + ",wall_mounted=" + mounted);
+                assertEquals("starrailexpress:block/jiangnan_palace_lantern" + (mounted ? "_wall" : ""),
+                        variant.get("model").getAsString());
+                assertEquals(FACING_TURN[i], variant.has("y") ? variant.get("y").getAsInt() : 0);
             }
         }
     }

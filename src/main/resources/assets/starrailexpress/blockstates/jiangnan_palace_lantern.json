@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,wall_mounted=false": {
       "model": "starrailexpress:block/jiangnan_palace_lantern"
     },
-    "facing=east": {
+    "facing=north,wall_mounted=true": {
+      "model": "starrailexpress:block/jiangnan_palace_lantern_wall"
+    },
+    "facing=east,wall_mounted=false": {
       "model": "starrailexpress:block/jiangnan_palace_lantern",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,wall_mounted=true": {
+      "model": "starrailexpress:block/jiangnan_palace_lantern_wall",
+      "y": 90
+    },
+    "facing=south,wall_mounted=false": {
       "model": "starrailexpress:block/jiangnan_palace_lantern",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,wall_mounted=true": {
+      "model": "starrailexpress:block/jiangnan_palace_lantern_wall",
+      "y": 180
+    },
+    "facing=west,wall_mounted=false": {
       "model": "starrailexpress:block/jiangnan_palace_lantern",
+      "y": 270
+    },
+    "facing=west,wall_mounted=true": {
+      "model": "starrailexpress:block/jiangnan_palace_lantern_wall",
       "y": 270
     }
   }
