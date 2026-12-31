@@ -24,7 +24,6 @@ import io.wifi.starrailexpress.api.*;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.client.gui.HudMoodRenderer;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
-import io.wifi.starrailexpress.client.util.PinYinUtils;
 import io.wifi.starrailexpress.client.util.ShopItemTooltipIndex;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.IntroMobEffect;
@@ -68,6 +67,7 @@ import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.client.intro.IntroDocument;
 import org.agmas.noellesroles.client.intro.IntroLink;
+import org.agmas.noellesroles.client.intro.IntroSearchIndex;
 import org.agmas.noellesroles.game.modes.echo.EchoRoles;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.config.SpawnInfoConfig.SpawnInfo;
@@ -270,6 +270,27 @@ public class RoleIntroduceScreen extends Screen {
 
     private final List<SRERole> availableRoles = new ArrayList<>();
     private final List<Object> filteredItems = new ArrayList<>();
+    /** 搜索索引条目（职业 / 修饰符 / 物品 / 自定义物品 / 药水 / 地图模式 / 赞助者玩偶 / 专有名词 / 本张地图信息）。 */
+    private final List<IntroSearchIndex.Entry> searchEntries = new ArrayList<>();
+    /** 已通过「类别 + 玩法模式 + 标签」筛选的候选：与搜索词无关，只有筛选动作会重算。 */
+    private final List<IntroSearchIndex.Entry> baseEntries = new ArrayList<>();
+    /** 自定义物品条目按 id 复用，避免每次筛选重建对象导致「已选中项」失配。 */
+    private final Map<String, CustomItemIntroEntry> customItemEntries = new HashMap<>();
+    /** 搜索框输入后待应用的文本：下一帧渲染前统一应用，同一帧内的多次输入合并成一次过滤。 */
+    private boolean searchPending = false;
+    private String pendingSearchText = null;
+    /** 标签页可见性缓存：只在选中条目 / 标签结构变化时重算，避免每帧重新计算各栏内容。 */
+    private boolean[] tabVisibleCache = new boolean[0];
+    /** 标签结构版本号：识别 {@code canSwitchTo} 内部返回上一页时重建了标签页。 */
+    private int tabsGeneration = 0;
+    /** 全部游戏模式条目缓存（惰性构建：按分类与展示顺序排列，注册完成后不会再变）。 */
+    private List<GameModeIntroEntry> allGameModesCache = null;
+
+    /** 搜索索引条目的种类：把类别 / 模式筛选分派到各自的规则。 */
+    private enum EntryKind {
+        ROLE, MODIFIER, ITEM, CUSTOM_ITEM, EFFECT, GAME_MODE, SPONSOR_PLUSH, TERM, AREA
+    }
+
 
     private int usableWidth, leftW, rightW;
     private int panelX, panelY, panelH;
@@ -527,13 +548,11 @@ public class RoleIntroduceScreen extends Screen {
             searchWidget = new EditBox(font, sx, topBarY, sw, TOP_BAR_H, Component.empty());
             searchWidget.setHint(
                     Component.translatable("screen.noellesroles.search.placeholder").withStyle(ChatFormatting.GRAY));
+            // 输入不在这里直接过滤：只记下待应用文本，由下一帧渲染前统一处理。
+            // 这样同一帧内的多次输入（粘贴 / 输入法连打）合并成一次过滤，按键回调里也不做重活。
             searchWidget.setResponder(text -> {
-                clearPrevStatus();
-                searchContent = text.isEmpty() ? null : text;
-                listScrollOffset = 0;
-                refreshFilter();
-                selectedRole = filteredItems.isEmpty() ? null : filteredItems.get(0);
-                onSelectionChanged();
+                pendingSearchText = text == null || text.isEmpty() ? null : text;
+                searchPending = true;
             });
         } else {
             searchWidget.setPosition(sx, topBarY);
@@ -541,8 +560,40 @@ public class RoleIntroduceScreen extends Screen {
             removeWidget(searchWidget);
         }
         addRenderableWidget(searchWidget);
+        updateSearchBoxColor();
+    }
+
+    /** 没有命中任何条目时把搜索框文字标红提示。 */
+    private void updateSearchBoxColor() {
+        if (searchWidget == null)
+            return;
         boolean noResult = filteredItems.isEmpty() && searchContent != null && !searchContent.isEmpty();
         searchWidget.setTextColor(noResult ? 0xFFAA2222 : 0xFFFFFFFF);
+    }
+
+    /**
+     * 应用搜索框里尚未生效的文本：每帧渲染前最多执行一次。
+     * <p>
+     * 只按查询文本过滤 {@link #baseEntries}（索引里已缓存小写名称 / ID / 拼音），
+     * 并且只在选中条目真的变化时才重建右侧标签页与文档，避免每次按键整页重新排版。
+     */
+    private void applyPendingSearch() {
+        if (!searchPending)
+            return;
+        searchPending = false;
+        String text = pendingSearchText;
+        if (Objects.equals(text, searchContent))
+            return;
+        clearPrevStatus();
+        searchContent = text;
+        listScrollOffset = 0;
+        applyQueryFilter();
+        Object newSelection = filteredItems.isEmpty() ? null : filteredItems.get(0);
+        if (newSelection != selectedRole) {
+            selectedRole = newSelection;
+            onSelectionChanged();
+        }
+        updateSearchBoxColor();
     }
 
     @Override
@@ -550,92 +601,136 @@ public class RoleIntroduceScreen extends Screen {
         this.minecraft.setScreen(parent);
     }
 
+    /** 完整重算：类别、玩法模式、标签或条目内容变化时走这里（每次筛选动作只算一次）。 */
     private void refreshFilter() {
-        filteredItems.clear();
-        RoleCategory cat = currentCategory();
+        rebuildSearchEntries();
+        rebuildBaseEntries();
+        applyQueryFilter();
+    }
+
+    /**
+     * 枚举全部可搜索条目，名称与 ID 以惰性供应商的形式放进索引：
+     * 条目第一次参与文本匹配时才解析文本、转小写、转拼音并缓存，界面没搜索时没有额外开销。
+     * 只有筛选动作会重建这里，搜索按键不会。
+     */
+    private void rebuildSearchEntries() {
+        searchEntries.clear();
         for (SRERole role : availableRoles) {
-            if (!cat.filter.test(role) || !matchesMode(role))
-                continue;
-            String name = RoleUtils.getRoleName(role).getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || role.identifier().toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(role);
+            searchEntries.add(new IntroSearchIndex.Entry(role, EntryKind.ROLE,
+                    () -> RoleUtils.getRoleName(role).getString(),
+                    () -> role.identifier().toString()));
         }
         for (SREModifier mod : HMLModifiers.MODIFIERS) {
-            if (!cat.filter.test(mod) || !matchesModifierMode(mod))
-                continue;
-            String name = mod.getName().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || mod.identifier().toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(mod);
+            searchEntries.add(new IntroSearchIndex.Entry(mod, EntryKind.MODIFIER,
+                    () -> mod.getName().getString(),
+                    () -> mod.identifier().toString()));
         }
         for (Item item : TMMDescItems.introItems) {
-            if (!cat.filter.test(item) || !matchesItemMode(item))
-                continue;
-            String name = item.getDescription().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || BuiltInRegistries.ITEM.getKey(item).toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(item);
+            searchEntries.add(new IntroSearchIndex.Entry(item, EntryKind.ITEM,
+                    () -> item.getDescription().getString(),
+                    () -> BuiltInRegistries.ITEM.getKey(item).toString()));
         }
         CustomItemLoader.ensureClientIndexLoaded();
         for (CustomItemData data : CustomItemLoader.getAllData()) {
-            CustomItemIntroEntry entry = new CustomItemIntroEntry(data.id);
-            if (!cat.filter.test(entry) || !matchesCustomItemMode(entry))
-                continue;
-            String name = entry.displayName().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || entry.id().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(entry);
+            // 自定义物品按 id 复用条目对象，避免每次筛选都新建对象让「已选中项」失配
+            CustomItemIntroEntry entry = customItemEntries.computeIfAbsent(data.id, CustomItemIntroEntry::new);
+            searchEntries.add(new IntroSearchIndex.Entry(entry, EntryKind.CUSTOM_ITEM,
+                    () -> entry.displayName().getString(),
+                    entry::id));
         }
         for (IntroMobEffect effect : TMMDescEffects.introEffects) {
-            if (!cat.filter.test(effect) || !matchesEffectMode(effect))
-                continue;
-            String name = effect.getDisplayName().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || effect.id().toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(effect);
+            searchEntries.add(new IntroSearchIndex.Entry(effect, EntryKind.EFFECT,
+                    () -> effect.getDisplayName().getString(),
+                    () -> effect.id().toString()));
         }
-        if (currentMode.equals(IntroductionGameMode.CURRENT)
-                || currentMode.equals(IntroductionGameMode.CURRENT_ROUND)) {
-            if (SREClient.areaComponent != null && SREClient.areaComponent.areasSettings != null) {
-                if (cat.filter.test(SREClient.areaComponent.areasSettings))
-                    filteredItems.add(SREClient.areaComponent.areasSettings);
-            }
+        if (SREClient.areaComponent != null && SREClient.areaComponent.areasSettings != null) {
+            searchEntries.add(new IntroSearchIndex.Entry(SREClient.areaComponent.areasSettings, EntryKind.AREA,
+                    null, null));
         }
-
-        // 地图模式：列出游戏模式（对局中只列本局模式），最少人数等数值都直接读代码
-        for (GameModeIntroEntry entry : mapModeEntries()) {
-            if (!cat.filter.test(entry) || !matchesGameModeIntroMode())
-                continue;
-            String name = entry.getName().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || entry.identifier().toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(entry);
+        for (GameModeIntroEntry entry : allGameModes()) {
+            searchEntries.add(new IntroSearchIndex.Entry(entry, EntryKind.GAME_MODE,
+                    () -> entry.getName().getString(),
+                    () -> entry.identifier().toString()));
         }
         for (Item item : io.wifi.starrailexpress.client.data.ClientSponsorCache.getPlushItems()) {
-            if (!cat.filter.test(item) || !matchesSponsorPlushMode())
-                continue;
-            String name = item.getDescription().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || BuiltInRegistries.ITEM.getKey(item).toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(item);
+            searchEntries.add(new IntroSearchIndex.Entry(item, EntryKind.SPONSOR_PLUSH,
+                    () -> item.getDescription().getString(),
+                    () -> BuiltInRegistries.ITEM.getKey(item).toString()));
         }
-        // 专有名词：与对局无关，除标签筛选外都可在「所有」与「专有名词」类别中查阅（标签筛选规则见 matchesTermMode）
         for (TermIntroEntry term : TermIntroEntry.ALL) {
-            if (!cat.filter.test(term) || !matchesTermMode())
+            searchEntries.add(new IntroSearchIndex.Entry(term, EntryKind.TERM,
+                    () -> term.getName().getString(),
+                    () -> term.identifier().toString()));
+        }
+    }
+
+    /** 缓存全部游戏模式条目：按分类与展示顺序排列，注册完成后就不会再变。 */
+    private List<GameModeIntroEntry> allGameModes() {
+        if (allGameModesCache == null)
+            allGameModesCache = GameModeIntroEntry.all();
+        return allGameModesCache;
+    }
+
+    /** 类别 + 玩法模式 + 标签筛选：与搜索词无关，搜索按键不会重算这里。 */
+    private void rebuildBaseEntries() {
+        baseEntries.clear();
+        RoleCategory category = currentCategory();
+        for (IntroSearchIndex.Entry entry : searchEntries) {
+            if (!category.filter.test(entry.item()))
                 continue;
-            String name = term.getName().getString();
-            if (searchContent == null || name.toLowerCase().contains(searchContent.toLowerCase())
-                    || term.identifier().toString().contains(searchContent.toLowerCase())
-                    || PinYinUtils.contains(searchContent, name))
-                filteredItems.add(term);
+            if (!passesMode(entry))
+                continue;
+            baseEntries.add(entry);
+        }
+    }
+
+    /** 按条目种类分派到各自的模式筛选规则（与原逐类循环里的判定一一对应）。 */
+    private boolean passesMode(IntroSearchIndex.Entry entry) {
+        if (!(entry.tag() instanceof EntryKind kind))
+            return false;
+        return switch (kind) {
+            case ROLE -> matchesMode((SRERole) entry.item());
+            case MODIFIER -> matchesModifierMode((SREModifier) entry.item());
+            case ITEM, SPONSOR_PLUSH -> matchesItemMode((Item) entry.item());
+            case CUSTOM_ITEM -> matchesCustomItemMode((CustomItemIntroEntry) entry.item());
+            case EFFECT -> matchesEffectMode((IntroMobEffect) entry.item());
+            case GAME_MODE -> passesGameModeEntry((GameModeIntroEntry) entry.item());
+            case TERM -> matchesTermMode();
+            // 本张地图的信息只在「当前 / 本局」筛选下列出（原实现只在这两种模式下收集它）
+            case AREA -> currentMode == IntroductionGameMode.CURRENT
+                    || currentMode == IntroductionGameMode.CURRENT_ROUND;
+        };
+    }
+
+    /**
+     * 地图模式条目：对局中处于「当前 / 本局」筛选时只列本局正在跑的模式，其它情况列出全部已注册模式；
+     * 再叠加上标签筛选下的可见性规则。
+     */
+    private boolean passesGameModeEntry(GameModeIntroEntry entry) {
+        if (currentMode == IntroductionGameMode.CURRENT || currentMode == IntroductionGameMode.CURRENT_ROUND) {
+            GameMode running = runningGameMode();
+            if (running == null || !entry.isRunningMode(running))
+                return false;
+        }
+        return matchesGameModeIntroMode();
+    }
+
+    /**
+     * 只按搜索框文本过滤 {@link #baseEntries}，再整理列表顺序与滚动范围。
+     * <p>
+     * 每条目的名称 / ID / 拼音都已缓存在索引里，这里只做 {@code String#contains}
+     * （以及把查询词转一次小写），没有翻译解析与拼音转换。
+     */
+    private void applyQueryFilter() {
+        filteredItems.clear();
+        String query = searchContent == null || searchContent.isEmpty()
+                ? null
+                : searchContent.toLowerCase(Locale.ROOT);
+        for (IntroSearchIndex.Entry entry : baseEntries) {
+            // 本张地图的信息与旧实现一致：不受搜索词影响
+            if (query != null && entry.tag() != EntryKind.AREA && !entry.matches(query))
+                continue;
+            filteredItems.add(entry.item());
         }
         // 所有列表视图都按统一的「大阵营顺序 + 中立细分顺序」排序：
         // 平民 → 警长 → 杀手 → 中立（偏好→杀手方→事件→特殊→独立胜利）→ 其它（修饰符/物品等）
@@ -927,18 +1022,6 @@ public class RoleIntroduceScreen extends Screen {
         if (SREClient.gameComponent == null || !SREClient.gameComponent.isRunning())
             return null;
         return SREClient.gameComponent.getGameMode();
-    }
-
-    /**
-     * 「地图模式」类别下要列出的游戏模式条目。
-     * 对局中且处于「当前 / 本局」筛选时只列本局模式，其它情况列出全部已注册模式。
-     */
-    private List<GameModeIntroEntry> mapModeEntries() {
-        if (currentMode == IntroductionGameMode.CURRENT || currentMode == IntroductionGameMode.CURRENT_ROUND) {
-            GameMode running = runningGameMode();
-            return running == null ? List.of() : List.of(new GameModeIntroEntry(running));
-        }
-        return GameModeIntroEntry.all();
     }
 
     private int listAreaH() {
@@ -2187,11 +2270,13 @@ public class RoleIntroduceScreen extends Screen {
 
     private void buildTabs() {
         tabs.clear();
+        tabsGeneration++;
         if (selectedRole == null) {
             // 赞助者分类下没有选中条目时，展示「赞助者」栏目（名单、说明与赞助入口）
             if (isSponsorCategory()) {
                 tabs.add(new SponsorTab());
             }
+            refreshTabVisibilityCache();
             return;
         }
         // 简介
@@ -2233,7 +2318,7 @@ public class RoleIntroduceScreen extends Screen {
                 // 模式名称按模式注册信息解析，自动索引到对应模式介绍页。
                 if (selectedRole instanceof SREAbstractInfoClass info && info.hasExclusiveModes()) {
                     List<IntroLink> modes = new ArrayList<>();
-                    for (GameModeIntroEntry mode : GameModeIntroEntry.all()) {
+                    for (GameModeIntroEntry mode : allGameModes()) {
                         if (info.isExclusiveToMode(mode.identifier())) modes.add(IntroLink.of(mode));
                     }
                     if (!modes.isEmpty()) {
@@ -2436,7 +2521,28 @@ public class RoleIntroduceScreen extends Screen {
         if (isSponsorCategory()) {
             tabs.add(new SponsorTab());
         }
+        refreshTabVisibilityCache();
+    }
 
+    /**
+     * 重新计算各栏位可见性并缓存。栏位可见性只跟选中条目与标签结构有关，
+     * 而 {@code ShopTab} / {@code InitialItemTab} / {@code RelatedObjectTab} 的 {@code isVisible()}
+     * 会顺带拉取商店、初始物品与关联对象，逐帧调用代价很高，因此每次选中变化只算一次。
+     */
+    private void refreshTabVisibilityCache() {
+        tabVisibleCache = new boolean[tabs.size()];
+        for (int i = 0; i < tabs.size(); i++) {
+            tabVisibleCache[i] = tabs.get(i).isVisible();
+        }
+    }
+
+    /** 读取缓存后的栏位可见性（未命中缓存时退回现算）。 */
+    private boolean isTabVisible(int index) {
+        if (index < 0 || index >= tabs.size())
+            return false;
+        if (index >= tabVisibleCache.length)
+            return tabs.get(index).isVisible();
+        return tabVisibleCache[index];
     }
 
     private void onSelectionChanged(int tab, String skill) {
@@ -2455,14 +2561,19 @@ public class RoleIntroduceScreen extends Screen {
                 }
             }
         }
-        if (tab < 0 || tab >= tabs.size() || !tabs.get(tab).isVisible()) {
+        if (tab < 0 || tab >= tabs.size() || !isTabVisible(tab)) {
             tab = -1;
             for (int i = 0; i < tabs.size(); i++) {
-                var t = tabs.get(i);
-                if (t.isVisible() && t.canSwitchTo()) {
+                if (!isTabVisible(i))
+                    continue;
+                int generation = tabsGeneration;
+                if (tabs.get(i).canSwitchTo()) {
                     tab = i;
                     break;
                 }
+                // canSwitchTo 内部可能直接跳回上一页（已重建标签页并完成切换），此时不再继续找。
+                if (generation != tabsGeneration)
+                    return;
             }
         }
         if (tab < 0)
@@ -2556,6 +2667,7 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private void renderReadable(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        applyPendingSearch();
         super.render(g, mouseX, mouseY, partialTick);
         renderLeftPanel(g, mouseX, mouseY);
         renderRightPanel(g, mouseX, mouseY);
@@ -2940,7 +3052,7 @@ public class RoleIntroduceScreen extends Screen {
 
         if (selectedRole == null) {
             // 没有选中条目时：若在赞助者分类（或有可见标签页），直接展示内容区，不渲染多余的单项标签栏
-            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && tabs.get(activeTabIndex).isVisible()) {
+            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && isTabVisible(activeTabIndex)) {
                 DetailTab currentTab = tabs.get(activeTabIndex);
                 int contentY = getRightContentTop();
                 int contentH = getRightContentHeight();
@@ -3063,8 +3175,8 @@ public class RoleIntroduceScreen extends Screen {
 
     private void renderDetailTabBar(GuiGraphics g, int mouseX, int mouseY, int barX, int barY, int barW, int barH) {
         int visibleCount = 0;
-        for (DetailTab tab : tabs)
-            if (tab.isVisible())
+        for (int i = 0; i < tabs.size(); i++)
+            if (isTabVisible(i))
                 visibleCount++;
         if (visibleCount == 0)
             return;
@@ -3075,7 +3187,7 @@ public class RoleIntroduceScreen extends Screen {
         int curX = barX;
         for (int i = 0; i < tabs.size(); i++) {
             DetailTab tab = tabs.get(i);
-            if (!tab.isVisible())
+            if (!isTabVisible(i))
                 continue;
 
             boolean active = (i == activeTabIndex);
@@ -3258,14 +3370,17 @@ public class RoleIntroduceScreen extends Screen {
             if (selectedRole != null) {
                 int tabBarY = getDetailTabBarTop(), tabBarH = DETAIL_TAB_H;
                 int tabXStart = rightX + PANEL_PAD, tabWTotal = rightW - PANEL_PAD * 2;
-                int visibleCount = (int) tabs.stream().filter(DetailTab::isVisible).count();
+                int visibleCount = 0;
+                for (int i = 0; i < tabs.size(); i++)
+                    if (isTabVisible(i))
+                        visibleCount++;
                 if (visibleCount > 0) {
                     int gap = DETAIL_TAB_GAP, totalGap = gap * (visibleCount - 1);
                     int btnW = (tabWTotal - totalGap) / visibleCount;
                     int curX = tabXStart;
                     for (int i = 0; i < tabs.size(); i++) {
                         DetailTab tab = tabs.get(i);
-                        if (!tab.isVisible())
+                        if (!isTabVisible(i))
                             continue;
                         if (isInRect((int) mx, (int) my, curX, tabBarY, btnW, tabBarH)) {
                             if (activeTabIndex != i) {
@@ -3314,7 +3429,7 @@ public class RoleIntroduceScreen extends Screen {
                 return true;
             }
 
-            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && tabs.get(activeTabIndex).isVisible()) {
+            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && isTabVisible(activeTabIndex)) {
                 int contentY = getRightContentTop();
                 int contentH = getRightContentHeight();
                 int rsbX = rightX + rightW - PANEL_PAD - SCROLL_W;
@@ -3331,7 +3446,7 @@ public class RoleIntroduceScreen extends Screen {
             if (isInRect((int) mx, (int) my, leftX, topBarY, leftW - 2, TOP_BAR_H))
                 setFocusArea(FocusArea.SEARCH);
 
-            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && tabs.get(activeTabIndex).isVisible()) {
+            if (activeTabIndex >= 0 && activeTabIndex < tabs.size() && isTabVisible(activeTabIndex)) {
                 DetailTab tab = tabs.get(activeTabIndex);
                 int contentX = rightX + PANEL_PAD;
                 int contentY = getRightContentTop();
@@ -3466,7 +3581,7 @@ public class RoleIntroduceScreen extends Screen {
         if (keyCode == 266 || keyCode == 267) {
             List<Integer> visibleIndices = new ArrayList<>();
             for (int i = 0; i < tabs.size(); i++)
-                if (tabs.get(i).isVisible())
+                if (isTabVisible(i))
                     visibleIndices.add(i);
             if (!visibleIndices.isEmpty()) {
                 int currentIdx = visibleIndices.indexOf(activeTabIndex);
