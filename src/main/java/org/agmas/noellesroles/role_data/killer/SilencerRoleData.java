@@ -173,10 +173,10 @@ public class SilencerRoleData extends SimpleRoleData {
         this.phaseTimer = 0;
         this.sync();
 
-        // 回放记录：静语者触发最终惩罚
+        // 回放记录：被静语者惩罚的玩家（未成功求助的触发者）触发了最终惩罚，
+        // 这里记录的应当是触发惩罚的玩家本人，而不是静语者
         SRE.REPLAY_MANAGER.recordCustomEvent(
                 Component.translatable("replay.event.silencer.final_punishment",
-                        GameReplayUtils.getReplayPlayerDisplayText(this.player, true),
                         GameReplayUtils.getReplayPlayerDisplayText(targetPlayer, true)));
 
         // Play warden death sound to all players
