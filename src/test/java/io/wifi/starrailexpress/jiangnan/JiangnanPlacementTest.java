@@ -9,6 +9,8 @@ import io.wifi.starrailexpress.jiangnan.block.JiangnanSeatBlock;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityDimensions;
@@ -23,19 +25,42 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JiangnanPlacementTest {
+    private static Field frozenField;
+    private static Field holdersField;
+    private static Object originalHolders;
+    private static boolean originallyFrozen;
+
     @BeforeAll
-    static void bootstrap() {
+    static void bootstrap() throws ReflectiveOperationException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // 原版单元测试环境已冻结注册表，临时允许创建未注册的测试方块，结束后恢复原状。
+        frozenField = MappedRegistry.class.getDeclaredField("frozen");
+        holdersField = MappedRegistry.class.getDeclaredField("unregisteredIntrusiveHolders");
+        frozenField.setAccessible(true);
+        holdersField.setAccessible(true);
+        originallyFrozen = frozenField.getBoolean(BuiltInRegistries.BLOCK);
+        originalHolders = holdersField.get(BuiltInRegistries.BLOCK);
+        frozenField.setBoolean(BuiltInRegistries.BLOCK, false);
+        holdersField.set(BuiltInRegistries.BLOCK, new IdentityHashMap<>());
+    }
+
+    @AfterAll
+    static void restoreRegistry() throws ReflectiveOperationException {
+        if (holdersField != null) holdersField.set(BuiltInRegistries.BLOCK, originalHolders);
+        if (frozenField != null) frozenField.setBoolean(BuiltInRegistries.BLOCK, originallyFrozen);
     }
 
     @Test
@@ -84,7 +109,7 @@ class JiangnanPlacementTest {
                 BlockState closed = block.defaultBlockState().setValue(JiangnanCulvertHatchBlock.FACING, facing)
                         .setValue(JiangnanCulvertHatchBlock.FACE, face);
                 BlockState open = closed.setValue(JiangnanCulvertHatchBlock.OPEN, true);
-                VoxelShape shape = block.getCollisionShape(open, null, BlockPos.ZERO, CollisionContext.empty());
+                VoxelShape shape = open.getCollisionShape(null, BlockPos.ZERO, CollisionContext.empty());
                 Vec3 lid = face == AttachFace.WALL ? new Vec3(.24, .95, .5) : new Vec3(.5, .5, .84);
                 if (face == AttachFace.CEILING) lid = new Vec3(lid.x, 1 - lid.y, 1 - lid.z);
                 assertTrue(contains(shape, rotate(lid, facing)), face + " " + facing);

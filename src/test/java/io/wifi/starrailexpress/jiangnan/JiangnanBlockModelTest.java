@@ -60,7 +60,7 @@ class JiangnanBlockModelTest {
         var eaves = read("blockstates/jiangnan_curved_eave").getAsJsonObject("variants");
         var hatches = read("blockstates/jiangnan_culvert_hatch").getAsJsonObject("variants");
         assertEquals(16, eaves.size());
-        assertEquals(12, hatches.size());
+        assertEquals(24, hatches.size());
         for (int i = 0; i < FACING_ORDER.length; i++) {
             String facing = FACING_ORDER[i];
             for (boolean left : new boolean[]{false, true}) {
@@ -72,9 +72,12 @@ class JiangnanBlockModelTest {
                 }
             }
             for (String face : List.of("floor", "ceiling", "wall")) {
-                var variant = hatches.getAsJsonObject("face=" + face + ",facing=" + facing);
-                assertEquals(FACING_TURN[i], variant.has("y") ? variant.get("y").getAsInt() : 0);
-                assertEquals(face.equals("ceiling") ? 180 : 0, variant.has("x") ? variant.get("x").getAsInt() : 0);
+                for (boolean open : new boolean[]{false, true}) {
+                    var variant = hatches.getAsJsonObject("face=" + face + ",facing=" + facing + ",open=" + open);
+                    assertEquals("starrailexpress:block/jiangnan_culvert_hatch" + (open ? "_open" : ""), variant.get("model").getAsString());
+                    assertEquals(FACING_TURN[i], variant.has("y") ? variant.get("y").getAsInt() : 0);
+                    assertEquals(face.equals("ceiling") ? 180 : 0, variant.has("x") ? variant.get("x").getAsInt() : 0);
+                }
             }
         }
     }

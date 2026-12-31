@@ -1,0 +1,9 @@
+{
+  "parent": "starrailexpress:block/jiangnan_culvert_hatch",
+  "elements": [
+    {"from":[0,0,0],"to":[16,2,2],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[0,0,14],"to":[16,2,16],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[0,0,2],"to":[2,2,14],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}},
+    {"from":[14,0,2],"to":[16,2,14],"faces":{"north":{"texture":"#well_winch_stone"},"east":{"texture":"#well_winch_stone"},"south":{"texture":"#well_winch_stone"},"west":{"texture":"#well_winch_stone"},"up":{"texture":"#well_winch_stone"},"down":{"texture":"#well_winch_stone"}}}
+  ]
+}
