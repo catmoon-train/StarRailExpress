@@ -285,6 +285,10 @@ public class RoleIntroduceScreen extends Screen {
     private int tabsGeneration = 0;
     /** 全部游戏模式条目缓存（惰性构建：按分类与展示顺序排列，注册完成后不会再变）。 */
     private List<GameModeIntroEntry> allGameModesCache = null;
+    /** 全部游戏模式条目缓存对应的模式注册数量：数量变化时重建该缓存。 */
+    private int allGameModesSize = -1;
+    /** 索引构建时的内容签名；与当前签名不符说明语言 / 条目来源变了，需要重建索引。 */
+    private long searchIndexSignature = Long.MIN_VALUE;
 
     /** 搜索索引条目的种类：把类别 / 模式筛选分派到各自的规则。 */
     private enum EntryKind {
@@ -518,7 +522,11 @@ public class RoleIntroduceScreen extends Screen {
     }
 
     private void clearPrevStatus() {
+        if (history.isEmpty())
+            return;
         history.clear();
+        // 「返回」栏位的可见性依赖 history：清空后立刻重算缓存，否则会留下点了没反应的返回页签
+        refreshTabVisibilityCache();
     }
 
     private void computeLayout() {
@@ -587,6 +595,11 @@ public class RoleIntroduceScreen extends Screen {
         clearPrevStatus();
         searchContent = text;
         listScrollOffset = 0;
+        // 「当前 / 本局」筛选的结果取决于背包、当前职业与玩家状态，对局中会变：
+        // 与旧实现一致，这两个模式下每次按键都重算基础列表，其它模式只按文本过滤缓存
+        if (currentMode == IntroductionGameMode.CURRENT || currentMode == IntroductionGameMode.CURRENT_ROUND) {
+            rebuildBaseEntries();
+        }
         applyQueryFilter();
         Object newSelection = filteredItems.isEmpty() ? null : filteredItems.get(0);
         if (newSelection != selectedRole) {
@@ -631,7 +644,13 @@ public class RoleIntroduceScreen extends Screen {
                     () -> BuiltInRegistries.ITEM.getKey(item).toString()));
         }
         CustomItemLoader.ensureClientIndexLoaded();
-        for (CustomItemData data : CustomItemLoader.getAllData()) {
+        List<CustomItemData> customItemData = CustomItemLoader.getAllData();
+        Set<String> liveCustomItemIds = new HashSet<>();
+        for (CustomItemData data : customItemData)
+            liveCustomItemIds.add(data.id);
+        // 只保留当前配置里还在的自定义物品条目，避免重载换 id 后旧条目在缓存里越积越多
+        customItemEntries.keySet().retainAll(liveCustomItemIds);
+        for (CustomItemData data : customItemData) {
             // 自定义物品按 id 复用条目对象，避免每次筛选都新建对象让「已选中项」失配
             CustomItemIntroEntry entry = customItemEntries.computeIfAbsent(data.id, CustomItemIntroEntry::new);
             searchEntries.add(new IntroSearchIndex.Entry(entry, EntryKind.CUSTOM_ITEM,
@@ -662,13 +681,47 @@ public class RoleIntroduceScreen extends Screen {
                     () -> term.getName().getString(),
                     () -> term.identifier().toString()));
         }
+        searchIndexSignature = searchContentSignature();
     }
 
-    /** 缓存全部游戏模式条目：按分类与展示顺序排列，注册完成后就不会再变。 */
+    /** 缓存全部游戏模式条目：按分类与展示顺序排列；模式注册数量变化（数据包重载）时重建。 */
     private List<GameModeIntroEntry> allGameModes() {
-        if (allGameModesCache == null)
+        int count = SREGameModes.GAME_MODES.size();
+        if (allGameModesCache == null || allGameModesSize != count) {
             allGameModesCache = GameModeIntroEntry.all();
+            allGameModesSize = count;
+        }
         return allGameModesCache;
+    }
+
+    /**
+     * 影响索引文本与条目集合的外部状态签名：语言实例、自定义物品代次、各类条目来源数量、
+     * 游戏模式数量与本张地图信息的有无。
+     * <p>
+     * 任何一项变化都说明缓存里的名称 / 拼音 / 条目已经过期，必须重建索引，
+     * 否则切语言或重载自定义物品后还会搜到旧名字。
+     */
+    private long searchContentSignature() {
+        long h = 17;
+        h = h * 31 + System.identityHashCode(Language.getInstance());
+        h = h * 31 + CustomItemLoader.getGeneration();
+        h = h * 31 + availableRoles.size();
+        h = h * 31 + HMLModifiers.MODIFIERS.size();
+        h = h * 31 + TMMDescItems.introItems.size();
+        h = h * 31 + TMMDescEffects.introEffects.size();
+        h = h * 31 + TermIntroEntry.ALL.size();
+        h = h * 31 + io.wifi.starrailexpress.client.data.ClientSponsorCache.getPlushItems().size();
+        h = h * 31 + SREGameModes.GAME_MODES.size();
+        h = h * 31 + (SREClient.areaComponent != null && SREClient.areaComponent.areasSettings != null ? 1 : 0);
+        return h;
+    }
+
+    /** 索引文本或条目来源变了（切语言、自定义物品重载、注册变化）就重建索引与基础列表。 */
+    private void rebuildIndexIfStale() {
+        if (searchIndexSignature == searchContentSignature())
+            return;
+        rebuildSearchEntries();
+        rebuildBaseEntries();
     }
 
     /** 类别 + 玩法模式 + 标签筛选：与搜索词无关，搜索按键不会重算这里。 */
@@ -722,6 +775,8 @@ public class RoleIntroduceScreen extends Screen {
      * （以及把查询词转一次小写），没有翻译解析与拼音转换。
      */
     private void applyQueryFilter() {
+        // 切语言 / 自定义物品重载 / 注册变化后索引里的名称与拼音会过期，先按内容签名校验一次
+        rebuildIndexIfStale();
         filteredItems.clear();
         String query = searchContent == null || searchContent.isEmpty()
                 ? null
