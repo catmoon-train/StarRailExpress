@@ -93,8 +93,11 @@ public class BuilderRoleData extends SimpleRoleData {
     public void init() {
         this.cooldown = INITIAL_COOLDOWN;
         this.currentMode = BuildMode.BUILD;
-        // 通知客户端清除所有墙
-        this.builtWalls.clear();
+        // 必须走 clearAllWalls：它会把墙位置从 BuilderWallPositions 里摘掉并通知客户端拆墙。
+        // 以前这里只 builtWalls.clear()，注释写着「通知客户端清除所有墙」却什么都没发：
+        // 建筑师中途换职业 / 被重置 / 掉线时，那堵墙的位置会永远留在全局表里，
+        // 弹射物一直被看不见的墙挡住（客户端那边靠本地倒计时把砖块清掉了，所以看不出原因）。
+        clearAllWalls();
         this.sync();
     }
 

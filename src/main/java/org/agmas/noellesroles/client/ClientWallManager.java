@@ -31,16 +31,24 @@ import java.util.*;
  * 客户端墙管理器
  * 管理建筑师建造的客户端墙
  * 墙不是真正的方块，而是渲染用的客户端方块+碰撞体积
- * 
+ *
  * 防止左右键刷新：每tick重新检查并恢复被破坏的方块
  * 第三行（顶部）为蜘蛛网，其余为砖块
+ *
+ * <p>
+ * 生命周期以<b>世界时间截止点</b>为准（{@code level.getGameTime()}），不再用逐 tick 自减的计数器：
+ * 计数器一旦被跳过（例如 {@code SREClient.gameComponent} 尚未同步/已清空、世界切换期间）
+ * 就会和世界时间脱节，墙会一直挂在画面上；截止点则只要世界在走就一定会到期。
+ * 同时墙会记住自己是在哪个 {@link ClientLevel} 里画的，切维度/重连后旧世界的记录直接丢弃，
+ * 避免旧坐标被 {@code restoreIfNeeded} 重新画成砖块。
+ * </p>
  */
 @Environment(EnvType.CLIENT)
 public class ClientWallManager {
 
     // 所有活跃的客户端墙
     private static final Map<UUID, ClientWall> activeWalls = new LinkedHashMap<>();
-    
+
     // 砖块方块状态
     private static final BlockState BRICK_STATE = Blocks.BRICKS.defaultBlockState();
     // 蜘蛛网方块状态
@@ -52,12 +60,19 @@ public class ClientWallManager {
     public static void createWall(UUID wallId, List<BlockPos> brickPositions, List<BlockPos> cobwebPositions, int durationTicks) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        
+
+        // 同 id 的旧墙先还原：否则旧墙占用的方块被新墙顶掉后，旧墙记录就成了没人清理的孤儿，
+        // 到点也清不掉。
+        ClientWall previous = activeWalls.remove(wallId);
+        if (previous != null) {
+            previous.remove(level);
+        }
+
         // 记录被替换的方块（只替换空气）
         Map<BlockPos, BlockState> replacedBlocks = new HashMap<>();
         List<BlockPos> actualWallPositions = new ArrayList<>();
         Set<BlockPos> cobwebSet = new HashSet<>(cobwebPositions);
-        
+
         // 放置砖块
         for (BlockPos pos : brickPositions) {
             BlockState existingState = level.getBlockState(pos);
@@ -67,7 +82,7 @@ public class ClientWallManager {
                 level.setBlock(pos, BRICK_STATE, 3);
             }
         }
-        
+
         // 放置蜘蛛网
         for (BlockPos pos : cobwebPositions) {
             BlockState existingState = level.getBlockState(pos);
@@ -77,8 +92,9 @@ public class ClientWallManager {
                 level.setBlock(pos, COBWEB_STATE, 3);
             }
         }
-        
-        activeWalls.put(wallId, new ClientWall(wallId, actualWallPositions, cobwebSet, durationTicks, replacedBlocks));
+
+        activeWalls.put(wallId,
+                new ClientWall(wallId, level, actualWallPositions, cobwebSet, durationTicks, replacedBlocks));
     }
 
     /**
@@ -97,14 +113,22 @@ public class ClientWallManager {
     public static void tick() {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        
+
         Iterator<Map.Entry<UUID, ClientWall>> iterator = activeWalls.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<UUID, ClientWall> entry = iterator.next();
-            ClientWall wall = entry.getValue();
-            if (wall.tick(level)) {
+            ClientWall wall = iterator.next().getValue();
+            if (wall.level != level) {
+                // 客户端已经换了世界/维度：旧世界连同里面的假方块一起没了，
+                // 记录必须丢掉，否则旧坐标会在新世界被 restoreIfNeeded 重新画成砖块。
                 iterator.remove();
+                continue;
             }
+            if (wall.isExpired(level)) {
+                wall.remove(level);
+                iterator.remove();
+                continue;
+            }
+            wall.tickFlash(level);
         }
 
         // 每tick重新检查并恢复被破坏的砖块方块
@@ -115,7 +139,7 @@ public class ClientWallManager {
     }
 
     /**
-     * 清除所有墙（游戏结束时调用）
+     * 清除所有墙（游戏结束 / 断开连接时调用）
      */
     public static void clearAll() {
         ClientLevel level = Minecraft.getInstance().level;
@@ -129,8 +153,10 @@ public class ClientWallManager {
      * 检查某个位置是否有客户端墙（用于碰撞检测）
      */
     public static boolean isWallAt(BlockPos pos) {
+        ClientLevel level = Minecraft.getInstance().level;
         for (ClientWall wall : activeWalls.values()) {
-            if (wall.positions.contains(pos)) {
+            // 旧世界残留的墙不该再拦新世界的方块更新
+            if (wall.level == level && wall.positions.contains(pos)) {
                 return true;
             }
         }
@@ -152,46 +178,51 @@ public class ClientWallManager {
      */
     private static class ClientWall {
         final UUID wallId;
+        /** 这堵墙是在哪个客户端世界画出来的 */
+        final ClientLevel level;
         final List<BlockPos> positions;
         final Set<BlockPos> cobwebPositions;
-        int remainingTicks;
+        /** 到期时的世界时间（{@code level.getGameTime()}） */
+        final long expiresAtGameTime;
         final Map<BlockPos, BlockState> replacedBlocks;
 
-        ClientWall(UUID wallId, List<BlockPos> positions, Set<BlockPos> cobwebPositions, int durationTicks, Map<BlockPos, BlockState> replacedBlocks) {
+        ClientWall(UUID wallId, ClientLevel level, List<BlockPos> positions, Set<BlockPos> cobwebPositions,
+                int durationTicks, Map<BlockPos, BlockState> replacedBlocks) {
             this.wallId = wallId;
+            this.level = level;
             this.positions = positions;
             this.cobwebPositions = cobwebPositions;
-            this.remainingTicks = durationTicks;
+            this.expiresAtGameTime = level.getGameTime() + Math.max(0, durationTicks);
             this.replacedBlocks = replacedBlocks;
         }
 
         /**
-         * 每tick更新
-         * @return true 如果墙已过期
+         * 是否已经到期
          */
-        public boolean tick(ClientLevel level) {
-            remainingTicks--;
-            if (remainingTicks <= 0) {
-                remove(level);
-                return true;
+        boolean isExpired(ClientLevel currentLevel) {
+            return currentLevel.getGameTime() >= this.expiresAtGameTime;
+        }
+
+        /**
+         * 最后5秒闪烁提示
+         */
+        void tickFlash(ClientLevel level) {
+            long remaining = this.expiresAtGameTime - level.getGameTime();
+            if (remaining >= 100 || remaining % 10 != 0) {
+                return;
             }
-            
-            // 最后5秒闪烁提示
-            if (remainingTicks < 100 && remainingTicks % 10 == 0) {
-                Minecraft client = Minecraft.getInstance();
-                if (client.player != null) {
-                    for (BlockPos pos : positions) {
-                        if (pos.distSqr(client.player.blockPosition()) < 256) {
-                            // 在墙附近生成粒子提示即将消失
-                            level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true,
-                                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                                0, 0.05, 0);
-                        }
-                    }
+            Minecraft client = Minecraft.getInstance();
+            if (client.player == null) {
+                return;
+            }
+            for (BlockPos pos : positions) {
+                if (pos.distSqr(client.player.blockPosition()) < 256) {
+                    // 在墙附近生成粒子提示即将消失
+                    level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true,
+                            pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                            0, 0.05, 0);
                 }
             }
-            
-            return false;
         }
 
         /**
@@ -218,6 +249,8 @@ public class ClientWallManager {
             for (Map.Entry<BlockPos, BlockState> entry : replacedBlocks.entrySet()) {
                 BlockPos pos = entry.getKey();
                 BlockState currentState = level.getBlockState(pos);
+                // 只还原仍然是我们画上去的假方块：空气不用动，
+                // 别的方块（真实方块 / 其它客户端系统画的）不覆盖
                 if (currentState.is(Blocks.BRICKS) || currentState.is(Blocks.COBWEB)) {
                     level.setBlock(pos, entry.getValue(), 3);
                 }

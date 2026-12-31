@@ -369,6 +369,11 @@ public class NoellesrolesClient implements ClientModInitializer {
                 minecraft.screen.onClose();
             }
         });
+        // 建筑师客户端墙：断线/退世界时也必须清掉记录。
+        // 只挂游戏结束事件不够 —— 墙还在时退出（崩溃、被踢、主动退），activeWalls 会带着旧坐标
+        // 活到下一次进服，进新世界后 restoreIfNeeded 又会按旧坐标把砖块画回来。
+        ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> client.execute(ClientWallManager::clearAll));
         // 神父「天堂制造」：退出世界 / 重新进服也要清掉客户端残留（顶视相机、移动锁、滤镜、时钟 HUD）。
         // 只挂游戏结束事件不够：玩家在加速 / 终章阶段退出再进，静态状态会跨存档、跨服务器带到下一局。
         ClientPlayConnectionEvents.DISCONNECT.register(
@@ -935,10 +940,13 @@ public class NoellesrolesClient implements ClientModInitializer {
             if (level == null)
                 return;
 
+            // 建筑师墙的生命周期只跟客户端世界走：gameComponent 还没同步 / 已清空时也要照常到期，
+            // 否则倒计时会被整段跳过，墙会一直挂在画面上清不掉。
+            ClientWallManager.tick();
+
             if (SREClient.gameComponent == null)
                 return;
             ClientSmokeAreaManager.tick();
-            ClientWallManager.tick();
             ClientChefTrayManager.tick();
         });
         // 幽露自由摄像机：每 tick 推进（相机移动/位置上报/ESC 取消/球烟内缓存）
