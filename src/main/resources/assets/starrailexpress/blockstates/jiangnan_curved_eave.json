@@ -1,18 +1,63 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,left=false,right=false": {
       "model": "starrailexpress:block/jiangnan_curved_eave"
     },
-    "facing=east": {
+    "facing=north,left=false,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_left"
+    },
+    "facing=north,left=true,right=false": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_right"
+    },
+    "facing=north,left=true,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_middle"
+    },
+    "facing=east,left=false,right=false": {
       "model": "starrailexpress:block/jiangnan_curved_eave",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,left=false,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_left",
+      "y": 90
+    },
+    "facing=east,left=true,right=false": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_right",
+      "y": 90
+    },
+    "facing=east,left=true,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_middle",
+      "y": 90
+    },
+    "facing=south,left=false,right=false": {
       "model": "starrailexpress:block/jiangnan_curved_eave",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,left=false,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_left",
+      "y": 180
+    },
+    "facing=south,left=true,right=false": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_right",
+      "y": 180
+    },
+    "facing=south,left=true,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_middle",
+      "y": 180
+    },
+    "facing=west,left=false,right=false": {
       "model": "starrailexpress:block/jiangnan_curved_eave",
+      "y": 270
+    },
+    "facing=west,left=false,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_left",
+      "y": 270
+    },
+    "facing=west,left=true,right=false": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_right",
+      "y": 270
+    },
+    "facing=west,left=true,right=true": {
+      "model": "starrailexpress:block/jiangnan_curved_eave_middle",
       "y": 270
     }
   }

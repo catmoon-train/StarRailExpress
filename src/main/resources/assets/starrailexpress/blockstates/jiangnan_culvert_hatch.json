@@ -1,17 +1,51 @@
 {
   "variants": {
-    "facing=north": {
+    "face=floor,facing=north": {
       "model": "starrailexpress:block/jiangnan_culvert_hatch"
     },
-    "facing=east": {
+    "face=floor,facing=east": {
       "model": "starrailexpress:block/jiangnan_culvert_hatch",
       "y": 90
     },
-    "facing=south": {
+    "face=floor,facing=south": {
       "model": "starrailexpress:block/jiangnan_culvert_hatch",
       "y": 180
     },
-    "facing=west": {
+    "face=floor,facing=west": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 270
+    },
+    "face=ceiling,facing=north": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "x": 180
+    },
+    "face=ceiling,facing=east": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 90,
+      "x": 180
+    },
+    "face=ceiling,facing=south": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 180,
+      "x": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 270,
+      "x": 180
+    },
+    "face=wall,facing=north": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch"
+    },
+    "face=wall,facing=east": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 90
+    },
+    "face=wall,facing=south": {
+      "model": "starrailexpress:block/jiangnan_culvert_hatch",
+      "y": 180
+    },
+    "face=wall,facing=west": {
       "model": "starrailexpress:block/jiangnan_culvert_hatch",
       "y": 270
     }

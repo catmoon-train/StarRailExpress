@@ -119,7 +119,7 @@ public final class JiangnanInteractiveRenderers {
                         0.86f, 0.02f, 0.88f, 0.96f, 0.96f, 0.98f, packedLight);
                 poseStack.pushPose();
                 poseStack.translate(0.0f, 0.96f, 0.92f);
-                poseStack.mulPose(Axis.XP.rotationDegrees(-openProg * 88.0f));
+                poseStack.mulPose(Axis.XP.rotationDegrees(openProg * 90.0f));
                 poseStack.translate(0.0f, -0.96f, -0.92f);
                 for (int b = 0; b < 4; b++) {
                     float bx = 0.22f + b * 0.17f;
@@ -129,9 +129,14 @@ public final class JiangnanInteractiveRenderers {
                 poseStack.popPose();
             } else {
                 // 青石枯井的翻盖木板，坐标取自方块模型，绕南侧铰链掀起。
+                if (face == AttachFace.CEILING) {
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    poseStack.mulPose(Axis.XP.rotationDegrees(180f));
+                    poseStack.translate(-0.5f, -0.5f, -0.5f);
+                }
                 poseStack.scale(1 / 16f, 1 / 16f, 1 / 16f);
                 poseStack.translate(0f, 3f, 14f);
-                poseStack.mulPose(Axis.XP.rotationDegrees(openProg * 92f));
+                poseStack.mulPose(Axis.XP.rotationDegrees(openProg * 90f));
                 poseStack.translate(0f, -3f, -14f);
                 float[][] planks = {{2f, 4.875f}, {5f, 7.875f}, {8f, 10.875f}, {11f, 13.875f}};
                 for (float[] plank : planks) {

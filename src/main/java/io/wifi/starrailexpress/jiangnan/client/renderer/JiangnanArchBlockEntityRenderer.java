@@ -9,6 +9,7 @@ import io.wifi.starrailexpress.jiangnan.client.mesh.JiangnanMeshPrimitives;
 import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMoonBridgeGeometry;
 import io.wifi.starrailexpress.jiangnan.mesh.JiangnanMoonBridgeGeometry.Part;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -82,7 +83,10 @@ public class JiangnanArchBlockEntityRenderer implements BlockEntityRenderer<Jian
             poseStack.translate(0.5f, 0f, 0.5f);
             poseStack.scale(ROOF_SCALE_XZ, ROOF_SCALE_Y, ROOF_SCALE_XZ);
             poseStack.translate(-0.5f, 0f, -0.5f);
-            blocks.renderSingleBlock(state, poseStack, bufferSource, packedLight, packedOverlay);
+            // renderSingleBlock 会按 ENTITYBLOCK_ANIMATED 分派到物品渲染，无法画出这里的烘焙模型。
+            blocks.getModelRenderer().renderModel(poseStack.last(),
+                    bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)),
+                    state, blocks.getBlockModel(state), 1f, 1f, 1f, packedLight, packedOverlay);
         } else if (block == JiangnanBlocks.CURVED_EAVE
                 && state.getValue(JiangnanCurvedEaveBlock.SHAPE) == JiangnanCurvedEaveBlock.EaveShape.OUTER_CORNER) {
             // 翘角造型见方块模型，这里只画檐角随风摆动的铜风铎。

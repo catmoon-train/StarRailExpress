@@ -103,7 +103,9 @@ public class JiangnanSeatBlock extends MountableBlock implements EntityBlock {
 
     @Override
     public Vec3 getSitPos(Level world, BlockState state, BlockPos pos) {
-        return style == SeatStyle.TAISHI_CHAIR ? new Vec3(0.5, 0.56, 0.5) : new Vec3(0.5, 0.52, 0.5);
+        double seatSurface = (style == SeatStyle.TAISHI_CHAIR ? 9 : 10) / 16.0;
+        // SeatEntity 高 1 格；扣除乘客挂点和玩家坐姿臀部偏移，使臀部落在模型坐面上。
+        return new Vec3(0.5, seatSurface - 1.0 + 0.6 - 0.75, 0.5);
     }
 
     @Nullable
