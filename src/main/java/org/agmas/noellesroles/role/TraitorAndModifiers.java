@@ -780,11 +780,17 @@ public class TraitorAndModifiers {
      * 不能改用宽松的 {@code isInnocent()}：玩家中途转变职业后，其当前职业可能仍满足
      * {@code isInnocent()} 但已不属于平民阵营，此时不应再触发起义军效果
      * （变为叛徒 / 惩罚击杀者）。
+     * <p>
+     * 判定对象是玩家的<b>实际阵营</b>（{@code getAllegianceRole}）：克隆博士复制平民职业、
+     * 船长带「迷途」修饰符时能力职业是平民，但实际阵营是杀手，不能算作平民误杀。
      */
     private static boolean isCivilianTeam(SREGameWorldComponent gameWorld, Player player) {
         if (gameWorld == null || player == null)
             return false;
-        var role = gameWorld.getRole(player);
+        // 必须用「实际阵营」而不是能力职业：克隆博士复制平民职业后能力职业是平民（isInnocent = true），
+        // 带「迷途」修饰符的船长能力职业也是平民，但两者的真实阵营都是杀手。
+        // 只看 getRole() 会把这两个杀手当成平民误杀，导致被他们杀死的起义军平民莫名变成叛徒。
+        var role = gameWorld.getAllegianceRole(player);
         return role != null && (RoleTeam.CIVILIAN.matches(role) || RoleTeam.SHERIFF.matches(role));
     }
 

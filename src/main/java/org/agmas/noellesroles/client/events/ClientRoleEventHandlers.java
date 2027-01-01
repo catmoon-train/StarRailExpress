@@ -168,6 +168,8 @@ public final class ClientRoleEventHandlers {
             if (data != null && data.lastStandActivated) return TrueFalseResult.TRUE;
         }
         if (game.isRole(player, ModRoles.EAGLE)) {
+            // 旁观/创造模式沿用自己的本能透视，未解锁的死亡老鹰不能被这一条一并拦掉。
+            if (GameUtils.isPlayerSpectatingOrCreative(player)) return TrueFalseResult.PASS;
             EagleRoleData data = RoleData.getNullable(EagleRoleData.class, player);
             if (data == null || !data.unlocked) return TrueFalseResult.FALSE;
             if (GameUtils.isPlayerAliveAndSurvival(player)) return TrueFalseResult.TRUE;

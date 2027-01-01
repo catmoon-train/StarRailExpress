@@ -383,6 +383,22 @@ public enum RoleTeam {
     }
 
     /**
+     * 「仅限平民阵营」修饰符的资格判定：好人阵营本体（{@link #isInnocentCamp(SRERole)}）
+     * <b>且</b>该职业不是结算中立。
+     *
+     * <p>有些特殊职业「判定中算平民、结算中算中立」（如藤原妹红：{@code isInnocent = true}
+     * 且 {@code isNeutrals = true}）：{@link #CIVILIAN} 仍会命中它（判定层口径），但它本质上是
+     * 中立职业，<b>不能</b>获得只发给平民阵营的修饰符（{@code civilianOnly} 与阵营白名单
+     * {@code CIVILIAN}）。判定口径统一在这里，避免每个修饰符各写一份黑名单。
+     *
+     * @param role 目标职业，{@code null} 时返回 {@code false}
+     */
+    public static boolean isCivilianOnlyEligible(SRERole role) {
+        return isInnocentCamp(role) && !role.isNeutrals() && !role.isNeutralForInnocent()
+                && !role.isNeutralForKiller();
+    }
+
+    /**
      * <b>好人阵营（判定层）</b>：隐藏身份属于好人团队（{@link #isInnocentTeam()}）时按好人阵营对待，
      * 否则回退到真实好人阵营 {@link #isInnocentCamp(SRERole)}。
      * <p>用于「这个职业算不算好人」的判定（修饰符适用、播报、目标筛选等）；

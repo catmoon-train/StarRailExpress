@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.agmas.harpymodloader.events.ModifierAssigned;
 import org.agmas.harpymodloader.events.ModifierRemoved;
 import org.agmas.harpymodloader.events.ResetPlayerEvent;
+import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.ModifierType;
 import org.agmas.harpymodloader.modifiers.SREModifier;
@@ -37,6 +38,7 @@ import org.agmas.noellesroles.game.modifier.rage.RageModifier;
 import org.agmas.noellesroles.game.modifier.introverted.IntrovertedModifier;
 import org.agmas.noellesroles.game.modifier.taxed.TaxedModifier;
 import org.agmas.noellesroles.role.ModRoles;
+import org.agmas.noellesroles.role.touhou.THLostForestRoles;
 import org.agmas.noellesroles.role.touhou.THMiscRoles;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
@@ -302,7 +304,12 @@ public class NRModifiers {
     public static void init() {
         FAKE_STEVE_REPLACED.addBothRelatedRole(ModRoles.FAKE_STEVE);
         EXPEDITION.civilianOnly = true;
-        EXPEDITION.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.GHOST, ModRoles.RETURN_VIGILANTE));
+        // 藤原妹红与远征队互斥（职业互斥 = 这个修饰符不会分配给她，与恋人等其它修饰符无关）。
+        // 职业互斥在 SREModifier#isApplicableTo 里先于 civilianOnly 判定；
+        // 另外妹红 isNeutrals = true（结算中立），通用的「仅限平民阵营」判定
+        // RoleTeam#isCivilianOnlyEligible 也已把她排除，这里只是把互斥关系显式写出来。
+        EXPEDITION.cannotBeAppliedTo = new HashSet<>(
+                List.of(ModRoles.GHOST, ModRoles.RETURN_VIGILANTE, THLostForestRoles.MOKOU));
         INTROVERTED.civilianOnly = true;
         // 胆小鬼只出现在平民身上（平民：好人阵营且不属于警长阵营，见 RoleTeam.CIVILIAN）
         COWARD.setCanOnlyBeAppliedToTeam(RoleTeam.CIVILIAN);
@@ -377,21 +384,30 @@ public class NRModifiers {
             var level = serverPlayer.serverLevel();
             var gameWorld = SREGameWorldComponent.KEY.get(level);
 
-            // 检查玩家是否是好人阵营（包括平民和警长阵营）
-            // 并且不能是杀手阵营或中立阵营
+            // 只有平民阵营才生效：判定统一走 EXPEDITION.isApplicableTo ——
+            // 职业互斥（cannotBeAppliedTo：小透明、返魂义警、藤原妹红）优先于平民专属筛选，
+            // 互斥职业一律不发，平民专属则挡住杀手与中立阵营。
             SRERole role = gameWorld.getRole(player);
-            if (role != null && role.isInnocent() && !role.canUseKiller() && !role.isNeutrals()) {
-                // 只排除小透明
-                if (!gameWorld.isRole(player, ModRoles.GHOST)) {
-                    // 给玩家分配远征队组件
-                    var expeditionComponent = ExpeditionComponent.KEY.get(player);
+            boolean eligible = role != null && EXPEDITION.isApplicableTo(role)
+                    && role.isInnocent() && !role.canUseKiller() && !role.isNeutrals();
+            var expeditionComponent = ExpeditionComponent.KEY.get(player);
+            if (eligible) {
+                // 给玩家分配远征队组件
+                if (expeditionComponent != null) {
                     expeditionComponent.sync();
-
-                    Noellesroles.LOGGER.info("Expedition modifier assigned to player: " + player.getName().getString());
                 }
+
+                Noellesroles.LOGGER.info("Expedition modifier assigned to player: " + player.getName().getString());
             } else {
+                // 互斥职业（如藤原妹红）被强行授符（指令方块 / 强制修饰符）时立刻剥掉，
+                // 否则远征队会挂在职业面板上，看起来像「互斥失效」。
+                if (expeditionComponent != null) {
+                    expeditionComponent.clear();
+                    expeditionComponent.sync();
+                }
+                WorldModifierComponent.KEY.get(level).removeModifier(player.getUUID(), EXPEDITION);
                 Noellesroles.LOGGER
-                        .info("Expedition modifier not assigned to killer/neutral: " + player.getName().getString());
+                        .info("Expedition modifier removed from ineligible player: " + player.getName().getString());
             }
         });
 

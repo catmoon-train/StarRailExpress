@@ -667,8 +667,10 @@ public class SREModifier extends SREAbstractInfoClass {
      * @param campRole 玩家的实际阵营职业
      */
     public boolean isCampApplicable(SRERole campRole) {
-        // 阵营判定统一走真实阵营（RoleTeam，不看隐藏身份）；killerOnly 只给真实杀手阵营
-        if (this.civilianOnly && !RoleTeam.isInnocentCamp(campRole)) {
+        // 阵营判定统一走真实阵营（RoleTeam，不看隐藏身份）；killerOnly 只给真实杀手阵营。
+        // civilianOnly 用 isCivilianOnlyEligible：「判定中算平民、结算中算中立」的职业（如藤原妹红）
+        // 不拿平民专属修饰符，且该口径统一由 RoleTeam 维护（职业互斥仍在 isApplicableTo 里先判）。
+        if (this.civilianOnly && !RoleTeam.isCivilianOnlyEligible(campRole)) {
             return false;
         }
         if (this.killerOnly && !RoleTeam.isKiller(campRole)) {
@@ -1128,9 +1130,14 @@ public class SREModifier extends SREAbstractInfoClass {
         }
         for (RoleTeam team : this.canOnlyBeAppliedToTeams) {
             // 专属修饰符按「真实阵营」口径：隐藏身份不参与修饰符适用性判定。
-            if (team.matches(role)) {
-                return true;
+            if (!team.matches(role)) {
+                continue;
             }
+            // 平民阵营白名单与 civilianOnly 同口径：结算中立的职业（如藤原妹红）不算平民。
+            if (team == RoleTeam.CIVILIAN && !RoleTeam.isCivilianOnlyEligible(role)) {
+                continue;
+            }
+            return true;
         }
         return false;
     }
