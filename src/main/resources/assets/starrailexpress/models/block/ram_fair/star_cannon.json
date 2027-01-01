@@ -1,0 +1,131 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/star_cannon",
+    "body": "starrailexpress:block/ram_fair/star_cannon"
+  },
+  "elements": [
+    {"name":"座板","from":[2.5,0,3],"to":[13.5,2,13],"faces":{"north":{"uv":[4,5,9.5,6],"texture":"#body"},"south":{"uv":[4,5,9.5,6],"texture":"#body"},"east":{"uv":[9.5,5,14.5,6],"texture":"#body"},"west":{"uv":[9.5,5,14.5,6],"texture":"#body"},"up":{"uv":[4,0,9.5,5],"texture":"#body"},"down":{"uv":[9.5,0,15,5],"texture":"#body"}}},
+    {"name":"轴承","from":[11.28,1.99,5],"to":[13.28,6.99,11],"faces":{"north":{"uv":[13.5,6,14.5,8.5],"texture":"#body"},"south":{"uv":[13.5,6,14.5,8.5],"texture":"#body"},"east":{"uv":[12.5,11.5,15.5,14],"texture":"#body"},"west":{"uv":[12.5,11.5,15.5,14],"texture":"#body"},"up":{"uv":[15,0,16,3],"texture":"#body"},"down":{"uv":[15,3,16,6],"texture":"#body"}}},
+    {"name":"轮扣","from":[11.98,3.68,6.5],"to":[13.98,6.68,9.5],"faces":{"north":{"uv":[15,9,16,10.5],"texture":"#body"},"south":{"uv":[15,9,16,10.5],"texture":"#body"},"east":{"uv":[13.5,9,15,10.5],"texture":"#body"},"west":{"uv":[13.5,9,15,10.5],"texture":"#body"},"up":{"uv":[15,10.5,16,9],"texture":"#body"},"down":{"uv":[12.5,14,13.5,15.5],"texture":"#body"}}},
+    {"name":"轴承","from":[2.72,1.99,5],"to":[4.72,6.99,11],"faces":{"north":{"uv":[13.5,6,14.5,8.5],"texture":"#body"},"south":{"uv":[13.5,6,14.5,8.5],"texture":"#body"},"east":{"uv":[12.5,11.5,15.5,14],"texture":"#body"},"west":{"uv":[12.5,11.5,15.5,14],"texture":"#body"},"up":{"uv":[15,0,16,3],"texture":"#body"},"down":{"uv":[15,3,16,6],"texture":"#body"}}},
+    {"name":"轮扣","from":[2.02,3.68,6.5],"to":[4.02,6.68,9.5],"faces":{"north":{"uv":[15,9,16,10.5],"texture":"#body"},"south":{"uv":[15,9,16,10.5],"texture":"#body"},"east":{"uv":[13.5,9,15,10.5],"texture":"#body"},"west":{"uv":[13.5,9,15,10.5],"texture":"#body"},"up":{"uv":[15,10.5,16,9],"texture":"#body"},"down":{"uv":[12.5,14,13.5,15.5],"texture":"#body"}}},
+    {"name":"炮筒","from":[4,2.26,4],"to":[12,14.26,12],"rotation":{"axis":"x","angle":-22.5,"origin":[8,5.3,8]},"faces":{"north":{"uv":[0,0,4,6],"texture":"#body"},"south":{"uv":[0,0,4,6],"texture":"#body"},"east":{"uv":[0,0,4,6],"texture":"#body"},"west":{"uv":[0,0,4,6],"texture":"#body"},"up":{"uv":[4.5,11.5,8.5,15.5],"texture":"#body"},"down":{"uv":[8.5,11.5,12.5,15.5],"texture":"#body"}}},
+    {"name":"筒底","from":[3.5,2.46,3.5],"to":[12.5,4.46,12.5],"rotation":{"axis":"x","angle":-22.5,"origin":[8,5.3,8]},"faces":{"north":{"uv":[4.5,10.5,9,11.5],"texture":"#body"},"south":{"uv":[4.5,10.5,9,11.5],"texture":"#body"},"east":{"uv":[4.5,10.5,9,11.5],"texture":"#body"},"west":{"uv":[4.5,10.5,9,11.5],"texture":"#body"},"up":{"uv":[0,6,4.5,10.5],"texture":"#body"},"down":{"uv":[4.5,6,9,10.5],"texture":"#body"}}},
+    {"name":"金箍","from":[3.5,12.9,3.5],"to":[12.5,14.9,12.5],"rotation":{"axis":"x","angle":-22.5,"origin":[8,5.3,8]},"faces":{"north":{"uv":[9,10.5,13.5,11.5],"texture":"#body"},"south":{"uv":[9,10.5,13.5,11.5],"texture":"#body"},"east":{"uv":[9,10.5,13.5,11.5],"texture":"#body"},"west":{"uv":[9,10.5,13.5,11.5],"texture":"#body"},"up":{"uv":[9,6,13.5,10.5],"texture":"#body"},"down":{"uv":[0,10.5,4.5,15],"texture":"#body"}}},
+    {"name":"点火绳","from":[7.5,4.2,11.32],"to":[8.5,5.2,15.32],"rotation":{"axis":"x","angle":-22.5,"origin":[8,5.3,8]},"faces":{"north":{"uv":[15.5,6,16,6.5],"texture":"#body"},"south":{"uv":[15.5,6,16,6.5],"texture":"#body"},"east":{"uv":[13.5,8.5,15.5,9],"texture":"#body"},"west":{"uv":[13.5,8.5,15.5,9],"texture":"#body"},"up":{"uv":[14.5,5,15,7],"texture":"#body"},"down":{"uv":[15,6,15.5,8],"texture":"#body"}}},
+    {"name":"火星","from":[7,4.23,14.28],"to":[9,6.23,16.28],"rotation":{"axis":"x","angle":-22.5,"origin":[8,5.3,8]},"faces":{"north":{"uv":[13.5,10.5,14.5,11.5],"texture":"#body"},"south":{"uv":[13.5,10.5,14.5,11.5],"texture":"#body"},"east":{"uv":[13.5,10.5,14.5,11.5],"texture":"#body"},"west":{"uv":[13.5,10.5,14.5,11.5],"texture":"#body"},"up":{"uv":[13.5,10.5,14.5,11.5],"texture":"#body"},"down":{"uv":[14.5,10.5,15.5,11.5],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        150,
+        0
+      ],
+      "translation": [
+        -0.04093,
+        0.00541,
+        0
+      ],
+      "scale": [
+        0.71812,
+        0.71812,
+        0.71812
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2.02185,
+        0
+      ],
+      "scale": [
+        0.40215,
+        0.40215,
+        0.40215
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0,
+        0.03902,
+        -0.08186
+      ],
+      "scale": [
+        0.71812,
+        0.71812,
+        0.71812
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.43087,
+        0.43087,
+        0.43087
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.43087,
+        0.43087,
+        0.43087
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        1.01951,
+        0
+      ],
+      "scale": [
+        0.3447,
+        0.3447,
+        0.3447
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        1.01951,
+        0
+      ],
+      "scale": [
+        0.3447,
+        0.3447,
+        0.3447
+      ]
+    }
+  }
+}

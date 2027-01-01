@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "starrailexpress:ram_fair_cloud_loveseat",
+          "properties": {
+            "right": "false"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "starrailexpress:ram_fair_cloud_loveseat"
+        }
+      ]
+    }
+  ]
+}

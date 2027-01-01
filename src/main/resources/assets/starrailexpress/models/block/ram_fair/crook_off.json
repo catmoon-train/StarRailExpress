@@ -1,0 +1,6 @@
+{
+  "parent": "starrailexpress:block/ram_fair/crook",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/crook_off"
+  }
+}

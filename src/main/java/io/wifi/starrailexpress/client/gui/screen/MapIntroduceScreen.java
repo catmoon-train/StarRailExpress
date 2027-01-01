@@ -29,6 +29,7 @@ import io.wifi.starrailexpress.index.TMMBlocks;
 import io.wifi.starrailexpress.client.gui.screen.maprotation.MapIntroDetail;
 import io.wifi.starrailexpress.network.MapDisplayInfo;
 import io.wifi.starrailexpress.network.MapIntroSyncPayload;
+import io.wifi.starrailexpress.ramfair.RamFairBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -790,7 +791,7 @@ public class MapIntroduceScreen extends Screen {
     }
 
     private static List<Item> questBlockItems() {
-        return List.of(
+        List<Item> items = new ArrayList<>(List.of(
                 ModSceneBlocks.REACTOR.asItem(), ModSceneBlocks.WATER_VALVE.asItem(),
                 ModSceneBlocks.DEBRIS_PILE.asItem(),
                 ModSceneBlocks.STOVE.asItem(), ModSceneBlocks.DUST.asItem(), ModSceneBlocks.TRANSPORT_POINT.asItem(),
@@ -798,9 +799,12 @@ public class MapIntroduceScreen extends Screen {
                 Items.BLACK_CONCRETE, Items.NOTE_BLOCK, Items.LECTERN,
                 TMMBlocks.LIGHT_TOILET.asItem(), TMMBlocks.DARK_TOILET.asItem(),
                 TMMBlocks.WHITE_TRIMMED_BED.asItem(), TMMBlocks.RED_TRIMMED_BED.asItem(),
+                TMMBlocks.RAM_FAIR_CLOUD_BED.asItem(),
                 TMMBlocks.STAINLESS_STEEL_SPRINKLER.asItem(), TMMBlocks.GOLD_SPRINKLER.asItem(),
                 TMMBlocks.FOOD_PLATTER.asItem(), TMMBlocks.DRINK_TRAY.asItem(),
                 TMMBlocks.CAMERA.asItem(), TMMBlocks.SECURITY_MONITOR.asItem(),
-                TMMBlocks.MINIGAME_QUEST_BLOCK_ITEM, TMMBlocks.MINIGAME_QUEST_PANEL_ITEM);
+                TMMBlocks.MINIGAME_QUEST_BLOCK_ITEM, TMMBlocks.MINIGAME_QUEST_PANEL_ITEM));
+        RamFairBlocks.taskBlocks().forEach(block -> items.add(block.asItem()));
+        return items;
     }
 }

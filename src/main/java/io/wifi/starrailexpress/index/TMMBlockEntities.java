@@ -72,7 +72,8 @@ public interface TMMBlockEntities {
       BlockEntityType.Builder.of(BeveragePlateBlockEntity::new, TMMBlocks.FOOD_PLATTER,
           TMMBlocks.DRINK_TRAY));
   BlockEntityType<TrimmedBedBlockEntity> TRIMMED_BED = registrar.create("trimmed_bed", BlockEntityType.Builder
-      .of(TrimmedBedBlockEntity::create, TMMBlocks.RED_TRIMMED_BED, TMMBlocks.WHITE_TRIMMED_BED));
+      .of(TrimmedBedBlockEntity::create, TMMBlocks.RED_TRIMMED_BED, TMMBlocks.WHITE_TRIMMED_BED,
+          TMMBlocks.RAM_FAIR_CLOUD_BED));
   BlockEntityType<HornBlockEntity> HORN = registrar.create("horn",
       BlockEntityType.Builder.of(HornBlockEntity::new, TMMBlocks.HORN));
   BlockEntityType<ChimneyBlockEntity> CHIMNEY = registrar.create("chimney",

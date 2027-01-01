@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,right=false": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_left",
+      "y": 0
+    },
+    "facing=north,right=true": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_right",
+      "y": 0
+    },
+    "facing=east,right=false": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_left",
+      "y": 90
+    },
+    "facing=east,right=true": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_right",
+      "y": 90
+    },
+    "facing=south,right=false": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_left",
+      "y": 180
+    },
+    "facing=south,right=true": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_right",
+      "y": 180
+    },
+    "facing=west,right=false": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_left",
+      "y": 270
+    },
+    "facing=west,right=true": {
+      "model": "starrailexpress:block/ram_fair/cloud_loveseat_right",
+      "y": 270
+    }
+  }
+}

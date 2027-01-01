@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/cloud_loveseat",
+    "body": "starrailexpress:block/ram_fair/cloud_loveseat"
+  },
+  "elements": [
+    {"name":"足","from":[17,0,2],"to":[20,4,5],"faces":{"north":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"south":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"east":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"west":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"up":{"uv":[13.75,13,14.5,13.75],"texture":"#body"},"down":{"uv":[14.5,13,15.25,13.75],"texture":"#body"}}},
+    {"name":"足","from":[17,0,11],"to":[20,4,14],"faces":{"north":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"south":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"east":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"west":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"up":{"uv":[13.75,13,14.5,13.75],"texture":"#body"},"down":{"uv":[14.5,13,15.25,13.75],"texture":"#body"}}},
+    {"name":"足","from":[-4,0,2],"to":[-1,4,5],"faces":{"north":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"south":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"east":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"west":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"up":{"uv":[13.75,13,14.5,13.75],"texture":"#body"},"down":{"uv":[14.5,13,15.25,13.75],"texture":"#body"}}},
+    {"name":"足","from":[-4,0,11],"to":[-1,4,14],"faces":{"north":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"south":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"east":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"west":{"uv":[8,12.75,8.75,13.75],"texture":"#body"},"up":{"uv":[13.75,13,14.5,13.75],"texture":"#body"},"down":{"uv":[14.5,13,15.25,13.75],"texture":"#body"}}},
+    {"name":"椅底","from":[-5,3,1.5],"to":[21,5,14.5],"faces":{"north":{"uv":[0,3.25,6.5,3.75],"texture":"#body"},"south":{"uv":[6.5,3.25,13,3.75],"texture":"#body"},"east":{"uv":[12,9,15.25,9.5],"texture":"#body"},"west":{"uv":[12,9,15.25,9.5],"texture":"#body"},"up":{"uv":[0,0,6.5,3.25],"texture":"#body"},"down":{"uv":[6.5,0,13,3.25],"texture":"#body"}}},
+    {"name":"椅背","from":[-4.5,4.9,10.95],"to":[20.5,14.9,14.95],"faces":{"north":{"uv":[0,3.75,6.25,6.25],"texture":"#body"},"south":{"uv":[6.25,3.75,12.5,6.25],"texture":"#body"},"east":{"uv":[14.75,9.5,15.75,12],"texture":"#body"},"west":{"uv":[14.75,9.5,15.75,12],"texture":"#body"},"up":{"uv":[0,6.25,6.25,7.25],"texture":"#body"},"down":{"uv":[6.25,6.25,12.5,7.25],"texture":"#body"}}},
+    {"name":"靠垫","from":[-4,6.2,10.09],"to":[20,16.2,14.09],"faces":{"north":{"uv":[0,7.25,6,9.75],"texture":"#body"},"south":{"uv":[6,7.25,12,9.75],"texture":"#body"},"east":{"uv":[0,10.75,1,13.25],"texture":"#body"},"west":{"uv":[0,10.75,1,13.25],"texture":"#body"},"up":{"uv":[0,9.75,6,10.75],"texture":"#body"},"down":{"uv":[6,9.75,12,10.75],"texture":"#body"}}},
+    {"name":"坐垫","from":[8,4.93,1.29],"to":[19,7.93,11.29],"faces":{"north":{"uv":[13.25,8.25,16,9],"texture":"#body"},"south":{"uv":[13.25,8.25,16,9],"texture":"#body"},"east":{"uv":[1,10.75,3.5,11.5],"texture":"#body"},"west":{"uv":[1,10.75,3.5,11.5],"texture":"#body"},"up":{"uv":[13.25,5.75,16,8.25],"texture":"#body"},"down":{"uv":[12,9.5,14.75,12],"texture":"#body"}}},
+    {"name":"圆木扶手","from":[18.46,4.37,1.02],"to":[21.46,10.37,14.02],"faces":{"north":{"uv":[2.75,11.5,3.5,13],"texture":"#body"},"south":{"uv":[3.5,12.75,4.25,14.25],"texture":"#body"},"east":{"uv":[12.5,4.25,15.75,5.75],"texture":"#body"},"west":{"uv":[12.5,4.25,15.75,5.75],"texture":"#body"},"up":{"uv":[15,0,15.75,3.25],"texture":"#body"},"down":{"uv":[12.5,5.75,13.25,9],"texture":"#body"}}},
+    {"name":"包绒","from":[17.95,10.3,0.6],"to":[21.95,12.3,14.6],"faces":{"north":{"uv":[15,3.25,16,3.75],"texture":"#body"},"south":{"uv":[15,3.25,16,3.75],"texture":"#body"},"east":{"uv":[12.5,3.75,16,4.25],"texture":"#body"},"west":{"uv":[12.5,3.75,16,4.25],"texture":"#body"},"up":{"uv":[13,0,14,3.5],"texture":"#body"},"down":{"uv":[14,0,15,3.5],"texture":"#body"}}},
+    {"name":"坐垫","from":[-3,4.93,1.29],"to":[8,7.93,11.29],"faces":{"north":{"uv":[13.25,8.25,16,9],"texture":"#body"},"south":{"uv":[13.25,8.25,16,9],"texture":"#body"},"east":{"uv":[1,10.75,3.5,11.5],"texture":"#body"},"west":{"uv":[1,10.75,3.5,11.5],"texture":"#body"},"up":{"uv":[13.25,5.75,16,8.25],"texture":"#body"},"down":{"uv":[12,9.5,14.75,12],"texture":"#body"}}},
+    {"name":"圆木扶手","from":[-5.46,4.37,1.02],"to":[-2.46,10.37,14.02],"faces":{"north":{"uv":[2.75,11.5,3.5,13],"texture":"#body"},"south":{"uv":[3.5,12.75,4.25,14.25],"texture":"#body"},"east":{"uv":[12.5,4.25,15.75,5.75],"texture":"#body"},"west":{"uv":[12.5,4.25,15.75,5.75],"texture":"#body"},"up":{"uv":[15,0,15.75,3.25],"texture":"#body"},"down":{"uv":[12.5,5.75,13.25,9],"texture":"#body"}}},
+    {"name":"包绒","from":[-5.95,10.3,0.6],"to":[-1.95,12.3,14.6],"faces":{"north":{"uv":[15,3.25,16,3.75],"texture":"#body"},"south":{"uv":[15,3.25,16,3.75],"texture":"#body"},"east":{"uv":[12.5,3.75,16,4.25],"texture":"#body"},"west":{"uv":[12.5,3.75,16,4.25],"texture":"#body"},"up":{"uv":[13,0,14,3.5],"texture":"#body"},"down":{"uv":[14,0,15,3.5],"texture":"#body"}}},
+    {"name":"小羊抱枕","from":[9.92,7.88,6.38],"to":[16.92,12.88,10.38],"faces":{"north":{"uv":[1,11.5,2.75,12.75],"texture":"#body"},"south":{"uv":[9,12,10.75,13.25],"texture":"#body"},"east":{"uv":[11,10.75,12,12],"texture":"#body"},"west":{"uv":[11,10.75,12,12],"texture":"#body"},"up":{"uv":[12.5,12,14.25,13],"texture":"#body"},"down":{"uv":[14.25,12,16,13],"texture":"#body"}}},
+    {"name":"枕角","from":[15.82,11.2,6.54],"to":[17.82,13.2,9.54],"faces":{"north":{"uv":[15.25,9,15.75,9.5],"texture":"#body"},"south":{"uv":[0,13.25,0.5,13.75],"texture":"#body"},"east":{"uv":[15.25,13,16,13.5],"texture":"#body"},"west":{"uv":[15.25,13,16,13.5],"texture":"#body"},"up":{"uv":[12,7.25,12.5,8],"texture":"#body"},"down":{"uv":[12,8,12.5,8.75],"texture":"#body"}}},
+    {"name":"枕角","from":[9.02,11.2,6.54],"to":[11.02,13.2,9.54],"faces":{"north":{"uv":[15.75,9,15.25,9.5],"texture":"#body"},"south":{"uv":[0,13.25,0.5,13.75],"texture":"#body"},"east":{"uv":[15.25,13,16,13.5],"texture":"#body"},"west":{"uv":[15.25,13,16,13.5],"texture":"#body"},"up":{"uv":[12,7.25,12.5,8],"texture":"#body"},"down":{"uv":[12,8,12.5,8.75],"texture":"#body"}}},
+    {"name":"小羊抱枕","from":[0.15,7.88,6.45],"to":[7.15,12.88,10.45],"faces":{"north":{"uv":[10.75,12,12.5,13.25],"texture":"#body"},"south":{"uv":[9,12,10.75,13.25],"texture":"#body"},"east":{"uv":[11,10.75,12,12],"texture":"#body"},"west":{"uv":[11,10.75,12,12],"texture":"#body"},"up":{"uv":[12.5,12,14.25,13],"texture":"#body"},"down":{"uv":[14.25,12,16,13],"texture":"#body"}}},
+    {"name":"枕角","from":[6.05,11.2,6.61],"to":[8.05,13.2,9.61],"faces":{"north":{"uv":[15.25,9,15.75,9.5],"texture":"#body"},"south":{"uv":[0,13.25,0.5,13.75],"texture":"#body"},"east":{"uv":[15.25,13,16,13.5],"texture":"#body"},"west":{"uv":[15.25,13,16,13.5],"texture":"#body"},"up":{"uv":[12,7.25,12.5,8],"texture":"#body"},"down":{"uv":[12,8,12.5,8.75],"texture":"#body"}}},
+    {"name":"枕角","from":[-0.75,11.2,6.61],"to":[1.25,13.2,9.61],"faces":{"north":{"uv":[15.75,9,15.25,9.5],"texture":"#body"},"south":{"uv":[0,13.25,0.5,13.75],"texture":"#body"},"east":{"uv":[15.25,13,16,13.5],"texture":"#body"},"west":{"uv":[15.25,13,16,13.5],"texture":"#body"},"up":{"uv":[12,7.25,12.5,8],"texture":"#body"},"down":{"uv":[12,8,12.5,8.75],"texture":"#body"}}},
+    {"name":"毯边","from":[-6.59,12.3,4.07],"to":[0.41,13.3,12.07],"faces":{"north":{"uv":[1,12.75,2.75,13],"texture":"#body"},"south":{"uv":[1,12.75,2.75,13],"texture":"#body"},"east":{"uv":[13,3.5,15,3.75],"texture":"#body"},"west":{"uv":[13,3.5,15,3.75],"texture":"#body"},"up":{"uv":[5.5,10.75,7.25,12.75],"texture":"#body"},"down":{"uv":[7.25,10.75,9,12.75],"texture":"#body"}}},
+    {"name":"内垂","from":[-0.54,7.93,4.03],"to":[0.46,12.93,12.03],"faces":{"north":{"uv":[15.75,2,16,3.25],"texture":"#body"},"south":{"uv":[15.75,2,16,3.25],"texture":"#body"},"east":{"uv":[9,10.75,11,12],"texture":"#body"},"west":{"uv":[9,10.75,11,12],"texture":"#body"},"up":{"uv":[15.75,0,16,2],"texture":"#body"},"down":{"uv":[15.75,9,16,11],"texture":"#body"}}},
+    {"name":"外垂","from":[-6.69,5.32,4.13],"to":[-5.69,13.32,12.13],"faces":{"north":{"uv":[15.75,2,16,0],"texture":"#body"},"south":{"uv":[15.75,2,16,0],"texture":"#body"},"east":{"uv":[3.5,10.75,5.5,12.75],"texture":"#body"},"west":{"uv":[3.5,10.75,5.5,12.75],"texture":"#body"},"up":{"uv":[15.75,0,16,2],"texture":"#body"},"down":{"uv":[15.75,9,16,11],"texture":"#body"}}},
+    {"name":"座毯","from":[-0.3,7.93,1.27],"to":[4.7,8.93,6.27],"faces":{"north":{"uv":[2.25,13,3.5,13.25],"texture":"#body"},"south":{"uv":[2.25,13,3.5,13.25],"texture":"#body"},"east":{"uv":[2.25,13,3.5,13.25],"texture":"#body"},"west":{"uv":[2.25,13,3.5,13.25],"texture":"#body"},"up":{"uv":[4.25,12.75,5.5,14],"texture":"#body"},"down":{"uv":[5.5,12.75,6.75,14],"texture":"#body"}}},
+    {"name":"前垂","from":[-0.36,3.87,0.36],"to":[4.64,8.87,1.36],"faces":{"north":{"uv":[6.75,12.75,8,14],"texture":"#body"},"south":{"uv":[1,13,2.25,14.25],"texture":"#body"},"east":{"uv":[15.75,2,16,3.25],"texture":"#body"},"west":{"uv":[15.75,2,16,3.25],"texture":"#body"},"up":{"uv":[3.5,13,2.25,13.25],"texture":"#body"},"down":{"uv":[12.5,13,13.75,13.25],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        150,
+        0
+      ],
+      "translation": [
+        -0.06826,
+        0.05252,
+        0
+      ],
+      "scale": [
+        0.46142,
+        0.46142,
+        0.46142
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        1.97416,
+        0
+      ],
+      "scale": [
+        0.2584,
+        0.2584,
+        0.2584
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0.17073,
+        -0.04614,
+        0.15919
+      ],
+      "scale": [
+        0.46142,
+        0.46142,
+        0.46142
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.27685,
+        0.27685,
+        0.27685
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.27685,
+        0.27685,
+        0.27685
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        0.97693,
+        0
+      ],
+      "scale": [
+        0.22148,
+        0.22148,
+        0.22148
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        0.97693,
+        0
+      ],
+      "scale": [
+        0.22148,
+        0.22148,
+        0.22148
+      ]
+    }
+  }
+}

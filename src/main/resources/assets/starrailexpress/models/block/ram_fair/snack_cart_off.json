@@ -1,0 +1,7 @@
+{
+  "parent": "starrailexpress:block/ram_fair/snack_cart",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/snack_cart_off",
+    "halo": "starrailexpress:block/ram_fair/clear"
+  }
+}

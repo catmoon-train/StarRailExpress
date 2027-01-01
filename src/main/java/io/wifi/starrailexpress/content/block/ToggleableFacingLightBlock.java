@@ -37,16 +37,19 @@ public abstract class ToggleableFacingLightBlock extends FacingLightBlock {
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player,
             BlockHitResult hit) {
-        if (!player.isSecondaryUseActive()) {
-            boolean lit = state.getValue(LIT);
-            world.setBlock(pos, state.setValue(LIT, !lit), Block.UPDATE_ALL);
-            world.playSound(null, pos, TMMSounds.BLOCK_LIGHT_TOGGLE, SoundSource.BLOCKS, 0.5f, lit ? 1f : 1.2f);
-            if (!state.getValue(ACTIVE)) {
-                world.playSound(player, pos, TMMSounds.BLOCK_BUTTON_TOGGLE_NO_POWER, SoundSource.BLOCKS, 0.1f, 1f);
-            }
-            return InteractionResult.sidedSuccess(world.isClientSide);
+        if (player.isSecondaryUseActive()) return super.useWithoutItem(state, world, pos, player, hit);
+        return toggleLight(state, world, pos, player);
+    }
+
+    /** 六向列车灯和水平家具灯共用开关；供电状态只由列车系统修改。 */
+    public static InteractionResult toggleLight(BlockState state, Level world, BlockPos pos, Player player) {
+        boolean lit = state.getValue(LIT);
+        world.setBlock(pos, state.setValue(LIT, !lit), Block.UPDATE_ALL);
+        world.playSound(null, pos, TMMSounds.BLOCK_LIGHT_TOGGLE, SoundSource.BLOCKS, 0.5f, lit ? 1f : 1.2f);
+        if (!state.getValue(ACTIVE)) {
+            world.playSound(player, pos, TMMSounds.BLOCK_BUTTON_TOGGLE_NO_POWER, SoundSource.BLOCKS, 0.1f, 1f);
         }
-        return super.useWithoutItem(state, world, pos, player, hit);
+        return InteractionResult.sidedSuccess(world.isClientSide);
     }
 
     @Override

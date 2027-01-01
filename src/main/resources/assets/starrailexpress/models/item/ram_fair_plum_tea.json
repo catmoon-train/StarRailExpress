@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/tea",
+    "body": "starrailexpress:block/ram_fair/tea"
+  },
+  "elements": [
+    {"name":"杯托","from":[2.8,4.1,2.8],"to":[13.2,6.7,13.2],"faces":{"north":{"uv":[0,14,2,14.5],"texture":"#body"},"south":{"uv":[0,14,2,14.5],"texture":"#body"},"east":{"uv":[0,14,2,14.5],"texture":"#body"},"west":{"uv":[0,14,2,14.5],"texture":"#body"},"up":{"uv":[2.5,13.5,4.5,15.5],"texture":"#body"},"down":{"uv":[4.5,13.5,6.5,15.5],"texture":"#body"}}},
+    {"name":"茶盏","from":[4.1,6.7,4.1],"to":[11.9,11.9,11.9],"faces":{"north":{"uv":[9.5,14,11,15],"texture":"#body"},"south":{"uv":[9.5,14,11,15],"texture":"#body"},"east":{"uv":[9.5,14,11,15],"texture":"#body"},"west":{"uv":[9.5,14,11,15],"texture":"#body"},"up":{"uv":[6.5,14,8,15.5],"texture":"#body"},"down":{"uv":[8,14,9.5,15.5],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        150,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "translation": [
+        1,
+        1,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

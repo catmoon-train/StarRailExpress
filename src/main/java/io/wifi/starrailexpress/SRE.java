@@ -198,6 +198,7 @@ public class SRE extends StarRailExpressID implements ModInitializer {
         SREFluids.initialize();
         TMMBlocks.initialize();
         SREDecorationBlocks.initialize();
+        io.wifi.starrailexpress.ramfair.RamFairBlocks.initialize();
         TMMItems.initialize();
         TMMBlockEntities.initialize();
         SREDisplayBlocks.initialize();

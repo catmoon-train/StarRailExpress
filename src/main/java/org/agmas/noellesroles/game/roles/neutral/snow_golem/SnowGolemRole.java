@@ -33,7 +33,6 @@ import org.agmas.noellesroles.content.block.scene.StoveBlock;
 import org.agmas.noellesroles.content.entity.SnowballRollEntity;
 import org.agmas.noellesroles.game.roles.killer.dream.DreamHealthComponent;
 import org.agmas.noellesroles.init.ModEntities;
-import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role_data.neutral.SnowGolemRoleData;
 import org.jetbrains.annotations.Nullable;
@@ -259,8 +258,7 @@ public class SnowGolemRole extends NormalRole {
                 for (int z = -STOVE_RANGE; z <= STOVE_RANGE; z++) {
                     pos.set(center.getX() + x, center.getY() + y, center.getZ() + z);
                     BlockState state = level.getBlockState(pos);
-                    if (state.is(ModSceneBlocks.STOVE) && state.hasProperty(StoveBlock.LIT)
-                            && state.getValue(StoveBlock.LIT)) {
+                    if (state.getBlock() instanceof StoveBlock && state.getValue(StoveBlock.LIT)) {
                         return true;
                     }
                 }

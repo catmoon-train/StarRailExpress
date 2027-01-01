@@ -1,0 +1,6 @@
+{
+  "parent": "starrailexpress:block/ram_fair/nightstand",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/nightstand_off"
+  }
+}

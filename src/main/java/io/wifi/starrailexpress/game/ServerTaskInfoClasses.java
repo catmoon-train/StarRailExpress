@@ -449,6 +449,13 @@ public class ServerTaskInfoClasses {
                         }
                     }
                 } else if (blockState.getBlock() instanceof FoodPlatterBlock) {
+                    // 糕饼铺同时是餐盘和列车灯。原位恢复供电，不用屏障替换带库存的方块。
+                    if (blockState.getBlock() instanceof LightBlockInterface
+                            && blockState.hasProperty(LightBlockInterface.ACTIVE) && blockState.hasProperty(LightBlockInterface.LIT)) {
+                        blockState = blockState.setValue(LightBlockInterface.ACTIVE, true)
+                                .setValue(LightBlockInterface.LIT, true);
+                        serverWorld.setBlockAndUpdate(blockPos6, blockState);
+                    }
                     if (serverWorld.getBlockEntity(blockPos6) instanceof BeveragePlateBlockEntity entity) {
                         entity.setArmorer(null);
                         entity.setPoisoner(null);

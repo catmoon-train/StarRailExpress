@@ -1,0 +1,139 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/pasture",
+    "body": "starrailexpress:block/ram_fair/pasture"
+  },
+  "elements": [
+    {"name":"画扇","from":[14,3,7],"to":[26,22,9],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[1,0,4,4.75],"texture":"#body"},"south":{"uv":[4,0,7,4.75],"texture":"#body"},"east":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"west":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"up":{"uv":[10.5,4.75,13.5,5.25],"texture":"#body"},"down":{"uv":[10.5,5.25,13.5,5.75],"texture":"#body"}}},
+    {"name":"横枨","from":[14,2,6.5],"to":[26,3,9.5],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"横枨","from":[14,22,6.5],"to":[26,23,9.5],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[25.02,0.1,6.54],"to":[26.02,24.1,9.54],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[13.98,0.1,6.54],"to":[14.98,24.1,9.54],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"座脚","from":[16,0,5.5],"to":[24,2,10.5],"rotation":{"axis":"y","angle":22.5,"origin":[14,10,8]},"faces":{"north":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"south":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"east":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"west":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"up":{"uv":[13.5,4.75,15.5,6],"texture":"#body"},"down":{"uv":[7.5,5.5,9.5,6.75],"texture":"#body"}}},
+    {"name":"画扇","from":[2,3,7],"to":[14,22,9],"faces":{"north":{"uv":[7,0,10,4.75],"texture":"#body"},"south":{"uv":[10,0,13,4.75],"texture":"#body"},"east":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"west":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"up":{"uv":[10.5,4.75,13.5,5.25],"texture":"#body"},"down":{"uv":[10.5,5.25,13.5,5.75],"texture":"#body"}}},
+    {"name":"横枨","from":[2,2,6.5],"to":[14,3,9.5],"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"横枨","from":[2,22,6.5],"to":[14,23,9.5],"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[13.02,0.135,6.54],"to":[14.02,24.135,9.54],"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[1.98,0.135,6.54],"to":[2.98,24.135,9.54],"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"座脚","from":[4,0,5.5],"to":[12,2,10.5],"faces":{"north":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"south":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"east":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"west":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"up":{"uv":[13.5,4.75,15.5,6],"texture":"#body"},"down":{"uv":[7.5,5.5,9.5,6.75],"texture":"#body"}}},
+    {"name":"画扇","from":[-10,3,7],"to":[2,22,9],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[13,0,16,4.75],"texture":"#body"},"south":{"uv":[1,4.75,4,9.5],"texture":"#body"},"east":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"west":{"uv":[4,4.75,4.5,9.5],"texture":"#body"},"up":{"uv":[10.5,4.75,13.5,5.25],"texture":"#body"},"down":{"uv":[10.5,5.25,13.5,5.75],"texture":"#body"}}},
+    {"name":"横枨","from":[-10,2,6.5],"to":[2,3,9.5],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"横枨","from":[-10,22,6.5],"to":[2,23,9.5],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"south":{"uv":[4.5,5.5,7.5,5.75],"texture":"#body"},"east":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"west":{"uv":[9.5,5.5,10.25,5.75],"texture":"#body"},"up":{"uv":[4.5,4.75,7.5,5.5],"texture":"#body"},"down":{"uv":[7.5,4.75,10.5,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[1.02,0.17,6.54],"to":[2.02,24.17,9.54],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"包边","from":[-10.02,0.17,6.54],"to":[-9.02,24.17,9.54],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[0.75,0,1,6],"texture":"#body"},"south":{"uv":[0.75,0,1,6],"texture":"#body"},"east":{"uv":[0,0,0.75,6],"texture":"#body"},"west":{"uv":[0,0,0.75,6],"texture":"#body"},"up":{"uv":[15.5,4.75,15.75,5.5],"texture":"#body"},"down":{"uv":[15.75,4.75,16,5.5],"texture":"#body"}}},
+    {"name":"座脚","from":[-8,0,5.5],"to":[0,2,10.5],"rotation":{"axis":"y","angle":-22.5,"origin":[2,10,8]},"faces":{"north":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"south":{"uv":[4.5,5.75,6.5,6.25],"texture":"#body"},"east":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"west":{"uv":[9.5,5.75,10.75,6.25],"texture":"#body"},"up":{"uv":[13.5,4.75,15.5,6],"texture":"#body"},"down":{"uv":[7.5,5.5,9.5,6.75],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        150,
+        0
+      ],
+      "translation": [
+        0.40757,
+        -1.36142,
+        0
+      ],
+      "scale": [
+        0.44831,
+        0.44831,
+        0.44831
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        0.97445,
+        0
+      ],
+      "scale": [
+        0.25105,
+        0.25105,
+        0.25105
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0,
+        -1.83135,
+        0.81514
+      ],
+      "scale": [
+        0.44831,
+        0.44831,
+        0.44831
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.26899,
+        0.26899,
+        0.26899
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.26899,
+        0.26899,
+        0.26899
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        0.08433,
+        0
+      ],
+      "scale": [
+        0.21519,
+        0.21519,
+        0.21519
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "translation": [
+        1.5,
+        0.08433,
+        0
+      ],
+      "scale": [
+        0.21519,
+        0.21519,
+        0.21519
+      ]
+    }
+  }
+}

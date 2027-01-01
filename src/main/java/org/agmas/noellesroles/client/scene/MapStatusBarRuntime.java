@@ -46,7 +46,6 @@ import org.agmas.noellesroles.content.block.scene.StoveBlock;
 import org.agmas.noellesroles.game.roles.innocence.tailor.TailorClothesHandler;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.init.ModItems;
-import org.agmas.noellesroles.init.ModSceneBlocks;
 import org.agmas.noellesroles.packet.MapStatusBarSyncS2CPacket;
 
 import java.util.HashMap;
@@ -551,8 +550,7 @@ public final class MapStatusBarRuntime {
                 for (int z = -3; z <= 3; z++) {
                     pos.set(center.getX() + x, center.getY() + y, center.getZ() + z);
                     BlockState state = level.getBlockState(pos);
-                    if (state.is(ModSceneBlocks.STOVE) && state.hasProperty(StoveBlock.LIT)
-                            && state.getValue(StoveBlock.LIT)) {
+                    if (state.getBlock() instanceof StoveBlock && state.getValue(StoveBlock.LIT)) {
                         return true;
                     }
                 }

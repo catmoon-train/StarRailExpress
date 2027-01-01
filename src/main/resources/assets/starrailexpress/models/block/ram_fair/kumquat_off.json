@@ -1,0 +1,7 @@
+{
+  "parent": "starrailexpress:block/ram_fair/kumquat",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/kumquat_off",
+    "halo": "starrailexpress:block/ram_fair/clear"
+  }
+}

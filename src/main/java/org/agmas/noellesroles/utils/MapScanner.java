@@ -46,6 +46,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.agmas.noellesroles.Noellesroles;
 import org.agmas.noellesroles.content.block.VendingMachinesBlock;
+import org.agmas.noellesroles.content.block.scene.StoveBlock;
 import org.agmas.noellesroles.game.modes.ChairWheelRaceGame;
 import org.agmas.noellesroles.init.ModBlocks;
 import org.agmas.noellesroles.init.ModSceneBlocks;
@@ -215,7 +216,7 @@ public class MapScanner {
             }
         }
         // ───── 场景任务方块扫描 ─────
-        if (blockState.is(ModSceneBlocks.STOVE)) {
+        if (blockState.getBlock() instanceof StoveBlock) {
             points.put(savePos, 16); // 炉灶 — 取暖
         } else if (blockState.is(ModSceneBlocks.DUST)) {
             points.put(savePos, 17); // 灰尘 — 清扫

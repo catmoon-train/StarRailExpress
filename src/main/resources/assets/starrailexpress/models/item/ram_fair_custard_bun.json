@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/lamb_buns",
+    "body": "starrailexpress:block/ram_fair/lamb_buns"
+  },
+  "elements": [
+    {"name":"羊包","from":[4.2,3.4305,4.2],"to":[11.8,11.0305,11.8],"faces":{"north":{"uv":[8.25,3.75,9.25,4.75],"texture":"#body"},"south":{"uv":[9.25,3.75,10.25,4.75],"texture":"#body"},"east":{"uv":[9.25,3.75,10.25,4.75],"texture":"#body"},"west":{"uv":[9.25,3.75,10.25,4.75],"texture":"#body"},"up":{"uv":[10.25,3.75,11.25,4.75],"texture":"#body"},"down":{"uv":[11.25,3.75,12.25,4.75],"texture":"#body"}}},
+    {"name":"面团","from":[5.15,10.6695,5.093],"to":[10.85,12.5695,10.793],"faces":{"north":{"uv":[6.75,3.25,7.5,3.5],"texture":"#body"},"south":{"uv":[6.75,3.25,7.5,3.5],"texture":"#body"},"east":{"uv":[6.75,3.25,7.5,3.5],"texture":"#body"},"west":{"uv":[6.75,3.25,7.5,3.5],"texture":"#body"},"up":{"uv":[15.25,3.5,16,4.25],"texture":"#body"},"down":{"uv":[12.25,3.75,13,4.5],"texture":"#body"}}},
+    {"name":"酥角","from":[10.033,7.8955,4.637],"to":[13.833,11.6955,8.437],"faces":{"north":{"uv":[15.5,0,16,0.5],"texture":"#body"},"south":{"uv":[15.5,0.5,16,1],"texture":"#body"},"east":{"uv":[15.5,0.5,16,1],"texture":"#body"},"west":{"uv":[15.5,0.5,16,1],"texture":"#body"},"up":{"uv":[15.5,1,16,0.5],"texture":"#body"},"down":{"uv":[15.5,1,16,1.5],"texture":"#body"}}},
+    {"name":"酥角","from":[2.167,7.8955,4.637],"to":[5.967,11.6955,8.437],"faces":{"north":{"uv":[16,0,15.5,0.5],"texture":"#body"},"south":{"uv":[15.5,0.5,16,1],"texture":"#body"},"east":{"uv":[15.5,0.5,16,1],"texture":"#body"},"west":{"uv":[15.5,0.5,16,1],"texture":"#body"},"up":{"uv":[15.5,1,16,0.5],"texture":"#body"},"down":{"uv":[15.5,1,16,1.5],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        150,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "translation": [
+        1,
+        1,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

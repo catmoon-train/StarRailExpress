@@ -1,0 +1,7 @@
+{
+  "parent": "starrailexpress:block/ram_fair/wish_tree",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/wish_tree_off",
+    "halo": "starrailexpress:block/ram_fair/clear"
+  }
+}

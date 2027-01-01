@@ -45,6 +45,7 @@ import io.wifi.starrailexpress.content.block.ZiplineBlock;
 import io.wifi.starrailexpress.customblock.CustomBlock;
 import io.wifi.starrailexpress.customblock.CustomBlockData;
 import io.wifi.starrailexpress.customblock.CustomBlockLoader;
+import io.wifi.starrailexpress.ramfair.RamFairBlock;
 import io.wifi.utils.client.betterrender.FakeGuiGraphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -554,6 +555,8 @@ public final class BlockInteractionHintHud {
      */
     private static String actionKey(Block block, BlockState state, Level level, BlockPos pos,
             Minecraft client) {
+        // 同一家具类也用于纯装饰和附属格，不交给下方的右键方法反射兜底。
+        if (block instanceof RamFairBlock furniture) return furniture.interactionHint();
         if (block instanceof CustomBlock) {
             CustomBlockData data = CustomBlockLoader.getDataAt(level, pos);
             if (data == null || data.eventsOf(CustomBlockData.BlockEventType.RIGHT_CLICK).isEmpty()) {

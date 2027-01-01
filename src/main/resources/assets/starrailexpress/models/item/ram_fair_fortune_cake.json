@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "starrailexpress:block/ram_fair/snack_cart",
+    "body": "starrailexpress:block/ram_fair/snack_cart"
+  },
+  "elements": [
+    {"name":"福饼","from":[2.75,6.25,2.75],"to":[13.25,9.75,13.25],"faces":{"north":{"uv":[4.75,11.25,5.5,11.5],"texture":"#body"},"south":{"uv":[3.5,10.75,4.25,11],"texture":"#body"},"east":{"uv":[3.5,10.75,4.25,11],"texture":"#body"},"west":{"uv":[3.5,10.75,4.25,11],"texture":"#body"},"up":{"uv":[12.25,11,13,11.75],"texture":"#body"},"down":{"uv":[13,11,13.75,11.75],"texture":"#body"}}}
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        150,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        65,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "translation": [
+        1,
+        1,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

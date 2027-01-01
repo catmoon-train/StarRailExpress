@@ -612,6 +612,9 @@ public interface TMMBlocks {
     Block RED_TRIMMED_BED = registrar.createWithItem("red_trimmed_bed",
             new TrimmedBedBlock(BlockBehaviour.Properties.ofFullCopy(WHITE_LOUNGE_COUCH)),
             TMMItems.DECORATION_GROUP, org.agmas.noellesroles.init.ModSceneBlocks.QUEST_CREATIVE_GROUP);
+    Block RAM_FAIR_CLOUD_BED = sreBlockRegistrar.createWithItem("ram_fair_cloud_bed",
+            new TrimmedBedBlock(BlockBehaviour.Properties.ofFullCopy(WHITE_LOUNGE_COUCH)),
+            org.agmas.noellesroles.init.ModSceneBlocks.QUEST_CREATIVE_GROUP);
     Block HORN = registrar.createWithItem("horn",
             new HornBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CHAIN).noOcclusion().noCollission()),
             TMMItems.DECORATION_GROUP);

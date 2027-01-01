@@ -1,0 +1,6 @@
+{
+  "parent": "starrailexpress:block/ram_fair/cloud_pendant",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/cloud_pendant_off"
+  }
+}

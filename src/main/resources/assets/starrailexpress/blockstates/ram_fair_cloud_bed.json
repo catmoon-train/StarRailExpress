@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,part=foot": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_foot",
+      "y": 180
+    },
+    "facing=north,part=head": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_head",
+      "y": 180
+    },
+    "facing=east,part=foot": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_foot",
+      "y": 270
+    },
+    "facing=east,part=head": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_head",
+      "y": 270
+    },
+    "facing=south,part=foot": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_foot",
+      "y": 0
+    },
+    "facing=south,part=head": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_head",
+      "y": 0
+    },
+    "facing=west,part=foot": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_foot",
+      "y": 90
+    },
+    "facing=west,part=head": {
+      "model": "starrailexpress:block/ram_fair/cloud_bed_head",
+      "y": 90
+    }
+  }
+}

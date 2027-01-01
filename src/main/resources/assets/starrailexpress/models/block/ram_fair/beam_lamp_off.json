@@ -1,0 +1,6 @@
+{
+  "parent": "starrailexpress:block/ram_fair/beam_lamp",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/beam_lamp_off"
+  }
+}

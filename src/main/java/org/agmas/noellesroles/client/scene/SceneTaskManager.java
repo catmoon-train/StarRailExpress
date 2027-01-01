@@ -17,6 +17,7 @@ package org.agmas.noellesroles.client.scene;
 
 import io.wifi.starrailexpress.api.RoleMethodDispatcher;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
+import io.wifi.starrailexpress.ramfair.RamFairBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -417,8 +418,12 @@ public final class SceneTaskManager {
     private static void tickPray(ServerLevel level, ServerPlayer player, State s,
             Iterator<Map.Entry<Type, State>> it) {
         HitResult hit = player.pick(6.0, 1.0F, false);
-        boolean looking = hit instanceof BlockHitResult bhr
-                && level.getBlockState(bhr.getBlockPos()).getBlock() instanceof StatueBlock;
+        boolean looking = false;
+        if (hit instanceof BlockHitResult bhr) {
+            BlockPos pos = bhr.getBlockPos();
+            var state = level.getBlockState(pos);
+            looking = state.getBlock() instanceof StatueBlock || RamFairBlock.isPrayerTarget(level, pos, state);
+        }
         if (looking) {
             if (++s.timer >= PRAY_TICKS) {
                 it.remove();

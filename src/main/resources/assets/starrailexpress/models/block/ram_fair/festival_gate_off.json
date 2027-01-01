@@ -1,0 +1,7 @@
+{
+  "parent": "starrailexpress:block/ram_fair/festival_gate",
+  "textures": {
+    "lamp": "starrailexpress:block/ram_fair/festival_gate_off",
+    "halo": "starrailexpress:block/ram_fair/clear"
+  }
+}

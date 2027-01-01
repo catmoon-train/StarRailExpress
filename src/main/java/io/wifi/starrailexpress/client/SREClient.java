@@ -132,6 +132,8 @@ import io.wifi.starrailexpress.index.TMMEntities;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.index.TMMParticles;
 import io.wifi.starrailexpress.index.TMMSounds;
+import io.wifi.starrailexpress.ramfair.RamFairBlocks;
+import io.wifi.starrailexpress.ramfair.RamFairStyle;
 import io.wifi.starrailexpress.morph.MorphApiClient;
 import io.wifi.starrailexpress.network.BreakArmorPayload;
 import io.wifi.starrailexpress.network.CloseUiPayload;
@@ -483,7 +485,11 @@ public class SREClient implements ClientModInitializer {
         TMMModelLayers.initialize();
 
         // Block render layers
+        for (RamFairStyle style : RamFairStyle.values()) {
+            BlockRenderLayerMap.INSTANCE.putBlock(RamFairBlocks.get(style), RenderType.cutout());
+        }
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),
+                TMMBlocks.RAM_FAIR_CLOUD_BED,
                 TMMBlocks.STAINLESS_STEEL_VENT_HATCH,
                 TMMBlocks.DARK_STEEL_VENT_HATCH,
                 TMMBlocks.TARNISHED_GOLD_VENT_HATCH,
